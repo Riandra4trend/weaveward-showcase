@@ -2,7 +2,7 @@
 // Copies a project's captures into the Weaveward repository for its portfolio
 // study and prepares everything the study needs:
 //   <weaveward>/public/work/<study>/pages/<page>-<device>.webp   page designs
-//   <weaveward>/public/work/<study>/cover-<device>.png           cover inputs (laptop, iPad, phone viewports)
+//   <weaveward>/public/work/<study>/cover-<device>.webp          cover inputs (laptop, iPad and phone viewports at full size)
 //   showcase/thumbs/<slug>.webp                                  landing page thumbnail
 //   .captures/<slug>/frontmatter.yaml                            liveUrl, sourceUrl, discovery and pageDesigns
 //
@@ -22,13 +22,6 @@ if (!targets.length || !existsSync(path.join(weaveward, "content", "work"))) {
 	console.error("Usage: node scripts/export-weaveward.mjs <slug>[=<study-slug>] ... [--weaveward <path to Weaveward>]");
 	process.exit(2);
 }
-
-/** The cover generator expects each device's first screen at exactly these sizes. */
-const COVER_SCREENS = {
-	laptop: { width: 1440, height: 900 },
-	tablet: { width: 820, height: 1180 },
-	mobile: { width: 390, height: 844 },
-};
 
 const yamlString = (value) => JSON.stringify(String(value));
 
@@ -53,22 +46,15 @@ for (const target of targets) {
 		}
 	}
 
-	const home = manifest.pages[0];
-	for (const [device, size] of Object.entries(COVER_SCREENS)) {
-		const image = home.images[device];
-		const source = sharp(path.join(captureDir, image.file));
-		const scale = image.width / image.cssWidth;
-		const crop = { left: 0, top: 0, width: image.width, height: Math.min(image.height, Math.round(size.height * scale)) };
-		await source
-			.extract(crop)
-			.resize(size.width, size.height, { fit: "cover", position: "top" })
-			.png()
-			.toFile(path.join(studyDir, `cover-${device}.png`));
+	for (const device of ["laptop", "tablet", "mobile"]) {
+		await sharp(path.join(captureDir, `cover-${device}.png`))
+			.webp({ quality: 86, effort: 5 })
+			.toFile(path.join(studyDir, `cover-${device}.webp`));
 	}
 
 	const thumbDir = path.join(ROOT, "showcase", "thumbs");
 	mkdirSync(thumbDir, { recursive: true });
-	await sharp(path.join(studyDir, "cover-laptop.png"))
+	await sharp(path.join(captureDir, "cover-laptop.png"))
 		.resize(720, 450)
 		.webp({ quality: 78 })
 		.toFile(path.join(thumbDir, `${slug}.webp`));
@@ -88,7 +74,9 @@ for (const target of targets) {
 	lines.push("pageDesigns:");
 	for (const page of manifest.pages) {
 		lines.push(`  - page: ${yamlString(page.name)}`, `    path: ${yamlString(page.path)}`, `    summary: ${yamlString(page.summary ?? "")}`);
-		if (page.jsonLdTypes?.length) lines.push(`    jsonLd: [${page.jsonLdTypes.map(yamlString).join(", ")}]`);
+		const curated = project.pages.find((candidate) => candidate.key === page.key)?.jsonLd;
+		const types = curated?.length ? curated : (page.jsonLdTypes ?? []);
+		if (types.length) lines.push(`    jsonLd: [${types.map(yamlString).join(", ")}]`);
 		for (const device of ["laptop", "tablet", "mobile"]) {
 			const image = page.images[device];
 			lines.push(`    ${device}: { src: ${yamlString(`/work/${studySlug}/pages/${image.file}`)}, width: ${image.width}, height: ${image.height} }`);

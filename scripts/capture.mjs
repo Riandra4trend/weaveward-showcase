@@ -18,11 +18,14 @@ const option = (name, fallback) => {
 	return index >= 0 ? args[index + 1] : fallback;
 };
 const outRoot = path.resolve(option("out", path.join(ROOT, ".captures")));
-const quality = Number(option("quality", "68"));
+const quality = Number(option("quality", "60"));
 const wanted = args.includes("--all") ? undefined : args.filter((arg, index) => !arg.startsWith("--") && !args[index - 1]?.startsWith("--"));
 
-/** Longest capture per device in CSS pixels; WebP tops out at 16383 device pixels. */
-const MAX_CSS_HEIGHT = { laptop: 11000, tablet: 12000, mobile: 8000 };
+/** Longest capture per device in CSS pixels, so a page design stays a reasonable download. */
+const MAX_CSS_HEIGHT = { laptop: 8000, tablet: 9000, mobile: 9000 };
+
+/** Stored width per device: about 1.5 times the width each device frame is shown at on weaveward.com. */
+const OUTPUT_WIDTH = { laptop: 1200, tablet: 820, mobile: 480 };
 
 const projects = listProjects().filter((project) => !wanted || wanted.includes(project.slug));
 if (!projects.length) {
@@ -68,6 +71,13 @@ for (const project of projects) {
 			}
 			if (device.key === "laptop" && project.kind !== "app") entry.jsonLdTypes = (await readJsonLd(tab)).types;
 
+			if (page === project.pages[0]) {
+				const viewport = await tab.screenshot({ type: "png" });
+				await sharp(viewport)
+					.resize({ width: device.width, height: device.height, fit: "cover", position: "top" })
+					.png()
+					.toFile(path.join(outDir, `cover-${device.key}.png`));
+			}
 			const fullHeight = await tab.evaluate(() => document.documentElement.scrollHeight);
 			const viewportOnly = page.capture === "viewport";
 			const cssHeight = viewportOnly ? device.height : Math.min(fullHeight, MAX_CSS_HEIGHT[device.key]);
@@ -75,7 +85,10 @@ for (const project of projects) {
 				? sharp(await tab.screenshot({ type: "png" }))
 				: await stitchedScreenshot(tab, { cssWidth: device.width, cssHeight, deviceScaleFactor: device.deviceScaleFactor });
 			const file = `${page.key}-${device.key}.webp`;
-			const info = await image.webp({ quality, effort: 5, smartSubsample: true }).toFile(path.join(outDir, file));
+			const info = await image
+				.resize({ width: OUTPUT_WIDTH[device.key] })
+				.webp({ quality, effort: 5, smartSubsample: true })
+				.toFile(path.join(outDir, file));
 			entry.images[device.key] = { file, width: info.width, height: info.height, bytes: info.size, cssWidth: device.width };
 			await context.close();
 			console.log(`${project.slug} ${page.key} ${device.key} ${info.width}x${info.height} ${(info.size / 1024).toFixed(0)} KB`);
