@@ -1,0 +1,67 @@
+---
+/**
+ * Every page's search and AI discovery tags: title, description, canonical,
+ * robots, Open Graph, Twitter card and one JSON-LD graph.
+ *
+ * Public demo builds are noindex by default because the brands are fictional;
+ * a client build sets PUBLIC_DEMO_NOINDEX=false to publish an indexable site.
+ */
+import { absoluteUrl, href, type JsonLdNode, jsonLdGraph, serializeJsonLd } from "./index";
+
+interface Props {
+	/** The full document title, for example "Silk Batik Shirts | Kirana Atelier". */
+	title: string;
+	/** 70 to 160 characters that answer what the page offers. */
+	description: string;
+	siteName: string;
+	/** Social preview image: an absolute URL or a site-relative path. */
+	image?: string;
+	imageAlt?: string;
+	type?: "website" | "article" | "product";
+	/** Cart, checkout, account and confirmation pages stay out of search even in a client build. */
+	noindex?: boolean;
+	/** Graph nodes for this page; the layout adds the site-wide Organization and WebSite nodes. */
+	jsonLd?: readonly JsonLdNode[];
+	locale?: string;
+	themeColor?: string;
+}
+
+const {
+	title,
+	description,
+	siteName,
+	image,
+	imageAlt,
+	type = "website",
+	noindex = false,
+	jsonLd = [],
+	locale = "en_ID",
+	themeColor,
+} = Astro.props;
+
+const canonical = absoluteUrl(Astro.url.pathname);
+const demoNoindex = import.meta.env.PUBLIC_DEMO_NOINDEX !== "false";
+const robots = noindex || demoNoindex ? "noindex, nofollow" : "index, follow, max-image-preview:large";
+const imageUrl = image ? absoluteUrl(image) : undefined;
+---
+
+<title>{title}</title>
+<meta name="description" content={description} />
+<link rel="canonical" href={canonical} />
+<meta name="robots" content={robots} />
+<meta property="og:type" content={type} />
+<meta property="og:site_name" content={siteName} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+<meta property="og:locale" content={locale} />
+{imageUrl && <meta property="og:image" content={imageUrl} />}
+{imageUrl && imageAlt && <meta property="og:image:alt" content={imageAlt} />}
+<meta name="twitter:card" content={imageUrl ? "summary_large_image" : "summary"} />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+{imageUrl && <meta name="twitter:image" content={imageUrl} />}
+{themeColor && <meta name="theme-color" content={themeColor} />}
+<link rel="sitemap" type="application/xml" href={href("/sitemap-index.xml")} />
+<link rel="alternate" type="text/plain" title="llms.txt" href={href("/llms.txt")} />
+{jsonLd.length > 0 && <script type="application/ld+json" is:inline set:html={serializeJsonLd(jsonLdGraph(jsonLd))} />}

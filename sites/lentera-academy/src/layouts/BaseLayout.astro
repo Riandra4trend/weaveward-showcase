@@ -1,0 +1,52 @@
+---
+import { href, type JsonLdNode, organizationNode, websiteNode } from "@showcase/seo";
+import SeoHead from "@showcase/seo/SeoHead.astro";
+import { SITE } from "../data/site";
+
+interface Props {
+	title: string;
+	description: string;
+	/** This page's graph nodes; the layout adds Organization and WebSite. */
+	jsonLd?: JsonLdNode[];
+	image?: string;
+	imageAlt?: string;
+	type?: "website" | "article" | "product";
+	noindex?: boolean;
+}
+
+const { title, description, jsonLd = [], ...seo } = Astro.props;
+
+const siteNodes: JsonLdNode[] = [
+	organizationNode({
+		type: SITE.schemaType,
+		name: SITE.name,
+		description: SITE.description,
+		logo: "/favicon.svg",
+		email: SITE.email,
+		telephone: SITE.telephone,
+		address: SITE.address,
+	}),
+	websiteNode({ name: SITE.name, description: SITE.description }),
+];
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
+		<SeoHead
+			title={title}
+			description={description}
+			siteName={SITE.name}
+			jsonLd={[...siteNodes, ...jsonLd]}
+			themeColor={SITE.themeColor}
+			{...seo}
+		/>
+	</head>
+	<body>
+		<a class="skip-link" href="#main">Skip to content</a>
+		<slot />
+	</body>
+</html>
