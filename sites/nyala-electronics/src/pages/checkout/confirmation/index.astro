@@ -2,6 +2,8 @@
 import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
 import Breadcrumbs from "../../../components/Breadcrumbs.astro";
 import Icon from "../../../components/Icon.astro";
+import { thumb } from "../../../data/photos";
+import { PRODUCTS, productPath } from "../../../data/products";
 import { POLICY, SITE } from "../../../data/site";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 
@@ -14,10 +16,16 @@ const crumbs = [
 	{ name: "Checkout", path: "/checkout/" },
 	{ name: "Order confirmed", path },
 ];
+
+/** Current product thumbs and links by slug, so saved orders always show today's images. */
+const catalogue = Object.fromEntries(
+	await Promise.all(PRODUCTS.map(async (product) => [product.slug, { image: await thumb(product.photos[0]!.src), path: href(productPath(product)) }] as const)),
+);
 ---
 
 <BaseLayout title={title} description={description} noindex jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}>
 	<main id="main">
+		<script type="application/json" id="conf-catalogue" set:html={JSON.stringify(catalogue)} />
 		<div class="container">
 			<Breadcrumbs crumbs={crumbs} />
 		</div>
@@ -166,6 +174,8 @@ const crumbs = [
 	const TRACK_URL = root.dataset.trackUrl ?? "";
 	const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => root.querySelector<T>(selector)!;
 	let shownNumber = "";
+
+	const CATALOGUE = JSON.parse(document.getElementById("conf-catalogue")?.textContent ?? "{}") as Record<string, { image: string; path: string } | undefined>;
 
 	function esc(value: string): string {
 		return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
@@ -331,9 +341,10 @@ const crumbs = [
 		$("[data-items]").innerHTML = order.items
 			.map((item) => {
 				const variant = [item.colour, item.option].filter(Boolean).join(", ");
+				const known = CATALOGUE[item.slug];
 				return `<li>
-					<img src="${esc(item.image)}" alt="" width="64" height="64" loading="lazy" />
-					<span class="items__info"><a href="${esc(item.path)}">${esc(item.name)}</a><span class="muted">${esc(variant)}, qty <span class="mono">${item.qty}</span></span></span>
+					<img src="${esc(known?.image ?? item.image)}" alt="" width="64" height="64" loading="lazy" />
+					<span class="items__info"><a href="${esc(known?.path ?? item.path)}">${esc(item.name)}</a><span class="muted">${esc(variant)}, qty <span class="mono">${item.qty}</span></span></span>
 					<span class="price">${formatRupiah(item.unitPrice * item.qty)}</span>
 				</li>`;
 			})

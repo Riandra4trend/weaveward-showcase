@@ -23,25 +23,25 @@ const CATEGORIES: { id: Category | "all"; label: string }[] = [
 	{ id: "room", label: "The room" },
 ];
 
-const items: { src: string; alt: string; caption: string; cat: Category; tall?: boolean }[] = [
-	{ src: "satay-smoke", alt: "Beef and chicken skewers sizzling in thick smoke", caption: "Sate on the long grill at 19:00", cat: "grill", tall: true },
-	{ src: "glazed-duck", alt: "A glossy glazed duck leg in a speckled ceramic bowl", caption: "Smoked duck, kecap glaze", cat: "plates", tall: true },
-	{ src: "cocktail-smoke", alt: "A smoky amber cocktail in a coupe", caption: "Bara Negroni under a smoke cloche", cat: "bar", tall: true },
+const items: { src: string; alt: string; caption: string; cat: Category; feature?: boolean }[] = [
+	{ src: "satay-smoke", alt: "Beef and chicken skewers sizzling in thick smoke", caption: "Sate on the long grill at 19:00", cat: "grill", feature: true },
+	{ src: "glazed-duck", alt: "A glossy glazed duck leg in a speckled ceramic bowl", caption: "Smoked duck, kecap glaze", cat: "plates" },
+	{ src: "cocktail-smoke", alt: "A smoky amber cocktail in a coupe", caption: "Bara Negroni under a smoke cloche", cat: "bar" },
 	{ src: "sparks", alt: "Sparks leaping from burning charcoal", caption: "Lighting the coals at 16:30", cat: "grill" },
-	{ src: "prawn", alt: "A grilled tiger prawn on a white plate against black", caption: "Honey tiger prawns", cat: "plates", tall: true },
-	{ src: "room-lamps", alt: "Round tables under globe lamps in a dim room", caption: "The dining room before service", cat: "room", tall: true },
+	{ src: "prawn", alt: "A grilled tiger prawn on a white plate against black", caption: "Honey tiger prawns", cat: "plates" },
+	{ src: "room-lamps", alt: "Round tables under globe lamps in a dim room", caption: "The dining room before service", cat: "room" },
 	{ src: "chef-flame", alt: "A chef working a grill as flames leap up", caption: "Flare-up at the pass", cat: "grill" },
 	{ src: "dessert-dark", alt: "Chocolate ice cream with raspberries and pastry in a black bowl", caption: "Javanese dark chocolate", cat: "plates" },
-	{ src: "bartender", alt: "A bartender adding a citrus twist to a coupe", caption: "Sekar's team at the bar", cat: "bar", tall: true },
-	{ src: "sambal-flight", alt: "A row of bowls of red and green sambal", caption: "The sambal flight, ground at 15:00", cat: "plates", tall: true },
+	{ src: "bartender", alt: "A bartender adding a citrus twist to a coupe", caption: "Sekar's team at the bar", cat: "bar" },
+	{ src: "sambal-flight", alt: "A row of bowls of red and green sambal", caption: "The sambal flight, ground at 15:00", cat: "plates", feature: true },
 	{ src: "satay-coals", alt: "Skewers turning over black and red charcoal", caption: "Sate lilit over the embers", cat: "grill" },
 	{ src: "terrace", alt: "A candle-lit outdoor table with wine glasses", caption: "The terrace after dark", cat: "room" },
-	{ src: "jamu", alt: "A glass of turmeric drink beside cinnamon and star anise", caption: "Kunyit asam from the jamu bar", cat: "bar", tall: true },
-	{ src: "es-teler", alt: "A shaved ice dessert with jelly and mango", caption: "Es teler, the original we started from", cat: "plates", tall: true },
-	{ src: "fish-embers", alt: "Whole fish cooking above glowing embers", caption: "Jimbaran-style snapper", cat: "grill", tall: true },
+	{ src: "jamu", alt: "A glass of turmeric drink beside cinnamon and star anise", caption: "Kunyit asam from the jamu bar", cat: "bar" },
+	{ src: "es-teler", alt: "A shaved ice dessert with jelly and mango", caption: "Es teler, the original we started from", cat: "plates" },
+	{ src: "fish-embers", alt: "Whole fish cooking above glowing embers", caption: "Jimbaran-style snapper", cat: "grill" },
 	{ src: "table-wine", alt: "Glasses and napkins on a dark table", caption: "Set for eight in the dining room", cat: "room" },
-	{ src: "spread", alt: "A spread of grilled Indonesian dishes on a dark wooden table", caption: "Sunday Grill Brunch, round three", cat: "plates", tall: true },
-	{ src: "cocktail-bar", alt: "A tall cocktail with a herb sprig on a dim bar counter", caption: "Sopi Highball", cat: "bar", tall: true },
+	{ src: "spread", alt: "A spread of grilled Indonesian dishes on a dark wooden table", caption: "Sunday Grill Brunch, round three", cat: "plates" },
+	{ src: "cocktail-bar", alt: "A tall cocktail with a herb sprig on a dim bar counter", caption: "Sopi Highball", cat: "bar" },
 ];
 
 const resolved = await Promise.all(
@@ -90,9 +90,9 @@ const galleryNode = {
 		<ul class="grid" data-grid>
 			{
 				resolved.map((item, index) => (
-					<li class:list={["tile", { "tile--tall": item.tall }]} data-cat={item.cat}>
+					<li class:list={["tile", { "tile--feature": item.feature }]} data-cat={item.cat}>
 						<button class="tile__btn" type="button" data-index={index} data-large={item.large} data-w={item.w} data-h={item.h} data-alt={item.alt} data-caption={item.caption}>
-							<Photo src={item.src} alt={item.alt} sizes="(max-width: 720px) 46vw, (max-width: 1100px) 31vw, 24vw" widths={[400, 700, 1000]} />
+							<Photo src={item.src} alt={item.alt} sizes={item.feature ? "(max-width: 720px) 92vw, (max-width: 1100px) 62vw, 48vw" : "(max-width: 720px) 46vw, (max-width: 1100px) 31vw, 24vw"} widths={[400, 700, 1000, 1400]} />
 							<span class="tile__cap">
 								<Icon name="expand" size={16} />
 								{item.caption}
@@ -166,7 +166,7 @@ const galleryNode = {
 	.grid {
 		display: grid;
 		grid-template-columns: repeat(4, 1fr);
-		grid-auto-rows: 180px;
+		grid-auto-rows: 240px;
 		grid-auto-flow: dense;
 		gap: var(--space-3);
 		margin: 0;
@@ -177,25 +177,26 @@ const galleryNode = {
 	@media (max-width: 1100px) {
 		.grid {
 			grid-template-columns: repeat(3, 1fr);
-			grid-auto-rows: 170px;
+			grid-auto-rows: 200px;
 		}
 	}
 
 	@media (max-width: 720px) {
 		.grid {
 			grid-template-columns: repeat(2, 1fr);
-			grid-auto-rows: 150px;
+			grid-auto-rows: 160px;
 			gap: var(--space-2);
 		}
 	}
 
 	.tile {
-		grid-row: span 1;
 		animation: tile-in var(--dur-3) var(--ease-out);
 	}
 
-	.tile--tall {
+	/* Two 2 x 2 features plus sixteen single tiles make 24 cells: whole rows at 4, 3 and 2 columns. */
+	.tile--feature {
 		grid-row: span 2;
+		grid-column: span 2;
 	}
 
 	.tile[hidden] {

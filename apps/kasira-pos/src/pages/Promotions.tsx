@@ -274,7 +274,7 @@ function PromotionCard({
 								key={day}
 								aria-hidden
 								title={DAY_LONG[day]}
-								className={clsx("grid h-6 min-w-7 place-items-center rounded-md px-1 text-[11px] font-semibold", promo.days.includes(day) ? "bg-brand-soft text-brand-deep" : "bg-slate-100 text-ink-4")}
+								className={clsx("grid h-6 min-w-7 place-items-center rounded-md px-1 text-[11px] font-semibold", promo.days.includes(day) ? "bg-brand-soft text-brand-deep" : "bg-slate-100 text-ink-3 line-through")}
 							>
 								{DAY_SHORT[day]?.slice(0, 2)}
 							</span>

@@ -111,7 +111,7 @@ function render(): void {
 				const ends = endLocal >= 24 ? `${clock(endLocal)} on day ${day + 1 + Math.floor(endLocal / 24)}` : clock(endLocal);
 				return `${
 					travel && travel.mode !== "none" && gap >= 0
-						? `<p class="travel">${iconSvg(travel.mode === "flight" ? "plane" : travel.mode === "road" ? "car" : "footprints")}${travel.mode === "flight" ? "Fly" : travel.mode === "road" ? "Road or ferry" : "Transfer"} from ${escapeHtml(prev!.trip.destinationName)}: about ${travel.hours} h, ${Math.round(travel.km)} km</p>`
+						? `<li class="travel">${iconSvg(travel.mode === "flight" ? "plane" : travel.mode === "road" ? "car" : "footprints")}${travel.mode === "flight" ? "Fly" : travel.mode === "road" ? "Road or ferry" : "Transfer"} from ${escapeHtml(prev!.trip.destinationName)}: about ${travel.hours} h, ${Math.round(travel.km)} km</li>`
 						: ""
 				}<li class="item">
 					<img src="${trip.image}" alt="" width="96" height="80" loading="lazy" />

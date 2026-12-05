@@ -166,4 +166,8 @@ if (root && viewer) {
 		}
 		const hint = document.querySelector<HTMLElement>("[data-ar-hint]");
 		if (hint) hint.hidden = viewer.canActivateAR;
-		const wanted = swatches.find((input) => 
+		const wanted = swatches.find((input) => input.checked)?.value;
+		if (wanted && viewer.availableVariants.includes(wanted)) viewer.variantName = wanted;
+	});
+	window.addEventListener("resize", () => requestAnimationFrame(drawDimensions));
+}

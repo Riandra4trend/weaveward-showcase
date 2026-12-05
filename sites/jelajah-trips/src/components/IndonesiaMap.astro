@@ -51,7 +51,7 @@ const routePath = route
 ---
 
 <figure class:list={["map", { "is-compact": compact }]}>
-	<svg viewBox="-20 -10 1040 400" role="img" aria-labelledby="map-title map-desc">
+	<svg viewBox="-20 -10 1040 400" role="group" aria-labelledby="map-title" aria-describedby="map-desc">
 		<title id="map-title">Map of Jelajah destinations across Indonesia</title>
 		<desc id="map-desc">
 			{points.map((point) => `${point.name}: ${point.count} trips`).join(". ")}
@@ -67,6 +67,7 @@ const routePath = route
 		{
 			points.map((point) => (
 				<a href={href(`/destinations/${point.slug}/`)} class:list={["pin", { "is-active": active === point.slug, "is-dim": active && active !== point.slug }]}>
+					<circle cx={point.x} cy={point.y} r="42" class="hit" />
 					<circle cx={point.x} cy={point.y} r="15" class="halo" />
 					<circle cx={point.x} cy={point.y} r="8" class="dot" />
 					<text x={point.x + point.label.dx} y={point.y + point.label.dy} text-anchor={point.label.anchor} class="label">
@@ -120,6 +121,10 @@ const routePath = route
 
 	.pin {
 		cursor: pointer;
+	}
+
+	.pin .hit {
+		fill: transparent;
 	}
 
 	.pin .halo {

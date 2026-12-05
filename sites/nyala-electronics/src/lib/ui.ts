@@ -74,11 +74,14 @@ export function isOverlayOpen(panel: HTMLElement): boolean {
 	return current?.panel === panel;
 }
 
-/** Fades content in as it scrolls into view; reduced motion shows everything at once through CSS. */
+/**
+ * Fades content in as it scrolls into view. Reduced motion shows everything at once,
+ * and so do automated browsers (page captures), whose throttled rendering can skip observer callbacks.
+ */
 export function initReveal(): void {
 	const items = document.querySelectorAll<HTMLElement>("[data-reveal]:not(.is-in)");
 	if (!items.length) return;
-	if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+	if (!("IntersectionObserver" in window) || navigator.webdriver || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
 		items.forEach((item) => item.classList.add("is-in"));
 		return;
 	}

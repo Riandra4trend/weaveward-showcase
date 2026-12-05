@@ -181,6 +181,14 @@ const jsonLd = [
 			</aside>
 		</div>
 
+		<div class="sub-bar" data-sub-bar aria-hidden="true">
+			<div>
+				<p class="sb-price"><span data-bar-per>Rp 0</span> <small>per delivery</small></p>
+				<p class="sb-meta" data-bar-meta></p>
+			</div>
+			<a class="btn btn-clay" href="#summary-title" tabindex="-1" data-bar-link>Review <Icon name="chevronDown" size={18} /></a>
+		</div>
+
 		<section class="section how" aria-labelledby="how-title">
 			<div class="container">
 				<h2 id="how-title">How it works</h2>
@@ -544,7 +552,47 @@ const jsonLd = [
 		max-width: 62ch;
 	}
 
+	.sub-bar {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 50;
+		display: none;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding: var(--space-3) var(--gutter) max(var(--space-3), env(safe-area-inset-bottom));
+		background: var(--paper);
+		border-top: 1px solid var(--line);
+		box-shadow: 0 -12px 30px -18px rgb(42 26 18 / 0.5);
+		transform: translateY(110%);
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+	.sub-bar.is-visible {
+		transform: none;
+	}
+	.sb-price {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-weight: 600;
+		line-height: 1.1;
+	}
+	.sb-price small {
+		font-family: var(--font-body);
+		font-size: var(--step--1);
+		font-weight: 500;
+		color: var(--muted);
+	}
+	.sb-meta {
+		font-size: var(--step--1);
+		color: var(--leaf-deep);
+		font-weight: 600;
+	}
 	@media (max-width: 1100px) {
+		.sub-bar {
+			display: flex;
+		}
 		.builder {
 			grid-template-columns: 1fr;
 		}
@@ -599,6 +647,10 @@ const jsonLd = [
 	const sum = (key: string) => document.querySelector<HTMLElement>(`[data-sum="${key}"]`)!;
 	const addBtn = document.querySelector<HTMLButtonElement>("[data-sub-add]")!;
 	const addLabel = document.querySelector<HTMLElement>("[data-sub-label]")!;
+	const bar = document.querySelector<HTMLElement>("[data-sub-bar]")!;
+	const barPer = bar.querySelector<HTMLElement>("[data-bar-per]")!;
+	const barMeta = bar.querySelector<HTMLElement>("[data-bar-meta]")!;
+	const barLink = bar.querySelector<HTMLAnchorElement>("[data-bar-link]")!;
 
 	const preset = new URLSearchParams(location.search).get("coffee");
 	if (preset) {
@@ -640,6 +692,8 @@ const jsonLd = [
 		sum("full").textContent = formatRupiah(price.full);
 		sum("discount").textContent = `Save ${Math.round(price.discount * 100)}%`;
 		sum("per").textContent = formatRupiah(price.perDelivery);
+		barPer.textContent = formatRupiah(price.perDelivery);
+		barMeta.textContent = `${coffee.dataset.name}, ${sizeLabel(size)}, save ${Math.round(price.discount * 100)}%`;
 		sum("save").textContent = `You save ${formatRupiah(price.saving)} per delivery, ${formatRupiah(price.savingPerYear)} a year`;
 		document.querySelectorAll<HTMLElement>("[data-art]").forEach((art) => (art.hidden = art.dataset.art !== coffee.value));
 		form.querySelectorAll<HTMLElement>("[data-fee]").forEach((fee) => {
@@ -677,6 +731,17 @@ const jsonLd = [
 
 	form.addEventListener("change", render);
 	render();
+
+	/* On touch layouts the summary sits below a long form; a bar keeps the price in view until the summary arrives. */
+	const summaryCard = document.querySelector<HTMLElement>("[data-summary]")!;
+	const syncBar = () => {
+		const show = summaryCard.getBoundingClientRect().top > innerHeight - 40 && scrollY > 200;
+		bar.classList.toggle("is-visible", show);
+		bar.setAttribute("aria-hidden", String(!show));
+		barLink.tabIndex = show ? 0 : -1;
+	};
+	addEventListener("scroll", syncBar, { passive: true });
+	syncBar();
 
 	document.querySelectorAll<HTMLButtonElement>("[data-acc]").forEach((button) =>
 		button.addEventListener("click", () => {
