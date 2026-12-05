@@ -9,7 +9,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { findOverflow, launchBrowser, newDeviceContext, primePage, readJsonLd } from "./lib/browser.mjs";
+import { findOverflow, launchBrowser, newDeviceContext, primePage, readJsonLd, stitchedScreenshot } from "./lib/browser.mjs";
 import { DEVICES, findProject, pageUrl, ROOT } from "./lib/projects.mjs";
 import { startStaticServer } from "./lib/static-server.mjs";
 
@@ -163,7 +163,9 @@ for (const page of pages) {
 			const shot = path.join(outDir, `${page.key}-${device.key}.jpg`);
 			await tab.screenshot({ path: shot, type: "jpeg", quality: 70 });
 			if (!flag("no-full") && page.capture !== "viewport") {
-				await tab.screenshot({ path: path.join(outDir, `${page.key}-${device.key}-full.jpg`), type: "jpeg", quality: 60, fullPage: true });
+				const cssHeight = Math.min(await tab.evaluate(() => document.documentElement.scrollHeight), 16000);
+				const full = await stitchedScreenshot(tab, { cssWidth: device.width, cssHeight, deviceScaleFactor: device.deviceScaleFactor });
+				await full.jpeg({ quality: 60 }).toFile(path.join(outDir, `${page.key}-${device.key}-full.jpg`));
 			}
 		} catch (error) {
 			entry.errors.push(`exception: ${error.message.split("\n")[0]}`);

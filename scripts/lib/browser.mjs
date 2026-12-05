@@ -2,6 +2,32 @@
 // Edge locally (no browser download); set PLAYWRIGHT_CHANNEL=chromium to use
 // Playwright's own Chromium instead.
 import { chromium } from "playwright";
+import sharp from "sharp";
+
+/** Device pixels per tile; SwiftShader's 8192 px texture limit repeats the top of taller captures. */
+const TILE_DEVICE_PX = 7680;
+
+/**
+ * Captures the top `cssHeight` pixels of the page in tiles and stitches them,
+ * so pages taller than the GPU texture limit are captured correctly.
+ * @returns {Promise<import("sharp").Sharp>}
+ */
+export async function stitchedScreenshot(page, { cssWidth, cssHeight, deviceScaleFactor }) {
+	const tileCss = Math.floor(TILE_DEVICE_PX / deviceScaleFactor);
+	const tiles = [];
+	for (let y = 0; y < cssHeight; y += tileCss) {
+		const height = Math.min(tileCss, cssHeight - y);
+		const input = await page.screenshot({ type: "png", fullPage: true, clip: { x: 0, y, width: cssWidth, height } });
+		tiles.push({ input, left: 0, top: Math.round(y * deviceScaleFactor) });
+	}
+	const width = Math.round(cssWidth * deviceScaleFactor);
+	const height = Math.round(cssHeight * deviceScaleFactor);
+	const canvas = await sharp({ create: { width, height, channels: 3, background: "#ffffff" } })
+		.composite(tiles)
+		.png()
+		.toBuffer();
+	return sharp(canvas);
+}
 
 export async function launchBrowser() {
 	const channel = process.env.PLAYWRIGHT_CHANNEL ?? "msedge";

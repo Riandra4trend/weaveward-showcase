@@ -8,7 +8,7 @@
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
-import { launchBrowser, newDeviceContext, primePage, readJsonLd } from "./lib/browser.mjs";
+import { launchBrowser, newDeviceContext, primePage, readJsonLd, stitchedScreenshot } from "./lib/browser.mjs";
 import { DEVICES, listProjects, PAGES_ORIGIN, pageUrl, ROOT } from "./lib/projects.mjs";
 import { startStaticServer } from "./lib/static-server.mjs";
 
@@ -71,13 +71,11 @@ for (const project of projects) {
 			const fullHeight = await tab.evaluate(() => document.documentElement.scrollHeight);
 			const viewportOnly = page.capture === "viewport";
 			const cssHeight = viewportOnly ? device.height : Math.min(fullHeight, MAX_CSS_HEIGHT[device.key]);
-			const png = await tab.screenshot({
-				type: "png",
-				fullPage: !viewportOnly,
-				clip: viewportOnly ? undefined : { x: 0, y: 0, width: device.width, height: cssHeight },
-			});
+			const image = viewportOnly
+				? sharp(await tab.screenshot({ type: "png" }))
+				: await stitchedScreenshot(tab, { cssWidth: device.width, cssHeight, deviceScaleFactor: device.deviceScaleFactor });
 			const file = `${page.key}-${device.key}.webp`;
-			const info = await sharp(png).webp({ quality, effort: 5, smartSubsample: true }).toFile(path.join(outDir, file));
+			const info = await image.webp({ quality, effort: 5, smartSubsample: true }).toFile(path.join(outDir, file));
 			entry.images[device.key] = { file, width: info.width, height: info.height, bytes: info.size, cssWidth: device.width };
 			await context.close();
 			console.log(`${project.slug} ${page.key} ${device.key} ${info.width}x${info.height} ${(info.size / 1024).toFixed(0)} KB`);
