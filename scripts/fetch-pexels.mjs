@@ -16,7 +16,7 @@ import { ROOT } from "./lib/projects.mjs";
 const args = process.argv.slice(2);
 const widthIndex = args.indexOf("--width");
 const width = widthIndex >= 0 ? Number(args[widthIndex + 1]) : 2000;
-const [projectArg, ...pairs] = args.filter((arg, index) => !arg.startsWith("--") && index !== widthIndex + 1);
+const [projectArg, ...pairs] = args.filter((arg, index) => !arg.startsWith("--") && (widthIndex < 0 || index !== widthIndex + 1));
 if (!projectArg || !pairs.length) {
 	console.error("Usage: node scripts/fetch-pexels.mjs <project-dir> <name>=<pexelsId> [...] [--width 2000]");
 	process.exit(2);
