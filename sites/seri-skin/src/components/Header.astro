@@ -1,0 +1,429 @@
+---
+import { href } from "@showcase/seo";
+import { CONCERNS } from "../data/products";
+import { FREE_SHIPPING_THRESHOLD, NAV } from "../data/site";
+import { formatRupiah } from "@showcase/seo";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+const current = Astro.url.pathname;
+const isCurrent = (path: string): boolean => current.startsWith(href(path));
+---
+
+<div class="announce">
+	<div class="wrap announce__inner">
+		<p><Icon name="truck" size={16} /> Free shipping from {formatRupiah(FREE_SHIPPING_THRESHOLD)}</p>
+		<p class="announce__extra"><Icon name="gift" size={16} /> Two free samples with every order</p>
+		<p class="announce__extra"><Icon name="return" size={16} /> 30-day returns on unopened products</p>
+	</div>
+</div>
+
+<header class="site-header" data-header>
+	<div class="wrap site-header__inner">
+		<button class="icon-btn site-header__menu" type="button" aria-label="Open menu" aria-controls="menu-drawer" aria-expanded="false" data-menu-open>
+			<Icon name="menu" size={22} />
+		</button>
+
+		<a class="site-header__logo" href={href("/")} aria-label="Seri Skin home">
+			<Logo />
+		</a>
+
+		<nav class="site-nav" aria-label="Main">
+			<ul>
+				{
+					NAV.map((item) => (
+						<li>
+							<a href={href(item.path)} aria-current={isCurrent(item.path) ? "page" : undefined}>
+								{item.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+
+		<div class="site-header__actions">
+			<button class="icon-btn" type="button" aria-label="Search products" aria-expanded="false" aria-controls="site-search" data-search-toggle>
+				<Icon name="search" size={21} />
+			</button>
+			<a class="icon-btn site-header__faq" href={href("/faq/")} aria-label="Help and FAQ">
+				<Icon name="chat" size={21} />
+			</a>
+			<button class="icon-btn bag-btn" type="button" aria-label="Open bag, 0 items" data-bag-open>
+				<Icon name="bag" size={22} />
+				<span class="bag-btn__count" data-bag-count hidden>0</span>
+			</button>
+		</div>
+	</div>
+
+	<div class="site-search" id="site-search" hidden>
+		<form class="wrap site-search__form" action={href("/shop/")} method="get" role="search">
+			<label class="visually-hidden" for="site-search-input">Search products and ingredients</label>
+			<Icon name="search" size={20} />
+			<input id="site-search-input" class="site-search__input" type="search" name="q" placeholder="Try sunscreen, centella or niacinamide" autocomplete="off" />
+			<button class="btn btn--sm" type="submit">Search</button>
+		</form>
+	</div>
+</header>
+
+<div class="menu-drawer" id="menu-drawer" role="dialog" aria-modal="true" aria-label="Menu" hidden data-menu>
+	<div class="menu-drawer__scrim" data-menu-close></div>
+	<div class="menu-drawer__panel">
+		<div class="menu-drawer__top">
+			<Logo />
+			<button class="icon-btn" type="button" aria-label="Close menu" data-menu-close data-autofocus>
+				<Icon name="close" size={22} />
+			</button>
+		</div>
+		<nav aria-label="Mobile">
+			<ul class="menu-drawer__nav">
+				{
+					NAV.map((item) => (
+						<li>
+							<a href={href(item.path)} aria-current={isCurrent(item.path) ? "page" : undefined}>
+								{item.label}
+								<Icon name="arrow-right" size={20} />
+							</a>
+						</li>
+					))
+				}
+				<li>
+					<a href={href("/faq/")} aria-current={isCurrent("/faq/") ? "page" : undefined}>FAQ <Icon name="arrow-right" size={20} /></a>
+				</li>
+			</ul>
+		</nav>
+		<p class="menu-drawer__label">Shop by concern</p>
+		<ul class="menu-drawer__chips">
+			{
+				CONCERNS.map((concern) => (
+					<li>
+						<a class="chip chip--blush" href={href(`/shop/?concern=${concern.id}`)}>
+							{concern.label}
+						</a>
+					</li>
+				))
+			}
+		</ul>
+		<a class="btn btn--block menu-drawer__cta" href={href("/skin-quiz/")}>
+			<Icon name="sparkle" /> Take the skin quiz
+		</a>
+	</div>
+</div>
+
+<style>
+	.announce {
+		background: var(--ink);
+		color: var(--cream);
+		font-size: var(--step--1);
+	}
+
+	.announce__inner {
+		display: flex;
+		justify-content: center;
+		gap: var(--s-7);
+		min-height: 36px;
+		align-items: center;
+	}
+
+	.announce p {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.announce__extra {
+		display: none !important;
+	}
+
+	@media (min-width: 900px) {
+		.announce__extra {
+			display: inline-flex !important;
+		}
+	}
+
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 50;
+		background: rgb(252 249 245 / 0.97);
+		border-bottom: 1px solid transparent;
+		transition: border-color var(--d-2) var(--ease-out), box-shadow var(--d-2) var(--ease-out);
+	}
+
+	.site-header.is-scrolled {
+		border-color: var(--line);
+		box-shadow: 0 8px 24px -20px rgb(43 32 36 / 0.4);
+	}
+
+	.site-header__inner {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: var(--s-4);
+		height: var(--header-h);
+	}
+
+	.site-header__logo {
+		text-decoration: none;
+		border-radius: var(--r-pill);
+	}
+
+	.site-header__menu {
+		display: inline-flex;
+	}
+
+	.site-nav {
+		display: none;
+	}
+
+	.site-header__actions {
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: var(--s-1);
+	}
+
+	.site-header__faq {
+		display: none;
+	}
+
+	@media (max-width: 1023px) {
+		.site-header__inner {
+			grid-template-columns: 44px 1fr auto;
+		}
+
+		.site-header__logo {
+			justify-self: center;
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.site-header__menu {
+			display: none;
+		}
+
+		.site-header__inner {
+			grid-template-columns: auto 1fr auto;
+		}
+
+		.site-nav {
+			display: block;
+			justify-self: center;
+		}
+
+		.site-nav ul {
+			display: flex;
+			gap: var(--s-2);
+			list-style: none;
+			margin: 0;
+			padding: 0;
+		}
+
+		.site-nav a {
+			position: relative;
+			display: inline-flex;
+			align-items: center;
+			min-height: 44px;
+			padding: 0 var(--s-4);
+			border-radius: var(--r-pill);
+			text-decoration: none;
+			font-weight: 450;
+			transition: background-color var(--d-2) var(--ease-out);
+		}
+
+		.site-nav a:hover {
+			background: var(--sand);
+		}
+
+		.site-nav a[aria-current="page"] {
+			background: var(--blush);
+		}
+
+		.site-header__faq {
+			display: inline-flex;
+		}
+	}
+
+	.bag-btn__count {
+		position: absolute;
+		top: 4px;
+		right: 2px;
+		min-width: 19px;
+		height: 19px;
+		padding: 0 5px;
+		border-radius: var(--r-pill);
+		background: var(--sage);
+		color: var(--ink);
+		font-size: 0.72rem;
+		font-weight: 600;
+		line-height: 19px;
+		text-align: center;
+	}
+
+	.bag-btn__count.is-bumped {
+		animation: bump 400ms var(--ease-out);
+	}
+
+	@keyframes bump {
+		40% {
+			transform: scale(1.35);
+		}
+	}
+
+	.site-search {
+		border-top: 1px solid var(--line);
+		background: var(--cream);
+		padding-block: var(--s-4);
+	}
+
+	.site-search__form {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+
+	.site-search__input {
+		flex: 1;
+		min-width: 0;
+		min-height: 48px;
+		border: 0;
+		background: transparent;
+		font-size: var(--step-1);
+		outline: none;
+	}
+
+	.site-search__form:focus-within {
+		outline: none;
+	}
+
+	.menu-drawer {
+		position: fixed;
+		inset: 0;
+		z-index: 120;
+	}
+
+	.menu-drawer__scrim {
+		position: absolute;
+		inset: 0;
+		background: rgb(43 32 36 / 0.4);
+		opacity: 0;
+		transition: opacity var(--d-3) var(--ease-out);
+	}
+
+	.menu-drawer__panel {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: min(420px, 100%);
+		background: var(--cream);
+		padding: var(--s-4) var(--s-5) var(--s-6);
+		overflow-y: auto;
+		transform: translateX(-100%);
+		transition: transform var(--d-3) var(--ease-out);
+		border-radius: 0 var(--r-xl) var(--r-xl) 0;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.menu-drawer.is-open .menu-drawer__scrim {
+		opacity: 1;
+	}
+
+	.menu-drawer.is-open .menu-drawer__panel {
+		transform: none;
+	}
+
+	.menu-drawer__top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: var(--s-5);
+	}
+
+	.menu-drawer__nav {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.menu-drawer__nav a {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 60px;
+		border-bottom: 1px solid var(--line);
+		font-family: var(--font-display);
+		font-size: 2rem;
+		text-decoration: none;
+	}
+
+	.menu-drawer__nav a[aria-current="page"] {
+		color: var(--sage-deep);
+		font-style: italic;
+	}
+
+	.menu-drawer__label {
+		margin-top: var(--s-6);
+		margin-bottom: var(--s-3);
+		font-size: var(--step--1);
+		font-weight: 500;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: var(--muted);
+	}
+
+	.menu-drawer__chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.menu-drawer__chips .chip {
+		min-height: 44px;
+		padding-inline: var(--s-4);
+		text-decoration: none;
+	}
+
+	.menu-drawer__cta {
+		margin-top: auto;
+		position: relative;
+		top: var(--s-6);
+	}
+</style>
+
+<script>
+	import { closeDialog, openDialog } from "../lib/ui";
+
+	const header = document.querySelector<HTMLElement>("[data-header]");
+	const onScroll = () => header?.classList.toggle("is-scrolled", window.scrollY > 8);
+	onScroll();
+	window.addEventListener("scroll", onScroll, { passive: true });
+
+	const menu = document.querySelector<HTMLElement>("[data-menu]");
+	const menuButton = document.querySelector<HTMLButtonElement>("[data-menu-open]");
+	menuButton?.addEventListener("click", () => {
+		if (!menu) return;
+		menuButton.setAttribute("aria-expanded", "true");
+		openDialog(menu, () => menuButton.setAttribute("aria-expanded", "false"));
+	});
+	menu?.querySelectorAll("[data-menu-close]").forEach((el) => el.addEventListener("click", () => closeDialog(menu)));
+
+	const toggle = document.querySelector<HTMLButtonElement>("[data-search-toggle]");
+	const search = document.getElementById("site-search");
+	toggle?.addEventListener("click", () => {
+		if (!search) return;
+		const open = search.hidden;
+		search.hidden = !open;
+		toggle.setAttribute("aria-expanded", String(open));
+		if (open) search.querySelector("input")?.focus();
+	});
+	search?.addEventListener("keydown", (event) => {
+		if (event.key === "Escape" && toggle) {
+			search.hidden = true;
+			toggle.setAttribute("aria-expanded", "false");
+			toggle.focus();
+		}
+	});
+</script>

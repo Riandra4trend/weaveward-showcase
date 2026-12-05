@@ -1,0 +1,138 @@
+---
+/**
+ * Lereng's packaging, drawn in SVG: a stand-up pouch (or a drip bag carton)
+ * in the origin's colour with its own contour lines, so every product image
+ * is consistent and art-directed.
+ */
+import { type Coffee, roastLabel } from "../data/coffees";
+import { originByKey } from "../data/origins";
+import { contourPaths } from "../lib/contour";
+
+interface Props {
+	coffee: Coffee;
+	class?: string;
+	/** Adds a role and label; leave off when the product name sits right next to the art. */
+	labelled?: boolean;
+}
+
+const { coffee, class: className, labelled = false } = Astro.props;
+const primary = originByKey[coffee.origins[0]!];
+const isBlend = coffee.origins.length > 1;
+const isDrip = coffee.kind === "dripbag";
+const color = isBlend ? "#3a2418" : primary.color;
+const title = isBlend ? "Slope" : primary.name;
+const subtitle = isBlend ? "Espresso blend" : isDrip ? "Drip bags" : coffee.process;
+const titleSize = Math.min(30, Math.round(250 / Math.max(title.length, 6)));
+const seed = [...coffee.slug].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+const lines = contourPaths({
+	width: 240,
+	height: 320,
+	seed,
+	rings: 11,
+	step: 15,
+	hills: [{ x: 0.3 + (seed % 5) * 0.08, y: 0.32 }],
+});
+const id = `bag-${coffee.slug}`;
+const altitude = coffee.altitude.split(" to ").pop()?.replace(" masl", "") ?? "";
+---
+
+<svg
+	class:list={["bag-art", className]}
+	viewBox="0 0 240 320"
+	role={labelled ? "img" : undefined}
+	aria-label={labelled ? `${coffee.name} ${isDrip ? "drip bag box" : "coffee bag"}` : undefined}
+	aria-hidden={labelled ? undefined : "true"}
+	focusable="false"
+>
+	<defs>
+		<clipPath id={`${id}-clip`}>
+			{
+				isDrip ? (
+					<rect x="38" y="44" width="164" height="236" rx="10" />
+				) : (
+					<path d="M44 46 C44 40 48 36 54 36 H186 C192 36 196 40 196 46 L204 270 C204 280 198 286 188 286 H52 C42 286 36 280 36 270 Z" />
+				)
+			}
+		</clipPath>
+		<linearGradient id={`${id}-sheen`} x1="0" x2="1">
+			<stop offset="0" stop-color="#000" stop-opacity="0.18" />
+			<stop offset="0.18" stop-color="#fff" stop-opacity="0.1" />
+			<stop offset="0.5" stop-color="#fff" stop-opacity="0" />
+			<stop offset="0.86" stop-color="#000" stop-opacity="0.06" />
+			<stop offset="1" stop-color="#000" stop-opacity="0.22" />
+		</linearGradient>
+	</defs>
+	<ellipse cx="120" cy="298" rx="88" ry="9" fill="#2a1a12" opacity="0.16" />
+	<g clip-path={`url(#${id}-clip)`}>
+		<rect x="0" y="0" width="240" height="320" fill={color} />
+		<g fill="none" stroke="#f4ecdf" stroke-width="1.1" opacity="0.32">
+			{lines.map((d) => <path d={d} />)}
+		</g>
+		<rect x="0" y="0" width="240" height="320" fill={`url(#${id}-sheen)`} />
+		{isDrip ? <rect x="38" y="44" width="164" height="14" fill="#000" opacity="0.12" /> : <rect x="30" y="36" width="180" height="22" fill="#000" opacity="0.14" />}
+	</g>
+	{
+		!isDrip && (
+			<>
+				<path d="M44 58 H196" stroke="#f4ecdf" stroke-opacity="0.35" stroke-dasharray="3 4" />
+				<circle cx="120" cy="84" r="9" fill="#000" fill-opacity="0.18" />
+				<circle cx="120" cy="84" r="4" fill="#f4ecdf" fill-opacity="0.5" />
+			</>
+		)
+	}
+	<g>
+		<rect x="58" y={isDrip ? 120 : 132} width="124" height={isDrip ? 136 : 128} rx="14" fill="#f4ecdf" />
+		<text x="120" y={isDrip ? 140 : 152} text-anchor="middle" class="bag-brand">LERENG</text>
+		<text x="120" y={isDrip ? 176 : 188} text-anchor="middle" class="bag-title" style={`font-size:${titleSize}px`} fill={color}>{title}</text>
+		<text x="120" y={isDrip ? 196 : 208} text-anchor="middle" class="bag-sub">{subtitle}</text>
+		<g transform={`translate(${120 - 2 * 13} ${isDrip ? 212 : 224})`}>
+			{[1, 2, 3, 4, 5].map((dot, index) => <circle cx={index * 13} cy="0" r="4" fill={dot <= coffee.roast ? "#2a1a12" : "none"} stroke="#2a1a12" stroke-width="1.2" />)}
+		</g>
+		<text x="120" y={isDrip ? 244 : 248} text-anchor="middle" class="bag-meta">
+			{isDrip ? "10 x 12 g" : `${roastLabel(coffee.roast)} · ${altitude} m`}
+		</text>
+	</g>
+	{isDrip && <text x="120" y="102" text-anchor="middle" class="bag-drip">DRIP BAGS</text>}
+</svg>
+
+<style>
+	.bag-art {
+		width: 100%;
+		height: auto;
+		overflow: visible;
+	}
+	.bag-brand {
+		font-family: var(--font-body);
+		font-size: 9px;
+		font-weight: 700;
+		letter-spacing: 0.32em;
+		fill: #2a1a12;
+	}
+	.bag-title {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 1;
+		font-weight: 600;
+		letter-spacing: -0.01em;
+	}
+	.bag-sub {
+		font-family: var(--font-display);
+		font-style: italic;
+		font-size: 13px;
+		fill: #43291d;
+	}
+	.bag-meta {
+		font-family: var(--font-body);
+		font-size: 8.5px;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		fill: #43291d;
+	}
+	.bag-drip {
+		font-family: var(--font-body);
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.3em;
+		fill: #f4ecdf;
+	}
+</style>

@@ -1,0 +1,1531 @@
+---
+import { breadcrumbNode, faqNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { SUPPORT_FAQ, SUPPORT_FAQ_ALL } from "../../data/faq";
+import { CATEGORIES, productsIn } from "../../data/products";
+import { POLICY, SERVICE_CENTRES, SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/support/";
+const title = "Support, warranty and service";
+const description =
+	"Nyala support: 24-month warranty on Nyala gear, 14-day returns, warranty registration, 7 service centres in Indonesia and answers on delivery and instalments.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Support", path },
+];
+
+const tel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
+const cities = Array.from(new Set(SERVICE_CENTRES.map((centre) => centre.city))).map((city) => ({
+	city,
+	key: city.toLowerCase(),
+	count: SERVICE_CENTRES.filter((centre) => centre.city === city).length,
+}));
+
+const quickLinks = [
+	{ icon: "shield", label: "Register a warranty", body: "Get your end date in a minute", href: "#warranty" },
+	{ icon: "pin", label: "Service centres", body: `${SERVICE_CENTRES.length} in ${cities.length} cities`, href: "#centres" },
+	{ icon: "chat", label: "Questions and answers", body: `${SUPPORT_FAQ_ALL.length} answers with real numbers`, href: "#faq" },
+	{ icon: "truck", label: "Track an order", body: "Order number and email", href: href("/track/") },
+] as const;
+
+const whereBought = ["Nyala online", "Nyala store", "Another retailer"];
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[webPageNode({ type: "ContactPage", path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs), faqNode(path, SUPPORT_FAQ_ALL)]}
+>
+	<main id="main">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="page-head sp-head">
+				<p class="eyebrow eyebrow--cyan">Support</p>
+				<h1>Support, warranty and service</h1>
+				<p class="lede">
+					Nyala products carry a {POLICY.warrantyHouseMonths}-month warranty, Ombak Acoustics and Kilat Labs products {POLICY.warrantyPartnerMonths} months. You can return
+					anything within {POLICY.returnDays} days of delivery. {SITE.supportHours}: call {SITE.telephone} or email {SITE.supportEmail}.
+				</p>
+				<dl class="sp-facts">
+					<div>
+						<dt>Nyala warranty</dt>
+						<dd class="mono">{POLICY.warrantyHouseMonths} months</dd>
+					</div>
+					<div>
+						<dt>Partner brands</dt>
+						<dd class="mono">{POLICY.warrantyPartnerMonths} months</dd>
+					</div>
+					<div>
+						<dt>Returns</dt>
+						<dd class="mono">{POLICY.returnDays} days</dd>
+					</div>
+					<div>
+						<dt>Support hours</dt>
+						<dd class="mono">08:00 to 22:00 WIB</dd>
+					</div>
+				</dl>
+			</header>
+
+			<nav class="sp-quick" aria-label="Support shortcuts">
+				<ul role="list">
+					{
+						quickLinks.map((link) => (
+							<li>
+								<a class="sp-quick__card" href={link.href}>
+									<span class="sp-quick__icon">
+										<Icon name={link.icon} size={22} />
+									</span>
+									<span class="sp-quick__text">
+										<strong>{link.label}</strong>
+										<span>{link.body}</span>
+									</span>
+									<Icon name="arrowRight" size={18} class="sp-quick__arrow" />
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</nav>
+		</div>
+
+		<!-- warranty -->
+		<section class="section sp-warranty" id="warranty" aria-labelledby="warranty-title">
+			<div class="container sp-warranty__grid">
+				<div class="sp-warranty__intro">
+					<p class="eyebrow">Warranty</p>
+					<h2 id="warranty-title">Register your warranty</h2>
+					<p class="muted">
+						Bought from Nyala online? Your order already holds the warranty. Register here if you bought in a store or from another retailer, so any service centre can find
+						your product and its end date without the paper receipt.
+					</p>
+					<ul class="sp-cover" role="list">
+						<li>
+							<Icon name="check" size={18} />
+							<span><strong>Covered:</strong> faults in materials and workmanship, and a battery that drops below 80% capacity</span>
+						</li>
+						<li>
+							<Icon name="check" size={18} />
+							<span><strong>Repair or replace</strong> within 14 days of reaching us, or a full refund</span>
+						</li>
+						<li class="sp-cover__no">
+							<Icon name="close" size={18} />
+							<span><strong>Not covered:</strong> drops, cracked glass, and liquid damage beyond the stated water rating</span>
+						</li>
+					</ul>
+					<div class="sp-terms">
+						<div>
+							<span class="mono">{POLICY.warrantyHouseMonths} mo</span>
+							<span>Nyala</span>
+						</div>
+						<div>
+							<span class="mono">{POLICY.warrantyPartnerMonths} mo</span>
+							<span>Ombak Acoustics</span>
+						</div>
+						<div>
+							<span class="mono">{POLICY.warrantyPartnerMonths} mo</span>
+							<span>Kilat Labs</span>
+						</div>
+					</div>
+				</div>
+
+				<div class="sp-form-card panel">
+					<form class="sp-form" data-warranty-form novalidate>
+						<div class="form-summary" tabindex="-1" hidden data-form-summary>
+							<h3>Please fix <span data-summary-count>these</span> before registering</h3>
+							<ul data-summary-list></ul>
+						</div>
+
+						<div class="field">
+							<label for="w-product">Product</label>
+							<select class="select" id="w-product" name="product" aria-describedby="w-product-error">
+								<option value="">Choose your product</option>
+								{
+									CATEGORIES.map((category) => (
+										<optgroup label={category.name}>
+											{productsIn(category.key).map((product) => (
+												<option value={product.slug} data-months={product.warrantyMonths} data-name={product.name}>
+													{product.name}
+												</option>
+											))}
+										</optgroup>
+									))
+								}
+							</select>
+							<p class="field-error" id="w-product-error"></p>
+						</div>
+
+						<div class="field">
+							<label for="w-serial">Serial number</label>
+							<input
+								class="input mono sp-serial"
+								id="w-serial"
+								name="serial"
+								type="text"
+								inputmode="text"
+								autocomplete="off"
+								autocapitalize="characters"
+								spellcheck="false"
+								maxlength="16"
+								placeholder="NY4K2P9X7Q1M"
+								aria-describedby="w-serial-hint w-serial-error"
+							/>
+							<p class="hint" id="w-serial-hint">
+								12 characters: 2 letters, then 10 letters or numbers. It is on the barcode label under the box, and in the app under Device, then About.
+							</p>
+							<p class="field-error" id="w-serial-error"></p>
+						</div>
+
+						<div class="sp-form__row">
+							<div class="field">
+								<label for="w-date">Purchase date</label>
+								<input class="input" id="w-date" name="date" type="date" min="2024-01-01" aria-describedby="w-date-hint w-date-error" />
+								<p class="hint" id="w-date-hint">The date on your receipt, from 1 January 2024</p>
+								<p class="field-error" id="w-date-error"></p>
+							</div>
+
+							<fieldset class="field sp-where" aria-describedby="w-where-error">
+								<legend>Where did you buy it?</legend>
+								<div class="sp-where__options">
+									{
+										whereBought.map((place, index) => (
+											<label class="option-card sp-where__card">
+												<input type="radio" name="where" value={place} id={index === 0 ? "w-where" : undefined} />
+												<span>{place}</span>
+											</label>
+										))
+									}
+								</div>
+								<p class="field-error" id="w-where-error"></p>
+							</fieldset>
+						</div>
+
+						<div class="field">
+							<label for="w-name">Full name</label>
+							<input class="input" id="w-name" name="name" type="text" autocomplete="name" placeholder="Rina Kartika" aria-describedby="w-name-error" />
+							<p class="field-error" id="w-name-error"></p>
+						</div>
+
+						<div class="sp-form__row">
+							<div class="field">
+								<label for="w-email">Email</label>
+								<input class="input" id="w-email" name="email" type="email" autocomplete="email" placeholder="rina@mail.example" aria-describedby="w-email-error" />
+								<p class="field-error" id="w-email-error"></p>
+							</div>
+							<div class="field">
+								<label for="w-phone">Phone</label>
+								<input class="input" id="w-phone" name="phone" type="tel" autocomplete="tel" placeholder="+62 21 0450 1234" aria-describedby="w-phone-hint w-phone-error" />
+								<p class="hint" id="w-phone-hint">Mobile or landline, starting +62 or 0</p>
+								<p class="field-error" id="w-phone-error"></p>
+							</div>
+						</div>
+
+						<div class="field">
+							<label class="checkbox sp-receipt">
+								<input type="checkbox" id="w-receipt" name="receipt" aria-describedby="w-receipt-error" />
+								<span>I have my receipt or order confirmation, and can show it if I make a claim</span>
+							</label>
+							<p class="field-error" id="w-receipt-error"></p>
+						</div>
+
+						<button class="btn btn--primary btn--block" type="submit" data-warranty-submit>
+							<Icon name="shield" size={18} />
+							Register warranty
+						</button>
+						<p class="sp-form__fine">We use these details only to find your warranty at a service centre.</p>
+					</form>
+
+					<div class="sp-success" hidden data-warranty-success tabindex="-1">
+						<span class="sp-success__icon" data-success-icon>
+							<Icon name="check" size={28} />
+						</span>
+						<p class="eyebrow" data-success-eyebrow>Warranty registered</p>
+						<h3 data-success-title>Pulse Buds Pro</h3>
+						<dl class="sp-success__facts">
+							<div>
+								<dt>Registration code</dt>
+								<dd class="mono" data-success-code></dd>
+							</div>
+							<div>
+								<dt data-success-end-label>Covered until</dt>
+								<dd class="mono" data-success-end></dd>
+							</div>
+							<div>
+								<dt>Warranty term</dt>
+								<dd class="mono" data-success-term></dd>
+							</div>
+							<div>
+								<dt>Serial number</dt>
+								<dd class="mono" data-success-serial></dd>
+							</div>
+						</dl>
+						<p class="sp-success__note" data-success-note></p>
+						<p class="sp-success__honest">
+							<Icon name="info" size={16} />
+							<span>This is a demo: nothing was stored or sent, and no warranty record was created.</span>
+						</p>
+						<div class="sp-success__actions">
+							<a class="btn btn--sm" href="#centres">
+								<Icon name="pin" size={16} />
+								Find a service centre
+							</a>
+							<button class="btn btn--ghost btn--sm" type="button" data-warranty-again>Register another product</button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- service centres -->
+		<section class="section sp-centres" id="centres" aria-labelledby="centres-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow eyebrow--cyan">Service centres</p>
+						<h2 id="centres-title">{SERVICE_CENTRES.length} walk-in centres, {cities.length} cities</h2>
+						<p>Warranty repairs, diagnosis and trade-in grading. No appointment needed; bring the product and your receipt or registration code.</p>
+					</div>
+				</div>
+
+				<div class="sp-chips" role="group" aria-label="Filter service centres by city">
+					<button class="chip" type="button" aria-pressed="true" data-city-filter="all">
+						All <span class="mono sp-count">{SERVICE_CENTRES.length}</span>
+					</button>
+					{
+						cities.map((entry) => (
+							<button class="chip" type="button" aria-pressed="false" data-city-filter={entry.key}>
+								{entry.city} <span class="mono sp-count">{entry.count}</span>
+							</button>
+						))
+					}
+				</div>
+				<p class="visually-hidden" aria-live="polite" data-city-status></p>
+
+				<ul class="sp-centre-grid" role="list">
+					{
+						SERVICE_CENTRES.map((centre) => (
+							<li class="sp-centre" data-city={centre.city.toLowerCase()}>
+								<div class="sp-centre__head">
+									<span class="sp-centre__city mono">{centre.city}</span>
+									<h3>{centre.name}</h3>
+								</div>
+								<address class="sp-centre__lines">
+									<span>
+										<Icon name="pin" size={16} />
+										{centre.address}
+									</span>
+									<span>
+										<Icon name="clock" size={16} />
+										{centre.hours} WIB
+									</span>
+									<a href={tel(centre.phone)}>
+										<Icon name="phone" size={16} />
+										<span class="mono">{centre.phone}</span>
+									</a>
+								</address>
+								<ul class="sp-centre__services" role="list" aria-label="Services">
+									{centre.services.map((service) => (
+										<li class:list={["badge", { "badge--cyan": service === "Trade-in grading" }]}>{service}</li>
+									))}
+								</ul>
+								<a
+									class="link-arrow sp-centre__map"
+									href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(centre.address)}`}
+									target="_blank"
+									rel="noopener"
+								>
+									Get directions <span class="visually-hidden">to {centre.name} (opens Google Maps in a new tab)</span>
+									<Icon name="external" size={16} />
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<!-- FAQ -->
+		<section class="section sp-faq" id="faq" aria-labelledby="faq-title">
+			<div class="container sp-faq__grid">
+				<div class="sp-faq__side">
+					<p class="eyebrow">Questions and answers</p>
+					<h2 id="faq-title">Straight answers, real numbers</h2>
+					<p class="muted">
+						Free delivery from {formatRupiah(POLICY.freeShippingFrom)}, {POLICY.returnDays}-day returns and 0% instalments from {formatRupiah(POLICY.instalmentMin)}. Pick a
+						topic or open any question.
+					</p>
+					<nav aria-label="FAQ topics">
+						<ul class="sp-topics" role="list">
+							{
+								SUPPORT_FAQ.map((group) => (
+									<li>
+										<a href={`#faq-${group.id}`}>
+											{group.topic} <span class="mono">{group.items.length}</span>
+										</a>
+									</li>
+								))
+							}
+						</ul>
+					</nav>
+				</div>
+				<div class="sp-faq__groups" data-accordion>
+					{
+						SUPPORT_FAQ.map((group) => (
+							<div class="sp-faq__group" id={`faq-${group.id}`}>
+								<h3 class="sp-faq__topic">{group.topic}</h3>
+								<div class="acc">
+									{group.items.map((item, index) => (
+										<div class="acc__item">
+											<h4 class="acc__heading">
+												<button class="acc__btn" type="button" aria-expanded="false" aria-controls={`faq-${group.id}-${index}`} id={`faq-${group.id}-${index}-btn`}>
+													<span>{item.question}</span>
+													<Icon name="plus" size={18} class="acc__icon" />
+												</button>
+											</h4>
+											<div class="acc__panel" id={`faq-${group.id}-${index}`} role="region" aria-labelledby={`faq-${group.id}-${index}-btn`}>
+												<div class="acc__inner">
+													<p>{item.answer}</p>
+												</div>
+											</div>
+										</div>
+									))}
+								</div>
+							</div>
+						))
+					}
+				</div>
+			</div>
+		</section>
+
+		<!-- contact -->
+		<section class="section sp-contact" aria-labelledby="contact-title">
+			<div class="container">
+				<div class="sp-contact__card grid-bg">
+					<div class="sp-contact__intro">
+						<p class="eyebrow">Contact</p>
+						<h2 id="contact-title">Still stuck? Talk to a person</h2>
+						<p class="muted">{SITE.supportHours}. Most chats get a reply within 5 minutes; emails within one working day.</p>
+					</div>
+					<ul class="sp-contact__list" role="list">
+						<li>
+							<a href={tel(SITE.telephone)}>
+								<span class="sp-contact__icon">
+									<Icon name="phone" size={20} />
+								</span>
+								<span>
+									<span class="sp-contact__label">Phone</span>
+									<strong class="mono">{SITE.telephone}</strong>
+								</span>
+							</a>
+						</li>
+						<li>
+							<a href={tel(SITE.whatsapp)}>
+								<span class="sp-contact__icon">
+									<Icon name="chat" size={20} />
+								</span>
+								<span>
+									<span class="sp-contact__label">WhatsApp chat</span>
+									<strong class="mono">{SITE.whatsapp}</strong>
+								</span>
+							</a>
+						</li>
+						<li>
+							<a href={`mailto:${SITE.supportEmail}`}>
+								<span class="sp-contact__icon">
+									<Icon name="mail" size={20} />
+								</span>
+								<span>
+									<span class="sp-contact__label">Email</span>
+									<strong>{SITE.supportEmail}</strong>
+								</span>
+							</a>
+						</li>
+						<li>
+							<a href="#centres">
+								<span class="sp-contact__icon">
+									<Icon name="home" size={20} />
+								</span>
+								<span>
+									<span class="sp-contact__label">Flagship store</span>
+									<strong>{SITE.address.streetAddress}, {SITE.address.addressLocality}</strong>
+								</span>
+							</a>
+						</li>
+					</ul>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import { iconSvg } from "../../lib/icons";
+
+	/* ---------- warranty form ---------- */
+	const form = document.querySelector<HTMLFormElement>("[data-warranty-form]");
+	const summary = document.querySelector<HTMLElement>("[data-form-summary]");
+	const summaryList = document.querySelector<HTMLElement>("[data-summary-list]");
+	const success = document.querySelector<HTMLElement>("[data-warranty-success]");
+	const submit = document.querySelector<HTMLButtonElement>("[data-warranty-submit]");
+	const EARLIEST = "2024-01-01";
+	const dateFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+
+	/** Today in WIB as YYYY-MM-DD, so the date limit matches the shopper's calendar in Indonesia. */
+	function todayWib(): string {
+		return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+	}
+
+	const dateInput = form?.querySelector<HTMLInputElement>("#w-date");
+	if (dateInput) dateInput.max = todayWib();
+
+	type FieldName = "product" | "serial" | "date" | "where" | "name" | "email" | "phone" | "receipt";
+	const FIELD_ORDER: FieldName[] = ["product", "serial", "date", "where", "name", "email", "phone", "receipt"];
+	const FIELD_ID: Record<FieldName, string> = {
+		product: "w-product",
+		serial: "w-serial",
+		date: "w-date",
+		where: "w-where",
+		name: "w-name",
+		email: "w-email",
+		phone: "w-phone",
+		receipt: "w-receipt",
+	};
+	const LABEL: Record<FieldName, string> = {
+		product: "Product",
+		serial: "Serial number",
+		date: "Purchase date",
+		where: "Where you bought it",
+		name: "Full name",
+		email: "Email",
+		phone: "Phone",
+		receipt: "Receipt",
+	};
+
+	let attempted = false;
+
+	function value(name: FieldName): string {
+		const data = new FormData(form ?? undefined);
+		return String(data.get(name) ?? "").trim();
+	}
+
+	function validate(name: FieldName): string {
+		const raw = value(name);
+		switch (name) {
+			case "product":
+				return raw ? "" : "Choose the product you want to register";
+			case "serial": {
+				const serial = raw.replace(/[\s-]/g, "").toUpperCase();
+				if (!serial) return "Enter the serial number from the box label or the app";
+				if (/[^A-Z0-9]/.test(serial)) return "Use letters and numbers only, without symbols";
+				if (serial.length !== 12) return `The serial number has 12 characters; you entered ${serial.length}`;
+				if (!/^[A-Z]{2}/.test(serial)) return "The serial number starts with two letters, such as NY or KL";
+				return "";
+			}
+			case "date":
+				if (!raw) return "Enter the date on your receipt";
+				if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return "Enter the date as day, month and year";
+				if (raw > todayWib()) return "The purchase date cannot be in the future";
+				if (raw < EARLIEST) return "We can register products bought from 1 January 2024 onwards";
+				return "";
+			case "where":
+				return raw ? "" : "Choose where you bought the product";
+			case "name":
+				if (!raw) return "Enter your full name as it appears on the receipt";
+				if (raw.length < 3) return "Enter your full name, not only initials";
+				return "";
+			case "email":
+				if (!raw) return "Enter your email address";
+				return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(raw) ? "" : "Enter an email address like name@mail.example";
+			case "phone": {
+				if (!raw) return "Enter a phone number we can call about this product";
+				if (/[^\d\s+()-]/.test(raw)) return "Use numbers only, with an optional + at the start";
+				const digits = raw.replace(/\D/g, "");
+				if (!/^(\+62|62|0)/.test(raw.replace(/[\s()-]/g, ""))) return "Start with +62 or 0, for example +62 21 0450 1234";
+				if (digits.length < 9 || digits.length > 14) return "Phone numbers in Indonesia have 9 to 14 digits";
+				return "";
+			}
+			case "receipt":
+				return raw ? "" : "Confirm you have the receipt; a service centre asks to see it for a claim";
+		}
+	}
+
+	function showError(name: FieldName, message: string): void {
+		const error = document.getElementById(`${FIELD_ID[name]}-error`);
+		if (error) error.innerHTML = message ? `${iconSvg("alert", 16)}<span></span>` : "";
+		error?.querySelector("span")?.append(message);
+		const controls = name === "where" ? Array.from(form?.querySelectorAll<HTMLInputElement>('input[name="where"]') ?? []) : [document.getElementById(FIELD_ID[name])];
+		controls.forEach((control) => {
+			if (!control) return;
+			if (message) control.setAttribute("aria-invalid", "true");
+			else control.removeAttribute("aria-invalid");
+		});
+		error?.closest(".field")?.classList.toggle("has-error", Boolean(message));
+	}
+
+	function renderSummary(errors: [FieldName, string][]): void {
+		if (!summary || !summaryList) return;
+		summary.hidden = errors.length === 0;
+		const count = summary.querySelector("[data-summary-count]");
+		if (count) count.textContent = errors.length === 1 ? "1 thing" : `${errors.length} things`;
+		summaryList.innerHTML = "";
+		errors.forEach(([name, message]) => {
+			const item = document.createElement("li");
+			const link = document.createElement("a");
+			link.href = `#${FIELD_ID[name]}`;
+			link.textContent = `${LABEL[name]}: ${message}`;
+			link.addEventListener("click", (event) => {
+				event.preventDefault();
+				document.getElementById(FIELD_ID[name])?.focus();
+			});
+			item.append(link);
+			summaryList.append(item);
+		});
+	}
+
+	function liveCheck(event: Event): void {
+		if (!attempted) return;
+		const target = event.target as HTMLInputElement;
+		const name = target.name as FieldName;
+		if (!FIELD_ORDER.includes(name)) return;
+		showError(name, validate(name));
+		const errors = FIELD_ORDER.map((field) => [field, validate(field)] as [FieldName, string]).filter(([, message]) => message);
+		renderSummary(errors);
+	}
+
+	form?.addEventListener("input", liveCheck);
+	form?.addEventListener("change", liveCheck);
+	form?.querySelectorAll<HTMLInputElement>("input, select").forEach((control) =>
+		control.addEventListener("blur", () => {
+			const name = control.name as FieldName;
+			if (control.type === "radio" || control.type === "checkbox") return;
+			if (!attempted && !control.value) return;
+			showError(name, validate(name));
+		}),
+	);
+
+	function addMonths(iso: string, months: number): Date {
+		const [year, month, day] = iso.split("-").map(Number) as [number, number, number];
+		return new Date(Date.UTC(year, month - 1 + months, day));
+	}
+
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+		attempted = true;
+		const errors = FIELD_ORDER.map((field) => [field, validate(field)] as [FieldName, string]).filter(([, message]) => message);
+		FIELD_ORDER.forEach((field) => showError(field, validate(field)));
+		renderSummary(errors);
+		if (errors.length) {
+			summary?.focus();
+			return;
+		}
+		if (!submit) return;
+		submit.classList.add("is-loading");
+		submit.setAttribute("aria-busy", "true");
+		window.setTimeout(() => {
+			submit.classList.remove("is-loading");
+			submit.removeAttribute("aria-busy");
+			showSuccess();
+		}, 700);
+	});
+
+	function showSuccess(): void {
+		const select = form?.querySelector<HTMLSelectElement>("#w-product");
+		const option = select?.selectedOptions[0];
+		const months = Number(option?.dataset.months ?? 12);
+		const purchase = value("date");
+		const end = addMonths(purchase, months);
+		const expired = end.getTime() < Date.parse(`${todayWib()}T00:00:00Z`);
+		const code = `WR-${Array.from({ length: 8 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("")}`;
+		const set = (selector: string, text: string) => {
+			const el = success?.querySelector(selector);
+			if (el) el.textContent = text;
+		};
+		set("[data-success-title]", option?.dataset.name ?? "Your product");
+		set("[data-success-code]", code);
+		set("[data-success-end]", dateFormat.format(end));
+		set("[data-success-term]", `${months} months from ${dateFormat.format(addMonths(purchase, 0))}`);
+		set("[data-success-serial]", value("serial").replace(/[\s-]/g, "").toUpperCase());
+		set("[data-success-eyebrow]", expired ? "Registered, warranty ended" : "Warranty registered");
+		set("[data-success-end-label]", expired ? "Warranty ended" : "Covered until");
+		set(
+			"[data-success-note]",
+			expired
+				? "This product is past its warranty term. A service centre can still diagnose it for free and quote a paid repair before any work starts."
+				: "Bring the product and this code to any service centre for a claim, or contact us and we send a free JNE pickup.",
+		);
+		success?.classList.toggle("is-expired", expired);
+		const icon = success?.querySelector("[data-success-icon]");
+		if (icon) icon.innerHTML = iconSvg(expired ? "info" : "check", 28);
+		form!.hidden = true;
+		success!.hidden = false;
+		success!.focus({ preventScroll: true });
+		success!.scrollIntoView({ behavior: "smooth", block: "nearest" });
+	}
+
+	document.querySelector("[data-warranty-again]")?.addEventListener("click", () => {
+		form?.reset();
+		attempted = false;
+		FIELD_ORDER.forEach((field) => showError(field, ""));
+		renderSummary([]);
+		success!.hidden = true;
+		form!.hidden = false;
+		document.getElementById("w-product")?.focus();
+	});
+
+	/* ---------- centre filter ---------- */
+	const cityChips = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-city-filter]"));
+	const cityStatus = document.querySelector<HTMLElement>("[data-city-status]");
+	cityChips.forEach((chip) =>
+		chip.addEventListener("click", () => {
+			const key = chip.dataset.cityFilter ?? "all";
+			let shown = 0;
+			cityChips.forEach((entry) => entry.setAttribute("aria-pressed", String(entry === chip)));
+			document.querySelectorAll<HTMLElement>("[data-city]").forEach((card) => {
+				card.hidden = key !== "all" && card.dataset.city !== key;
+				if (!card.hidden) shown += 1;
+			});
+			if (cityStatus) cityStatus.textContent = `Showing ${shown} service centre${shown === 1 ? "" : "s"}`;
+		}),
+	);
+
+	/* ---------- accordion ---------- */
+	function setOpen(button: HTMLButtonElement, open: boolean): void {
+		button.setAttribute("aria-expanded", String(open));
+		button.closest(".acc__item")?.classList.toggle("is-open", open);
+	}
+
+	document.querySelectorAll<HTMLButtonElement>("[data-accordion] .acc__btn").forEach((button) => {
+		button.addEventListener("click", () => setOpen(button, button.getAttribute("aria-expanded") !== "true"));
+	});
+
+	/* A link to #faq-delivery opens that topic's first answer. */
+	function openFromHash(): void {
+		const group = location.hash.startsWith("#faq-") ? document.getElementById(location.hash.slice(1)) : null;
+		const button = group?.querySelector<HTMLButtonElement>(".acc__btn");
+		if (button) setOpen(button, true);
+	}
+	window.addEventListener("hashchange", openFromHash);
+	openFromHash();
+</script>
+
+<style>
+	.sp-head {
+		border-bottom: 0;
+		padding-bottom: var(--s-5);
+	}
+
+	.sp-head h1 {
+		max-width: 16ch;
+	}
+
+	.sp-head .lede {
+		max-width: 68ch;
+	}
+
+	.sp-facts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1px;
+		margin-top: var(--s-6);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--line);
+		overflow: hidden;
+	}
+
+	.sp-facts div {
+		display: grid;
+		gap: 4px;
+		padding: var(--s-4);
+		background: var(--surface);
+	}
+
+	.sp-facts dt {
+		font-size: var(--fs-xs);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--text-2);
+	}
+
+	.sp-facts dd {
+		font-size: var(--fs-md);
+		font-weight: 600;
+	}
+
+	.sp-facts div:first-child dd {
+		color: var(--lime);
+	}
+
+	@media (min-width: 820px) {
+		.sp-facts {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	/* quick links */
+	.sp-quick ul {
+		display: grid;
+		gap: var(--s-3);
+		list-style: none;
+	}
+
+	@media (min-width: 640px) {
+		.sp-quick ul {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.sp-quick ul {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	.sp-quick__card {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		height: 100%;
+		padding: var(--s-4);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line-2);
+		background: var(--bg-raised);
+		text-decoration: none;
+		transition:
+			border-color var(--dur) var(--ease-out),
+			box-shadow var(--dur) var(--ease-out),
+			transform var(--dur-fast) var(--ease-out);
+	}
+
+	.sp-quick__card:hover {
+		border-color: var(--lime-line);
+		box-shadow: var(--glow-lime);
+	}
+
+	.sp-quick__card:active {
+		transform: scale(0.98);
+	}
+
+	.sp-quick__icon {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 44px;
+		height: 44px;
+		border-radius: var(--r-md);
+		background: var(--surface-2);
+		color: var(--lime);
+	}
+
+	.sp-quick__text {
+		display: grid;
+		flex: 1;
+		min-width: 0;
+	}
+
+	.sp-quick__text span {
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.sp-quick__card :global(.sp-quick__arrow) {
+		flex: none;
+		color: var(--text-3);
+		transition:
+			transform var(--dur) var(--ease-out),
+			color var(--dur) var(--ease-out);
+	}
+
+	.sp-quick__card:hover :global(.sp-quick__arrow) {
+		color: var(--lime);
+		transform: translateX(3px);
+	}
+
+	/* warranty */
+	.sp-warranty,
+	.sp-centres,
+	.sp-faq {
+		scroll-margin-top: var(--header-h);
+	}
+
+	.sp-warranty__grid {
+		display: grid;
+		gap: var(--s-6);
+		align-items: start;
+	}
+
+	@media (min-width: 1024px) {
+		.sp-warranty__grid {
+			grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+			gap: var(--s-8);
+		}
+		.sp-warranty__intro {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-5));
+		}
+	}
+
+	.sp-warranty__intro {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.sp-warranty__intro h2 {
+		font-size: var(--fs-2xl);
+	}
+
+	.sp-cover {
+		display: grid;
+		gap: var(--s-3);
+		list-style: none;
+	}
+
+	.sp-cover li {
+		display: flex;
+		gap: var(--s-3);
+		color: var(--text-2);
+	}
+
+	.sp-cover svg {
+		flex: none;
+		margin-top: 3px;
+		color: var(--lime);
+	}
+
+	.sp-cover strong {
+		color: var(--text);
+	}
+
+	.sp-cover__no svg {
+		color: var(--danger);
+	}
+
+	.sp-terms {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-2);
+	}
+
+	.sp-terms div {
+		display: grid;
+		gap: 2px;
+		padding: var(--s-3);
+		border-radius: var(--r-md);
+		border: 1px solid var(--line);
+		background: var(--surface);
+		font-size: var(--fs-xs);
+		color: var(--text-2);
+	}
+
+	.sp-terms .mono {
+		font-size: var(--fs-lg);
+		font-weight: 600;
+		color: var(--text);
+	}
+
+	.sp-terms div:first-child .mono {
+		color: var(--lime);
+	}
+
+	.sp-form-card {
+		padding: var(--s-5);
+		border-radius: var(--r-xl);
+		box-shadow: var(--shadow-1);
+	}
+
+	@media (min-width: 820px) {
+		.sp-form-card {
+			padding: var(--s-6);
+		}
+	}
+
+	.sp-form {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.sp-form__row {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 640px) {
+		.sp-form__row {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	.sp-serial {
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+	}
+
+	.sp-serial::placeholder {
+		text-transform: none;
+	}
+
+	.sp-where {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-width: 0;
+	}
+
+	.sp-where legend {
+		margin-bottom: var(--s-2);
+		padding: 0;
+		font-size: var(--fs-sm);
+		font-weight: 600;
+	}
+
+	.sp-where__options {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.sp-where__card {
+		grid-template-columns: auto 1fr;
+		min-height: 48px;
+		padding: var(--s-2) var(--s-4);
+		font-size: var(--fs-sm);
+	}
+
+	.sp-where:has([aria-invalid="true"]) .sp-where__card {
+		border-color: var(--danger);
+	}
+
+	.sp-receipt {
+		align-items: flex-start;
+		min-height: 44px;
+	}
+
+	.sp-receipt input {
+		margin-top: 2px;
+	}
+
+	.sp-receipt:has([aria-invalid="true"]) input {
+		border-color: var(--danger);
+	}
+
+	.sp-form__fine {
+		margin-top: calc(var(--s-3) * -1);
+		font-size: var(--fs-xs);
+		color: var(--text-2);
+		text-align: center;
+	}
+
+	.form-summary {
+		outline: none;
+	}
+
+	.form-summary:focus-visible {
+		box-shadow: 0 0 0 2px var(--cyan);
+	}
+
+	.sp-success {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+		outline: none;
+	}
+
+	.sp-success__icon {
+		display: grid;
+		place-items: center;
+		width: 64px;
+		height: 64px;
+		border-radius: 20px;
+		background: var(--lime);
+		color: var(--on-lime);
+		box-shadow: 0 0 40px rgb(198 255 61 / 0.3);
+		animation: pop 500ms var(--ease-spring);
+	}
+
+	.sp-success.is-expired .sp-success__icon {
+		background: var(--warn);
+		box-shadow: none;
+	}
+
+	.sp-success.is-expired .eyebrow {
+		color: var(--warn);
+	}
+
+	.sp-success h3 {
+		font-size: var(--fs-2xl);
+	}
+
+	.sp-success__facts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1px;
+		width: 100%;
+		border-radius: var(--r-md);
+		border: 1px solid var(--line);
+		background: var(--line);
+		overflow: hidden;
+	}
+
+	.sp-success__facts div {
+		display: grid;
+		gap: 2px;
+		padding: var(--s-3) var(--s-4);
+		background: var(--bg-raised);
+		min-width: 0;
+	}
+
+	.sp-success__facts dt {
+		font-size: var(--fs-xs);
+		color: var(--text-2);
+	}
+
+	.sp-success__facts dd {
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+
+	.sp-success__facts div:nth-child(2) dd {
+		color: var(--lime);
+	}
+
+	.sp-success.is-expired .sp-success__facts div:nth-child(2) dd {
+		color: var(--warn);
+	}
+
+	.sp-success__note {
+		color: var(--text-2);
+	}
+
+	.sp-success__honest {
+		display: flex;
+		gap: var(--s-2);
+		width: 100%;
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--cyan-soft);
+		border: 1px solid var(--cyan-line);
+		font-size: var(--fs-sm);
+	}
+
+	.sp-success__honest svg {
+		flex: none;
+		margin-top: 3px;
+		color: var(--cyan);
+	}
+
+	.sp-success__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.sp-success__actions .btn {
+		min-height: 44px;
+	}
+
+	/* centres */
+	.sp-centres {
+		border-top: 1px solid var(--line);
+		background: var(--bg-raised);
+	}
+
+	.sp-chips {
+		display: flex;
+		gap: var(--s-2);
+		margin-bottom: var(--s-5);
+		margin-inline: calc(var(--gutter) * -1);
+		padding-inline: var(--gutter);
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.sp-chips::-webkit-scrollbar {
+		display: none;
+	}
+
+	.sp-chips .chip {
+		flex: none;
+	}
+
+	.sp-count {
+		font-size: var(--fs-xs);
+		color: var(--text-2);
+	}
+
+	.chip[aria-pressed="true"] .sp-count {
+		color: var(--lime);
+	}
+
+	@media (min-width: 820px) {
+		.sp-chips {
+			flex-wrap: wrap;
+			margin-inline: 0;
+			padding-inline: 0;
+		}
+	}
+
+	.sp-centre-grid {
+		display: grid;
+		gap: var(--s-4);
+		list-style: none;
+	}
+
+	@media (min-width: 720px) {
+		.sp-centre-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 1200px) {
+		.sp-centre-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.sp-centre {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--surface);
+		transition:
+			border-color var(--dur) var(--ease-out),
+			box-shadow var(--dur) var(--ease-out);
+	}
+
+	.sp-centre:hover {
+		border-color: var(--line-3);
+		box-shadow: var(--shadow-1);
+	}
+
+	.sp-centre__head {
+		display: grid;
+		gap: var(--s-1);
+	}
+
+	.sp-centre__city {
+		font-size: var(--fs-xs);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--cyan);
+	}
+
+	.sp-centre h3 {
+		font-size: var(--fs-lg);
+	}
+
+	.sp-centre__lines {
+		display: grid;
+		gap: var(--s-2);
+		font-style: normal;
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.sp-centre__lines > * {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-2);
+	}
+
+	.sp-centre__lines svg {
+		flex: none;
+		margin-top: 3px;
+		color: var(--text-3);
+	}
+
+	.sp-centre__lines a {
+		align-items: center;
+		min-height: 44px;
+		color: var(--text);
+		text-decoration: none;
+	}
+
+	.sp-centre__lines a:hover {
+		color: var(--lime);
+	}
+
+	.sp-centre__lines a svg {
+		margin-top: 0;
+	}
+
+	.sp-centre__services {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		list-style: none;
+	}
+
+	.sp-centre__services .badge {
+		height: auto;
+		min-height: 24px;
+		white-space: normal;
+		text-transform: none;
+		letter-spacing: 0;
+		font-family: var(--font-body);
+		font-weight: 500;
+	}
+
+	.sp-centre__map {
+		margin-top: auto;
+		align-self: flex-start;
+	}
+
+	.sp-centre__map:hover :global(svg) {
+		transform: translate(2px, -2px);
+	}
+
+	/* faq */
+	.sp-faq__grid {
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	@media (min-width: 1024px) {
+		.sp-faq__grid {
+			grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.5fr);
+			gap: var(--s-8);
+			align-items: start;
+		}
+		.sp-faq__side {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-5));
+		}
+	}
+
+	.sp-faq__side {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.sp-faq__side h2 {
+		font-size: var(--fs-2xl);
+	}
+
+	.sp-topics {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		list-style: none;
+	}
+
+	.sp-topics a {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 44px;
+		padding: 0 var(--s-4);
+		border-radius: var(--r-pill);
+		border: 1px solid var(--line-2);
+		background: var(--surface);
+		font-size: var(--fs-sm);
+		text-decoration: none;
+		transition:
+			border-color var(--dur-fast) var(--ease-out),
+			background-color var(--dur-fast) var(--ease-out);
+	}
+
+	.sp-topics a:hover {
+		border-color: var(--lime-line);
+		background: var(--surface-2);
+	}
+
+	.sp-topics .mono {
+		font-size: var(--fs-xs);
+		color: var(--text-2);
+	}
+
+	@media (min-width: 1024px) {
+		.sp-topics {
+			flex-direction: column;
+			align-items: stretch;
+		}
+		.sp-topics a {
+			justify-content: space-between;
+			border-radius: var(--r-md);
+		}
+	}
+
+	.sp-faq__groups {
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	.sp-faq__group {
+		scroll-margin-top: calc(var(--header-h) + var(--s-4));
+	}
+
+	.sp-faq__topic {
+		margin-bottom: var(--s-2);
+		font-family: var(--font-mono);
+		font-size: var(--fs-xs);
+		font-weight: 500;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--lime);
+	}
+
+	.acc {
+		border-top: 1px solid var(--line-2);
+	}
+
+	.acc__item {
+		border-bottom: 1px solid var(--line-2);
+	}
+
+	.acc__heading {
+		font-size: var(--fs-md);
+	}
+
+	.acc__btn {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-4);
+		width: 100%;
+		min-height: 56px;
+		padding: var(--s-4) 0;
+		border: 0;
+		background: none;
+		color: var(--text);
+		font: inherit;
+		font-weight: 600;
+		text-align: left;
+		transition: color var(--dur-fast) var(--ease-out);
+	}
+
+	.acc__btn:hover {
+		color: var(--lime);
+	}
+
+	.acc__btn:active :global(.acc__icon) {
+		transform: scale(0.85);
+	}
+
+	.acc__btn :global(.acc__icon) {
+		flex: none;
+		transition: transform var(--dur) var(--ease-out);
+	}
+
+	.acc__btn[aria-expanded="true"] :global(.acc__icon) {
+		transform: rotate(45deg);
+		color: var(--lime);
+	}
+
+	.acc__panel {
+		display: grid;
+		grid-template-rows: 0fr;
+		visibility: hidden;
+		transition:
+			grid-template-rows var(--dur) var(--ease-out),
+			visibility 0s linear var(--dur);
+	}
+
+	.acc__item.is-open .acc__panel {
+		grid-template-rows: 1fr;
+		visibility: visible;
+		transition:
+			grid-template-rows var(--dur) var(--ease-out),
+			visibility 0s;
+	}
+
+	.acc__inner {
+		overflow: hidden;
+	}
+
+	.acc__inner p {
+		padding-bottom: var(--s-5);
+		color: var(--text-2);
+		max-width: 68ch;
+	}
+
+	/* contact */
+	.sp-contact {
+		padding-top: 0;
+	}
+
+	.sp-contact__card {
+		display: grid;
+		gap: var(--s-6);
+		padding: var(--s-6) var(--s-5);
+		border-radius: var(--r-xl);
+		border: 1px solid var(--line-2);
+		background-color: var(--surface);
+	}
+
+	@media (min-width: 1024px) {
+		.sp-contact__card {
+			grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.4fr);
+			align-items: center;
+			padding: var(--s-7);
+		}
+	}
+
+	.sp-contact__intro {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.sp-contact__intro h2 {
+		font-size: var(--fs-2xl);
+	}
+
+	.sp-contact__list {
+		display: grid;
+		gap: var(--s-3);
+		list-style: none;
+	}
+
+	@media (min-width: 640px) {
+		.sp-contact__list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	.sp-contact__list a {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		height: 100%;
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		border: 1px solid var(--line);
+		background: var(--bg-raised);
+		text-decoration: none;
+		transition:
+			border-color var(--dur) var(--ease-out),
+			transform var(--dur-fast) var(--ease-out);
+	}
+
+	.sp-contact__list a:hover {
+		border-color: var(--lime-line);
+	}
+
+	.sp-contact__list a:active {
+		transform: scale(0.98);
+	}
+
+	.sp-contact__list a > span:last-child {
+		display: grid;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.sp-contact__icon {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 44px;
+		height: 44px;
+		border-radius: var(--r-sm);
+		background: var(--lime-soft);
+		color: var(--lime);
+	}
+
+	.sp-contact__label {
+		font-size: var(--fs-xs);
+		color: var(--text-2);
+	}
+</style>

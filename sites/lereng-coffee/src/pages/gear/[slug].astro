@@ -1,0 +1,466 @@
+---
+import { formatRupiah, href, nodeId, productNode, webPageNode } from "@showcase/seo";
+import { getImage, Picture } from "astro:assets";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import GearCard from "../../components/GearCard.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import Reviews from "../../components/Reviews.astro";
+import Stars from "../../components/Stars.astro";
+import { COFFEES, coffeeBySlug } from "../../data/coffees";
+import { type Gear, GEAR } from "../../data/gear";
+import { GUIDES } from "../../data/brew";
+import { POLICIES } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { gearLine } from "../../lib/lines";
+import { photo } from "../../lib/photos";
+
+export function getStaticPaths() {
+	return GEAR.map((gear) => ({ params: { slug: gear.slug }, props: { gear } }));
+}
+
+interface Props {
+	gear: Gear;
+}
+
+const { gear } = Astro.props;
+const path = `/gear/${gear.slug}/`;
+const image = photo(gear.photo);
+const thumb = await getImage({ src: image, width: 160, height: 160, format: "webp", fit: "cover" });
+const line = gearLine(gear, thumb.src);
+const title = gear.name;
+const description = `${gear.name}: ${gear.short.toLowerCase()}. ${formatRupiah(gear.price)}, 12 month warranty, ships from Bandung with JNE, SiCepat or GoSend.`.slice(0, 160);
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Shop", path: "/shop/" },
+	{ name: gear.name, path },
+];
+// The gear's own pairings first, topped up with the most reviewed whole bean coffees so the row is always full.
+const pairs = [
+	...gear.pairsWith.map((slug) => coffeeBySlug[slug]!),
+	...COFFEES.filter((coffee) => coffee.kind === "beans" && !gear.pairsWith.includes(coffee.slug)).sort((a, b) => b.rating.count - a.rating.count),
+].slice(0, 3);
+const guides = GUIDES.filter((guide) => guide.gear.includes(gear.slug));
+// One item from each other category, so the setup row shows a dripper, a kettle, a grinder or a scale.
+const more = GEAR.filter((item) => item.category !== gear.category)
+	.filter((item, index, list) => list.findIndex((other) => other.category === item.category) === index)
+	.slice(0, 3);
+
+const product = productNode({
+	path,
+	name: gear.name,
+	description: gear.description.join(" "),
+	images: [image.src],
+	sku: `LRG-GEAR-${gear.slug.toUpperCase().slice(0, 20)}`,
+	brand: "Lereng Coffee Roasters",
+	category: `Coffee brewing equipment > ${gear.category}`,
+	price: gear.price,
+	priceValidUntil: "2027-12-31",
+	rating: gear.rating,
+	reviews: gear.reviews.map((review) => ({ author: review.author, rating: review.rating, body: review.body, datePublished: review.date, title: review.title })),
+	extra: { additionalProperty: gear.specs.map((spec) => ({ "@type": "PropertyValue", name: spec.label, value: spec.value })) },
+});
+const jsonLd = [webPageNode({ type: "ItemPage", path, name: gear.name, description, image: image.src, mainEntity: nodeId(path, "product"), hasBreadcrumb: true }), product];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} crumbs={crumbs} image={image.src} imageAlt={gear.photoAlt} type="product">
+	<main id="main">
+		<div class="container page-top">
+			<Breadcrumbs crumbs={crumbs} />
+		</div>
+		<section class="container gear-top">
+			<div class="gear-photo">
+				<Picture src={image} alt={gear.photoAlt} widths={[480, 720, 1000, 1300]} sizes="(max-width: 900px) 92vw, 50vw" formats={["avif", "webp"]} loading="eager" fetchpriority="high" />
+				{gear.badge && <span class:list={["badge g-badge", gear.badge === "New" ? "badge-leaf" : "badge-honey"]}>{gear.badge}</span>}
+			</div>
+			<div class="gear-buy">
+				<p class="gear-cat">{gear.category}</p>
+				<h1>{gear.name}</h1>
+				<p class="gear-short">{gear.short}.</p>
+				<a class="buy-rating" href="#reviews"><Stars value={gear.rating.value} count={gear.rating.count} /><span class="sr-only">Read reviews</span></a>
+				<p class="gear-price price">{formatRupiah(gear.price)}</p>
+				<div class="prose gear-desc">
+					{gear.description.map((paragraph) => <p>{paragraph}</p>)}
+				</div>
+				<form class="buy-row" data-gear-form data-line={JSON.stringify(line)}>
+					<div class="qty" role="group" aria-label="Quantity">
+						<button type="button" class="qty-btn" data-qty="-1" aria-label="Decrease quantity"><Icon name="minus" size={18} /></button>
+						<input type="number" name="qty" value="1" min="1" max="20" inputmode="numeric" aria-label="Quantity" data-qty-input />
+						<button type="button" class="qty-btn" data-qty="1" aria-label="Increase quantity"><Icon name="plus" size={18} /></button>
+					</div>
+					<button class="btn btn-clay add-btn" type="submit" data-add-btn><Icon name="bag" size={18} /> <span data-add-label>Add to bag</span></button>
+				</form>
+				<ul class="assurances">
+					<li><Icon name="shield" size={18} /> 12 month warranty against defects, replaced from Bandung</li>
+					<li><Icon name="truck" size={18} /> Free JNE shipping from {formatRupiah(POLICIES.freeShippingFrom)}, GoSend Instant in Bandung</li>
+				</ul>
+			</div>
+		</section>
+
+		<section class="section container gear-details" aria-label="Specifications and contents">
+			<div class="spec-card">
+				<h2>Specifications</h2>
+				<dl>
+					{
+						gear.specs.map((spec) => (
+							<div>
+								<dt>{spec.label}</dt>
+								<dd>{spec.value}</dd>
+							</div>
+						))
+					}
+				</dl>
+			</div>
+			<div class="spec-card">
+				<h2>In the box</h2>
+				<ul class="inbox">
+					{
+						gear.inBox.map((item) => (
+							<li>
+								<Icon name="check" size={18} /> {item}
+							</li>
+						))
+					}
+				</ul>
+				{
+					guides.length > 0 && (
+						<>
+							<h3>Brew with it</h3>
+							<ul class="guide-links">
+								{guides.map((guide) => (
+									<li>
+										<a class="arrow-link" href={href(`/brew/${guide.slug}/`)}>
+											{guide.name} guide <Icon name="arrowRight" size={18} />
+										</a>
+									</li>
+								))}
+							</ul>
+						</>
+					)
+				}
+			</div>
+		</section>
+
+		<div class="container section rv-wrap">
+			<Reviews rating={gear.rating} reviews={gear.reviews} productName={gear.name} />
+		</div>
+
+		<section class="section pairs" aria-labelledby="pairs-title">
+			<div class="container">
+				<div class="section-head">
+					<h2 id="pairs-title">Coffees that shine in it</h2>
+				</div>
+				<div class="pair-grid">
+					{pairs.map((coffee) => <ProductCard coffee={coffee} />)}
+				</div>
+				<h2 class="more-title">Complete the setup</h2>
+				<div class="pair-grid more-grid">
+					{more.map((item) => <GearCard gear={item} />)}
+				</div>
+			</div>
+		</section>
+
+		<div class="sticky-buy" data-sticky-buy aria-hidden="true">
+			<div>
+				<p class="sb-name">{gear.name}</p>
+				<p class="sb-variant">{formatRupiah(gear.price)}</p>
+			</div>
+			<button class="btn btn-clay" type="button" data-sticky-add tabindex="-1"><Icon name="bag" size={18} /> Add to bag</button>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.gear-top {
+		display: grid;
+		grid-template-columns: 1.1fr 1fr;
+		gap: clamp(var(--space-6), 5vw, var(--space-9));
+		align-items: start;
+		padding-block: var(--space-5) var(--space-7);
+	}
+	.gear-photo {
+		position: sticky;
+		top: 96px;
+		border-radius: var(--r-xl);
+		overflow: hidden;
+		aspect-ratio: 1;
+		background: var(--sand);
+	}
+	.gear-photo :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.g-badge {
+		position: absolute;
+		top: 18px;
+		left: 18px;
+	}
+	.gear-cat {
+		font-weight: 600;
+		font-size: var(--step--1);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--clay-ink);
+	}
+	.gear-buy h1 {
+		font-size: var(--step-5);
+		margin-block: var(--space-3);
+	}
+	.gear-short {
+		font-size: var(--step-1);
+		color: var(--muted);
+	}
+	.buy-rating {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		text-decoration: none;
+	}
+	.gear-price {
+		font-size: var(--step-3);
+		margin-block: var(--space-3) var(--space-5);
+	}
+	.gear-desc {
+		margin-bottom: var(--space-6);
+	}
+	.buy-row {
+		display: flex;
+		gap: var(--space-3);
+	}
+	.qty {
+		display: flex;
+		align-items: center;
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--r-pill);
+		background: #fff;
+	}
+	.qty-btn {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 48px;
+		border: 0;
+		background: transparent;
+		border-radius: var(--r-pill);
+	}
+	.qty-btn:hover {
+		background: var(--cream);
+	}
+	.qty input {
+		width: 2.5rem;
+		border: 0;
+		background: transparent;
+		text-align: center;
+		font-weight: 700;
+		font-size: 1rem;
+		appearance: textfield;
+		-moz-appearance: textfield;
+	}
+	.qty input::-webkit-inner-spin-button,
+	.qty input::-webkit-outer-spin-button {
+		-webkit-appearance: none;
+		margin: 0;
+	}
+	.add-btn {
+		flex: 1;
+		min-height: 52px;
+		min-width: 0;
+	}
+	.add-btn:global(.is-added) {
+		--btn-bg: var(--leaf);
+	}
+	.assurances {
+		list-style: none;
+		margin: var(--space-6) 0 0;
+		padding: var(--space-5);
+		display: grid;
+		gap: var(--space-3);
+		border-radius: var(--r-lg);
+		background: var(--paper);
+		font-size: var(--step--1);
+	}
+	.assurances li {
+		display: flex;
+		gap: var(--space-3);
+	}
+	.assurances :global(svg) {
+		flex: none;
+		color: var(--clay-ink);
+	}
+	.gear-details {
+		display: grid;
+		grid-template-columns: 1.3fr 1fr;
+		gap: var(--space-5);
+		padding-top: 0;
+	}
+	.spec-card {
+		padding: var(--space-6);
+		border-radius: var(--r-xl);
+		background: var(--paper);
+		border: 1px solid var(--line);
+	}
+	.spec-card h2 {
+		font-size: var(--step-3);
+		margin-bottom: var(--space-5);
+	}
+	.spec-card h3 {
+		font-size: var(--step-1);
+		margin-block: var(--space-6) var(--space-2);
+	}
+	.spec-card dl {
+		margin: 0;
+	}
+	.spec-card dl div {
+		display: grid;
+		grid-template-columns: 9rem 1fr;
+		gap: var(--space-4);
+		padding-block: var(--space-3);
+		border-bottom: 1px dashed var(--line-strong);
+	}
+	.spec-card dt {
+		font-weight: 600;
+		color: var(--muted);
+	}
+	.spec-card dd {
+		margin: 0;
+		font-weight: 500;
+	}
+	.inbox,
+	.guide-links {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--space-3);
+	}
+	.inbox li {
+		display: flex;
+		gap: var(--space-3);
+		align-items: center;
+	}
+	.inbox :global(svg) {
+		color: var(--leaf);
+		flex: none;
+	}
+	.rv-wrap {
+		padding-top: 0;
+	}
+	.pairs {
+		background: var(--paper);
+	}
+	.pair-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--space-5);
+	}
+	.more-title {
+		font-size: var(--step-3);
+		margin-block: var(--space-8) var(--space-5);
+	}
+	.sticky-buy {
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 50;
+		display: none;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding: var(--space-3) var(--gutter) max(var(--space-3), env(safe-area-inset-bottom));
+		background: var(--paper);
+		border-top: 1px solid var(--line);
+		box-shadow: 0 -12px 30px -18px rgb(42 26 18 / 0.5);
+		transform: translateY(110%);
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+	.sticky-buy.is-visible {
+		transform: none;
+	}
+	.sb-name {
+		font-weight: 700;
+		line-height: 1.2;
+	}
+	.sb-variant {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	@media (max-width: 1100px) {
+		.sticky-buy {
+			display: flex;
+		}
+	}
+	@media (max-width: 900px) {
+		.gear-top,
+		.gear-details {
+			grid-template-columns: 1fr;
+		}
+		.gear-photo {
+			position: relative;
+			top: 0;
+			aspect-ratio: 4 / 3;
+		}
+		.pair-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+		.pair-grid > :global(:nth-child(3)) {
+			display: none;
+		}
+	}
+	@media (max-width: 600px) {
+		.pair-grid {
+			grid-template-columns: 1fr;
+		}
+		.pair-grid > :global(:nth-child(3)) {
+			display: flex;
+		}
+		.spec-card {
+			padding: var(--space-5);
+		}
+		.spec-card dl div {
+			grid-template-columns: 1fr;
+			gap: 2px;
+		}
+	}
+</style>
+
+<script>
+	import { href } from "@showcase/seo";
+	import { addLine, bumpBag, type CartLine, showToast } from "../../scripts/cart";
+	import { watchStickyBar } from "../../scripts/sticky-buy";
+
+	const form = document.querySelector<HTMLFormElement>("[data-gear-form]")!;
+	const base = JSON.parse(form.dataset.line ?? "{}") as CartLine;
+	const qtyInput = form.querySelector<HTMLInputElement>("[data-qty-input]")!;
+	const addBtn = form.querySelector<HTMLButtonElement>("[data-add-btn]")!;
+	const label = form.querySelector<HTMLElement>("[data-add-label]")!;
+	const sticky = document.querySelector<HTMLElement>("[data-sticky-buy]")!;
+	const stickyAdd = sticky.querySelector<HTMLButtonElement>("[data-sticky-add]")!;
+	const qty = () => Math.max(1, Math.min(20, Number.parseInt(qtyInput.value, 10) || 1));
+
+	function add() {
+		addLine({ ...base, qty: qty() });
+		bumpBag();
+		showToast({ title: `${base.name} added`, text: `Quantity ${qty()}`, actionHref: href("/cart/"), actionLabel: "View bag" });
+		addBtn.classList.add("is-added");
+		label.textContent = "Added to your bag";
+		setTimeout(() => {
+			addBtn.classList.remove("is-added");
+			label.textContent = "Add to bag";
+		}, 1600);
+	}
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		add();
+	});
+	stickyAdd.addEventListener("click", add);
+	form.querySelectorAll<HTMLButtonElement>("[data-qty]").forEach((button) =>
+		button.addEventListener("click", () => {
+			qtyInput.value = String(Math.max(1, Math.min(20, qty() + Number(button.dataset.qty))));
+		}),
+	);
+	qtyInput.addEventListener("blur", () => (qtyInput.value = String(qty())));
+
+	watchStickyBar(addBtn, sticky, stickyAdd);
+</script>

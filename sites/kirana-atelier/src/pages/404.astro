@@ -1,11 +1,58 @@
 ---
-import { href } from "@showcase/seo";
+import { href, webPageNode } from "@showcase/seo";
+import Icon from "../components/Icon.astro";
+import Ornament from "../components/Ornament.astro";
+import { CATEGORIES } from "../data/products";
 import BaseLayout from "../layouts/BaseLayout.astro";
+
+const title = "Page not found";
+const description = "This page has moved or never existed. Browse the Kirana Atelier collection of natural-dye batik or return to the home page.";
 ---
 
-<BaseLayout title="Page not found" description="The page you were looking for has moved or never existed." noindex>
-	<main id="main">
-		<h1>Page not found</h1>
-		<p><a href={href("/")}>Back to the home page</a></p>
+<BaseLayout title={title} description={description} noindex jsonLd={[webPageNode({ path: "/404/", name: `${title} | Kirana Atelier`, description })]}>
+	<main id="main" class="nf wrap">
+		<Ornament kind="kawung-mark" class="nf__mark" />
+		<p class="eyebrow">Error 404</p>
+		<h1 class="display">A loose thread</h1>
+		<p class="lede">The page you were looking for has moved or never existed. These will take you somewhere useful.</p>
+		<ul class="nf__links">
+			{CATEGORIES.map((category) => <li><a class="chip" href={href(`/shop/?category=${category.id}`)}>{category.label}</a></li>)}
+		</ul>
+		<a class="btn" href={href("/")}><Icon name="arrow-right" size={18} /> Back to the home page</a>
 	</main>
 </BaseLayout>
+
+<style>
+	.nf {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		padding-block: var(--s-9);
+		text-align: center;
+	}
+
+	.nf :global(.nf__mark) {
+		width: 80px;
+		height: 80px;
+		color: var(--soga);
+	}
+
+	.nf h1 {
+		font-size: var(--step-6);
+	}
+
+	.nf__links {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-2);
+		margin: var(--s-4) 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.nf__links .chip {
+		min-height: 2.75rem;
+		text-decoration: none;
+	}
+</style>

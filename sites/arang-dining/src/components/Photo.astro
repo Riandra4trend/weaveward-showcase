@@ -1,0 +1,38 @@
+---
+import { Image } from "astro:assets";
+import { photo } from "../data/photos";
+
+interface Props {
+	src: string;
+	alt: string;
+	/** Crop ratio as width/height, for example "4/5". Omit to fill the parent. */
+	ratio?: string;
+	/** CSS object-position for the crop. */
+	position?: string;
+	widths?: number[];
+	sizes: string;
+	eager?: boolean;
+	graded?: boolean;
+	class?: string;
+}
+
+const { src, alt, ratio, position = "50% 50%", widths = [480, 800, 1200], sizes, eager = false, graded = false, class: className } = Astro.props;
+
+const image = photo(src);
+const usable = widths.filter((w) => w <= image.width);
+const width = Math.max(...usable);
+---
+
+<div class:list={["photo", className, { "photo--graded": graded }]} style={ratio ? `aspect-ratio: ${ratio}` : undefined}>
+	<Image
+		src={image}
+		alt={alt}
+		widths={usable}
+		sizes={sizes}
+		width={width}
+		loading={eager ? "eager" : "lazy"}
+		fetchpriority={eager ? "high" : undefined}
+		decoding={eager ? "sync" : "async"}
+		style={`object-position: ${position}`}
+	/>
+</div>

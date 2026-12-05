@@ -1,0 +1,188 @@
+---
+import { href } from "@showcase/seo";
+import { DESTINATIONS } from "../data/destinations";
+import { EXPERIENCES } from "../data/experiences";
+import { INDONESIA_PATH, project } from "../data/map-outline";
+
+interface Props {
+	/** Highlights one destination and dims the rest. */
+	active?: string;
+	compact?: boolean;
+}
+
+const { active, compact = false } = Astro.props;
+
+/** Label offsets so names never sit on top of each other. */
+const LABEL: Record<string, { dx: number; dy: number; anchor: "start" | "end" | "middle" }> = {
+	"lake-toba": { dx: 16, dy: -10, anchor: "start" },
+	jakarta: { dx: -14, dy: -16, anchor: "end" },
+	yogyakarta: { dx: -10, dy: 34, anchor: "end" },
+	"east-java": { dx: 0, dy: 38, anchor: "middle" },
+	bali: { dx: -2, dy: -20, anchor: "end" },
+	lombok: { dx: 14, dy: -22, anchor: "start" },
+	"labuan-bajo": { dx: 8, dy: 40, anchor: "start" },
+	"tana-toraja": { dx: 16, dy: -10, anchor: "start" },
+	"raja-ampat": { dx: -14, dy: -16, anchor: "end" },
+};
+
+const SHORT: Record<string, string> = { "labuan-bajo": "Komodo", "east-java": "Bromo and Ijen", lombok: "Lombok", "tana-toraja": "Toraja" };
+
+const points = DESTINATIONS.map((item) => ({
+	...item,
+	...project(item.lng, item.lat),
+	count: EXPERIENCES.filter((trip) => trip.destination === item.slug).length,
+	label: LABEL[item.slug] ?? { dx: 14, dy: -12, anchor: "start" as const },
+	short: SHORT[item.slug] ?? item.name,
+}));
+
+const order = ["lake-toba", "jakarta", "yogyakarta", "east-java", "bali", "lombok", "labuan-bajo", "tana-toraja", "raja-ampat"];
+const route = order
+	.map((slug) => points.find((point) => point.slug === slug))
+	.filter((point): point is (typeof points)[number] => Boolean(point));
+const routePath = route
+	.map((point, index) => {
+		if (index === 0) return `M${point.x} ${point.y}`;
+		const prev = route[index - 1]!;
+		const mx = (prev.x + point.x) / 2;
+		const my = Math.min(prev.y, point.y) - 40 - Math.abs(point.x - prev.x) * 0.08;
+		return `Q${mx} ${my} ${point.x} ${point.y}`;
+	})
+	.join(" ");
+---
+
+<figure class:list={["map", { "is-compact": compact }]}>
+	<svg viewBox="-20 -10 1040 400" role="img" aria-labelledby="map-title map-desc">
+		<title id="map-title">Map of Jelajah destinations across Indonesia</title>
+		<desc id="map-desc">
+			{points.map((point) => `${point.name}: ${point.count} trips`).join(". ")}
+		</desc>
+		<defs>
+			<pattern id="map-dots" width="9" height="9" patternUnits="userSpaceOnUse">
+				<circle cx="2" cy="2" r="1.3" fill="#123d2e" opacity="0.14"></circle>
+			</pattern>
+		</defs>
+		<rect x="-20" y="-10" width="1040" height="400" fill="url(#map-dots)"></rect>
+		<path d={INDONESIA_PATH} class="land"></path>
+		<path d={routePath} class="route route-line"></path>
+		{
+			points.map((point) => (
+				<a href={href(`/destinations/${point.slug}/`)} class:list={["pin", { "is-active": active === point.slug, "is-dim": active && active !== point.slug }]}>
+					<circle cx={point.x} cy={point.y} r="15" class="halo" />
+					<circle cx={point.x} cy={point.y} r="8" class="dot" />
+					<text x={point.x + point.label.dx} y={point.y + point.label.dy} text-anchor={point.label.anchor} class="label">
+						{point.short}
+					</text>
+					{!compact && (
+						<text x={point.x + point.label.dx} y={point.y + point.label.dy + 20} text-anchor={point.label.anchor} class="sub">
+							{point.count} {point.count === 1 ? "trip" : "trips"}
+						</text>
+					)}
+				</a>
+			))
+		}
+	</svg>
+</figure>
+
+<style>
+	.map {
+		margin: 0;
+	}
+
+	svg {
+		width: 100%;
+		height: auto;
+		overflow: visible;
+	}
+
+	.land {
+		fill: var(--jungle-100);
+		stroke: var(--jungle-500);
+		stroke-width: 1.2;
+		stroke-linejoin: round;
+	}
+
+	.route {
+		stroke-width: 3;
+		stroke-dasharray: 3 10;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.route {
+			animation: march 1.6s linear infinite;
+		}
+	}
+
+	@keyframes march {
+		to {
+			stroke-dashoffset: -26;
+		}
+	}
+
+	.pin {
+		cursor: pointer;
+	}
+
+	.pin .halo {
+		fill: var(--sunrise);
+		opacity: 0.22;
+		transition:
+			r var(--base) var(--ease-out),
+			opacity var(--base) var(--ease-out);
+	}
+
+	.pin .dot {
+		fill: var(--sunrise);
+		stroke: var(--jungle-900);
+		stroke-width: 3;
+		transition: fill var(--fast) var(--ease-out);
+	}
+
+	.pin .label {
+		font-family: var(--font-display);
+		font-weight: 750;
+		font-size: 22px;
+		fill: var(--jungle-900);
+		paint-order: stroke;
+		stroke: var(--sand);
+		stroke-width: 6px;
+		stroke-linejoin: round;
+	}
+
+	.pin .sub {
+		font-size: 16px;
+		font-weight: 600;
+		fill: var(--muted);
+		paint-order: stroke;
+		stroke: var(--sand);
+		stroke-width: 5px;
+	}
+
+	.pin:hover .halo,
+	.pin:focus-visible .halo,
+	.pin.is-active .halo {
+		r: 24;
+		opacity: 0.35;
+	}
+
+	.pin:hover .dot,
+	.pin.is-active .dot {
+		fill: var(--jungle);
+	}
+
+	.pin:focus-visible {
+		outline: none;
+	}
+
+	.pin:focus-visible .dot {
+		stroke: var(--sky-ink);
+		stroke-width: 5;
+	}
+
+	.pin.is-dim {
+		opacity: 0.55;
+	}
+
+	.is-compact .pin .label {
+		font-size: 26px;
+	}
+</style>

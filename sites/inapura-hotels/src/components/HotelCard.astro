@@ -1,0 +1,438 @@
+---
+import { href } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import { AMENITIES } from "../data/amenities";
+import { areaOf, destination, distanceKm, fromPrice, imageUrl } from "../data/catalog";
+import { photo } from "../data/photos";
+import type { Hotel } from "../data/types";
+import { cancellationSummary, DEFAULT_CHECK_IN, ratePlans, rupiah } from "../lib/pricing";
+import { scoreWord } from "../lib/reviews";
+import Icon from "./Icon.astro";
+import Stars from "./Stars.astro";
+
+interface Props {
+	hotel: Hotel;
+	/** Eager-load the first photo (only for the first card above the fold). */
+	priority?: boolean;
+}
+
+const { hotel, priority = false } = Astro.props;
+const area = areaOf(hotel.region, hotel.area);
+const region = destination(hotel.region);
+const price = fromPrice(hotel);
+const plan = ratePlans(hotel)[0]!;
+const cancel = cancellationSummary(hotel.cancellation, plan.refundable, DEFAULT_CHECK_IN);
+const slides = hotel.photos.slice(0, 4);
+const scarce = hotel.rooms.find((room) => room.roomsLeft !== undefined && room.roomsLeft <= 3);
+const toggle = JSON.stringify({ hotel: hotel.slug, name: hotel.name, photo: await imageUrl(hotel.photos[0]!.key, 160) });
+const link = href(`/hotels/${hotel.slug}/`);
+---
+
+<article class="hcard" data-hotel-card data-slug={hotel.slug} aria-labelledby={`hc-${hotel.slug}`}>
+	<div class="hc-media" data-carousel>
+		<div class="hc-track" data-track tabindex="0" role="group" aria-roledescription="carousel" aria-label={`Photos of ${hotel.name}, use the arrow keys to browse`}>
+			{
+				slides.map((slide, index) => (
+					<Picture
+						src={photo(slide.key)}
+						formats={["avif", "webp"]}
+						widths={[320, 480, 720]}
+						sizes="(max-width: 640px) 100vw, (max-width: 1200px) 40vw, 300px"
+						alt={slide.alt}
+						class="hc-img"
+						loading={priority && index === 0 ? "eager" : "lazy"}
+						fetchpriority={priority && index === 0 ? "high" : undefined}
+					/>
+				))
+			}
+		</div>
+		<button type="button" class="hc-nav hc-prev" data-prev aria-label={`Previous photo of ${hotel.name}`}><Icon name="chevron-left" size={18} /></button>
+		<button type="button" class="hc-nav hc-next" data-next aria-label={`Next photo of ${hotel.name}`}><Icon name="chevron-right" size={18} /></button>
+		<span class="hc-dots" aria-hidden="true">{slides.map((_, index) => <span class:list={["hc-dot", { "is-on": index === 0 }]} />)}</span>
+		<span class="hc-type">{hotel.type}</span>
+	</div>
+	<div class="hc-body">
+		<p class="hc-place">
+			<Icon name="pin" size={15} />
+			<span>{area.name}, {region.name}</span>
+			<span class="hc-dist" data-distance>{distanceKm(hotel)} km from {region.reference.name}</span>
+		</p>
+		<h3 class="hc-name" id={`hc-${hotel.slug}`}><a href={link} data-hotel-link>{hotel.name}</a></h3>
+		<Stars count={hotel.stars} />
+		<ul class="hc-amen">
+			{
+				hotel.amenities.slice(0, 4).map((key) => (
+					<li>
+						<Icon name={AMENITIES[key].icon} size={16} />
+						{AMENITIES[key].label}
+					</li>
+				))
+			}
+		</ul>
+		<div class="hc-badges">
+			<span class:list={["badge", cancel.free ? "badge-green" : "badge-amber"]} data-cancel-badge>
+				<Icon name={cancel.free ? "circle-check" : "info"} size={14} />
+				<span>{cancel.text}</span>
+			</span>
+			{hotel.payAtHotel && <span class="badge"><Icon name="wallet" size={14} /> Pay at the hotel</span>}
+			{hotel.breakfastIncluded && <span class="badge badge-sand"><Icon name="coffee" size={14} /> Breakfast included</span>}
+		</div>
+		{scarce && <p class="hc-scarce"><Icon name="info" size={14} /> {scarce.roomsLeft} {scarce.name} left on Inapura, per the hotel's inventory</p>}
+	</div>
+	<div class="hc-side">
+		<div class="hc-rating">
+			<span class="score">{hotel.rating.toFixed(1)}</span>
+			<span>
+				<strong>{scoreWord(hotel.rating)}</strong>
+				<span>{hotel.reviewCount.toLocaleString("en-US")} reviews</span>
+			</span>
+		</div>
+		<div class="hc-price" data-price>
+			<span class="hc-price-main" data-price-main>{rupiah(price.perNight)}</span>
+			<span class="hc-price-unit" data-price-unit>per night, all-in</span>
+			<span class="hc-price-sub" data-price-sub>{rupiah(price.total)} for {price.nights} nights, tax and service included</span>
+		</div>
+		<div class="hc-actions">
+			<label class="hc-compare">
+				<input type="checkbox" data-compare-toggle={toggle} />
+				<span>Compare</span>
+			</label>
+			<a class="btn btn-cta btn-sm hc-cta" href={link} data-hotel-link aria-label={`See rooms at ${hotel.name}`}>See rooms</a>
+		</div>
+	</div>
+</article>
+
+<style>
+	.hcard {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(13rem, 38%) 1fr auto;
+		background: var(--white);
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		overflow: hidden;
+		transition:
+			box-shadow var(--d-med) var(--ease-out),
+			border-color var(--d-med) var(--ease-out);
+	}
+	.hcard:hover,
+	.hcard:global(.is-hot) {
+		box-shadow: var(--e-2);
+		border-color: var(--teal-200);
+	}
+	.hcard:global(.is-flash) {
+		animation: flash 1.2s var(--ease-out);
+	}
+	@keyframes flash {
+		0%,
+		40% {
+			box-shadow: 0 0 0 3px var(--coral-500);
+		}
+	}
+	.hcard[hidden] {
+		display: none;
+	}
+	.hc-media {
+		position: relative;
+		min-height: 13rem;
+		background: var(--sand-200);
+	}
+	.hc-track:focus-visible {
+		outline-offset: -4px;
+		border-radius: 0;
+	}
+	.hc-track {
+		position: absolute;
+		inset: 0;
+		display: flex;
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+		scroll-behavior: smooth;
+	}
+	.hc-track::-webkit-scrollbar {
+		display: none;
+	}
+	.hc-track :global(picture) {
+		flex: 0 0 100%;
+		scroll-snap-align: start;
+	}
+	.hc-track :global(.hc-img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.hc-nav {
+		position: absolute;
+		top: 50%;
+		transform: translateY(-50%);
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		border: 0;
+		border-radius: 50%;
+		background: rgb(255 255 255 / 0.92);
+		color: var(--ink-900);
+		box-shadow: var(--e-1);
+		opacity: 0;
+		transition: opacity var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out);
+	}
+	.hc-prev {
+		left: var(--s-2);
+	}
+	.hc-next {
+		right: var(--s-2);
+	}
+	.hc-media:hover .hc-nav,
+	.hc-nav:focus-visible {
+		opacity: 1;
+	}
+	.hc-nav:active {
+		transform: translateY(-50%) scale(0.92);
+	}
+	.hc-dots {
+		position: absolute;
+		left: 50%;
+		bottom: var(--s-3);
+		transform: translateX(-50%);
+		display: flex;
+		gap: 5px;
+	}
+	.hc-dot {
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: rgb(255 255 255 / 0.6);
+		transition: width var(--d-med) var(--ease-out), background-color var(--d-med) var(--ease-out);
+	}
+	.hc-dot:global(.is-on) {
+		width: 16px;
+		border-radius: 3px;
+		background: var(--white);
+	}
+	.hc-type {
+		position: absolute;
+		left: var(--s-3);
+		top: var(--s-3);
+		padding: 0.15rem 0.6rem;
+		border-radius: var(--r-pill);
+		background: rgb(5 37 53 / 0.72);
+		color: var(--white);
+		font-size: 0.75rem;
+		font-weight: 600;
+		backdrop-filter: blur(4px);
+	}
+	.hc-body {
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		padding: var(--s-4) var(--s-4) var(--s-4) var(--s-5);
+		min-width: 0;
+	}
+	.hc-place {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 2px var(--s-2);
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+	.hc-place :global(.icon) {
+		color: var(--coral-700);
+	}
+	.hc-dist {
+		flex-basis: 100%;
+		padding-left: 21px;
+		color: var(--muted);
+	}
+	.hc-name {
+		font-size: var(--step-1);
+		letter-spacing: -0.02em;
+	}
+	.hc-name a {
+		color: var(--ink-900);
+		text-decoration: none;
+	}
+	.hc-name a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+	}
+	.hc-name a:hover {
+		color: var(--teal-700);
+	}
+	.hc-amen {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-3);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+	.hc-amen li {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+	}
+	.hc-badges {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: var(--s-1);
+	}
+	.hc-scarce {
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+		font-size: var(--step--1);
+		color: var(--coral-700);
+		font-weight: 560;
+	}
+	.hc-side {
+		display: grid;
+		align-content: space-between;
+		justify-items: end;
+		gap: var(--s-4);
+		padding: var(--s-4) var(--s-5) var(--s-4) var(--s-2);
+		text-align: right;
+		min-width: 11.5rem;
+	}
+	.hc-rating {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.hc-rating > span:last-child {
+		display: grid;
+		line-height: 1.25;
+		font-size: var(--step--1);
+	}
+	.hc-rating span span {
+		color: var(--muted);
+	}
+	.hc-price {
+		display: grid;
+		line-height: 1.25;
+	}
+	.hc-price-main {
+		font-size: var(--step-2);
+		font-weight: 750;
+		letter-spacing: -0.02em;
+		color: var(--ink-900);
+		font-variant-numeric: tabular-nums;
+	}
+	.hc-price-unit {
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--green-700);
+	}
+	.hc-price-sub {
+		font-size: 0.8125rem;
+		color: var(--muted);
+		max-width: 12rem;
+		margin-top: 2px;
+	}
+	.hc-actions {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.hc-compare {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 2.75rem;
+		font-size: var(--step--1);
+		font-weight: 600;
+		cursor: pointer;
+	}
+	.hc-compare input {
+		width: 1.15rem;
+		height: 1.15rem;
+		accent-color: var(--teal-700);
+		margin: 0;
+	}
+	.hc-cta {
+		min-height: 2.75rem;
+	}
+	.hc-media,
+	.hc-nav {
+		z-index: 1;
+	}
+	.hc-media {
+		z-index: 1;
+	}
+	:global(.hcard.is-updating) [data-price] {
+		opacity: 0.35;
+	}
+
+	@container results (max-width: 56rem) {
+		.hcard {
+			grid-template-columns: minmax(12rem, 40%) 1fr;
+		}
+		.hc-media {
+			grid-row: 1 / span 2;
+		}
+		.hc-side {
+			grid-column: 2;
+			justify-items: start;
+			text-align: left;
+			align-content: start;
+			padding: 0 var(--s-4) var(--s-4) var(--s-5);
+			min-width: 0;
+		}
+		.hc-rating {
+			position: absolute;
+			top: var(--s-4);
+			right: var(--s-4);
+		}
+		.hc-rating > span:last-child {
+			display: none;
+		}
+		.hc-body {
+			padding-right: 4.5rem;
+		}
+		.hc-price-sub {
+			max-width: none;
+		}
+		.hc-actions {
+			width: 100%;
+			justify-content: space-between;
+		}
+	}
+	@container results (max-width: 34rem) {
+		.hcard {
+			grid-template-columns: 1fr;
+		}
+		.hc-media {
+			grid-row: auto;
+			aspect-ratio: 16 / 10;
+			min-height: 0;
+		}
+		.hc-nav {
+			opacity: 1;
+		}
+		.hc-side {
+			grid-column: 1;
+			padding: 0 var(--s-4) var(--s-4);
+		}
+		.hc-body {
+			padding: var(--s-4) var(--s-4) var(--s-3);
+			padding-right: var(--s-4);
+		}
+		.hc-rating {
+			top: var(--s-3);
+			right: var(--s-3);
+			z-index: 2;
+		}
+		.hc-rating .score {
+			box-shadow: 0 2px 10px rgb(5 37 53 / 0.35);
+		}
+	}
+</style>

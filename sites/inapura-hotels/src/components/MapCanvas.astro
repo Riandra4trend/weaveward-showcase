@@ -1,0 +1,300 @@
+---
+/**
+ * Inapura's own map: hand-traced coastlines rendered as SVG, with pins and
+ * labels laid over it by src/scripts/map.ts. No tiles, no third-party calls.
+ */
+import { ISLETS, LABELS, LAND, project, ROADS, smoothPath, VOLCANOES, WORLD } from "../lib/geo";
+import Icon from "./Icon.astro";
+
+interface Props {
+	id: string;
+	label: string;
+	/** Initial view as [lng, lat, span in degrees], before the script fits the pins. */
+	view?: [number, number, number];
+	class?: string;
+}
+
+const { id, label, view, class: className } = Astro.props;
+const land = Object.entries(LAND).map(([name, points]) => ({ name, d: smoothPath(points) }));
+const islets = ISLETS.map(([lng, lat, r]) => ({ ...project(lng, lat), r: r * 1000 }));
+const roads = ROADS.map((points) => smoothPath(points, false));
+const geo = {
+	labels: LABELS.map((entry) => ({ ...entry, ...project(entry.lng, entry.lat) })),
+	volcanoes: VOLCANOES.map((entry) => ({ ...entry, ...project(entry.lng, entry.lat) })),
+};
+const initial = view ? (() => {
+	const centre = project(view[0], view[1]);
+	const span = view[2] * 1000;
+	return `${centre.x - span / 2} ${centre.y - span / 2} ${span} ${span}`;
+})() : `${WORLD.x} ${WORLD.y} ${WORLD.width} ${WORLD.height}`;
+---
+
+<div class:list={["map", className]} id={id} data-map data-world={JSON.stringify(WORLD)} role="region" aria-label={label}>
+	<svg class="map-svg" viewBox={initial} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+		<defs>
+			<pattern id={`${id}-grid`} width="100" height="100" patternUnits="userSpaceOnUse">
+				<path d="M100 0H0V100" fill="none" stroke="#bfdbe6" stroke-width="1" vector-effect="non-scaling-stroke" opacity="0.6"></path>
+			</pattern>
+		</defs>
+		<rect x={WORLD.x - 2000} y={WORLD.y - 2000} width={WORLD.width + 4000} height={WORLD.height + 4000} fill={`url(#${id}-grid)`}></rect>
+		<g class="map-land">
+			{land.map((shape) => <path d={shape.d} data-land={shape.name} />)}
+			{islets.map((islet) => <circle cx={islet.x} cy={islet.y} r={islet.r} />)}
+		</g>
+		<g class="map-roads">
+			{roads.map((d) => <path class="road-casing" d={d} />)}
+			{roads.map((d) => <path class="road" d={d} />)}
+		</g>
+	</svg>
+	<div class="map-labels" data-map-labels aria-hidden="true"></div>
+	<div class="map-pins" data-map-pins></div>
+	<div class="map-controls">
+		<button type="button" class="map-btn" data-map-zoom="1" aria-label="Zoom in"><Icon name="plus" size={20} /></button>
+		<button type="button" class="map-btn" data-map-zoom="-1" aria-label="Zoom out"><Icon name="minus" size={20} /></button>
+		<button type="button" class="map-btn" data-map-fit aria-label="Show all results"><Icon name="locate" size={20} /></button>
+	</div>
+	<p class="map-credit">Map: Inapura, simplified coastlines</p>
+	<script type="application/json" data-map-geo set:html={JSON.stringify(geo)} />
+</div>
+
+<style>
+	.map {
+		position: relative;
+		overflow: hidden;
+		background: #cfe5ee;
+		touch-action: none;
+		user-select: none;
+		cursor: grab;
+		isolation: isolate;
+	}
+	.map:global(.is-dragging) {
+		cursor: grabbing;
+	}
+	.map-svg {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+	.map-land path,
+	.map-land circle {
+		fill: #f8f3ea;
+		stroke: #9cc7d8;
+		stroke-width: 1.5;
+		vector-effect: non-scaling-stroke;
+		paint-order: stroke;
+	}
+	.road-casing {
+		fill: none;
+		stroke: #e3d7c4;
+		stroke-width: 5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		vector-effect: non-scaling-stroke;
+	}
+	.road {
+		fill: none;
+		stroke: #ffffff;
+		stroke-width: 3;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		vector-effect: non-scaling-stroke;
+	}
+	.map:global([data-detail="0"]) .map-roads {
+		opacity: 0;
+	}
+	.map-labels,
+	.map-pins {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+	.map-labels :global(.ml) {
+		position: absolute;
+		transform: translate(-50%, -50%);
+		white-space: nowrap;
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: #4a6470;
+		text-shadow:
+			0 0 3px #f8f3ea,
+			0 0 3px #f8f3ea,
+			0 0 6px #f8f3ea;
+		letter-spacing: 0.01em;
+	}
+	.map-labels :global(.ml-region) {
+		font-size: 0.875rem;
+		font-weight: 700;
+		color: var(--teal-900);
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+	.map-labels :global(.ml-sea) {
+		font-style: italic;
+		font-weight: 500;
+		color: #3f7790;
+		text-shadow: none;
+		letter-spacing: 0.12em;
+	}
+	.map-labels :global(.ml-volcano) {
+		display: flex;
+		align-items: center;
+		gap: 3px;
+		color: #6b5a45;
+		font-weight: 550;
+		font-size: 0.6875rem;
+	}
+	.map-labels :global(.ml-volcano::before) {
+		content: "";
+		width: 0;
+		height: 0;
+		border-left: 5px solid transparent;
+		border-right: 5px solid transparent;
+		border-bottom: 8px solid #a8916f;
+	}
+	.map-pins :global(.pin) {
+		position: absolute;
+		transform: translate(-50%, -100%);
+		pointer-events: auto;
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		min-height: 2rem;
+		padding: 0.3rem 0.6rem;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--white);
+		color: var(--ink-900);
+		font-size: 0.8125rem;
+		font-weight: 700;
+		white-space: nowrap;
+		box-shadow:
+			0 2px 6px rgb(5 37 53 / 0.25),
+			0 0 0 1px rgb(5 37 53 / 0.08);
+		transition:
+			transform var(--d-fast) var(--ease-out),
+			background-color var(--d-fast) var(--ease-out),
+			color var(--d-fast) var(--ease-out);
+		z-index: 1;
+	}
+	.map-pins :global(.pin::after) {
+		content: "";
+		position: absolute;
+		left: 50%;
+		bottom: -5px;
+		width: 10px;
+		height: 10px;
+		background: inherit;
+		transform: translateX(-50%) rotate(45deg);
+		border-radius: 0 0 3px 0;
+		z-index: -1;
+	}
+	.map-pins :global(.pin:hover),
+	.map-pins :global(.pin.is-hot) {
+		background: var(--teal-700);
+		color: var(--white);
+		transform: translate(-50%, -100%) scale(1.08);
+		z-index: 5;
+	}
+	.map-pins :global(.pin.is-selected) {
+		background: var(--coral-500);
+		color: var(--ink-900);
+		z-index: 6;
+	}
+	.map-pins :global(.pin.is-mini:not(.is-hot):not(.is-selected):not(:focus-visible)) {
+		min-height: 0;
+		width: 0.95rem;
+		height: 0.95rem;
+		padding: 0;
+		font-size: 0;
+		border-radius: 50%;
+		background: var(--teal-700);
+		box-shadow:
+			0 0 0 2.5px var(--white),
+			0 2px 6px rgb(5 37 53 / 0.35);
+		transform: translate(-50%, -50%);
+	}
+	.map-pins :global(.pin.is-mini:not(.is-hot):not(.is-selected):not(:focus-visible)::after) {
+		display: none;
+	}
+	.map-pins :global(.pin.is-mini.is-hot),
+	.map-pins :global(.pin.is-mini.is-selected) {
+		z-index: 8;
+	}
+	.map-pins :global(.pin-cluster) {
+		flex-direction: column;
+		gap: 0;
+		line-height: 1.15;
+		padding: 0.4rem 0.8rem;
+		background: var(--teal-800);
+		color: var(--white);
+	}
+	.map-pins :global(.pin-cluster small) {
+		font-weight: 550;
+		font-size: 0.6875rem;
+		opacity: 0.9;
+	}
+	.map-pins :global(.pin-dot) {
+		width: 1.25rem;
+		height: 1.25rem;
+		min-height: 0;
+		padding: 0;
+		border-radius: 50%;
+		background: var(--coral-500);
+		border: 3px solid var(--white);
+		transform: translate(-50%, -50%);
+	}
+	.map-pins :global(.pin-dot::after) {
+		display: none;
+	}
+	.map-pins :global(.pin-pop) {
+		position: absolute;
+		transform: translate(-50%, calc(-100% - 2.75rem));
+		pointer-events: auto;
+		width: 15.5rem;
+		background: var(--white);
+		border-radius: var(--r-md);
+		box-shadow: var(--e-3);
+		overflow: hidden;
+		z-index: 10;
+		animation: pop-in var(--d-med) var(--ease-out);
+		cursor: default;
+	}
+	.map-controls {
+		position: absolute;
+		right: var(--s-3);
+		top: var(--s-3);
+		display: grid;
+		gap: var(--s-2);
+		z-index: 12;
+	}
+	.map-btn {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border: 0;
+		border-radius: var(--r-sm);
+		background: var(--white);
+		color: var(--ink-900);
+		box-shadow: var(--e-2);
+		transition: background-color var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out);
+	}
+	.map-btn:hover {
+		background: var(--teal-50);
+	}
+	.map-btn:active {
+		transform: scale(0.94);
+	}
+	.map-credit {
+		position: absolute;
+		left: var(--s-2);
+		bottom: var(--s-2);
+		padding: 2px 8px;
+		border-radius: var(--r-xs);
+		background: rgb(255 255 255 / 0.85);
+		font-size: 0.6875rem;
+		color: var(--ink-700);
+		pointer-events: none;
+	}
+</style>

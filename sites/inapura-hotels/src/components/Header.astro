@@ -1,0 +1,268 @@
+---
+import { href } from "@showcase/seo";
+import { DESTINATIONS } from "../data/destinations";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+const path = Astro.url.pathname;
+const links = [
+	{ label: "Destinations", path: "/destinations/" },
+	{ label: "Find a stay", path: "/search/" },
+	{ label: "Compare", path: "/compare/", compare: true },
+	{ label: "Help", path: "/help/" },
+];
+const isCurrent = (target: string) => path.startsWith(href(target));
+---
+
+<header class="site-header" data-header>
+	<div class="container header-row">
+		<a class="brand" href={href("/")} aria-label="Inapura home">
+			<Logo />
+		</a>
+		<nav class="main-nav" aria-label="Main">
+			<ul>
+				{
+					links.map((link) => (
+						<li>
+							<a href={href(link.path)} aria-current={isCurrent(link.path) ? "page" : undefined}>
+								{link.label}
+								{link.compare && (
+									<span class="count" data-compare-count hidden>
+										0
+									</span>
+								)}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+		<div class="header-actions">
+			<span class="trust-note"><Icon name="receipt" size={18} /> Prices include tax and service</span>
+			<a class="btn btn-ghost btn-sm trips-link" href={href("/trips/")} aria-current={isCurrent("/trips/") ? "page" : undefined}>
+				<Icon name="calendar" size={18} /> My trips
+			</a>
+			<button class="icon-btn menu-btn" type="button" data-open="site-menu" aria-label="Open menu" aria-haspopup="dialog">
+				<Icon name="menu" size={22} />
+			</button>
+		</div>
+	</div>
+</header>
+
+<dialog class="sheet drawer" id="site-menu" aria-label="Menu">
+	<div class="sheet-panel">
+		<div class="sheet-head">
+			<Logo />
+			<button class="icon-btn" type="button" data-close aria-label="Close menu"><Icon name="x" size={22} /></button>
+		</div>
+		<nav class="sheet-body drawer-nav" aria-label="Mobile">
+			<ul class="drawer-main">
+				{
+					[...links, { label: "My trips", path: "/trips/" }].map((link) => (
+						<li>
+							<a href={href(link.path)} aria-current={isCurrent(link.path) ? "page" : undefined}>
+								<span>{link.label}</span>
+								<Icon name="chevron-right" size={20} />
+							</a>
+						</li>
+					))
+				}
+			</ul>
+			<p class="drawer-label">Destinations</p>
+			<ul class="drawer-dest">
+				{
+					DESTINATIONS.map((dest) => (
+						<li>
+							<a href={href(`/destinations/${dest.slug}/`)}>{dest.name}</a>
+						</li>
+					))
+				}
+			</ul>
+			<p class="drawer-note"><Icon name="receipt" size={18} /> Every price on Inapura already includes the 21 percent tax and service.</p>
+		</nav>
+	</div>
+</dialog>
+
+<style>
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 60;
+		background: rgb(255 255 255 / 0.92);
+		backdrop-filter: saturate(1.4) blur(12px);
+		border-bottom: 1px solid transparent;
+		transition:
+			border-color var(--d-med) var(--ease-out),
+			box-shadow var(--d-med) var(--ease-out);
+	}
+	.site-header:global(.is-scrolled) {
+		border-color: var(--line);
+		box-shadow: 0 6px 24px -18px rgb(7 52 71 / 0.4);
+	}
+	.header-row {
+		display: flex;
+		align-items: center;
+		gap: var(--s-5);
+		min-height: var(--header-h);
+	}
+	.brand {
+		text-decoration: none;
+		display: inline-flex;
+		min-height: 2.75rem;
+		align-items: center;
+		border-radius: var(--r-sm);
+	}
+	.main-nav ul {
+		display: flex;
+		gap: var(--s-1);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.main-nav a {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 2.75rem;
+		padding: 0 var(--s-3);
+		border-radius: var(--r-pill);
+		color: var(--ink-700);
+		font-weight: 560;
+		text-decoration: none;
+		transition:
+			background-color var(--d-fast) var(--ease-out),
+			color var(--d-fast) var(--ease-out);
+	}
+	.main-nav a:hover {
+		background: var(--teal-50);
+		color: var(--teal-800);
+	}
+	.main-nav a[aria-current="page"] {
+		color: var(--teal-800);
+		background: var(--teal-50);
+	}
+	.count {
+		display: inline-grid;
+		place-items: center;
+		min-width: 1.35rem;
+		height: 1.35rem;
+		padding: 0 0.3rem;
+		border-radius: var(--r-pill);
+		background: var(--coral-500);
+		color: var(--ink-900);
+		font-size: 0.75rem;
+		font-weight: 700;
+	}
+	.count[hidden] {
+		display: none;
+	}
+	.header-actions {
+		margin-left: auto;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.trust-note {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+		color: var(--green-700);
+		font-weight: 560;
+	}
+	.trips-link {
+		min-height: 2.75rem;
+	}
+	.menu-btn {
+		display: none;
+	}
+
+	.drawer {
+		margin: 0 0 0 auto;
+		height: 100dvh;
+		width: min(24rem, 100%);
+	}
+	.drawer .sheet-panel {
+		height: 100%;
+	}
+	.drawer[open] .sheet-panel {
+		animation: drawer-in var(--d-slow) var(--ease-out);
+	}
+	@keyframes drawer-in {
+		from {
+			transform: translateX(32px);
+			opacity: 0;
+		}
+	}
+	.drawer-nav ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.drawer-main a {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 3.5rem;
+		font-size: var(--step-1);
+		font-weight: 620;
+		color: var(--ink-900);
+		text-decoration: none;
+		border-bottom: 1px solid var(--line);
+	}
+	.drawer-main a[aria-current="page"] {
+		color: var(--teal-700);
+	}
+	.drawer-label {
+		margin-top: var(--s-6);
+		margin-bottom: var(--s-2);
+		font-size: var(--step--1);
+		font-weight: 650;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: var(--muted);
+	}
+	.drawer-dest {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-2);
+	}
+	.drawer-dest a {
+		display: flex;
+		align-items: center;
+		min-height: 2.75rem;
+		padding: 0 var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--sand-100);
+		color: var(--ink-900);
+		text-decoration: none;
+		font-weight: 550;
+	}
+	.drawer-note {
+		display: flex;
+		gap: var(--s-2);
+		margin-top: var(--s-6);
+		color: var(--green-700);
+		font-size: var(--step--1);
+		font-weight: 550;
+	}
+
+	@media (max-width: 1180px) {
+		.trust-note {
+			display: none;
+		}
+	}
+	@media (max-width: 900px) {
+		.main-nav {
+			display: none;
+		}
+		.menu-btn {
+			display: inline-grid;
+		}
+	}
+	@media (max-width: 480px) {
+		.trips-link {
+			padding-inline: 0.8rem;
+		}
+	}
+</style>

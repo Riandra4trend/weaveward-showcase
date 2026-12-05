@@ -1,0 +1,116 @@
+---
+import { absoluteUrl, href, itemListNode } from "@showcase/seo";
+import { getImage } from "astro:assets";
+import EventCard from "../../components/EventCard.astro";
+import Icon from "../../components/Icon.astro";
+import PageHero from "../../components/PageHero.astro";
+import { EVENTS } from "../../data/events";
+import { photo } from "../../data/photos";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { eventNode } from "../../lib/schema";
+
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Events", path: "/events/" },
+];
+const description =
+	"Upcoming events at Arang: a ten-seat Chef's Table Night, an arak pairing dinner with a Bali distiller and the weekly Sunday Grill Brunch, with prices and dates.";
+
+const nodes = [
+	itemListNode(
+		"/events/",
+		EVENTS.map((e) => ({ name: e.name, path: `/events/${e.slug}/` })),
+		"Upcoming events at Arang",
+	),
+	...(await Promise.all(
+		EVENTS.map(async (e) => eventNode(e, absoluteUrl((await getImage({ src: photo(e.photo), width: 1200, format: "jpg" })).src))),
+	)),
+];
+---
+
+<BaseLayout title="Events and Dinners" description={description} pageType="CollectionPage" crumbs={crumbs} jsonLd={nodes} image="sparks" imageAlt="Sparks rising from a charcoal fire">
+	<PageHero
+		crumbs={crumbs}
+		eyebrow="Events"
+		title="Nights around"
+		accent="the fire"
+		lead="Three ways to see Arang at its best this December: Chef's Table Night on Thursday 17 December, the Arak Pairing Dinner on Saturday 19 December, and Sunday Grill Brunch every week from 11:00."
+		photo="sparks"
+		alt="Sparks flying up from burning charcoal in a grill"
+	/>
+
+	<section class="section" aria-labelledby="list-title">
+		<div class="wrap">
+			<h2 id="list-title" class="sr-only">Upcoming events</h2>
+			<div class="grid">
+				{EVENTS.map((event) => <EventCard event={event} />)}
+			</div>
+
+			<div class="host" data-reveal>
+				<div>
+					<p class="eyebrow">Host your own</p>
+					<p class="host__title">Planning a celebration for 8 to 18?</p>
+					<p class="muted">Ruang Bara, our private room, can be yours for a birthday, a team dinner or a launch, with set menus from Rp 650.000 per guest.</p>
+				</div>
+				<a class="btn btn--brass" href={href("/private-dining/")}>Private dining <Icon name="arrow" /></a>
+			</div>
+
+			<p class="small muted">Event prices include service charge and PB1 tax unless stated. Seats are confirmed when you book online; for groups larger than the seats left, call {SITE.telephone}.</p>
+		</div>
+	</section>
+</BaseLayout>
+
+<style>
+	.grid {
+		display: grid;
+		gap: var(--space-5);
+		grid-template-columns: repeat(3, 1fr);
+	}
+
+	@media (max-width: 1100px) {
+		.grid {
+			grid-template-columns: repeat(2, 1fr);
+		}
+
+		.grid > :global(:last-child) {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (max-width: 720px) {
+		.grid {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	.host {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-5);
+		margin-top: var(--space-8);
+		padding: var(--space-6);
+		border: var(--rule);
+		border-radius: var(--radius-3);
+		background: radial-gradient(80% 140% at 100% 50%, rgb(226 104 60 / 0.14), transparent 60%), var(--char-900);
+	}
+
+	.host > div {
+		display: grid;
+		gap: var(--space-3);
+		max-width: 60ch;
+	}
+
+	.host__title {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		line-height: 1.15;
+	}
+
+	.small {
+		margin-top: var(--space-6);
+		font-size: var(--step--1);
+	}
+</style>

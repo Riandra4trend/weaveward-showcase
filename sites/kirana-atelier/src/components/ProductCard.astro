@@ -1,0 +1,383 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { ALL_COLORS, type Product } from "../data/products";
+import { productPath } from "../lib/catalog";
+import Icon from "./Icon.astro";
+import Photo from "./Photo.astro";
+
+interface Props {
+	product: Product;
+	sizes?: string;
+	headingLevel?: 2 | 3;
+	eager?: boolean;
+	reveal?: boolean;
+	delay?: number;
+}
+
+const { product, sizes = "(min-width: 64rem) 22vw, (min-width: 48rem) 30vw, 46vw", headingLevel = 3, eager = false, reveal = true, delay = 0 } = Astro.props;
+const Heading = `h${headingLevel}` as "h2" | "h3";
+const url = href(productPath(product));
+const primary = product.images[0];
+const secondary = product.images[1];
+const oneSize = product.sizes.length === 1;
+const uid = `qa-${product.slug}-${Math.random().toString(36).slice(2, 6)}`;
+const swatches = ALL_COLORS.filter((color) => product.colors.includes(color.name));
+---
+
+<article
+	class="card"
+	data-card
+	data-sku={product.sku}
+	data-name={product.name.toLowerCase()}
+	data-category={product.category}
+	data-motifs={product.motifs.join("|")}
+	data-dyes={product.dyes.join("|")}
+	data-colors={product.colors.join("|")}
+	data-sizes={product.sizes.filter((size) => !product.soldOut.includes(size)).join("|")}
+	data-price={product.price}
+	data-added={product.added}
+	data-featured={product.featured}
+	data-reveal={reveal ? "" : undefined}
+	style={delay ? `--reveal-delay:${delay}ms` : undefined}
+>
+	<div class="card__media">
+		<a class="card__link" href={url} tabindex="-1" aria-hidden="true">
+			<Photo src={primary.src} alt="" position={primary.position} sizes={sizes} widths={[360, 560, 800]} eager={eager} detail={primary.detail} />
+			{secondary && <Photo class="card__alt" src={secondary.src} alt="" position={secondary.position} sizes={sizes} widths={[360, 560, 800]} detail={secondary.detail} />}
+		</a>
+		<div class="card__badges">
+			{product.isNew && <span class="badge">New</span>}
+			{product.lowStock && <span class="badge badge--soga">Few left</span>}
+		</div>
+		<div class="card__quick" data-quick-root>
+			<button class="card__quick-btn" type="button" aria-expanded="false" aria-controls={uid} data-quick-toggle>
+				<Icon name="plus" size={18} />
+				<span class="card__quick-label">Quick add<span class="visually-hidden"> {product.name}</span></span>
+			</button>
+			<div class="card__sizes" id={uid} role="group" aria-label={`Choose a size for ${product.name}`} data-quick-panel>
+				<p class="card__sizes-title">{oneSize ? "One size" : "Select a size"}</p>
+				<div class="card__sizes-row">
+					{
+						oneSize ? (
+							<button class="btn btn--indigo card__add-one" type="button" data-quick-add={product.sizes[0]} data-sku={product.sku} data-variant={product.variants?.[0]?.label ?? ""}>
+								Add to bag
+							</button>
+						) : (
+							product.sizes.map((size) => (
+								<button
+									class="size-btn"
+									type="button"
+									data-quick-add={size}
+									data-sku={product.sku}
+									data-variant=""
+									disabled={product.soldOut.includes(size)}
+									aria-label={product.soldOut.includes(size) ? `${size}, sold out` : `Add size ${size} to bag`}
+								>
+									{size}
+								</button>
+							))
+						)
+					}
+				</div>
+			</div>
+		</div>
+	</div>
+	<div class="card__body">
+		<Heading class="card__name"><a href={url}>{product.name}</a></Heading>
+		<p class="card__meta">{product.technique === "Hand-finished" ? "Hand-finished" : `Batik ${product.technique.toLowerCase()}`} · {product.motifs.join(", ")}</p>
+		<div class="card__foot">
+			<p class="card__price">{formatRupiah(product.price)}</p>
+			<ul class="card__swatches" aria-label="Colours">
+				{swatches.map((color) => <li style={`--c:${color.hex}`} title={color.name}><span class="visually-hidden">{color.name}</span></li>)}
+			</ul>
+		</div>
+	</div>
+</article>
+
+<script>
+	import { addToBag, announceAdded } from "../lib/bag";
+
+	if (!document.documentElement.dataset.quickWired) {
+		document.documentElement.dataset.quickWired = "true";
+		const closeAll = (except?: Element) => {
+			document.querySelectorAll<HTMLElement>("[data-quick-root].is-open").forEach((root) => {
+				if (root === except) return;
+				root.classList.remove("is-open");
+				root.querySelector("[data-quick-toggle]")?.setAttribute("aria-expanded", "false");
+			});
+		};
+		document.addEventListener("click", (event) => {
+			const target = event.target as HTMLElement;
+			const toggle = target.closest<HTMLButtonElement>("[data-quick-toggle]");
+			if (toggle) {
+				const root = toggle.closest<HTMLElement>("[data-quick-root]");
+				if (!root) return;
+				const open = !root.classList.contains("is-open");
+				closeAll(root);
+				root.classList.toggle("is-open", open);
+				toggle.setAttribute("aria-expanded", String(open));
+				if (open) root.querySelector<HTMLButtonElement>("[data-quick-add]:not(:disabled)")?.focus();
+				return;
+			}
+			const add = target.closest<HTMLButtonElement>("[data-quick-add]");
+			if (add && add.dataset.sku) {
+				const line = { sku: add.dataset.sku, size: add.dataset.quickAdd ?? "One size", variant: add.dataset.variant ?? "" };
+				addToBag(line);
+				add.classList.add("is-added");
+				window.setTimeout(() => add.classList.remove("is-added"), 600);
+				closeAll();
+				announceAdded(line);
+				return;
+			}
+			if (!target.closest("[data-quick-root]")) closeAll();
+		});
+		document.addEventListener("keydown", (event) => {
+			if (event.key !== "Escape") return;
+			const open = document.querySelector<HTMLElement>("[data-quick-root].is-open");
+			if (!open) return;
+			closeAll();
+			open.querySelector<HTMLButtonElement>("[data-quick-toggle]")?.focus();
+		});
+	}
+</script>
+
+<style>
+	.card {
+		position: relative;
+		display: grid;
+		align-content: start;
+		gap: var(--s-4);
+	}
+
+	.card__media {
+		position: relative;
+		overflow: hidden;
+		background: var(--paper-deep);
+	}
+
+	.card__link {
+		display: block;
+		position: relative;
+	}
+
+	.card__link :global(.photo img) {
+		transition:
+			transform 400ms var(--ease-out),
+			opacity var(--dur-3) var(--ease-out);
+	}
+
+	.card__link :global(.card__alt) {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		transition: opacity var(--dur-3) var(--ease-out);
+	}
+
+	@media (hover: hover) {
+		.card:hover .card__link :global(.card__alt) {
+			opacity: 1;
+		}
+
+		.card:hover .card__link :global(.photo:not(.photo--detail) img) {
+			transform: scale(1.03);
+		}
+	}
+
+	.card__badges {
+		position: absolute;
+		top: var(--s-3);
+		left: var(--s-3);
+		display: flex;
+		gap: var(--s-2);
+		pointer-events: none;
+	}
+
+	.badge--soga {
+		background: var(--soga);
+		color: var(--paper);
+	}
+
+	.card__quick {
+		position: absolute;
+		inset: auto 0 0 0;
+		padding: var(--s-3);
+	}
+
+	.card__quick-btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-2);
+		margin-left: auto;
+		width: 2.75rem;
+		height: 2.75rem;
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--paper);
+		color: var(--ink);
+		box-shadow: var(--e-2);
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out),
+			opacity var(--dur-2) var(--ease-out);
+		float: right;
+	}
+
+	.card__quick-btn:active {
+		transform: scale(0.95);
+	}
+
+	.card__quick-label {
+		display: none;
+	}
+
+	@media (hover: hover) and (min-width: 48rem) {
+		.card__quick-btn {
+			float: none;
+			width: 100%;
+			border-radius: var(--r-1);
+			opacity: 0;
+			transform: translateY(8px);
+		}
+
+		.card__quick-label {
+			display: inline;
+		}
+
+		.card:hover .card__quick-btn,
+		.card:focus-within .card__quick-btn {
+			opacity: 1;
+			transform: none;
+		}
+
+		.card__quick-btn:hover {
+			background: var(--ink);
+			color: var(--paper);
+		}
+	}
+
+	.card__sizes {
+		position: absolute;
+		inset: auto var(--s-3) var(--s-3) var(--s-3);
+		padding: var(--s-4);
+		background: var(--paper);
+		box-shadow: var(--e-2);
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(12px);
+		transition:
+			opacity var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out),
+			visibility 0s linear var(--dur-2);
+	}
+
+	.card__quick.is-open .card__sizes {
+		opacity: 1;
+		visibility: visible;
+		transform: none;
+		transition-delay: 0s;
+	}
+
+	.card__quick.is-open .card__quick-btn {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.card__sizes-title {
+		margin-bottom: var(--s-2);
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--ink-soft);
+	}
+
+	.card__sizes-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1);
+	}
+
+	.card__sizes-row .size-btn {
+		flex: 1 0 2.75rem;
+		min-width: 2.75rem;
+		min-height: 2.75rem;
+		padding: 0;
+	}
+
+	.card__sizes-row :global(.is-added) {
+		background: var(--success);
+		border-color: var(--success);
+		color: var(--paper);
+	}
+
+	.card__add-one {
+		width: 100%;
+	}
+
+	.card__body {
+		display: grid;
+		gap: var(--s-1);
+	}
+
+	.card__name {
+		font-size: var(--step-1);
+		font-weight: 500;
+		line-height: 1.3;
+		letter-spacing: -0.01em;
+	}
+
+	.card__name a {
+		display: inline-block;
+		text-decoration: none;
+		background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat;
+		transition: background-size var(--dur-3) var(--ease-out);
+	}
+
+	.card__name a:hover {
+		background-size: 100% 1px;
+	}
+
+	.card__meta {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.card__foot {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: var(--s-3);
+		margin-top: var(--s-1);
+	}
+
+	.card__price {
+		font-size: var(--step--1);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.card__swatches {
+		display: flex;
+		gap: 4px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.card__swatches li {
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		background: var(--c);
+		box-shadow:
+			0 0 0 1px var(--paper),
+			0 0 0 2px var(--rule-strong);
+	}
+</style>

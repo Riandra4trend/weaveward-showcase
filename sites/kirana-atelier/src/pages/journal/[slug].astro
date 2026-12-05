@@ -1,0 +1,392 @@
+---
+import { absoluteUrl, breadcrumbNode, href, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Ornament from "../../components/Ornament.astro";
+import Photo from "../../components/Photo.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { ARTICLES, articleBySlug, type Article } from "../../data/journal";
+import { photo } from "../../data/photos";
+import { productBySlug, type Product } from "../../data/products";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export function getStaticPaths() {
+	return ARTICLES.map((article) => ({ params: { slug: article.slug } }));
+}
+
+const article = articleBySlug(Astro.params.slug) as Article;
+const path = `/journal/${article.slug}/`;
+const related = article.related.map((slug) => productBySlug(slug)).filter((p): p is Product => Boolean(p));
+const others = ARTICLES.filter((entry) => entry.slug !== article.slug);
+const image = photo(article.image).src;
+const date = new Date(article.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Journal", path: "/journal/" },
+	{ name: article.title, path },
+];
+const description = article.dek.length > 155 ? `${article.dek.slice(0, 152)}...` : article.dek;
+const wordCount = article.body.reduce((sum, block) => sum + ("text" in block ? block.text : "items" in block ? block.items.join(" ") : "").split(/\s+/).length, 0);
+
+const jsonLd = [
+	webPageNode({ path, name: `${article.title} | Kirana Atelier`, description, image, hasBreadcrumb: true, mainEntity: nodeId(path, "article") }),
+	breadcrumbNode(path, crumbs),
+	{
+		"@type": "Article",
+		"@id": nodeId(path, "article"),
+		headline: article.title,
+		description: article.dek,
+		image: [absoluteUrl(image)],
+		datePublished: article.date,
+		dateModified: article.date,
+		articleSection: article.category,
+		wordCount,
+		inLanguage: "en-ID",
+		author: { "@type": "Person", name: article.author, jobTitle: article.authorRole, worksFor: { "@id": nodeId("/", "organization") } },
+		publisher: { "@id": nodeId("/", "organization") },
+		mainEntityOfPage: { "@id": nodeId(path, "webpage") },
+		about: related.map((product) => ({ "@id": nodeId(`/products/${product.slug}/`, "product") })),
+	},
+];
+---
+
+<BaseLayout title={article.title} description={description} jsonLd={jsonLd} image={image} imageAlt={article.imageAlt} type="article">
+	<main id="main">
+		<article class="art">
+			<div class="wrap">
+				<Breadcrumbs crumbs={crumbs} />
+				<header class="art__head">
+					<p class="eyebrow">{article.category} · {article.readMinutes} min read</p>
+					<h1 class="display">{article.title}</h1>
+					<p class="art__dek">{article.dek}</p>
+					<p class="art__by">
+						<span class="art__avatar" aria-hidden="true">{article.author.split(" ").map((part) => part[0]).join("")}</span>
+						<span>
+							<strong>{article.author}</strong>
+							<span>{article.authorRole} · <time datetime={article.date}>{date}</time></span>
+						</span>
+					</p>
+				</header>
+			</div>
+			<div class="art__hero">
+				<Photo src={article.image} alt={article.imageAlt} ratio="21/9" position={article.position} sizes="100vw" widths={[800, 1400, 2000]} eager class="art__photo" />
+			</div>
+			<div class="wrap art__layout">
+				<aside class="art__aside">
+					<Ornament kind="kawung-mark" class="art__mark" />
+					<p class="eyebrow eyebrow--ink">In this story</p>
+					<ol class="art__toc">
+						{article.body.filter((block) => block.type === "h2").map((block, index) => <li><a href={`#s-${index + 1}`}>{"text" in block ? block.text : ""}</a></li>)}
+					</ol>
+				</aside>
+				<div class="prose art__body">
+					{
+						(() => {
+							let section = 0;
+							return article.body.map((block, index) => {
+								if (block.type === "p") return <p class:list={{ "art__first": index === 0 }}>{block.text}</p>;
+								if (block.type === "h2") {
+									section += 1;
+									return <h2 id={`s-${section}`}>{block.text}</h2>;
+								}
+								if (block.type === "ul") return <ul>{block.items.map((item) => <li>{item}</li>)}</ul>;
+								if (block.type === "ol") return <ol>{block.items.map((item) => <li>{item}</li>)}</ol>;
+								return (
+									<blockquote class="art__quote">
+										<p>{block.text}</p>
+										<cite>{block.cite}</cite>
+									</blockquote>
+								);
+							});
+						})()
+					}
+					<p class="art__sign">Written at the {SITE.name} workshop, Yogyakarta.</p>
+				</div>
+			</div>
+		</article>
+
+		{
+			related.length > 0 && (
+				<section class="wrap art__related" aria-labelledby="related-title">
+					<div class="section-head">
+						<div>
+							<span class="eyebrow">From the story</span>
+							<h2 id="related-title">Pieces mentioned</h2>
+						</div>
+						<a class="link-arrow" href={href("/shop/")}><span>Shop all</span><Icon name="arrow-right" size={18} /></a>
+					</div>
+					<div class="art__grid">
+						{related.map((product) => <ProductCard product={product} sizes="(min-width: 48rem) 30vw, 46vw" />)}
+					</div>
+				</section>
+			)
+		}
+
+		<nav class="wrap art__more" aria-label="More stories">
+			{
+				others.map((entry) => (
+					<a href={href(`/journal/${entry.slug}/`)}>
+						<span class="eyebrow">{entry.category}</span>
+						<span class="art__more-title">{entry.title}</span>
+						<Icon name="arrow-right" size={20} />
+					</a>
+				))
+			}
+		</nav>
+	</main>
+</BaseLayout>
+
+<style>
+	.art__head {
+		max-width: 56rem;
+		padding-block: var(--s-6) var(--s-7);
+	}
+
+	.art__head h1 {
+		margin-top: var(--s-4);
+		font-size: var(--step-6);
+		max-width: 14ch;
+	}
+
+	.art__dek {
+		margin-top: var(--s-5);
+		max-width: 40rem;
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1.35;
+		color: var(--ink-soft);
+	}
+
+	.art__by {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		margin-top: var(--s-6);
+		font-size: var(--step--1);
+	}
+
+	.art__by > span:last-child {
+		display: grid;
+	}
+
+	.art__by > span:last-child span {
+		color: var(--ink-muted);
+	}
+
+	.art__avatar {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		background: var(--indigo);
+		color: var(--paper);
+		font-weight: 700;
+		letter-spacing: 0.04em;
+	}
+
+	.art__hero :global(.art__photo) {
+		max-height: 72vh;
+		width: 100%;
+	}
+
+	@media (max-width: 47.99rem) {
+		.art__hero :global(.art__photo) {
+			aspect-ratio: 4 / 3 !important;
+		}
+	}
+
+	.art__layout {
+		display: grid;
+		gap: var(--s-7);
+		padding-top: var(--s-8);
+	}
+
+	@media (min-width: 64rem) {
+		.art__layout {
+			grid-template-columns: 16rem minmax(0, 40rem);
+			gap: var(--s-9);
+			justify-content: center;
+		}
+
+		.art__aside {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-6));
+			align-self: start;
+		}
+	}
+
+	.art__aside :global(.art__mark) {
+		width: 40px;
+		height: 40px;
+		color: var(--soga);
+		margin-bottom: var(--s-4);
+	}
+
+	.art__toc {
+		margin: var(--s-3) 0 0;
+		padding: 0;
+		list-style: none;
+		counter-reset: toc;
+		border-top: 1px solid var(--rule);
+	}
+
+	.art__toc li {
+		counter-increment: toc;
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.art__toc a {
+		display: flex;
+		gap: var(--s-3);
+		min-height: 2.75rem;
+		align-items: center;
+		padding-block: var(--s-2);
+		font-size: var(--step--1);
+		text-decoration: none;
+		line-height: 1.35;
+	}
+
+	.art__toc a::before {
+		content: counter(toc, decimal-leading-zero);
+		font-size: var(--step--2);
+		font-weight: 600;
+		color: var(--soga-text);
+	}
+
+	.art__toc a:hover {
+		color: var(--indigo);
+	}
+
+	.art__body {
+		font-size: var(--step-1);
+		line-height: 1.7;
+	}
+
+	.art__body :global(h2) {
+		font-size: var(--step-3);
+		scroll-margin-top: calc(var(--header-h) + var(--s-5));
+	}
+
+	.art__first::first-letter {
+		float: left;
+		margin: 0.08em 0.12em 0 0;
+		font-family: var(--font-display);
+		font-size: 4.4em;
+		line-height: 0.8;
+		color: var(--indigo);
+	}
+
+	.art__quote {
+		margin: var(--s-7) 0;
+		padding: var(--s-5) 0 var(--s-5) var(--s-6);
+		border-left: 2px solid var(--soga);
+	}
+
+	.art__quote p {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		font-style: italic;
+		line-height: 1.25;
+	}
+
+	.art__quote cite {
+		display: block;
+		margin-top: var(--s-3);
+		font-size: var(--step--1);
+		font-style: normal;
+		font-weight: 600;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--soga-text);
+	}
+
+	.art__sign {
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--rule);
+		font-size: var(--step--1);
+		font-style: italic;
+		color: var(--ink-muted);
+	}
+
+	.art__related {
+		padding-top: var(--section);
+	}
+
+	.art__grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-6) var(--s-3);
+	}
+
+	.art__grid > :global(.card:nth-child(3)) {
+		display: none;
+	}
+
+	@media (min-width: 48rem) {
+		.art__grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--s-5);
+		}
+
+		.art__grid > :global(.card:nth-child(3)) {
+			display: grid;
+		}
+	}
+
+	.art__more {
+		display: grid;
+		margin-top: var(--section);
+		border-top: 1px solid var(--rule);
+	}
+
+	@media (min-width: 48rem) {
+		.art__more {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.art__more a {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: var(--s-2) var(--s-4);
+		align-items: center;
+		padding: var(--s-6) 0;
+		border-bottom: 1px solid var(--rule);
+		text-decoration: none;
+	}
+
+	@media (min-width: 48rem) {
+		.art__more a + a {
+			padding-left: var(--s-6);
+			border-left: 1px solid var(--rule);
+		}
+
+		.art__more a:first-child {
+			padding-right: var(--s-6);
+		}
+	}
+
+	.art__more .eyebrow {
+		grid-column: 1 / -1;
+	}
+
+	.art__more-title {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		line-height: 1.1;
+	}
+
+	.art__more a :global(.icon) {
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+
+	.art__more a:hover :global(.icon) {
+		transform: translateX(6px);
+	}
+
+	.art__more a:hover .art__more-title {
+		color: var(--indigo);
+	}
+</style>

@@ -1,0 +1,589 @@
+---
+import { absoluteUrl, breadcrumbNode, faqNode, href, itemListNode, nodeId, webPageNode } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Faq from "../../components/Faq.astro";
+import Icon from "../../components/Icon.astro";
+import MiniHotelCard from "../../components/MiniHotelCard.astro";
+import SearchBar from "../../components/SearchBar.astro";
+import { DESTINATIONS, HOTELS, hotelsIn, imageUrl, regionLowest } from "../../data/catalog";
+import { photo } from "../../data/photos";
+import type { Destination } from "../../data/types";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { icon, type IconName } from "../../lib/icons";
+import { rupiah } from "../../lib/pricing";
+
+export function getStaticPaths() {
+	return DESTINATIONS.map((dest) => ({ params: { slug: dest.slug }, props: { dest } }));
+}
+
+interface Props {
+	dest: Destination;
+}
+
+const { dest } = Astro.props;
+const path = `/destinations/${dest.slug}/`;
+const hotels = hotelsIn(dest.slug).sort((a, b) => b.rating - a.rating);
+const lowest = regionLowest(dest.slug);
+const title = `Hotels in ${dest.name}: where to stay and when to go`;
+const description = `${dest.name} travel guide: ${hotels.length} hotels from ${rupiah(lowest)} a night all-in, the best areas to stay, the best time to visit and how to get there.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Destinations", path: "/destinations/" },
+	{ name: dest.name, path },
+];
+const levelLabel: Record<string, { label: string; icon: IconName }> = {
+	best: { label: "Best", icon: "sun" },
+	good: { label: "Good", icon: "sun" },
+	busy: { label: "Busy", icon: "users" },
+	wet: { label: "Wet", icon: "rain" },
+};
+const areaCount = (slug: string) => HOTELS.filter((hotel) => hotel.region === dest.slug && hotel.area === slug).length;
+const others = DESTINATIONS.filter((other) => other.slug !== dest.slug);
+const cover = await imageUrl(dest.photo.key, 1200);
+const centre = { lat: hotels.reduce((sum, hotel) => sum + hotel.lat, 0) / hotels.length, lng: hotels.reduce((sum, hotel) => sum + hotel.lng, 0) / hotels.length };
+
+const jsonLd = [
+	webPageNode({ path, name: title, description, image: cover, mainEntity: nodeId(path, "destination"), hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	{
+		"@type": "TouristDestination",
+		"@id": nodeId(path, "destination"),
+		name: dest.name,
+		description: dest.intro[0],
+		url: absoluteUrl(path),
+		image: absoluteUrl(cover),
+		geo: { "@type": "GeoCoordinates", latitude: Number(centre.lat.toFixed(4)), longitude: Number(centre.lng.toFixed(4)) },
+		containedInPlace: { "@type": "AdministrativeArea", name: `${dest.province}, Indonesia` },
+		includesAttraction: dest.areas.map((area) => ({ "@type": "Place", name: `${area.name}, ${dest.name}`, description: area.description })),
+		touristType: [...new Set(dest.areas.map((area) => area.bestFor))].slice(0, 4),
+		containsPlace: hotels.map((hotel) => ({ "@id": nodeId(`/hotels/${hotel.slug}/`, "hotel") })),
+	},
+	itemListNode(
+		path,
+		hotels.map((hotel) => ({ name: hotel.name, path: `/hotels/${hotel.slug}/` })),
+		`Hotels in ${dest.name}`,
+	),
+	faqNode(path, dest.faq),
+];
+---
+
+<BaseLayout title={title.length > 55 ? `Where to stay in ${dest.name}` : title} description={description} jsonLd={jsonLd} image={cover} imageAlt={dest.photo.alt}>
+	<main id="main">
+		<section class="dest-hero" aria-labelledby="dest-title">
+			<Picture src={photo(dest.photo.key)} formats={["avif", "webp"]} widths={[640, 1024, 1600, 2000]} sizes="100vw" alt={dest.photo.alt} loading="eager" fetchpriority="high" class="dest-hero-img" />
+			<div class="dest-shade"></div>
+			<div class="container dest-hero-copy">
+				<div class="dest-crumbs"><Breadcrumbs crumbs={crumbs} /></div>
+				<p class="eyebrow dest-eyebrow">{dest.island === dest.province ? dest.island : `${dest.island} \u00b7 ${dest.province}`} &middot; {dest.timezone}</p>
+				<h1 id="dest-title">Where to stay in {dest.name}</h1>
+				<p class="dest-tagline">{dest.tagline}</p>
+				<ul class="dest-stats">
+					<li><strong>{hotels.length}</strong> stays on Inapura</li>
+					<li><strong>{rupiah(lowest)}</strong> lowest all-in night</li>
+					<li><strong>{dest.areas.length}</strong> areas compared</li>
+				</ul>
+			</div>
+		</section>
+
+		<div class="container dest-search">
+			<SearchBar id="dest-search" initial={{ q: dest.name, region: dest.slug }} />
+		</div>
+
+		<section class="section intro" aria-labelledby="intro-title">
+			<div class="container intro-grid">
+				<div class="prose">
+					<h2 id="intro-title">{dest.name} at a glance</h2>
+					{dest.intro.map((para) => <p>{para}</p>)}
+				</div>
+				<aside class="card glance" aria-label="Quick facts">
+					<dl>
+						<div><dt><Icon name="plane" size={18} /> Airport</dt><dd>{dest.airport}</dd></div>
+						<div><dt><Icon name="clock" size={18} /> Time zone</dt><dd>{dest.timezone === "WIB" ? "WIB, UTC+7" : "WITA, UTC+8"}</dd></div>
+						<div><dt><Icon name="sun" size={18} /> Best time</dt><dd>{dest.bestTime.months.filter((m) => m.level === "best").map((m) => m.month).join(", ") || "Year round"}</dd></div>
+						<div><dt><Icon name="receipt" size={18} /> Prices</dt><dd>From {rupiah(lowest)} a night, tax and service included</dd></div>
+					</dl>
+					<a class="btn btn-cta btn-block" href={href(`/search/?region=${dest.slug}&q=${encodeURIComponent(dest.name)}`)}>See all {hotels.length} stays</a>
+				</aside>
+			</div>
+		</section>
+
+		<section class="section top" aria-labelledby="top-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Top rated</p>
+						<h2 id="top-title">The best-reviewed stays in {dest.name}</h2>
+						<p>All-in prices for two adults, {hotels.length > 1 ? "sorted by guest score" : "with its guest score"}.</p>
+					</div>
+				</div>
+				<ul class="hotel-grid">{hotels.map((hotel) => <li><MiniHotelCard hotel={hotel} /></li>)}</ul>
+			</div>
+		</section>
+
+		<section class="section areas-sec" aria-labelledby="areas-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Areas</p>
+						<h2 id="areas-title">Which part of {dest.name} suits you</h2>
+					</div>
+				</div>
+				<ul class="areas">
+					{
+						dest.areas.map((area, index) => (
+							<li class="area card">
+								<span class="area-num">{String(index + 1).padStart(2, "0")}</span>
+								<h3>{area.name}</h3>
+								<p class="area-for">{area.bestFor}</p>
+								<p>{area.description}</p>
+								{areaCount(area.slug) > 0 ? (
+									<a class="area-link" href={href(`/search/?region=${dest.slug}&area=${area.slug}&q=${encodeURIComponent(area.name)}`)}>
+										{areaCount(area.slug)} stay{areaCount(area.slug) === 1 ? "" : "s"} in {area.name} <Fragment set:html={icon("arrow-right", 16)} />
+									</a>
+								) : (
+									<p class="area-none">No Inapura stays here yet; the nearest are in {dest.areas.find((other) => areaCount(other.slug) > 0)?.name}.</p>
+								)}
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section when" aria-labelledby="when-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Best time to visit</p>
+						<h2 id="when-title">When to go to {dest.name}</h2>
+						<p>{dest.bestTime.summary}</p>
+					</div>
+				</div>
+				<ol class="months">
+					{
+						dest.bestTime.months.map((month) => (
+							<li class={`month month-${month.level}`}>
+								<span class="month-top">
+									<strong>{month.month}</strong>
+									<span class="month-level">
+										<Fragment set:html={icon(levelLabel[month.level]!.icon, 14)} />
+										{levelLabel[month.level]!.label}
+									</span>
+								</span>
+								<span class="month-note">{month.note}</span>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="section getting" aria-labelledby="getting-title">
+			<div class="container getting-grid">
+				<div>
+					<h2 id="getting-title">Getting there</h2>
+					<ul class="steps">
+						{
+							dest.gettingThere.map((line, index) => (
+								<li>
+									<span class="step-icon">
+										<Fragment set:html={icon(index === 0 ? "plane" : /train|whoosh/i.test(line) ? "train" : /boat|ferr/i.test(line) ? "ship" : "car", 18)} />
+									</span>
+									<p>{line}</p>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+				<div>
+					<h2>Local tips</h2>
+					<ul class="tips">
+						{
+							dest.tips.map((tip) => (
+								<li>
+									<Fragment set:html={icon("check", 18)} />
+									<p>{tip}</p>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<section class="section faq-sec" aria-labelledby="faq-title">
+			<div class="container faq-grid">
+				<h2 id="faq-title">{dest.name} questions, answered</h2>
+				<Faq items={dest.faq} id="dest-faq" />
+			</div>
+		</section>
+
+		<section class="section others" aria-labelledby="others-title">
+			<div class="container">
+				<h2 id="others-title">More destinations</h2>
+				<ul class="other-list">
+					{
+						others.map((other) => (
+							<li>
+								<a href={href(`/destinations/${other.slug}/`)} class="other">
+									<Picture src={photo(other.photo.key)} formats={["avif", "webp"]} widths={[160, 320]} sizes="80px" alt="" class="other-img" />
+									<span>
+										<strong>{other.name}</strong>
+										<span>{hotelsIn(other.slug).length} stays from {rupiah(regionLowest(other.slug))}</span>
+									</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.dest-hero {
+		position: relative;
+		min-height: clamp(26rem, 60vh, 34rem);
+		display: flex;
+		align-items: end;
+		color: var(--white);
+		isolation: isolate;
+		overflow: hidden;
+	}
+	.dest-hero :global(picture),
+	.dest-hero :global(.dest-hero-img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		z-index: -2;
+	}
+	.dest-shade {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: linear-gradient(180deg, rgb(5 37 53 / 0.55) 0%, rgb(5 37 53 / 0.1) 35%, rgb(5 37 53 / 0.8) 100%);
+	}
+	.dest-hero-copy {
+		padding-block: var(--s-6) 7rem;
+	}
+	.dest-crumbs {
+		position: absolute;
+		top: var(--s-5);
+	}
+	.dest-crumbs :global(.breadcrumbs ol),
+	.dest-crumbs :global(.breadcrumbs a),
+	.dest-crumbs :global(.breadcrumbs [aria-current]) {
+		color: var(--white);
+	}
+	.dest-crumbs :global(.breadcrumbs li + li::before) {
+		color: rgb(255 255 255 / 0.7);
+	}
+	.dest-eyebrow {
+		color: #ffd2c9;
+	}
+	.dest-hero h1 {
+		font-size: var(--step-5);
+		max-width: 16ch;
+		line-height: 1.02;
+	}
+	.dest-tagline {
+		margin-top: var(--s-3);
+		font-size: var(--step-1);
+		max-width: 36rem;
+		color: rgb(255 255 255 / 0.92);
+	}
+	.dest-stats {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-6);
+		list-style: none;
+		margin: var(--s-5) 0 0;
+		padding: 0;
+		font-size: var(--step--1);
+		color: rgb(255 255 255 / 0.9);
+	}
+	.dest-stats strong {
+		display: block;
+		font-size: var(--step-2);
+		color: var(--white);
+	}
+	.dest-search {
+		position: relative;
+		margin-top: -4.5rem;
+		z-index: 5;
+	}
+	.intro-grid {
+		display: grid;
+		grid-template-columns: 1.5fr 1fr;
+		gap: var(--s-8);
+		align-items: start;
+	}
+	.intro-grid h2 {
+		margin-bottom: var(--s-4);
+	}
+	.glance {
+		padding: var(--s-5);
+	}
+	.glance dl {
+		margin: 0 0 var(--s-4);
+	}
+	.glance dl div {
+		display: grid;
+		grid-template-columns: 8.5rem 1fr;
+		gap: var(--s-3);
+		padding-block: var(--s-3);
+		border-bottom: 1px solid var(--line);
+		font-size: var(--step--1);
+	}
+	.glance dt {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		color: var(--text-2);
+	}
+	.glance dt :global(.icon) {
+		color: var(--teal-700);
+	}
+	.glance dd {
+		margin: 0;
+		font-weight: 600;
+	}
+	.top {
+		padding-top: 0;
+	}
+	.hotel-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+		gap: var(--s-5);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.areas-sec {
+		background: var(--white);
+	}
+	.areas {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+		gap: var(--s-4);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.area {
+		padding: var(--s-5);
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		background: var(--sand-50);
+	}
+	.area-num {
+		font-size: var(--step--1);
+		font-weight: 700;
+		color: var(--coral-700);
+	}
+	.area h3 {
+		font-size: var(--step-2);
+	}
+	.area-for {
+		font-weight: 600;
+		color: var(--teal-800);
+	}
+	.area p:not(.area-for) {
+		color: var(--text-2);
+	}
+	.area-link {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 2.75rem;
+		font-weight: 650;
+		margin-top: var(--s-2);
+	}
+	.area-none {
+		font-size: var(--step--1);
+		color: var(--muted) !important;
+	}
+	.months {
+		display: grid;
+		grid-template-columns: repeat(6, 1fr);
+		gap: var(--s-3);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.month {
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--white);
+		border: 1px solid var(--line);
+		border-top: 5px solid var(--sand-300);
+	}
+	.month-best {
+		border-top-color: var(--green-700);
+	}
+	.month-good {
+		border-top-color: #6fb28c;
+	}
+	.month-busy {
+		border-top-color: var(--coral-500);
+	}
+	.month-wet {
+		border-top-color: var(--teal-500);
+	}
+	.month-top {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+	}
+	.month-top strong {
+		font-size: var(--step-1);
+	}
+	.month-level {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		font-size: 0.75rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		color: var(--text-2);
+	}
+	.month-note {
+		font-size: var(--step--1);
+		color: var(--text-2);
+		line-height: 1.45;
+	}
+	.getting {
+		background: var(--white);
+	}
+	.getting-grid {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-8);
+	}
+	.getting-grid h2 {
+		margin-bottom: var(--s-5);
+	}
+	.steps,
+	.tips {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.steps li {
+		display: grid;
+		grid-template-columns: 2.5rem 1fr;
+		gap: var(--s-3);
+		align-items: start;
+	}
+	.step-icon {
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: var(--r-sm);
+		background: var(--teal-50);
+		color: var(--teal-700);
+	}
+	.steps p,
+	.tips p {
+		color: var(--text-2);
+		padding-top: 0.4rem;
+	}
+	.tips li {
+		display: grid;
+		grid-template-columns: 1.5rem 1fr;
+		gap: var(--s-2);
+	}
+	.tips :global(.icon) {
+		color: var(--green-700);
+		margin-top: 0.5rem;
+	}
+	.faq-grid {
+		display: grid;
+		grid-template-columns: 1fr 2fr;
+		gap: var(--s-7);
+		align-items: start;
+	}
+	.others {
+		padding-top: 0;
+	}
+	.others h2 {
+		margin-bottom: var(--s-5);
+	}
+	.other-list {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+		gap: var(--s-3);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.other {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-2);
+		border-radius: var(--r-md);
+		background: var(--white);
+		border: 1px solid var(--line);
+		color: var(--ink-900);
+		text-decoration: none;
+		transition: box-shadow var(--d-med) var(--ease-out);
+	}
+	.other:hover {
+		box-shadow: var(--e-2);
+		color: var(--ink-900);
+	}
+	.other :global(.other-img) {
+		width: 4rem;
+		height: 4rem;
+		object-fit: cover;
+		border-radius: var(--r-sm);
+	}
+	.other > span {
+		display: grid;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.other strong {
+		color: var(--ink-900);
+		font-size: var(--step-0);
+	}
+	@media (max-width: 1000px) {
+		.intro-grid,
+		.getting-grid,
+		.faq-grid {
+			grid-template-columns: 1fr;
+			gap: var(--s-6);
+		}
+		.months {
+			grid-template-columns: repeat(4, 1fr);
+		}
+	}
+	@media (max-width: 640px) {
+		.months {
+			grid-template-columns: 1fr 1fr;
+		}
+		.dest-hero-copy {
+			padding-top: 5rem;
+		}
+		.dest-search {
+			margin-top: -3.5rem;
+		}
+		.glance dl div {
+			grid-template-columns: 1fr;
+			gap: var(--s-1);
+		}
+	}
+</style>

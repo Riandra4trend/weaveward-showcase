@@ -1,0 +1,661 @@
+---
+import { breadcrumbNode, DEMO_NOTICE, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { clientTrips } from "../../lib/catalog";
+
+const path = "/checkout/confirmation/";
+const title = "Booking Confirmed";
+const description = "Your Jelajah voucher: booking reference, QR code to show your guide, meeting point, pickup time and what to bring. A demo, nothing was booked or paid.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Checkout", path: "/checkout/" },
+	{ name: "Confirmation", path },
+];
+const trips = await clientTrips();
+const jsonLd = [webPageNode({ path, name: `${title} | Jelajah Trips`, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<main id="main" class="wrap page">
+		<Breadcrumbs crumbs={crumbs} class="no-print" />
+
+		<header class="done">
+			<span class="tick" aria-hidden="true" data-booked-only hidden>
+				<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"></circle><path d="m15 27 7 7 15-16"></path></svg>
+			</span>
+			<div>
+				<p class="eyebrow" data-booked-only hidden>Booking <span data-ref-inline></span></p>
+				<h1 data-headline>Your voucher</h1>
+				<p class="lede" data-sent>Vouchers appear here right after checkout.</p>
+			</div>
+		</header>
+
+		<div class="empty" data-no-booking hidden>
+			<svg class="empty-art" viewBox="0 0 120 120" aria-hidden="true">
+				<circle cx="60" cy="60" r="56" fill="#ede3d1"></circle>
+				<rect x="24" y="38" width="72" height="44" rx="8" fill="#fbf8f2" stroke="#123d2e" stroke-width="4"></rect>
+				<path d="M74 38v44" stroke="#f26b1d" stroke-width="3" stroke-dasharray="3 5"></path>
+				<path d="M34 52h28M34 64h18" stroke="#123d2e" stroke-width="4" stroke-linecap="round"></path>
+			</svg>
+			<h2>No booking on this device yet</h2>
+			<p>Book a trip and the voucher with its QR code, meeting point and pickup time appears here. Or see what one looks like with a sample.</p>
+			<div class="actions">
+				<a class="btn btn--sun" href={href("/experiences/")}>Browse experiences</a>
+				<button class="btn btn--ghost" type="button" data-sample-booking>Show a sample voucher</button>
+			</div>
+		</div>
+
+		<div data-booking-view hidden>
+			<p class="demo" role="note"><Icon name="info" size={20} /><span><strong>Demo booking.</strong> {DEMO_NOTICE}</span></p>
+
+			<article class="voucher" aria-labelledby="v-title">
+				<div class="v-main">
+					<p class="v-brand">Jelajah Trips · e-voucher</p>
+					<h2 id="v-title" data-v-title></h2>
+					<dl class="v-grid">
+						<div><dt>Date</dt><dd data-v-date></dd></div>
+						<div><dt>Start</dt><dd data-v-time></dd></div>
+						<div><dt>Travellers</dt><dd data-v-party></dd></div>
+						<div><dt>Operator</dt><dd data-v-operator></dd></div>
+					</dl>
+					<div class="v-names">
+						<p class="v-label">Names on the booking</p>
+						<ul data-v-names></ul>
+					</div>
+				</div>
+				<div class="v-stub">
+					<div class="qr" data-qr></div>
+					<p class="v-ref" data-v-ref></p>
+					<p class="v-hint">Show this code to your guide</p>
+				</div>
+			</article>
+
+			<div class="cols">
+				<section class="panel" aria-labelledby="meet-h">
+					<h2 id="meet-h"><Icon name="pin" />Meeting and pickup</h2>
+					<div data-meet></div>
+				</section>
+				<section class="panel" aria-labelledby="pay-h">
+					<h2 id="pay-h"><Icon name="receipt" />Payment</h2>
+					<div data-pay></div>
+				</section>
+				<section class="panel" aria-labelledby="bring-h">
+					<h2 id="bring-h"><Icon name="backpack" />What to bring</h2>
+					<ul class="bring" data-bring></ul>
+				</section>
+				<section class="panel" aria-labelledby="change-h">
+					<h2 id="change-h"><Icon name="shield" />Changes and cancellation</h2>
+					<p data-cancel></p>
+					<p class="muted small">Need help? Write to <a class="link" href="mailto:hello@jelajah.example">hello@jelajah.example</a> with your booking reference, every day from 06:00 to 22:00 WIB.</p>
+				</section>
+			</div>
+
+			<div class="actions-row no-print">
+				<button class="btn" type="button" data-ics><Icon name="calendar-plus" />Add to calendar</button>
+				<button class="btn btn--ghost" type="button" data-print><Icon name="printer" />Print voucher</button>
+				<a class="btn btn--ghost" href={href("/planner/")}><Icon name="route" />Back to the planner</a>
+			</div>
+		</div>
+	</main>
+	<script type="application/json" id="trip-data" set:html={JSON.stringify(trips)} />
+</BaseLayout>
+
+<script>
+	import { absoluteUrl, formatRupiah } from "@showcase/seo";
+	import { iconSvg } from "../../data/icons";
+	import { addDays, formatDate, isoDate, nextOpenDate, priceBooking, todayIso } from "../../lib/availability";
+	import { readTrips } from "../../lib/client-trip";
+	import { buildIcs, downloadIcs, hoursOf } from "../../lib/planner";
+	import { qrSvg } from "../../lib/qr";
+	import { type Booking, escapeHtml, KEYS, readJson, toast, writeJson } from "../../lib/store";
+
+	const trips = new Map(readTrips().map((trip) => [trip.slug, trip]));
+	const set = (selector: string, html: string) => {
+		const node = document.querySelector<HTMLElement>(selector);
+		if (node) node.innerHTML = html;
+	};
+
+	function render(): void {
+		const booking = readJson<Booking | null>(KEYS.booking, null);
+		const trip = booking ? trips.get(booking.slug) : undefined;
+		document.querySelector<HTMLElement>("[data-no-booking]")!.hidden = Boolean(booking && trip);
+		document.querySelector<HTMLElement>("[data-booking-view]")!.hidden = !(booking && trip);
+		document.querySelectorAll<HTMLElement>("[data-booked-only]").forEach((node) => (node.hidden = !(booking && trip)));
+		if (!booking || !trip) return;
+
+		const first = booking.lead.name.split(" ")[0] ?? booking.lead.name;
+		const party = [
+			`${booking.party.adult} ${booking.party.adult === 1 ? "adult" : "adults"}`,
+			booking.party.child ? `${booking.party.child} ${booking.party.child === 1 ? "child" : "children"}` : "",
+			booking.party.infant ? `${booking.party.infant} ${booking.party.infant === 1 ? "infant" : "infants"}` : "",
+		]
+			.filter(Boolean)
+			.join(", ");
+		const pickup = trip.pickup.find((area) => area.area === booking.pickupArea);
+
+		set("[data-ref-inline]", escapeHtml(booking.ref));
+		set("[data-headline]", `You're going, ${escapeHtml(first)}`);
+		set("[data-sent]", `Your voucher for ${escapeHtml(trip.title)} would be emailed to ${escapeHtml(booking.lead.email)}, and ${escapeHtml(trip.operatorName)} would message ${escapeHtml(booking.lead.phone)} the evening before.`);
+		set("[data-v-title]", escapeHtml(trip.title));
+		set("[data-v-date]", formatDate(booking.date));
+		set("[data-v-time]", `${booking.slot} ${trip.tz}`);
+		set("[data-v-party]", party);
+		set("[data-v-operator]", escapeHtml(trip.operatorName));
+		set("[data-v-names]", booking.travellers.map((name) => `<li>${escapeHtml(name)}</li>`).join(""));
+		set("[data-v-ref]", escapeHtml(booking.ref));
+		set("[data-qr]", qrSvg(`JELAJAH|${booking.ref}|${booking.slug}|${booking.date}|${booking.slot}|${booking.party.adult}A${booking.party.child}C${booking.party.infant}I`, `QR code for booking ${booking.ref}`));
+
+		set(
+			"[data-meet]",
+			pickup
+				? `<p class="big">${pickup.time} ${trip.tz} pickup</p><p><strong>${escapeHtml(booking.hotel || pickup.area)}</strong>, ${escapeHtml(pickup.area)}</p><p class="muted">Wait in the lobby from ${pickup.time}. The driver confirms the exact time by WhatsApp the evening before.</p>${pickup.fee ? `<p class="muted">Pickup fee of ${formatRupiah(pickup.fee)} is included in your total.</p>` : ""}`
+				: `<p class="big">Meet at ${booking.slot} ${trip.tz}</p><p><strong>${escapeHtml(trip.meetingPoint.name)}</strong></p><p>${escapeHtml(trip.meetingPoint.address)}</p><p class="muted">${escapeHtml(trip.meetingPoint.note)}</p>`,
+		);
+
+		const deadline = new Date(booking.createdAt);
+		const payBy = (minutes: number) => {
+			const at = new Date(deadline.getTime() + minutes * 60_000);
+			return `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+		};
+		const lines = booking.lines.map((line) => `<li><span>${escapeHtml(line.label)}</span><span>${formatRupiah(line.amount)}</span></li>`).join("");
+		const status =
+			booking.payment.method === "card"
+				? `<p class="pay-status ok">${iconSvg("check-circle")}Paid by ${escapeHtml(booking.payment.detail.toLowerCase())}</p>`
+				: booking.payment.method === "va"
+					? `<p class="pay-status wait">${iconSvg("clock")}Waiting for transfer by ${payBy(120)}</p><p class="va"><span class="muted">${escapeHtml(booking.payment.label)} number</span><strong>${escapeHtml(booking.payment.detail.replace(/(\d{4})(?=\d)/g, "$1 "))}</strong></p>`
+					: booking.payment.method === "qris"
+						? `<p class="pay-status wait">${iconSvg("clock")}Scan to pay by ${payBy(15)}</p><div class="qris">${qrSvg(`QRIS-DEMO|${booking.ref}|${booking.total}`, `QRIS code to pay ${formatRupiah(booking.total)}`)}<span class="muted">QRIS · Jelajah Trips · demo code, nothing to pay</span></div>`
+						: `<p class="pay-status wait">${iconSvg("smartphone")}${escapeHtml(booking.payment.detail)}; approve it in ${escapeHtml(booking.payment.label)} by ${payBy(30)}</p>`;
+		set("[data-pay]", `${status}<ul class="pay-lines">${lines}</ul><p class="pay-total"><span>Total</span><strong>${formatRupiah(booking.total)}</strong></p>`);
+		set("[data-bring]", trip.bring.map((line) => `<li>${iconSvg("check")}${escapeHtml(line)}</li>`).join(""));
+
+		const start = new Date(`${booking.date}T${booking.slot}:00`);
+		const stamp = (hours: number) => {
+			const at = new Date(start.getTime() - hours * 3600_000);
+			return `${formatDate(isoDate(at))}, ${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+		};
+		set(
+			"[data-cancel]",
+			trip.freeCancelHours
+				? `Free cancellation until <strong>${stamp(trip.freeCancelHours)}</strong>.${trip.halfRefundHours ? ` 50% back until ${stamp(trip.halfRefundHours)}.` : ""} If ${escapeHtml(trip.operatorName)} cancels for weather, you choose a new date or a full refund.`
+				: `This trip can't be refunded once booked. If ${escapeHtml(trip.operatorName)} cancels for weather, you choose a new date or a full refund.`,
+		);
+
+		const icsButton = document.querySelector<HTMLButtonElement>("[data-ics]")!;
+		icsButton.onclick = () => {
+			downloadIcs(
+				`jelajah-${booking.ref}.ics`,
+				buildIcs([
+					{
+						uid: booking.ref,
+						date: booking.date,
+						slot: pickup?.time && hoursOf(pickup.time) < hoursOf(booking.slot) ? pickup.time : booking.slot,
+						durationHours: trip.durationHours,
+						tz: trip.tz,
+						title: `${trip.title} (${booking.ref})`,
+						location: pickup ? `${booking.hotel || pickup.area}, ${pickup.area}` : `${trip.meetingPoint.name}, ${trip.meetingPoint.address}`,
+						description: `Booking ${booking.ref} with ${trip.operatorName}. ${party}. Demo booking: nothing was booked or paid.`,
+						url: absoluteUrl(trip.url),
+					},
+				]),
+			);
+			toast("Calendar file downloaded");
+		};
+	}
+
+	document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
+
+	document.querySelector("[data-sample-booking]")?.addEventListener("click", () => {
+		const trip = trips.get("komodo-padar-speedboat-day");
+		const open = trip ? nextOpenDate(trip, addDays(todayIso(), 10)) : null;
+		const slot = open?.slots.find((item) => item.seatsLeft >= 2);
+		if (!trip || !open || !slot) return;
+		const party = { adult: 2, child: 0, infant: 0 };
+		const area = trip.pickup[0]!;
+		const price = priceBooking(open, party, [], area.fee);
+		const booking: Booking = {
+			slug: trip.slug,
+			date: open.date,
+			slot: slot.time,
+			party,
+			addOns: [],
+			pickupArea: area.area,
+			ref: `JLJ-${open.date.slice(2).replace(/-/g, "")}-SMPL`,
+			createdAt: new Date().toISOString(),
+			total: price.total,
+			lines: price.lines,
+			lead: { name: "Nadia Putri Rahayu", email: "nadia@contoh.example", phone: "+62 812 0000 4471", country: "Indonesia" },
+			travellers: ["Nadia Putri Rahayu", "Bima Aditya Saputra"],
+			hotel: area.hotels[0] ?? area.area,
+			requests: "",
+			payment: { method: "va", label: "BCA virtual account", detail: "3901200004471" },
+		};
+		writeJson(KEYS.booking, booking);
+		render();
+	});
+
+	render();
+</script>
+
+<style>
+	.page {
+		padding-top: var(--s-5);
+	}
+
+	.done {
+		display: flex;
+		align-items: center;
+		gap: var(--s-5);
+		margin: var(--s-5) 0 var(--s-5);
+	}
+
+	.tick svg {
+		width: clamp(64px, 8vw, 96px);
+		height: auto;
+	}
+
+	.tick circle {
+		fill: var(--sunrise);
+		stroke: var(--jungle-900);
+		stroke-width: 3;
+	}
+
+	.tick path {
+		fill: none;
+		stroke: var(--jungle-900);
+		stroke-width: 4.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-dasharray: 40;
+		stroke-dashoffset: 0;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.tick circle {
+			animation: pop-in var(--slow) var(--ease-out) both;
+		}
+
+		.tick path {
+			animation: draw 400ms 250ms var(--ease-out) both;
+		}
+	}
+
+	@keyframes pop-in {
+		from {
+			transform: scale(0.6);
+			transform-origin: center;
+			opacity: 0;
+		}
+	}
+
+	@keyframes draw {
+		from {
+			stroke-dashoffset: 40;
+		}
+	}
+
+	.done h1 {
+		font-size: var(--step-4);
+	}
+
+	.lede {
+		margin-top: var(--s-2);
+	}
+
+	.demo {
+		display: flex;
+		gap: var(--s-3);
+		padding: var(--s-4) var(--s-5);
+		margin-bottom: var(--s-6);
+		border-radius: var(--r-md);
+		background: var(--sky);
+		color: var(--jungle-900);
+	}
+
+	.demo :global(svg) {
+		flex: none;
+		margin-top: 2px;
+	}
+
+	/* voucher */
+	.voucher {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1fr 280px;
+		border-radius: var(--r-lg);
+		background: var(--jungle);
+		color: var(--sand);
+		box-shadow: var(--shadow-3);
+		overflow: hidden;
+	}
+
+	.voucher::before,
+	.voucher::after {
+		content: "";
+		position: absolute;
+		right: 268px;
+		width: 24px;
+		height: 24px;
+		border-radius: 50%;
+		background: var(--sand);
+	}
+
+	.voucher::before {
+		top: -12px;
+	}
+
+	.voucher::after {
+		bottom: -12px;
+	}
+
+	.v-main {
+		padding: clamp(1.25rem, 1rem + 1.5vw, 2.5rem);
+		background:
+			radial-gradient(circle at 100% 0, rgb(242 107 29 / 0.25), transparent 40%),
+			var(--jungle);
+	}
+
+	.v-brand {
+		font-size: 0.8125rem;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--sunrise-soft);
+	}
+
+	.v-main h2 {
+		margin: var(--s-2) 0 var(--s-5);
+		font-size: var(--step-3);
+		color: var(--sand);
+	}
+
+	.v-grid {
+		display: grid;
+		grid-template-columns: repeat(4, auto);
+		gap: var(--s-4);
+		margin: 0;
+	}
+
+	.v-grid dt,
+	.v-label {
+		font-size: 0.8125rem;
+		font-weight: 650;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: #c5d3cb;
+	}
+
+	.v-grid dd {
+		margin: 4px 0 0;
+		font-family: var(--font-display);
+		font-weight: 700;
+		font-size: var(--step-1);
+	}
+
+	.v-names {
+		margin-top: var(--s-5);
+		padding-top: var(--s-4);
+		border-top: 1.5px dashed rgb(245 239 228 / 0.3);
+	}
+
+	.v-names ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: var(--s-2) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.v-names :global(li) {
+		padding: 4px 12px;
+		border-radius: var(--r-pill);
+		background: rgb(245 239 228 / 0.12);
+		font-weight: 600;
+	}
+
+	.v-stub {
+		display: grid;
+		justify-items: center;
+		align-content: center;
+		gap: var(--s-2);
+		padding: var(--s-5);
+		background: var(--sand-50);
+		color: var(--jungle-900);
+		border-left: 3px dashed var(--jungle);
+	}
+
+	.qr {
+		width: 180px;
+		padding: 8px;
+		border-radius: var(--r-md);
+		background: #fff;
+		border: 1px solid var(--line);
+	}
+
+	.qr :global(svg) {
+		width: 100%;
+		height: auto;
+	}
+
+	.v-ref {
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: var(--step-1);
+		letter-spacing: 0.04em;
+	}
+
+	.v-hint {
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	.cols {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-4);
+		margin-top: var(--s-6);
+	}
+
+	.panel h2 {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-bottom: var(--s-3);
+		font-size: var(--step-1);
+	}
+
+	.panel h2 :global(svg) {
+		color: var(--sunrise-ink);
+	}
+
+	.panel :global(.big) {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-weight: 750;
+		color: var(--jungle-900);
+	}
+
+	.panel :global(p + p) {
+		margin-top: 6px;
+	}
+
+	.small {
+		font-size: 0.9375rem;
+		margin-top: var(--s-3);
+	}
+
+	.panel :global(.pay-status) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding: 10px 12px;
+		border-radius: var(--r-sm);
+		font-weight: 650;
+	}
+
+	.panel :global(.pay-status svg) {
+		flex: none;
+		width: 20px;
+		height: 20px;
+	}
+
+	.panel :global(.pay-status.ok) {
+		background: var(--success-bg);
+		color: var(--success);
+	}
+
+	.panel :global(.pay-status.wait) {
+		background: var(--warn-bg);
+		color: var(--warn-ink);
+	}
+
+	.panel :global(.va) {
+		display: grid;
+		margin-top: var(--s-3);
+	}
+
+	.panel :global(.va strong) {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		letter-spacing: 0.04em;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.panel :global(.qris) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		margin-top: var(--s-3);
+		font-size: 0.875rem;
+	}
+
+	.panel :global(.qris svg) {
+		width: 120px;
+		flex: none;
+		border: 1px solid var(--line);
+	}
+
+	.panel :global(.pay-lines) {
+		display: grid;
+		gap: 4px;
+		margin: var(--s-3) 0 0;
+		padding: var(--s-3) 0 0;
+		list-style: none;
+		border-top: 1.5px dashed var(--line);
+		font-size: 0.9375rem;
+		color: var(--muted);
+	}
+
+	.panel :global(.pay-lines li),
+	.panel :global(.pay-total) {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+
+	.panel :global(.pay-total) {
+		margin-top: var(--s-2);
+		font-weight: 700;
+	}
+
+	.panel :global(.pay-total strong) {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		color: var(--jungle-900);
+	}
+
+	.bring {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.bring :global(li) {
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.bring :global(svg) {
+		flex: none;
+		width: 18px;
+		height: 18px;
+		margin-top: 4px;
+		color: var(--success);
+	}
+
+	.actions-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		margin-top: var(--s-6);
+	}
+
+	@media (max-width: 1023px) {
+		.v-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.voucher {
+			grid-template-columns: 1fr 240px;
+		}
+
+		.voucher::before,
+		.voucher::after {
+			right: 228px;
+		}
+
+		.qr {
+			width: 160px;
+		}
+	}
+
+	@media (max-width: 743px) {
+		.done {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: var(--s-3);
+		}
+
+		.voucher {
+			grid-template-columns: 1fr;
+		}
+
+		.voucher::before,
+		.voucher::after {
+			display: none;
+		}
+
+		.v-stub {
+			border-left: 0;
+			border-top: 3px dashed var(--jungle);
+		}
+
+		.cols {
+			grid-template-columns: 1fr;
+		}
+
+		.actions-row .btn {
+			flex: 1 1 100%;
+		}
+	}
+
+	@media print {
+		:global(.site-header),
+		:global(.site-footer),
+		.no-print,
+		:global(.toast-region) {
+			display: none !important;
+		}
+
+		.voucher {
+			box-shadow: none;
+			-webkit-print-color-adjust: exact;
+			print-color-adjust: exact;
+		}
+	}
+</style>

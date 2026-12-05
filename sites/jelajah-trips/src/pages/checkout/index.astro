@@ -1,0 +1,620 @@
+---
+import { breadcrumbNode, DEMO_NOTICE, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { clientTrips } from "../../lib/catalog";
+
+const path = "/checkout/";
+const title = "Checkout";
+const description = "Enter traveller details, confirm your pickup hotel and choose card, bank virtual account, QRIS or e-wallet to book your Jelajah trip.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Checkout", path },
+];
+const trips = await clientTrips();
+const jsonLd = [webPageNode({ type: "CheckoutPage", path, name: `${title} | Jelajah Trips`, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+const banks = ["BCA", "Mandiri", "BNI", "BRI", "Permata"];
+const wallets = ["GoPay", "OVO", "DANA", "ShopeePay"];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<main id="main" class="wrap page">
+		<Breadcrumbs crumbs={crumbs} />
+		<ol class="steps" aria-label="Booking steps">
+			<li class="done"><span>1</span>Trip and date</li>
+			<li class="current" aria-current="step"><span>2</span>Details and payment</li>
+			<li><span>3</span>Voucher</li>
+		</ol>
+		<h1>Checkout</h1>
+
+		<div class="empty" data-no-draft hidden>
+			<svg class="empty-art" viewBox="0 0 120 120" aria-hidden="true">
+				<circle cx="60" cy="60" r="56" fill="#ede3d1"></circle>
+				<rect x="26" y="40" width="68" height="44" rx="8" fill="#fbf8f2" stroke="#123d2e" stroke-width="4"></rect>
+				<path d="M60 40v44" stroke="#123d2e" stroke-width="3" stroke-dasharray="3 5"></path>
+				<circle cx="44" cy="62" r="6" fill="#f26b1d"></circle>
+			</svg>
+			<h2>No trip selected yet</h2>
+			<p>Choose a date and time on a trip page, then press Book now. Your choice is kept on this device until you finish.</p>
+			<div class="actions">
+				<a class="btn btn--sun" href={href("/experiences/")}>Browse experiences</a>
+				<button class="btn btn--ghost" type="button" data-sample-draft>Try a sample Bromo booking</button>
+			</div>
+		</div>
+
+		<div class="layout" data-checkout hidden>
+			<form class="form" novalidate data-form>
+				<div class="errors" data-error-summary tabindex="-1" hidden>
+					<h2 data-error-title>Please check the details below</h2>
+					<ul data-error-list></ul>
+				</div>
+
+				<section class="panel" aria-labelledby="lead-h">
+					<h2 id="lead-h"><span class="num">1</span>Lead traveller</h2>
+					<p class="hint">We send the voucher and the operator's field number here.</p>
+					<div class="grid2">
+						<div class="field">
+							<label for="name">Full name</label>
+							<input class="input" id="name" name="name" autocomplete="name" required aria-describedby="name-err" />
+							<p class="error-text" id="name-err"></p>
+						</div>
+						<div class="field">
+							<label for="email">Email</label>
+							<input class="input" id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-err" />
+							<p class="error-text" id="email-err"></p>
+						</div>
+						<div class="field">
+							<label for="phone">Mobile number (WhatsApp)</label>
+							<input class="input" id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+62 812 3456 7890" required aria-describedby="phone-hint phone-err" />
+							<p class="hint" id="phone-hint">Include the country code. Your guide messages you the evening before.</p>
+							<p class="error-text" id="phone-err"></p>
+						</div>
+						<div class="field">
+							<label for="country">Country of residence</label>
+							<select class="select" id="country" name="country" autocomplete="country-name">
+								{["Indonesia", "Singapore", "Malaysia", "Australia", "Japan", "Netherlands", "Germany", "United Kingdom", "United States", "Other"].map((country) => <option>{country}</option>)}
+							</select>
+						</div>
+					</div>
+				</section>
+
+				<section class="panel" aria-labelledby="trav-h">
+					<h2 id="trav-h"><span class="num">2</span>Travellers</h2>
+					<p class="hint">Names as on ID or passport; national parks check them at the gate.</p>
+					<div class="grid2" data-travellers></div>
+				</section>
+
+				<section class="panel" aria-labelledby="pick-h" data-pickup-panel>
+					<h2 id="pick-h"><span class="num">3</span>Pickup</h2>
+					<div class="grid2">
+						<div class="field">
+							<label for="pickup-area">Pickup area</label>
+							<select class="select" id="pickup-area" name="pickupArea" aria-describedby="pickup-area-err" data-pickup-area></select>
+							<p class="error-text" id="pickup-area-err"></p>
+						</div>
+						<div class="field" data-hotel-field>
+							<label for="hotel">Hotel name</label>
+							<input class="input" id="hotel" name="hotel" list="hotel-list" autocomplete="off" aria-describedby="hotel-hint hotel-err" />
+							<datalist id="hotel-list" data-hotel-list></datalist>
+							<p class="hint" id="hotel-hint" data-pickup-time></p>
+							<p class="error-text" id="hotel-err"></p>
+						</div>
+					</div>
+				</section>
+
+				<section class="panel" aria-labelledby="req-h">
+					<h2 id="req-h"><span class="num" data-req-num>4</span>Requests</h2>
+					<div class="field">
+						<label for="requests">Dietary needs, allergies or anything the guide should know <span class="muted">(optional)</span></label>
+						<textarea class="textarea" id="requests" name="requests" maxlength="400"></textarea>
+					</div>
+				</section>
+
+				<section class="panel" aria-labelledby="pay-h">
+					<h2 id="pay-h"><span class="num" data-pay-num>5</span>Payment</h2>
+					<fieldset class="methods">
+						<legend class="sr-only">Payment method</legend>
+						<label class="method"><input type="radio" name="method" value="card" checked /><span><Icon name="card" /><strong>Card</strong><small>Visa, Mastercard, JCB</small></span></label>
+						<label class="method"><input type="radio" name="method" value="va" /><span><Icon name="bank" /><strong>Virtual account</strong><small>BCA, Mandiri, BNI, BRI</small></span></label>
+						<label class="method"><input type="radio" name="method" value="qris" /><span><Icon name="qr" /><strong>QRIS</strong><small>Any banking or wallet app</small></span></label>
+						<label class="method"><input type="radio" name="method" value="ewallet" /><span><Icon name="wallet" /><strong>E-wallet</strong><small>GoPay, OVO, DANA, ShopeePay</small></span></label>
+					</fieldset>
+
+					<div class="pay-pane" data-pane="card">
+						<div class="grid2">
+							<div class="field span2">
+								<label for="card-number">Card number</label>
+								<input class="input mono" id="card-number" name="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="4111 1111 1111 1111" maxlength="23" aria-describedby="card-number-err" />
+								<p class="error-text" id="card-number-err"></p>
+							</div>
+							<div class="field">
+								<label for="card-exp">Expiry (MM/YY)</label>
+								<input class="input mono" id="card-exp" name="cardExp" inputmode="numeric" autocomplete="cc-exp" placeholder="08/28" maxlength="5" aria-describedby="card-exp-err" />
+								<p class="error-text" id="card-exp-err"></p>
+							</div>
+							<div class="field">
+								<label for="card-cvc">Security code</label>
+								<input class="input mono" id="card-cvc" name="cardCvc" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4" aria-describedby="card-cvc-err" />
+								<p class="error-text" id="card-cvc-err"></p>
+							</div>
+							<div class="field span2">
+								<label for="card-name">Name on card</label>
+								<input class="input" id="card-name" name="cardName" autocomplete="cc-name" aria-describedby="card-name-err" />
+								<p class="error-text" id="card-name-err"></p>
+							</div>
+						</div>
+						<p class="hint"><Icon name="lock" size={16} />Demo: use any number that passes the card check, such as 4111 1111 1111 1111. Nothing is charged.</p>
+					</div>
+
+					<div class="pay-pane" data-pane="va" hidden>
+						<fieldset class="banks">
+							<legend>Choose your bank</legend>
+							{banks.map((bank, index) => <label class="bank"><input type="radio" name="bank" value={bank} checked={index === 0} /><span>{bank}</span></label>)}
+						</fieldset>
+						<p class="hint">You get a virtual account number on the next page. Pay within 2 hours from your bank's app, ATM or internet banking.</p>
+					</div>
+
+					<div class="pay-pane" data-pane="qris" hidden>
+						<p class="hint">We show a QRIS code on the next page. Scan it with any Indonesian banking or e-wallet app within 15 minutes.</p>
+					</div>
+
+					<div class="pay-pane" data-pane="ewallet" hidden>
+						<fieldset class="banks">
+							<legend>Choose your e-wallet</legend>
+							{wallets.map((wallet, index) => <label class="bank"><input type="radio" name="wallet" value={wallet} checked={index === 0} /><span>{wallet}</span></label>)}
+						</fieldset>
+						<div class="field">
+							<label for="wallet-phone">Number registered to the e-wallet</label>
+							<input class="input" id="wallet-phone" name="walletPhone" type="tel" inputmode="tel" placeholder="0812 3456 7890" aria-describedby="wallet-phone-err" />
+							<p class="error-text" id="wallet-phone-err"></p>
+						</div>
+					</div>
+				</section>
+
+				<div class="agree">
+					<label class="check">
+						<input type="checkbox" name="terms" id="terms" aria-describedby="terms-err" />
+						<span>I've read what's included, the cancellation timeline and the <a class="link" href={href("/help/")}>booking terms</a>.</span>
+					</label>
+					<p class="error-text" id="terms-err"></p>
+				</div>
+				<p class="demo"><Icon name="info" size={18} />{DEMO_NOTICE}</p>
+				<button class="btn btn--sun btn--block pay-btn" type="submit" data-submit><span data-submit-label>Pay and book</span></button>
+			</form>
+
+			<aside class="summary" aria-label="Your booking" data-summary></aside>
+		</div>
+	</main>
+	<script type="application/json" id="trip-data" set:html={JSON.stringify(trips)} />
+</BaseLayout>
+
+<script>
+	import "../../scripts/checkout";
+</script>
+
+<style>
+	.page {
+		padding-top: var(--s-5);
+	}
+
+	.steps {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-5);
+		margin: var(--s-4) 0 var(--s-3);
+		padding: 0;
+		list-style: none;
+		font-weight: 600;
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	.steps li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.steps span {
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+		border: 2px solid var(--sand-300);
+		font-size: 0.8125rem;
+	}
+
+	.steps .done span {
+		background: var(--jungle);
+		border-color: var(--jungle);
+		color: var(--sand);
+	}
+
+	.steps .current {
+		color: var(--jungle-900);
+	}
+
+	.steps .current span {
+		background: var(--sunrise);
+		border-color: var(--jungle-900);
+		color: var(--jungle-900);
+	}
+
+	h1 {
+		font-size: var(--step-4);
+		margin-bottom: var(--s-6);
+	}
+
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 400px;
+		gap: var(--s-6);
+		align-items: start;
+	}
+
+	.layout[hidden] {
+		display: none;
+	}
+
+	.form {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.panel h2 {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		font-size: var(--step-2);
+		margin-bottom: var(--s-2);
+	}
+
+	.num {
+		display: grid;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		border-radius: 50% 50% 50% 8px;
+		background: var(--jungle);
+		color: var(--sand);
+		font-size: 1rem;
+	}
+
+	.panel > .hint {
+		margin-bottom: var(--s-4);
+	}
+
+	.grid2 {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-4);
+	}
+
+	.span2 {
+		grid-column: 1 / -1;
+	}
+
+	.grid2 :global(.trav-label) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.grid2 :global(.trav-label small) {
+		padding: 2px 8px;
+		border-radius: var(--r-pill);
+		background: var(--sand-200);
+		font-size: 0.75rem;
+		font-weight: 650;
+	}
+
+	.mono {
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.04em;
+	}
+
+	.errors {
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--danger-bg);
+		border: 2px solid var(--danger);
+		color: var(--danger);
+	}
+
+	.errors h2 {
+		font-size: var(--step-1);
+		margin-bottom: var(--s-2);
+	}
+
+	.errors ul {
+		margin: 0;
+		padding-left: 1.2em;
+	}
+
+	.errors :global(a) {
+		color: var(--danger);
+		font-weight: 600;
+	}
+
+	.methods {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: var(--s-2);
+		margin: var(--s-4) 0;
+	}
+
+	.method {
+		position: relative;
+		cursor: pointer;
+	}
+
+	.method input,
+	.bank input {
+		position: absolute;
+		opacity: 0;
+		inset: 0;
+		cursor: pointer;
+	}
+
+	.method span {
+		display: grid;
+		gap: 2px;
+		height: 100%;
+		padding: var(--s-3) var(--s-4);
+		border: 1.5px solid var(--line);
+		border-radius: var(--r-md);
+		background: var(--sand-50);
+		transition:
+			border-color var(--fast) var(--ease-out),
+			background-color var(--fast) var(--ease-out);
+	}
+
+	.method :global(svg) {
+		width: 24px;
+		height: 24px;
+		margin-bottom: 4px;
+		color: var(--sunrise-ink);
+	}
+
+	.method small {
+		color: var(--muted);
+		font-size: 0.8125rem;
+	}
+
+	.method:hover span,
+	.bank:hover span {
+		border-color: var(--jungle-500);
+	}
+
+	.method input:checked + span,
+	.bank input:checked + span {
+		border-color: var(--jungle);
+		background: var(--jungle-100);
+		box-shadow: inset 0 0 0 1px var(--jungle);
+	}
+
+	.method input:focus-visible + span,
+	.bank input:focus-visible + span {
+		outline: 3px solid var(--sky-ink);
+		outline-offset: 2px;
+	}
+
+	.pay-pane {
+		animation: pane-in var(--base) var(--ease-out);
+	}
+
+	@keyframes pane-in {
+		from {
+			opacity: 0;
+			transform: translateY(6px);
+		}
+	}
+
+	.pay-pane .hint {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin-top: var(--s-3);
+	}
+
+	.banks {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-bottom: var(--s-4);
+	}
+
+	.banks legend {
+		margin-bottom: var(--s-2);
+	}
+
+	.bank {
+		position: relative;
+	}
+
+	.bank span {
+		display: grid;
+		place-items: center;
+		min-width: 96px;
+		min-height: 48px;
+		padding: 0 var(--s-4);
+		border: 1.5px solid var(--line);
+		border-radius: var(--r-md);
+		background: var(--sand-50);
+		font-weight: 700;
+	}
+
+	.agree {
+		padding: 0 var(--s-2);
+	}
+
+	.demo {
+		display: flex;
+		gap: var(--s-2);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sky);
+		color: var(--jungle-900);
+		font-size: 0.9375rem;
+	}
+
+	.demo :global(svg) {
+		flex: none;
+		margin-top: 2px;
+	}
+
+	.pay-btn {
+		min-height: 56px;
+		font-size: var(--step-1);
+	}
+
+	.pay-btn.is-busy {
+		pointer-events: none;
+	}
+
+	.pay-btn :global(.spinner) {
+		width: 20px;
+		height: 20px;
+		border: 3px solid rgb(11 42 31 / 0.25);
+		border-top-color: var(--jungle-900);
+		border-radius: 50%;
+		animation: spin 700ms linear infinite;
+	}
+
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	/* summary */
+	.summary {
+		position: sticky;
+		top: calc(var(--header-h) + 16px);
+		overflow: hidden;
+		border-radius: var(--r-lg);
+		background: var(--white);
+		border: 1px solid var(--line);
+		box-shadow: var(--shadow-2);
+	}
+
+	.summary :global(img) {
+		width: 100%;
+		height: 180px;
+		object-fit: cover;
+	}
+
+	.summary :global(.s-body) {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-5);
+	}
+
+	.summary :global(h2) {
+		font-size: var(--step-1);
+		line-height: 1.2;
+	}
+
+	.summary :global(dl) {
+		display: grid;
+		gap: 6px;
+		margin: 0;
+		padding: var(--s-3) 0;
+		border-top: 1.5px dashed var(--line);
+		border-bottom: 1.5px dashed var(--line);
+		font-size: 0.9375rem;
+	}
+
+	.summary :global(dl div),
+	.summary :global(.s-lines li) {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+
+	.summary :global(dt) {
+		color: var(--muted);
+	}
+
+	.summary :global(dd) {
+		margin: 0;
+		text-align: right;
+		font-weight: 600;
+	}
+
+	.summary :global(.s-lines) {
+		display: grid;
+		gap: 4px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.9375rem;
+		color: var(--muted);
+	}
+
+	.summary :global(.s-total) {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		font-weight: 700;
+	}
+
+	.summary :global(.s-total strong) {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		color: var(--jungle-900);
+	}
+
+	.summary :global(.s-note) {
+		display: flex;
+		gap: var(--s-2);
+		font-size: 0.875rem;
+		color: var(--success);
+		font-weight: 600;
+	}
+
+	.summary :global(.s-note svg) {
+		flex: none;
+		width: 18px;
+		height: 18px;
+	}
+
+	.summary :global(.s-change) {
+		font-size: 0.9375rem;
+	}
+
+	@media (max-width: 1023px) {
+		.layout {
+			grid-template-columns: 1fr;
+		}
+
+		.summary {
+			position: static;
+			order: -1;
+		}
+
+		.summary :global(.s-media) {
+			display: none;
+		}
+
+		.methods {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	@media (max-width: 743px) {
+		.grid2 {
+			grid-template-columns: 1fr;
+		}
+
+		.span2 {
+			grid-column: auto;
+		}
+
+		.panel {
+			padding: var(--s-4);
+		}
+	}
+</style>

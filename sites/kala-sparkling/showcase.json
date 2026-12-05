@@ -3,19 +3,139 @@
   "name": "Kala Sparkling",
   "kind": "site",
   "category": "3D",
-  "tagline": "",
-  "summary": "",
+  "tagline": "Real fruit, real spice, real fizz.",
+  "summary": "Kala Sparkling is a low-sugar Indonesian botanical soda brewed in Bandung, sold in cans in four flavours: Jahe Lemon, Markisa, Rosella and Serai Pandan. The site tells the brand story with a scroll-driven 3D can, lets people turn each flavour in an interactive viewer, compare sugar, find stockists by city and buy singles, packs and mixed bundles through a working bag and checkout.",
+  "highlights": [
+    "A 500 svh pinned scroll story where one procedural three.js can turns to a new side per chapter, swaps its label with a liquid wipe and lines up with the other flavours",
+    "Can built from a LatheGeometry profile with brushed aluminium, a pull tab and canvas-drawn labels whose botanical illustrations share their SVG paths with the page",
+    "Flavour pages with a drag, pinch and wheel 3D viewer, a chill toggle that beads the can with condensation and a pack-size buy box with a sticky mobile bar",
+    "Static can renders exported from the same scene serve reduced motion, no-WebGL browsers and product images",
+    "Stockist finder filtering 18 venues by city, venue type, flavour and chilled fridge, with a bottom sheet on phones",
+    "Bag, checkout with validation, courier and payment choices, and an honest demo confirmation, all in localStorage"
+  ],
+  "palette": [
+    { "name": "Stage", "hex": "#0B0B0F", "role": "Page background and dark stage behind the can" },
+    { "name": "Surface", "hex": "#14141B", "role": "Cards, panels and the bag summary" },
+    { "name": "Paper", "hex": "#F5F2EA", "role": "Body text and light buttons" },
+    { "name": "Jahe", "hex": "#F6C333", "role": "Jahe Lemon accent and the default call to action" },
+    { "name": "Markisa", "hex": "#FF7A1F", "role": "Markisa accent" },
+    { "name": "Rosella", "hex": "#E8358A", "role": "Rosella accent" },
+    { "name": "Pandan", "hex": "#4CC36B", "role": "Serai Pandan accent and success states" }
+  ],
+  "typography": { "display": "Anton", "body": "DM Sans" },
+  "stack": ["Astro 7", "TypeScript", "CSS custom properties", "three.js", "GSAP ScrollTrigger", "Lenis", "Canvas 2D", "localStorage"],
   "pages": [
     {
       "key": "home",
       "name": "Home",
       "path": "/",
-      "summary": "",
-      "jsonLd": [
-        "Organization",
-        "WebSite",
-        "WebPage"
-      ]
+      "summary": "The 3D scroll story followed by ingredients from named growers, a sugar comparison, a bundle teaser and a short FAQ.",
+      "jsonLd": ["Organization", "WebSite", "WebPage", "ItemList", "FAQPage"],
+      "settleMs": 1500
+    },
+    {
+      "key": "home-hero",
+      "name": "Home, hero",
+      "path": "/",
+      "summary": "The opening chapter: the Jahe Lemon can glowing on the dark stage beside the headline and the brand in numbers.",
+      "jsonLd": ["Organization", "WebSite", "WebPage", "ItemList", "FAQPage"],
+      "capture": "viewport",
+      "motion": true,
+      "settleMs": 2500,
+      "setup": "window.scrollTo(0, 0)"
+    },
+    {
+      "key": "home-markisa",
+      "name": "Home, Markisa chapter",
+      "path": "/",
+      "summary": "The can turns to its numbers side and wipes to the Markisa label while the stage glows orange.",
+      "jsonLd": ["Organization", "WebSite", "WebPage", "ItemList", "FAQPage"],
+      "capture": "viewport",
+      "motion": true,
+      "settleMs": 3000,
+      "setup": "window.scrollTo(0, document.querySelector('[data-story-mark=\"2\"]').getBoundingClientRect().top + window.scrollY)"
+    },
+    {
+      "key": "home-rosella",
+      "name": "Home, Rosella chapter",
+      "path": "/",
+      "summary": "The Rosella chapter shows the small-print side of the can on a magenta stage with its botanicals.",
+      "jsonLd": ["Organization", "WebSite", "WebPage", "ItemList", "FAQPage"],
+      "capture": "viewport",
+      "motion": true,
+      "settleMs": 3000,
+      "setup": "window.scrollTo(0, document.querySelector('[data-story-mark=\"3\"]').getBoundingClientRect().top + window.scrollY)"
+    },
+    {
+      "key": "home-lineup",
+      "name": "Home, line-up",
+      "path": "/",
+      "summary": "The last chapter, where the other three flavours slide in and line up beside the hero can.",
+      "jsonLd": ["Organization", "WebSite", "WebPage", "ItemList", "FAQPage"],
+      "capture": "viewport",
+      "motion": true,
+      "settleMs": 3000,
+      "setup": "window.scrollTo(0, document.querySelector('[data-story-mark=\"5\"]').getBoundingClientRect().top + window.scrollY)"
+    },
+    {
+      "key": "flavor",
+      "name": "Flavour",
+      "path": "/flavors/markisa/",
+      "summary": "One flavour with a draggable 3D can, tasting notes, botanicals and origins, a nutrition table, pairings and a single, 6 or 12-pack buy box.",
+      "jsonLd": ["Organization", "WebSite", "ItemPage", "BreadcrumbList", "Product", "Offer", "PropertyValue"],
+      "settleMs": 2000
+    },
+    {
+      "key": "shop",
+      "name": "Shop",
+      "path": "/shop/",
+      "summary": "Every flavour with a pack-size switch and the three mixed bundles, each with add to bag.",
+      "jsonLd": ["Organization", "WebSite", "CollectionPage", "BreadcrumbList", "ItemList"]
+    },
+    {
+      "key": "cart",
+      "name": "Bag",
+      "path": "/cart/",
+      "summary": "Bag lines with quantity steppers and undoable removal, a free-shipping progress bar and the order summary.",
+      "jsonLd": ["Organization", "WebSite", "WebPage", "BreadcrumbList"],
+      "setup": "localStorage.setItem('kala-bag-v1', JSON.stringify([{ id: 'markisa-6', qty: 1 }, { id: 'rosella-1', qty: 2 }, { id: 'mixed-12', qty: 1 }])); window.dispatchEvent(new Event('kala:cart'))"
+    },
+    {
+      "key": "checkout",
+      "name": "Checkout",
+      "path": "/checkout/",
+      "summary": "Contact, address, courier and payment steps with inline validation and a live order summary.",
+      "jsonLd": ["Organization", "WebSite", "CheckoutPage", "BreadcrumbList"],
+      "setup": "localStorage.setItem('kala-bag-v1', JSON.stringify([{ id: 'jahe-lemon-12', qty: 1 }, { id: 'discovery-4', qty: 1 }])); window.dispatchEvent(new StorageEvent('storage'))"
+    },
+    {
+      "key": "confirmation",
+      "name": "Order confirmation",
+      "path": "/checkout/confirmation/",
+      "summary": "The demo order's number, lines and delivery details, stating plainly that nothing was ordered or paid.",
+      "jsonLd": ["Organization", "WebSite", "WebPage"],
+      "setup": "localStorage.setItem('kala-last-order', JSON.stringify({ number: 'KALA-2612-4821', placedAt: '2026-12-06T03:12:00.000Z', name: 'Dewi Lestari', email: 'dewi@contoh.example', city: 'Bandung', courier: 'GoSend Same Day', payment: 'QRIS', items: [{ id: 'jahe-lemon-12', name: 'Jahe Lemon', detail: '12-pack, 12 x 330 ml', qty: 1, total: 204000 }, { id: 'discovery-4', name: 'Discovery Four', detail: 'One of each flavour, 4 x 330 ml', qty: 1, total: 76000 }], subtotal: 280000, shipping: 25000, total: 305000 })); window.dispatchEvent(new StorageEvent('storage'))"
+    },
+    {
+      "key": "story",
+      "name": "Our story",
+      "path": "/story/",
+      "summary": "The brand's beginnings, a timeline, a schematic map of grower regions, the growers behind each botanical and how Kala is brewed.",
+      "jsonLd": ["Organization", "WebSite", "AboutPage", "BreadcrumbList"]
+    },
+    {
+      "key": "stockists",
+      "name": "Stockists",
+      "path": "/stockists/",
+      "summary": "Cafes, restaurants and grocers by city with search and filters for venue type, flavour and chilled fridge.",
+      "jsonLd": ["Organization", "WebSite", "CollectionPage", "BreadcrumbList", "ItemList"]
+    },
+    {
+      "key": "faq",
+      "name": "FAQ",
+      "path": "/faq/",
+      "summary": "Answers on sugar, ingredients, shelf life, shipping, payment, damaged cans, stockists and wholesale, grouped by topic.",
+      "jsonLd": ["Organization", "WebSite", "WebPage", "BreadcrumbList", "FAQPage"]
     }
   ]
 }

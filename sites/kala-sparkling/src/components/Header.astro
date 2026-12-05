@@ -1,0 +1,510 @@
+---
+import { href } from "@showcase/seo";
+import { FLAVORS } from "../data/flavors";
+import Botanical from "./Botanical.astro";
+import Icon from "./Icon.astro";
+
+interface Props {
+	overlay?: boolean;
+}
+
+const { overlay = false } = Astro.props;
+const path = Astro.url.pathname;
+const links = [
+	{ label: "Shop", path: "/shop/" },
+	{ label: "Our story", path: "/story/" },
+	{ label: "Stockists", path: "/stockists/" },
+	{ label: "FAQ", path: "/faq/" },
+];
+const current = (target: string) => path === href(target) || path.startsWith(href(target));
+const onFlavor = path.includes("/flavors/");
+---
+
+<header class:list={["site-header", { "site-header--overlay": overlay }]} data-header>
+	<div class="site-header__inner">
+		<a class="logo" href={href("/")} aria-label="Kala Sparkling, home">
+			<span class="logo__word" aria-hidden="true">KALA</span>
+			<span class="logo__dots" aria-hidden="true">
+				{FLAVORS.map((flavor) => <i style={`--c:${flavor.color}`} />)}
+			</span>
+		</a>
+
+		<nav class="nav" aria-label="Main">
+			<ul class="nav__list">
+				<li class="nav__item nav__item--menu">
+					<button
+						class:list={["nav__link", { "is-current": onFlavor }]}
+						type="button"
+						aria-expanded="false"
+						aria-controls="flavour-menu"
+						data-menu-button
+					>
+						Flavours <Icon name="chevron-down" size={16} class="nav__chev" />
+					</button>
+					<div class="flavour-menu" id="flavour-menu" data-menu hidden>
+						<ul>
+							{
+								FLAVORS.map((flavor) => (
+									<li>
+										<a class="flavour-menu__card" href={href(`/flavors/${flavor.slug}/`)} style={`--c:${flavor.color};--d:${flavor.deep}`}>
+											<span class="flavour-menu__art">
+												<Botanical flavor={flavor.slug} size={88} />
+											</span>
+											<span class="flavour-menu__name">{flavor.name}</span>
+											<span class="flavour-menu__meta">
+												{flavor.english}, {flavor.kcal} kcal
+											</span>
+										</a>
+									</li>
+								))
+							}
+						</ul>
+					</div>
+				</li>
+				{
+					links.map((link) => (
+						<li class="nav__item">
+							<a class:list={["nav__link", { "is-current": current(link.path) }]} href={href(link.path)} aria-current={current(link.path) ? "page" : undefined}>
+								{link.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+
+		<div class="site-header__actions">
+			<a class="bag-link" href={href("/cart/")} data-bag-link>
+				<Icon name="bag" size={22} />
+				<span class="bag-link__label">Bag</span>
+				<span class="bag-link__count" data-cart-count aria-hidden="true">0</span>
+				<span class="visually-hidden" data-cart-count-label>, empty</span>
+			</a>
+			<button class="icon-btn menu-btn" type="button" aria-label="Open menu" aria-haspopup="dialog" data-drawer-open>
+				<Icon name="menu" size={22} />
+			</button>
+		</div>
+	</div>
+</header>
+
+<dialog class="drawer" aria-label="Menu" data-drawer>
+	<div class="drawer__top">
+		<span class="logo__word" aria-hidden="true">KALA</span>
+		<button class="icon-btn" type="button" aria-label="Close menu" data-drawer-close>
+			<Icon name="close" size={22} />
+		</button>
+	</div>
+	<nav aria-label="Mobile">
+		<p class="drawer__label">Flavours</p>
+		<ul class="drawer__flavours">
+			{
+				FLAVORS.map((flavor) => (
+					<li>
+						<a href={href(`/flavors/${flavor.slug}/`)} style={`--c:${flavor.color}`}>
+							<span class="swatch" />
+							{flavor.name}
+							<Icon name="arrow-right" size={18} class="drawer__arrow" />
+						</a>
+					</li>
+				))
+			}
+		</ul>
+		<ul class="drawer__links">
+			{
+				[{ label: "Home", path: "/" }, ...links, { label: "Bag", path: "/cart/" }].map((link) => (
+					<li>
+						<a href={href(link.path)}>{link.label}</a>
+					</li>
+				))
+			}
+		</ul>
+	</nav>
+	<p class="drawer__foot">Free shipping from Rp 200.000. Same-day GoSend in Jakarta and Bandung.</p>
+</dialog>
+
+<style>
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 50;
+		height: var(--header-h);
+		background: rgb(11 11 15 / 0.78);
+		backdrop-filter: blur(14px) saturate(1.4);
+		border-bottom: 1px solid var(--line);
+	}
+
+	.site-header--overlay {
+		position: fixed;
+		inset: 0 0 auto;
+		background: linear-gradient(rgb(11 11 15 / 0.7), rgb(11 11 15 / 0));
+		backdrop-filter: none;
+		border-bottom-color: transparent;
+		transition: background-color var(--dur-3) var(--ease-out);
+	}
+
+	.site-header--overlay.is-scrolled {
+		background: rgb(11 11 15 / 0.82);
+		backdrop-filter: blur(14px) saturate(1.4);
+		border-bottom-color: var(--line);
+	}
+
+	.site-header__inner {
+		display: flex;
+		align-items: center;
+		gap: var(--s-5);
+		height: 100%;
+		max-width: calc(var(--max) + var(--gutter) * 2);
+		margin-inline: auto;
+		padding-inline: var(--gutter);
+	}
+
+	.logo {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 44px;
+		text-decoration: none;
+		border-radius: 6px;
+	}
+
+	.logo__word {
+		font-family: var(--font-display);
+		font-size: 30px;
+		letter-spacing: 0.04em;
+		line-height: 1;
+	}
+
+	.logo__dots {
+		display: grid;
+		grid-template-columns: repeat(2, 7px);
+		gap: 3px;
+	}
+
+	.logo__dots i {
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--c);
+		transition: transform var(--dur-2) var(--ease-spring);
+	}
+
+	.logo:hover .logo__dots i {
+		transform: scale(1.25);
+	}
+
+	.nav {
+		margin-inline: auto;
+	}
+
+	.nav__list {
+		display: flex;
+		gap: var(--s-1);
+		list-style: none;
+	}
+
+	.nav__item {
+		position: relative;
+	}
+
+	.nav__link {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		min-height: 44px;
+		padding: 8px 14px;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: transparent;
+		font-weight: 600;
+		font-size: 0.9875rem;
+		text-decoration: none;
+		color: var(--text-2);
+		transition:
+			color var(--dur-2) var(--ease-out),
+			background-color var(--dur-2) var(--ease-out);
+	}
+
+	.nav__link:hover,
+	.nav__link[aria-expanded="true"] {
+		color: var(--text);
+		background: rgb(255 255 255 / 0.07);
+	}
+
+	.nav__link.is-current {
+		color: var(--text);
+		box-shadow: inset 0 -2px 0 var(--accent);
+		border-radius: 0;
+	}
+
+	.nav__link :global(.nav__chev) {
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+
+	.nav__link[aria-expanded="true"] :global(.nav__chev) {
+		transform: rotate(180deg);
+	}
+
+	.flavour-menu {
+		position: absolute;
+		top: calc(100% + 12px);
+		left: 50%;
+		width: min(760px, 90vw);
+		padding: var(--s-3);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-lg);
+		background: rgb(20 20 27 / 0.98);
+		box-shadow: var(--shadow-2);
+		transform: translateX(-30%);
+		animation: menu-in var(--dur-2) var(--ease-out) both;
+	}
+
+	.flavour-menu ul {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: var(--s-2);
+		list-style: none;
+	}
+
+	.flavour-menu__card {
+		display: grid;
+		gap: 2px;
+		padding: var(--s-3);
+		border-radius: var(--r-md);
+		text-decoration: none;
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+
+	.flavour-menu__card:hover {
+		background: rgb(255 255 255 / 0.06);
+	}
+
+	.flavour-menu__art {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 1;
+		margin-bottom: var(--s-2);
+		border-radius: var(--r-md);
+		background: radial-gradient(circle at 50% 60%, var(--c), var(--d));
+		transition: transform var(--dur-3) var(--ease-spring);
+	}
+
+	.flavour-menu__card:hover .flavour-menu__art {
+		transform: rotate(-3deg) scale(1.03);
+	}
+
+	.flavour-menu__name {
+		font-family: var(--font-display);
+		font-size: 1.375rem;
+		text-transform: uppercase;
+	}
+
+	.flavour-menu__meta {
+		font-size: 0.875rem;
+		color: var(--text-3);
+	}
+
+	@keyframes menu-in {
+		from {
+			opacity: 0;
+			transform: translate(-30%, -6px);
+		}
+	}
+
+	.site-header__actions {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.bag-link {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 8px 10px 8px 14px;
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--r-pill);
+		font-weight: 700;
+		font-size: 0.9375rem;
+		text-decoration: none;
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			background-color var(--dur-2) var(--ease-out);
+	}
+
+	.bag-link:hover {
+		border-color: var(--text);
+		background: rgb(255 255 255 / 0.06);
+	}
+
+	.bag-link__count {
+		display: grid;
+		place-items: center;
+		min-width: 26px;
+		height: 26px;
+		padding-inline: 6px;
+		border-radius: var(--r-pill);
+		background: var(--surface-3);
+		font-size: 0.8125rem;
+		font-variant-numeric: tabular-nums;
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			color var(--dur-2) var(--ease-out);
+	}
+
+	.bag-link.has-items .bag-link__count {
+		background: var(--accent);
+		color: var(--accent-ink);
+	}
+
+	.bag-link.is-bumped .bag-link__count {
+		animation: bump 500ms var(--ease-spring);
+	}
+
+	@keyframes bump {
+		40% {
+			transform: scale(1.45);
+		}
+	}
+
+	.menu-btn {
+		display: none;
+	}
+
+	.drawer {
+		position: fixed;
+		inset: 0 0 0 auto;
+		width: min(420px, 100vw);
+		height: 100dvh;
+		max-height: none;
+		max-width: none;
+		margin: 0;
+		padding: var(--s-4) var(--gutter) var(--s-6);
+		border: 0;
+		border-left: 1px solid var(--line);
+		background: var(--surface);
+		color: var(--text);
+		overflow-y: auto;
+		transform: translateX(100%);
+		transition:
+			transform var(--dur-3) var(--ease-out),
+			overlay var(--dur-3) allow-discrete,
+			display var(--dur-3) allow-discrete;
+	}
+
+	.drawer[open] {
+		transform: none;
+	}
+
+	@starting-style {
+		.drawer[open] {
+			transform: translateX(100%);
+		}
+	}
+
+	.drawer::backdrop {
+		background: rgb(0 0 0 / 0);
+		transition:
+			background-color var(--dur-3) var(--ease-out),
+			overlay var(--dur-3) allow-discrete,
+			display var(--dur-3) allow-discrete;
+	}
+
+	.drawer[open]::backdrop {
+		background: rgb(0 0 0 / 0.6);
+	}
+
+	@starting-style {
+		.drawer[open]::backdrop {
+			background: rgb(0 0 0 / 0);
+		}
+	}
+
+	.drawer__top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 56px;
+		margin-bottom: var(--s-5);
+	}
+
+	.drawer__label {
+		margin-bottom: var(--s-2);
+		font-size: var(--step--1);
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--text-3);
+	}
+
+	.drawer__flavours,
+	.drawer__links {
+		list-style: none;
+		display: grid;
+	}
+
+	.drawer__flavours a {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 56px;
+		border-bottom: 1px solid var(--line);
+		font-family: var(--font-display);
+		font-size: 1.75rem;
+		text-transform: uppercase;
+		text-decoration: none;
+	}
+
+	.drawer__flavours a:hover {
+		color: var(--c);
+	}
+
+	.drawer__flavours :global(.drawer__arrow) {
+		margin-left: auto;
+		color: var(--text-3);
+	}
+
+	.drawer__links {
+		margin-top: var(--s-6);
+		gap: var(--s-1);
+	}
+
+	.drawer__links a {
+		display: flex;
+		align-items: center;
+		min-height: 48px;
+		font-size: 1.125rem;
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.drawer__foot {
+		margin-top: var(--s-6);
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--surface-2);
+		color: var(--text-2);
+		font-size: var(--step--1);
+	}
+
+	@media (max-width: 960px) {
+		.nav {
+			display: none;
+		}
+
+		.site-header__actions {
+			margin-left: auto;
+		}
+
+		.menu-btn {
+			display: inline-grid;
+		}
+	}
+
+	@media (max-width: 420px) {
+		.bag-link__label {
+			display: none;
+		}
+	}
+</style>

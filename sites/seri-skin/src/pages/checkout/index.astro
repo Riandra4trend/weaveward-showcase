@@ -1,0 +1,690 @@
+---
+import { breadcrumbNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { CITIES, COURIERS, FREE_SHIPPING_THRESHOLD, PAYMENTS } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/checkout/";
+const title = "Checkout";
+const description = "Enter your delivery address, choose a courier and a payment method, and place your Seri Skin order. Demo only: nothing is charged.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Bag", path: "/cart/" },
+	{ name: "Checkout", path },
+];
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	noindex
+	jsonLd={[webPageNode({ type: "CheckoutPage", path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}
+>
+	<main id="main" class="checkout" data-checkout>
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="checkout__head">
+				<h1>Checkout</h1>
+				<p class="checkout__secure"><Icon name="lock" size={18} /> Demo checkout: no payment is taken and nothing is shipped</p>
+			</header>
+
+			<div class="checkout__empty" data-co-empty hidden>
+				<h2>Your bag is <em>empty</em></h2>
+				<p class="muted">Add something first, then come back to check out.</p>
+				<a class="btn" href={href("/shop/")}>Browse the shop</a>
+			</div>
+
+			<form class="checkout__layout" novalidate data-co-form data-next={href("/checkout/confirmation/")}>
+				<div class="checkout__main">
+					<div class="co-errors" data-co-errors tabindex="-1" hidden>
+						<p class="co-errors__title"><Icon name="alert" size={20} /> Please check <span data-co-error-count></span></p>
+						<ul data-co-error-list></ul>
+					</div>
+
+					<section class="co-step" aria-labelledby="step-contact">
+						<h2 class="co-step__title" id="step-contact"><span>1</span> Contact</h2>
+						<div class="co-grid">
+							<div class="field">
+								<label for="co-name">Full name</label>
+								<input class="input" id="co-name" name="name" autocomplete="name" required aria-describedby="co-name-error" />
+								<p class="field-error" id="co-name-error"></p>
+							</div>
+							<div class="field">
+								<label for="co-phone">Mobile number</label>
+								<input class="input" id="co-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" required aria-describedby="co-phone-hint co-phone-error" />
+								<p class="field-hint" id="co-phone-hint">For courier updates on WhatsApp</p>
+								<p class="field-error" id="co-phone-error"></p>
+							</div>
+							<div class="field co-grid__full">
+								<label for="co-email">Email</label>
+								<input class="input" id="co-email" name="email" type="email" autocomplete="email" placeholder="nama@email.com" required aria-describedby="co-email-error" />
+								<p class="field-error" id="co-email-error"></p>
+							</div>
+						</div>
+					</section>
+
+					<section class="co-step" aria-labelledby="step-address">
+						<h2 class="co-step__title" id="step-address"><span>2</span> Delivery address</h2>
+						<div class="co-grid">
+							<div class="field co-grid__full">
+								<label for="co-address">Street address</label>
+								<input class="input" id="co-address" name="address" autocomplete="street-address" placeholder="Jl. Kemang Raya No. 12, RT 04/RW 02" required aria-describedby="co-address-error" />
+								<p class="field-error" id="co-address-error"></p>
+							</div>
+							<div class="field">
+								<label for="co-city">City</label>
+								<select class="select" id="co-city" name="city" required aria-describedby="co-city-error">
+									<option value="">Choose a city</option>
+									{CITIES.map((city) => <option value={city}>{city}</option>)}
+								</select>
+								<p class="field-error" id="co-city-error"></p>
+							</div>
+							<div class="field">
+								<label for="co-postal">Postal code</label>
+								<input class="input" id="co-postal" name="postal" inputmode="numeric" autocomplete="postal-code" placeholder="12730" maxlength="5" required aria-describedby="co-postal-error" />
+								<p class="field-error" id="co-postal-error"></p>
+							</div>
+						</div>
+					</section>
+
+					<section class="co-step" aria-labelledby="step-courier">
+						<h2 class="co-step__title" id="step-courier"><span>3</span> Courier</h2>
+						<fieldset class="choices" aria-describedby="co-courier-error">
+							<legend class="visually-hidden">Choose a courier</legend>
+							{
+								COURIERS.map((courier, index) => (
+									<label class="choice" data-courier-option={courier.id} data-jabo={courier.jabodetabekOnly ? "true" : undefined}>
+										<input type="radio" name="courier" value={courier.id} checked={index === 0} data-price={courier.price} data-name={courier.name} data-eta={courier.eta} />
+										<span class="choice__dot" aria-hidden="true" />
+										<span class="choice__text">
+											<span class="choice__name">{courier.name}</span>
+											<span class="choice__meta">
+												{courier.eta}
+												{courier.note ? `, ${courier.note}` : ""}
+											</span>
+										</span>
+										<span class="choice__price" data-courier-price={courier.price}>
+											{formatRupiah(courier.price)}
+										</span>
+									</label>
+								))
+							}
+						</fieldset>
+						<p class="field-error" id="co-courier-error"></p>
+					</section>
+
+					<section class="co-step" aria-labelledby="step-pay">
+						<h2 class="co-step__title" id="step-pay"><span>4</span> Payment</h2>
+						<fieldset class="choices choices--grid">
+							<legend class="visually-hidden">Choose a payment method</legend>
+							{
+								PAYMENTS.map((payment, index) => (
+									<label class="choice">
+										<input type="radio" name="payment" value={payment.id} checked={index === 0} data-name={payment.name} />
+										<span class="choice__dot" aria-hidden="true" />
+										<span class="choice__text">
+											<span class="choice__name">{payment.name}</span>
+											<span class="choice__meta">{payment.detail}</span>
+										</span>
+									</label>
+								))
+							}
+						</fieldset>
+						<label class="co-terms">
+							<input type="checkbox" id="co-terms" name="terms" required aria-describedby="co-terms-error" />
+							<span>I understand this is a demo store: no payment will be taken and no order will be shipped.</span>
+						</label>
+						<p class="field-error" id="co-terms-error"></p>
+					</section>
+				</div>
+
+				<aside class="co-summary" aria-labelledby="co-summary-title">
+					<h2 class="co-summary__title" id="co-summary-title">Your order</h2>
+					<ul class="lines co-summary__lines" data-co-lines></ul>
+					<p class="co-summary__samples" data-co-samples></p>
+					<dl class="co-summary__rows">
+						<div><dt>Subtotal</dt><dd class="price" data-co-subtotal></dd></div>
+						<div><dt>Shipping</dt><dd class="price" data-co-shipping></dd></div>
+					</dl>
+					<div class="co-summary__total">
+						<span>Total</span>
+						<strong class="price" data-co-total></strong>
+					</div>
+					<button class="btn btn--block co-summary__place" type="submit" data-co-place>
+						<span class="co-summary__label"><Icon name="lock" /> Place demo order</span>
+						<span class="co-summary__spinner" aria-hidden="true"></span>
+					</button>
+					<p class="co-summary__fine">Free shipping from {formatRupiah(FREE_SHIPPING_THRESHOLD)} and on every routine bundle. <a href={href("/cart/")}>Edit bag</a></p>
+				</aside>
+			</form>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.checkout {
+		padding-top: var(--s-5);
+	}
+
+	.checkout__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--s-3);
+		margin-top: var(--s-4);
+	}
+
+	.checkout__head h1 {
+		font-size: var(--step-5);
+	}
+
+	.checkout__secure {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding: var(--s-2) var(--s-4);
+		border-radius: var(--r-pill);
+		background: var(--sage-soft);
+		font-size: var(--step--1);
+	}
+
+	.checkout__empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		margin-top: var(--s-6);
+		padding: var(--s-8) var(--s-5);
+		border-radius: var(--r-xl);
+		background: var(--sand);
+		text-align: center;
+	}
+
+	.checkout__empty[hidden],
+	.checkout__layout[hidden] {
+		display: none;
+	}
+
+	.checkout__empty h2 {
+		font-size: var(--step-4);
+	}
+
+	.checkout__layout {
+		display: grid;
+		gap: var(--s-6);
+		margin-top: var(--s-6);
+	}
+
+	@media (min-width: 1000px) {
+		.checkout__layout {
+			grid-template-columns: minmax(0, 1fr) 400px;
+			gap: var(--s-8);
+			align-items: start;
+		}
+	}
+
+	.checkout__main {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.co-errors {
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-lg);
+		background: #fbe9ec;
+		border: 1.5px solid var(--rose);
+	}
+
+	.co-errors[hidden] {
+		display: none;
+	}
+
+	.co-errors__title {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-weight: 600;
+		color: var(--rose);
+	}
+
+	.co-errors ul {
+		margin: var(--s-2) 0 0;
+		padding-left: 1.4em;
+	}
+
+	.co-errors a {
+		color: var(--ink);
+	}
+
+	.co-step {
+		padding: var(--s-5);
+		border-radius: var(--r-xl);
+		background: var(--white);
+		box-shadow: var(--shadow-1);
+	}
+
+	@media (min-width: 700px) {
+		.co-step {
+			padding: var(--s-6);
+		}
+	}
+
+	.co-step__title {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		margin-bottom: var(--s-5);
+		font-size: var(--step-3);
+	}
+
+	.co-step__title span {
+		display: grid;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		border-radius: 50%;
+		background: var(--blush);
+		font-family: var(--font-body);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	.co-grid {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	@media (min-width: 700px) {
+		.co-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.co-grid__full {
+			grid-column: 1 / -1;
+		}
+	}
+
+	.choices {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	@media (min-width: 700px) {
+		.choices--grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.choice {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 64px;
+		padding: var(--s-3) var(--s-4);
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--r-md);
+		cursor: pointer;
+		transition:
+			border-color var(--d-2) var(--ease-out),
+			background-color var(--d-2) var(--ease-out);
+	}
+
+	.choice:hover {
+		border-color: var(--ink);
+	}
+
+	.choice input {
+		position: absolute;
+		opacity: 0;
+		width: 1px;
+		height: 1px;
+	}
+
+	.choice__dot {
+		flex: none;
+		width: 22px;
+		height: 22px;
+		border: 1.5px solid var(--line-strong);
+		border-radius: 50%;
+		background: var(--white);
+		transition: box-shadow var(--d-2) var(--ease-out), border-color var(--d-2) var(--ease-out);
+	}
+
+	.choice:has(input:checked) {
+		border-color: var(--ink);
+		background: var(--blush);
+	}
+
+	.choice:has(input:checked) .choice__dot {
+		border-color: var(--ink);
+		box-shadow: inset 0 0 0 5px var(--white), inset 0 0 0 12px var(--ink);
+	}
+
+	.choice:has(input:focus-visible) {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
+
+	.choice:has(input:disabled) {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+
+	.choice__text {
+		flex: 1;
+		display: grid;
+	}
+
+	.choice__name {
+		font-weight: 500;
+	}
+
+	.choice__meta {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.choice__price {
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+		font-size: var(--step--1);
+	}
+
+	.choice__price.is-free s {
+		color: var(--muted);
+		margin-right: var(--s-1);
+	}
+
+	.co-terms {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		margin-top: var(--s-5);
+		font-size: var(--step--1);
+		cursor: pointer;
+	}
+
+	.co-terms input {
+		width: 22px;
+		height: 22px;
+		flex: none;
+		accent-color: var(--ink);
+	}
+
+	.co-summary {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		border-radius: var(--r-xl);
+		background: var(--sand);
+	}
+
+	@media (min-width: 1000px) {
+		.co-summary {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-4));
+			padding: var(--s-6);
+		}
+	}
+
+	.co-summary__title {
+		font-size: var(--step-3);
+	}
+
+	.co-summary__lines :global(.line) {
+		grid-template-columns: 56px 1fr;
+		gap: var(--s-3);
+		padding-block: var(--s-3);
+		border-color: var(--sand-deep);
+	}
+
+	.co-summary__lines :global(.line__name) {
+		font-size: var(--step--1);
+	}
+
+	.co-summary__samples {
+		display: flex;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.co-summary__rows {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--sand-deep);
+	}
+
+	.co-summary__rows div {
+		display: flex;
+		justify-content: space-between;
+	}
+
+	.co-summary__rows dt {
+		color: var(--muted);
+	}
+
+	.co-summary__rows dd {
+		margin: 0;
+	}
+
+	.co-summary__total {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--sand-deep);
+		font-size: var(--step-1);
+	}
+
+	.co-summary__total strong {
+		font-size: var(--step-2);
+	}
+
+	.co-summary__place {
+		position: relative;
+		min-height: 56px;
+	}
+
+	.co-summary__label {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.co-summary__spinner {
+		display: none;
+		width: 22px;
+		height: 22px;
+		border: 2px solid rgb(252 249 245 / 0.35);
+		border-top-color: var(--cream);
+		border-radius: 50%;
+		animation: spin 700ms linear infinite;
+	}
+
+	.co-summary__place.is-busy .co-summary__label {
+		display: none;
+	}
+
+	.co-summary__place.is-busy .co-summary__spinner {
+		display: block;
+	}
+
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	.co-summary__fine {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+</style>
+
+<script>
+	import { clearBag, readBag, resolve, rupiah, saveOrder, subtotal } from "../../lib/bag";
+	import { lineHtml, shipsFree } from "../../lib/render";
+	import { JABODETABEK, SAMPLES } from "../../data/site";
+
+	const JABO: readonly string[] = JABODETABEK;
+	const root = document.querySelector<HTMLElement>("[data-checkout]")!;
+	const form = root.querySelector<HTMLFormElement>("[data-co-form]")!;
+	const q = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+	const errorsBox = q("[data-co-errors]");
+
+	const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement;
+	const selected = (name: string) => form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`);
+
+	function totals() {
+		const state = readBag();
+		const lines = resolve(state);
+		const sub = subtotal(lines);
+		const free = shipsFree(lines, sub);
+		const courier = selected("courier");
+		const shipping = free ? 0 : Number(courier?.dataset.price ?? 0);
+		return { state, lines, sub, free, shipping, total: sub + shipping };
+	}
+
+	function render(): void {
+		const { state, lines, sub, free, shipping, total } = totals();
+		form.hidden = lines.length === 0;
+		q("[data-co-empty]").hidden = lines.length > 0;
+		if (!lines.length) return;
+		q("[data-co-lines]").innerHTML = lines.map((line) => lineHtml(line, { editable: false })).join("");
+		const sampleNames = state.samples.map((id) => SAMPLES.find((sample) => sample.id === id)?.name).filter(Boolean);
+		q("[data-co-samples]").textContent = sampleNames.length
+			? `Free samples: ${sampleNames.join(" and ")}`
+			: "No samples chosen yet. You can pick two in your bag.";
+		q("[data-co-subtotal]").textContent = rupiah(sub);
+		q("[data-co-shipping]").textContent = shipping === 0 ? "Free" : rupiah(shipping);
+		q("[data-co-total]").textContent = rupiah(total);
+		root.querySelectorAll<HTMLElement>("[data-courier-price]").forEach((el) => {
+			const price = Number(el.dataset.courierPrice);
+			el.classList.toggle("is-free", free);
+			el.innerHTML = free ? `<s>${rupiah(price)}</s> Free` : rupiah(price);
+		});
+	}
+
+	function syncCouriers(): void {
+		const city = field("city").value;
+		const jaboOnly = root.querySelectorAll<HTMLLabelElement>("[data-jabo]");
+		jaboOnly.forEach((label) => {
+			const input = label.querySelector("input")!;
+			const allowed = !city || JABO.includes(city);
+			input.disabled = !allowed;
+			if (!allowed && input.checked) {
+				input.checked = false;
+				(form.querySelector<HTMLInputElement>('input[name="courier"]:not(:disabled)')!).checked = true;
+			}
+		});
+		render();
+	}
+
+	const rules: Record<string, (value: string) => string> = {
+		name: (v) => (v.trim().length >= 3 ? "" : "Enter your full name as it should appear on the parcel."),
+		phone: (v) => (/^(\+62|62|0)8\d{7,11}$/.test(v.replace(/[\s-]/g, "")) ? "" : "Enter an Indonesian mobile number starting with 08 or +62, for example 0812 3456 7890."),
+		email: (v) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? "" : "Enter an email address like nama@email.com so we can send your receipt."),
+		address: (v) => (v.trim().length >= 8 ? "" : "Enter the street, number and RT/RW so the courier can find you."),
+		city: (v) => (v ? "" : "Choose your city."),
+		postal: (v) => (/^\d{5}$/.test(v.trim()) ? "" : "Postal codes in Indonesia have 5 digits."),
+	};
+	const labels: Record<string, string> = { name: "Full name", phone: "Mobile number", email: "Email", address: "Street address", city: "City", postal: "Postal code", terms: "Demo confirmation" };
+
+	function check(name: string): string {
+		if (name === "terms") {
+			const box = form.querySelector<HTMLInputElement>('input[name="terms"]')!;
+			const message = box.checked ? "" : "Tick the box to confirm you understand this is a demo store.";
+			q("#co-terms-error").textContent = message;
+			box.setAttribute("aria-invalid", String(Boolean(message)));
+			return message;
+		}
+		const input = field(name);
+		const message = rules[name](input.value);
+		input.setAttribute("aria-invalid", String(Boolean(message)));
+		q(`#co-${name}-error`).textContent = message;
+		return message;
+	}
+
+	Object.keys(rules).forEach((name) => {
+		field(name).addEventListener("blur", () => {
+			if (field(name).value) check(name);
+		});
+		field(name).addEventListener("input", () => {
+			if (field(name).getAttribute("aria-invalid") === "true") check(name);
+		});
+	});
+
+	form.addEventListener("change", (event) => {
+		const target = event.target as HTMLInputElement;
+		if (target.name === "city") {
+			check("city");
+			syncCouriers();
+		} else if (target.name === "courier") render();
+		else if (target.name === "terms") check("terms");
+	});
+
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const failed = [...Object.keys(rules), "terms"].map((name) => ({ name, message: check(name) })).filter((item) => item.message);
+		if (failed.length) {
+			q("[data-co-error-count]").textContent = failed.length === 1 ? "1 field" : `${failed.length} fields`;
+			q("[data-co-error-list]").innerHTML = failed
+				.map((item) => `<li><a href="#co-${item.name === "terms" ? "terms" : item.name}" data-jump="${item.name}">${labels[item.name]}</a>: ${item.message}</li>`)
+				.join("");
+			errorsBox.hidden = false;
+			errorsBox.focus();
+			return;
+		}
+		errorsBox.hidden = true;
+		const { state, lines, sub, shipping, total } = totals();
+		const courier = selected("courier")!;
+		const payment = selected("payment")!;
+		const button = q<HTMLButtonElement>("[data-co-place]");
+		button.classList.add("is-busy");
+		button.disabled = true;
+		button.setAttribute("aria-label", "Placing your demo order");
+		const date = new Date();
+		const number = `SR-${date.getFullYear().toString().slice(2)}${String(date.getMonth() + 1).padStart(2, "0")}${String(date.getDate()).padStart(2, "0")}-${Math.floor(1000 + Math.random() * 9000)}`;
+		saveOrder({
+			number,
+			placedAt: date.toISOString(),
+			name: field("name").value.trim(),
+			email: field("email").value.trim(),
+			phone: field("phone").value.trim(),
+			address: `${field("address").value.trim()}, ${field("city").value} ${field("postal").value.trim()}`,
+			city: field("city").value,
+			courier: courier.dataset.name ?? "",
+			courierEta: courier.dataset.eta ?? "",
+			payment: payment.dataset.name ?? "",
+			lines,
+			samples: state.samples.map((id) => SAMPLES.find((sample) => sample.id === id)?.name ?? id),
+			subtotal: sub,
+			shipping,
+			total,
+		});
+		window.setTimeout(() => {
+			clearBag();
+			window.location.href = form.dataset.next ?? "";
+		}, 900);
+	});
+
+	errorsBox.addEventListener("click", (event) => {
+		const link = (event.target as HTMLElement).closest<HTMLAnchorElement>("[data-jump]");
+		if (!link) return;
+		event.preventDefault();
+		const name = link.dataset.jump ?? "";
+		const target = name === "terms" ? form.querySelector<HTMLInputElement>('input[name="terms"]') : field(name);
+		target?.focus();
+	});
+
+	document.addEventListener("bag:change", render);
+	syncCouriers();
+</script>

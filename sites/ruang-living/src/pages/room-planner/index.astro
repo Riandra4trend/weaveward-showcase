@@ -1,0 +1,623 @@
+---
+import { formatRupiah, href, webPageNode } from "@showcase/seo";
+import Icon from "../../components/Icon.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { PRODUCTS, productPath } from "../../data/products";
+import { productImage, webpUrl } from "../../lib/media";
+
+const path = "/room-planner/";
+const title = "Room planner";
+const description = "Plan your room to scale: enter its size in centimetres, drag true-size Ruang Living footprints, rotate them and get walkway warnings.";
+
+/** Footprint shapes drawn from above. */
+const shapeFor = (slug: string, category: string) => {
+	if (slug.includes("sofa")) return "sofa";
+	if (slug.includes("daybed")) return "daybed";
+	if (slug.includes("pouf") || slug.includes("stool") || slug.includes("planter")) return "round";
+	if (category === "chairs") return "chair";
+	return "rect";
+};
+
+const pieces = await Promise.all(
+	PRODUCTS.filter((product) => product.planner).map(async (product) => ({
+		slug: product.slug,
+		name: product.name,
+		short: product.name.split(" ")[0],
+		w: product.size.w,
+		d: product.size.d,
+		price: product.price,
+		shape: shapeFor(product.slug, product.category),
+		url: href(productPath(product)),
+		thumb: await webpUrl(productImage(product), 160),
+		photo: !product.model,
+		variant: product.variants?.[0]?.name,
+	})),
+);
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	path={path}
+	breadcrumbs={[{ name: "Room planner", path }]}
+	jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true })]}
+>
+	<script id="planner-pieces" type="application/json" is:inline set:html={JSON.stringify(pieces)} />
+
+	<header class="container page-head planner-head">
+		<div>
+			<p class="eyebrow">Free planning tool</p>
+			<h1>Plan the room before the crew arrives</h1>
+		</div>
+		<p class="lede">
+			Enter your room in centimetres, then drag our pieces in at true size. Rotate them, keep walkways at 60 cm or more, and your layout stays
+			saved on this device.
+		</p>
+	</header>
+
+	<div class="container planner" data-planner>
+		<div class="planner__stage">
+			<div class="stage__bar">
+				<p class="stage__size" data-room-label>Room 420 x 360 cm</p>
+				<div class="stage__legend" aria-hidden="true">
+					<span><i class="lg lg--ok"></i>Clear</span>
+					<span><i class="lg lg--warn"></i>Tight walkway</span>
+					<span><i class="lg lg--bad"></i>Overlap or outside</span>
+				</div>
+			</div>
+			<div class="stage__canvas">
+				<svg class="room" data-room role="application" aria-label="Room plan. Select a piece, then use arrow keys to move it, R to rotate and Delete to remove it." aria-describedby="planner-help">
+				</svg>
+				<p class="stage__empty" data-planner-empty hidden>
+					<Icon name="move" />
+					Add a piece from the list to start your layout
+				</p>
+			</div>
+			<p class="visually-hidden" id="planner-help">Arrow keys move the selected piece by 5 cm, with Shift by 25 cm. R rotates by 90 degrees. Delete removes it.</p>
+
+			<div class="selected" data-selected hidden>
+				<img src="" alt="" width="56" height="56" data-sel-img />
+				<div class="selected__info">
+					<p class="selected__name" data-sel-name></p>
+					<p class="selected__size" data-sel-size></p>
+				</div>
+				<div class="selected__actions">
+					<button class="icon-btn" type="button" data-rotate aria-label="Rotate 90 degrees"><Icon name="rotate" /></button>
+					<button class="icon-btn" type="button" data-duplicate aria-label="Add another"><Icon name="plus" /></button>
+					<button class="icon-btn" type="button" data-remove aria-label="Remove from plan"><Icon name="trash" /></button>
+				</div>
+			</div>
+		</div>
+
+		<aside class="planner__side">
+			<section class="panel" aria-labelledby="room-size-title">
+				<h2 id="room-size-title">1. Room size</h2>
+				<form class="room-form" data-room-form novalidate>
+					<div class="field">
+						<label for="room-w">Width (cm)</label>
+						<input class="input" id="room-w" name="w" type="number" inputmode="numeric" min="200" max="1200" step="10" required aria-describedby="room-w-error" />
+						<p class="error" id="room-w-error"><Icon name="alert" /><span>Between 200 and 1200 cm</span></p>
+					</div>
+					<div class="field">
+						<label for="room-d">Depth (cm)</label>
+						<input class="input" id="room-d" name="d" type="number" inputmode="numeric" min="200" max="1200" step="10" required aria-describedby="room-d-error" />
+						<p class="error" id="room-d-error"><Icon name="alert" /><span>Between 200 and 1200 cm</span></p>
+					</div>
+					<div class="field span-2">
+						<label for="room-gap">Minimum walkway</label>
+						<select class="select" id="room-gap" name="gap">
+							<option value="45">45 cm, tight</option>
+							<option value="60">60 cm, comfortable</option>
+							<option value="90">90 cm, main route</option>
+						</select>
+					</div>
+				</form>
+			</section>
+
+			<section class="panel" aria-labelledby="pieces-title">
+				<h2 id="pieces-title">2. Add pieces</h2>
+				<ul class="pieces">
+					{
+						pieces.map((piece) => (
+							<li>
+								<button class="piece" type="button" data-add-piece={piece.slug}>
+									<img src={piece.thumb} alt="" width="52" height="52" class:list={{ "is-photo": piece.photo }} loading="lazy" />
+									<span class="piece__text">
+										<strong>{piece.name}</strong>
+										<span>
+											{piece.w} x {piece.d} cm · {formatRupiah(piece.price)}
+										</span>
+									</span>
+									<Icon name="plus" class="piece__plus" />
+								</button>
+							</li>
+						))
+					}
+				</ul>
+			</section>
+
+			<section class="panel" aria-labelledby="checks-title">
+				<h2 id="checks-title">3. Clearance check</h2>
+				<ul class="checks" data-checks aria-live="polite"></ul>
+				<div class="panel__actions">
+					<button class="btn btn--accent btn--block" type="button" data-plan-to-bag>
+						<Icon name="bag" />
+						Add the layout to bag <span data-plan-total></span>
+					</button>
+					<div class="panel__row">
+						<button class="btn btn--ghost btn--sm" type="button" data-plan-reset><Icon name="undo" />Start again</button>
+						<button class="btn btn--ghost btn--sm" type="button" data-plan-clear><Icon name="trash" />Clear room</button>
+					</div>
+				</div>
+			</section>
+		</aside>
+	</div>
+</BaseLayout>
+
+<script>
+	import "../../scripts/planner";
+</script>
+
+<style>
+	.planner-head {
+		display: grid;
+		grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+		gap: var(--space-6);
+		align-items: end;
+		padding-bottom: var(--space-6);
+	}
+
+	.planner-head h1 {
+		font-size: var(--step-4);
+	}
+
+	.planner {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 380px;
+		gap: var(--space-5);
+		align-items: start;
+	}
+
+	.planner__stage {
+		position: sticky;
+		top: calc(var(--header-h) + var(--space-4));
+		display: grid;
+		gap: var(--space-3);
+	}
+
+	.stage__bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+	}
+
+	.stage__size {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+	}
+
+	.stage__legend {
+		display: flex;
+		gap: var(--space-4);
+		font-size: 0.875rem;
+		color: var(--ink-2);
+	}
+
+	.stage__legend span {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.lg {
+		width: 12px;
+		height: 12px;
+		border-radius: 3px;
+	}
+
+	.lg--ok {
+		background: #c9b49a;
+	}
+
+	.lg--warn {
+		background: #d9a03f;
+	}
+
+	.lg--bad {
+		background: var(--danger);
+	}
+
+	.stage__canvas {
+		position: relative;
+		display: grid;
+		place-items: center;
+		height: min(calc(100svh - var(--header-h) - 200px), 720px);
+		min-height: 420px;
+		padding: var(--space-4);
+		border-radius: var(--r-xl);
+		background:
+			radial-gradient(circle at 1px 1px, rgb(35 33 32 / 0.12) 1px, transparent 0) 0 0 / 16px 16px,
+			var(--paper-2);
+		overflow: hidden;
+	}
+
+	.room {
+		width: 100%;
+		height: 100%;
+		touch-action: none;
+		user-select: none;
+	}
+
+	.room:focus-visible {
+		outline: none;
+	}
+
+	.room :global(.floor) {
+		fill: #f8f4ee;
+		stroke: var(--ink);
+	}
+
+	.room :global(.gridline) {
+		stroke: rgb(35 33 32 / 0.07);
+	}
+
+	.room :global(.dim-text) {
+		fill: var(--ink-2);
+		font-family: var(--font-body);
+	}
+
+	.room :global(.door) {
+		fill: none;
+		stroke: var(--ink-2);
+		stroke-dasharray: 4 4;
+	}
+
+	.room :global(.door-gap) {
+		stroke: #f8f4ee;
+	}
+
+	.room :global(.item) {
+		cursor: grab;
+		outline: none;
+	}
+
+	.room :global(.item.is-dragging) {
+		cursor: grabbing;
+	}
+
+	.room :global(.item .body) {
+		fill: #e3d5c3;
+		stroke: #8a7660;
+		transition:
+			fill var(--dur-1) var(--ease-out),
+			stroke var(--dur-1) var(--ease-out);
+	}
+
+	.room :global(.item .detail) {
+		fill: #cdbba4;
+		stroke: none;
+	}
+
+	.room :global(.item .label) {
+		fill: var(--ink);
+		font-family: var(--font-body);
+		font-weight: 600;
+		pointer-events: none;
+	}
+
+	.room :global(.item .sub) {
+		fill: var(--ink-2);
+		font-family: var(--font-body);
+		pointer-events: none;
+	}
+
+	.room :global(.item.is-warn .body) {
+		fill: #f3dfb8;
+		stroke: #b07a1c;
+	}
+
+	.room :global(.item.is-bad .body) {
+		fill: #f4d3cf;
+		stroke: var(--danger);
+	}
+
+	.room :global(.item.is-selected .body),
+	.room :global(.item:focus-visible .body) {
+		stroke: var(--clay-deep);
+		stroke-width: 3;
+	}
+
+	.room :global(.gap-line) {
+		stroke: #b07a1c;
+		stroke-dasharray: 5 4;
+	}
+
+	.room :global(.gap-line.is-bad) {
+		stroke: var(--danger);
+	}
+
+	.room :global(.gap-label rect) {
+		fill: #fff;
+		stroke: #b07a1c;
+	}
+
+	.room :global(.gap-label text) {
+		fill: #6b4a10;
+		font-family: var(--font-body);
+		font-weight: 700;
+	}
+
+	.stage__empty {
+		position: absolute;
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--r-pill);
+		background: var(--linen);
+		box-shadow: var(--shadow-1);
+		font-weight: 500;
+	}
+
+	.stage__empty :global(svg) {
+		width: 20px;
+		height: 20px;
+	}
+
+	.selected {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		padding: var(--space-3);
+		border-radius: var(--r-lg);
+		background: var(--ink);
+		color: var(--paper);
+		animation: rise var(--dur-2) var(--ease-out);
+	}
+
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
+
+	.selected img {
+		width: 56px;
+		height: 56px;
+		border-radius: var(--r-sm);
+		background: #3a3735;
+		object-fit: contain;
+	}
+
+	.selected img.is-photo {
+		object-fit: cover;
+	}
+
+	.selected__info {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.selected__name {
+		font-weight: 600;
+	}
+
+	.selected__size {
+		font-size: 0.875rem;
+		color: #c9c0b2;
+	}
+
+	.selected__actions {
+		display: flex;
+		gap: var(--space-1);
+	}
+
+	.selected .icon-btn {
+		color: var(--paper);
+	}
+
+	.selected .icon-btn:hover {
+		background: rgb(255 255 255 / 0.12);
+	}
+
+	.planner__side {
+		display: grid;
+		gap: var(--space-4);
+	}
+
+	.panel {
+		padding: var(--space-5);
+		border-radius: var(--r-lg);
+		background: var(--linen);
+		border: 1px solid var(--line-soft);
+	}
+
+	.panel h2 {
+		margin-bottom: var(--space-4);
+		font-family: var(--font-body);
+		font-size: 1.0625rem;
+		font-weight: 600;
+	}
+
+	.room-form {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-4) var(--space-3);
+	}
+
+	.span-2 {
+		grid-column: 1 / -1;
+	}
+
+	.pieces {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.piece {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		width: 100%;
+		padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+		border: 1px solid var(--line-soft);
+		border-radius: var(--r-md);
+		background: var(--paper);
+		text-align: left;
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out),
+			background-color var(--dur-1) var(--ease-out);
+	}
+
+	.piece:hover {
+		border-color: var(--ink);
+		background: #fff;
+	}
+
+	.piece:active {
+		transform: scale(0.98);
+	}
+
+	.piece img {
+		width: 52px;
+		height: 52px;
+		flex: none;
+		border-radius: var(--r-sm);
+		background: var(--paper-2);
+		object-fit: contain;
+	}
+
+	.piece img.is-photo {
+		object-fit: cover;
+	}
+
+	.piece__text {
+		display: grid;
+		flex: 1;
+		min-width: 0;
+		font-size: 0.875rem;
+		color: var(--ink-2);
+	}
+
+	.piece__text strong {
+		font-size: 0.9375rem;
+		color: var(--ink);
+	}
+
+	.piece :global(.piece__plus) {
+		width: 20px;
+		height: 20px;
+		flex: none;
+	}
+
+	.checks {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0 0 var(--space-4);
+		padding: 0;
+		list-style: none;
+		font-size: 0.9375rem;
+	}
+
+	.checks :global(li) {
+		display: flex;
+		gap: var(--space-2);
+		align-items: flex-start;
+		padding: var(--space-3);
+		border-radius: var(--r-sm);
+		background: var(--success-soft);
+		color: #2c4a28;
+	}
+
+	.checks :global(li.is-warn) {
+		background: #f7ead0;
+		color: #5c3f0a;
+	}
+
+	.checks :global(li.is-bad) {
+		background: var(--danger-soft);
+		color: #7a1b15;
+	}
+
+	.checks :global(svg) {
+		width: 18px;
+		height: 18px;
+		flex: none;
+		margin-top: 2px;
+	}
+
+	.panel__actions {
+		display: grid;
+		gap: var(--space-3);
+	}
+
+	.panel__row {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-2);
+	}
+
+	@media (max-width: 1099px) {
+		.planner {
+			grid-template-columns: 1fr;
+		}
+
+		.planner__stage {
+			position: static;
+		}
+
+		.stage__canvas {
+			height: auto;
+			aspect-ratio: 4 / 3.2;
+			min-height: 0;
+		}
+
+		.planner__side {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.planner__side .panel:nth-child(2) {
+			grid-row: span 2;
+		}
+	}
+
+	@media (max-width: 760px) {
+		.planner-head {
+			grid-template-columns: 1fr;
+			gap: var(--space-3);
+		}
+
+		.planner__side {
+			grid-template-columns: 1fr;
+		}
+
+		.planner__side .panel:nth-child(2) {
+			grid-row: auto;
+		}
+
+		.stage__canvas {
+			aspect-ratio: 1 / 1;
+			padding: var(--space-2);
+			margin-inline: calc(-1 * var(--gutter) + 8px);
+			border-radius: var(--r-lg);
+		}
+
+		.stage__legend {
+			gap: var(--space-3);
+			font-size: 0.8125rem;
+		}
+
+		.selected {
+			position: sticky;
+			bottom: var(--space-3);
+			z-index: 5;
+		}
+	}
+</style>

@@ -1,0 +1,101 @@
+---
+interface Props {
+	profile: { acidity: number; sweetness: number; body: number; bitterness: number };
+	tone?: "dark" | "light";
+}
+const { profile, tone = "dark" } = Astro.props;
+const rows = [
+	{ label: "Acidity", value: profile.acidity, low: "Mellow", high: "Bright" },
+	{ label: "Sweetness", value: profile.sweetness, low: "Dry", high: "Syrupy" },
+	{ label: "Body", value: profile.body, low: "Tea-like", high: "Heavy" },
+	{ label: "Bitterness", value: profile.bitterness, low: "Gentle", high: "Bold" },
+];
+---
+
+<dl class:list={["profile", tone === "light" && "profile-light"]}>
+	{
+		rows.map((row) => (
+			<div class="profile-row">
+				<dt>{row.label}</dt>
+				<dd>
+					<span class="profile-track" role="img" aria-label={`${row.label} ${row.value} out of 5, ${row.value >= 4 ? row.high.toLowerCase() : row.value <= 2 ? row.low.toLowerCase() : "balanced"}`}>
+						{[1, 2, 3, 4, 5].map((step) => (
+							<span class:list={["profile-seg", step <= row.value && "is-on"]} style={`--i:${step}`} />
+						))}
+					</span>
+					<span class="profile-word" aria-hidden="true">{row.value >= 4 ? row.high : row.value <= 2 ? row.low : "Balanced"}</span>
+				</dd>
+			</div>
+		))
+	}
+</dl>
+
+<style>
+	.profile {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+	}
+	.profile-row {
+		display: grid;
+		grid-template-columns: 6.5rem 1fr;
+		align-items: center;
+		gap: var(--space-3);
+	}
+	dt {
+		font-weight: 600;
+		font-size: var(--step--1);
+	}
+	dd {
+		margin: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+	}
+	.profile-track {
+		display: grid;
+		grid-template-columns: repeat(5, 1fr);
+		gap: 4px;
+		flex: 1;
+		max-width: 260px;
+	}
+	.profile-seg {
+		height: 10px;
+		border-radius: 3px;
+		background: var(--line);
+	}
+	.profile-seg:first-child {
+		border-radius: 6px 3px 3px 6px;
+	}
+	.profile-seg:last-child {
+		border-radius: 3px 6px 6px 3px;
+	}
+	.profile-seg.is-on {
+		background: var(--clay);
+		animation: fill 500ms var(--ease-out) both;
+		animation-delay: calc(var(--i) * 60ms);
+	}
+	@keyframes fill {
+		from {
+			transform: scaleX(0.2);
+			opacity: 0;
+		}
+	}
+	.profile-word {
+		width: 4.75rem;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.profile-light dt {
+		color: var(--on-dark);
+	}
+	.profile-light .profile-seg {
+		background: rgb(244 236 223 / 0.18);
+	}
+	.profile-light .profile-seg.is-on {
+		background: var(--honey);
+	}
+	.profile-light .profile-word {
+		color: var(--on-dark-muted);
+	}
+</style>

@@ -1,0 +1,103 @@
+---
+import { href } from "@showcase/seo";
+import { SITE, telHref } from "../data/site";
+import Icon from "./Icon.astro";
+---
+
+<section class="emergency" aria-labelledby="emergency-title">
+	<div class="container emergency-inner">
+		<span class="emergency-pulse" aria-hidden="true"><Icon name="alert" size={26} /></span>
+		<div class="emergency-text">
+			<h2 id="emergency-title">In pain right now?</h2>
+			<p>
+				Same-day emergency slots at both clinics. Our emergency line is answered {SITE.emergencyHours}; Kemang is open on Sundays from
+				09:00.
+			</p>
+		</div>
+		<div class="emergency-actions">
+			<a class="btn btn--light btn--lg" href={telHref(SITE.emergencyPhone)}><Icon name="phone" />Call {SITE.emergencyPhone}</a>
+			<a class="text-link" href={href("/book/?reason=emergency")}>Book an emergency slot<Icon name="arrow-right" /></a>
+		</div>
+	</div>
+</section>
+
+<style>
+	.emergency {
+		background: var(--teal-800);
+		color: var(--white);
+		padding-block: var(--space-7);
+	}
+
+	.emergency-inner {
+		display: grid;
+		gap: var(--space-5);
+		align-items: center;
+	}
+
+	@media (min-width: 64em) {
+		.emergency-inner {
+			grid-template-columns: auto 1fr auto;
+			gap: var(--space-6);
+		}
+	}
+
+	.emergency-pulse {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 3.75rem;
+		height: 3.75rem;
+		border-radius: 50%;
+		background: var(--coral);
+		color: var(--navy);
+	}
+
+	.emergency-pulse::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: 50%;
+		border: 2px solid var(--coral);
+		animation: pulse 2.4s var(--ease-out) infinite;
+	}
+
+	@keyframes pulse {
+		from {
+			transform: scale(1);
+			opacity: 0.9;
+		}
+		to {
+			transform: scale(1.6);
+			opacity: 0;
+		}
+	}
+
+	.emergency-text {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.emergency h2 {
+		font-size: var(--step-3);
+	}
+
+	.emergency p {
+		color: #dcefed;
+		max-width: 40rem;
+	}
+
+	.emergency-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3) var(--space-5);
+	}
+
+	.emergency .text-link {
+		color: var(--white);
+	}
+
+	.emergency .text-link:hover {
+		color: var(--teal-200);
+	}
+</style>

@@ -1,0 +1,103 @@
+---
+import { itemListNode, webPageNode } from "@showcase/seo";
+import ArticleCard from "../../components/ArticleCard.astro";
+import EmergencyStrip from "../../components/EmergencyStrip.astro";
+import Icon from "../../components/Icon.astro";
+import Illustration from "../../components/Illustration.astro";
+import PageHead from "../../components/PageHead.astro";
+import { ARTICLES, GENERAL_INFO_NOTE } from "../../data/articles";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/resources/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Resources", path },
+];
+const title = "Patient guides from our dentists";
+const description =
+	"Practical dental guides from Rekah's dentists: first steps in a dental emergency, braces versus clear aligners, and your child's first visit to the dentist.";
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	path={path}
+	crumbs={crumbs}
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+		itemListNode(
+			path,
+			ARTICLES.map((article) => ({ name: article.title, path: `/resources/${article.slug}/` })),
+			"Patient guides",
+		),
+	]}
+>
+	<main id="main">
+		<PageHead
+			crumbs={crumbs}
+			eyebrow="Resources"
+			title="Patient guides, in plain language"
+			lede="Our dentists wrote these for the questions they hear most in the chair. Short, practical and reviewed every few months."
+		>
+			<div slot="aside" class="head-art"><Illustration name="brush" /></div>
+		</PageHead>
+
+		<section class="section" aria-labelledby="guides-title">
+			<div class="container">
+				<h2 id="guides-title" class="visually-hidden">All guides</h2>
+				<div class="notice info-note">
+					<Icon name="info" />
+					<p><strong>General information.</strong> {GENERAL_INFO_NOTE}</p>
+				</div>
+				<ul role="list" class="grid">
+					{
+						ARTICLES.map((article) => (
+							<li>
+								<ArticleCard article={article} />
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<EmergencyStrip />
+	</main>
+</BaseLayout>
+
+<style>
+	.head-art {
+		max-width: 20rem;
+		justify-self: end;
+		width: 100%;
+	}
+
+	@media (max-width: 63.99em) {
+		.head-art {
+			display: none;
+		}
+	}
+
+	.info-note {
+		margin-bottom: var(--space-6);
+		max-width: 56rem;
+	}
+
+	.grid {
+		display: grid;
+		gap: var(--space-5);
+		margin: 0;
+	}
+
+	@media (min-width: 46em) {
+		.grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 64em) {
+		.grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+</style>

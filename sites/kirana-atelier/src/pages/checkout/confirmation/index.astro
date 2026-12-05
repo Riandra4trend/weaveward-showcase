@@ -1,0 +1,399 @@
+---
+import { breadcrumbNode, DEMO_NOTICE, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import Ornament from "../../../components/Ornament.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const title = "Order confirmed";
+const description = "Your Kirana Atelier order confirmation with the order number, delivery estimate and a summary of the pieces you chose.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Checkout", path: "/checkout/" },
+	{ name: "Confirmation", path: "/checkout/confirmation/" },
+];
+const jsonLd = [webPageNode({ path: "/checkout/confirmation/", name: `${title} | Kirana Atelier`, description, hasBreadcrumb: true }), breadcrumbNode("/checkout/confirmation/", crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<main id="main" class="conf">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+
+			<section class="conf__none" data-conf-none hidden aria-labelledby="none-title">
+				<Ornament kind="kawung-mark" class="conf__mark" />
+				<h1 id="none-title" class="display" data-none-heading>No recent order</h1>
+				<p>We could not find an order on this device. Orders placed in this demo are kept only in your browser.</p>
+				<a class="btn" href={href("/shop/")}>Shop the collection</a>
+			</section>
+
+			<div class="conf__grid" data-conf hidden>
+				<section class="conf__main" aria-labelledby="conf-title">
+					<div class="conf__seal" aria-hidden="true">
+						<Ornament kind="kawung-mark" class="conf__seal-mark" />
+						<Icon name="check" size={28} />
+					</div>
+					<p class="eyebrow">Order <span data-o-number></span></p>
+					<h2 id="conf-title" class="display conf__title">Terima kasih, <em data-o-name></em></h2>
+					<p class="lede">
+						We have your order. A confirmation is on its way to <strong data-o-email></strong>, and we will send courier updates to <strong data-o-phone></strong>.
+					</p>
+					<div class="conf__demo" role="note">
+						<Icon name="info" size={20} />
+						<p><strong>Demo order.</strong> {DEMO_NOTICE} Nothing was ordered, charged or shipped.</p>
+					</div>
+
+					<dl class="conf__facts">
+						<div><dt>Delivery</dt><dd><span data-o-courier></span>, arrives <span data-o-arrival></span></dd></div>
+						<div><dt>Ship to</dt><dd data-o-address></dd></div>
+						<div><dt>Payment</dt><dd><span data-o-payment></span><span class="conf__sub" data-o-payment-detail></span></dd></div>
+						<div><dt>Placed</dt><dd data-o-placed></dd></div>
+					</dl>
+
+					<ol class="conf__next">
+						<li><span>1</span><div><strong>Wrapped by hand</strong><p>Your pieces are folded with acid-free tissue in our Yogyakarta workshop.</p></div></li>
+						<li><span>2</span><div><strong>On its way</strong><p>You receive the tracking link by email and WhatsApp when the courier collects it.</p></div></li>
+						<li><span>3</span><div><strong>14 days to decide</strong><p>Free returns and exchanges if anything is not quite right.</p></div></li>
+					</ol>
+					<div class="conf__actions">
+						<a class="btn" href={href("/shop/")}>Continue shopping</a>
+						<a class="link-arrow" href={href("/journal/caring-for-hand-drawn-batik/")}><span>How to care for your batik</span><Icon name="arrow-right" size={18} /></a>
+					</div>
+				</section>
+
+				<aside class="conf__summary" aria-labelledby="conf-summary-title">
+					<h2 id="conf-summary-title">Order summary</h2>
+					<ul class="conf__lines" data-o-lines></ul>
+					<dl class="conf__rows">
+						<div><dt>Subtotal</dt><dd data-o-subtotal></dd></div>
+						<div data-o-discount-row hidden><dt>Promo <span data-o-promo></span></dt><dd data-o-discount></dd></div>
+						<div data-o-gift-row hidden><dt>Gift wrap</dt><dd data-o-gift></dd></div>
+						<div><dt>Shipping</dt><dd data-o-shipping></dd></div>
+						<div class="conf__total"><dt>Total</dt><dd data-o-total></dd></div>
+					</dl>
+				</aside>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { escapeHtml, ORDER_KEY, readOrder, rupiah } from "../../../lib/bag";
+
+	const set = (selector: string, text: string) => {
+		const node = document.querySelector<HTMLElement>(selector);
+		if (node) node.textContent = text;
+	};
+
+	/* The h1 is the order heading when an order exists, and the empty-state heading otherwise. */
+	const render = () => {
+		const order = readOrder();
+		const conf = document.querySelector<HTMLElement>("[data-conf]")!;
+		const none = document.querySelector<HTMLElement>("[data-conf-none]")!;
+		const confTitle = document.getElementById("conf-title")!;
+		conf.hidden = !order;
+		none.hidden = Boolean(order);
+		if (!order) return;
+		if (confTitle.tagName === "H2") {
+			const h1 = document.createElement("h1");
+			h1.id = "conf-title";
+			h1.className = confTitle.className;
+			h1.innerHTML = confTitle.innerHTML;
+			confTitle.replaceWith(h1);
+			const empty = document.getElementById("none-title")!;
+			const h2 = document.createElement("h2");
+			h2.id = "none-title";
+			h2.className = empty.className;
+			h2.textContent = empty.textContent;
+			empty.replaceWith(h2);
+		}
+		set("[data-o-number]", order.number);
+		set("[data-o-name]", order.name.split(" ")[0]);
+		set("[data-o-email]", order.email);
+		set("[data-o-phone]", order.phone);
+		set("[data-o-courier]", order.courier);
+		set("[data-o-arrival]", order.arrival);
+		set("[data-o-address]", `${order.name}, ${order.address}, ${order.city} ${order.postcode}`);
+		set("[data-o-payment]", order.payment);
+		set("[data-o-payment-detail]", order.paymentDetail);
+		set("[data-o-placed]", new Date(order.placedAt).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }));
+		document.querySelector<HTMLElement>("[data-o-lines]")!.innerHTML = order.lines
+			.map(
+				(line) =>
+					`<li><img src="${line.thumb}" alt="" width="64" height="80" /><span><a href="${line.url}">${escapeHtml(line.name)}</a><span>${escapeHtml([line.variant, line.size, `Qty ${line.qty}`].filter(Boolean).join(" · "))}</span></span><strong>${rupiah(line.price * line.qty)}</strong></li>`,
+			)
+			.join("");
+		set("[data-o-subtotal]", rupiah(order.subtotal));
+		document.querySelector<HTMLElement>("[data-o-discount-row]")!.hidden = !order.discount;
+		set("[data-o-promo]", order.promo ?? "");
+		set("[data-o-discount]", `minus ${rupiah(order.discount)}`);
+		document.querySelector<HTMLElement>("[data-o-gift-row]")!.hidden = !order.giftWrap;
+		set("[data-o-gift]", rupiah(order.giftWrap));
+		set("[data-o-shipping]", order.shipping ? rupiah(order.shipping) : "Free");
+		set("[data-o-total]", rupiah(order.total));
+		document.title = `Order ${order.number} confirmed | Kirana Atelier`;
+	};
+
+	render();
+	window.addEventListener("storage", (event) => {
+		if (event.key === null || event.key === ORDER_KEY) render();
+	});
+</script>
+
+<style>
+	.conf__none {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		padding: var(--s-9) var(--s-5);
+		text-align: center;
+	}
+
+	.conf__none[hidden],
+	.conf__grid[hidden] {
+		display: none;
+	}
+
+	.conf__none :global(.conf__mark) {
+		width: 72px;
+		height: 72px;
+		color: var(--soga);
+	}
+
+	.conf__none :global(h1),
+	.conf__none :global(h2) {
+		font-size: var(--step-5);
+	}
+
+	.conf__grid {
+		display: grid;
+		gap: var(--s-7);
+		padding-top: var(--s-6);
+	}
+
+	@media (min-width: 64rem) {
+		.conf__grid {
+			grid-template-columns: minmax(0, 1fr) 26rem;
+			gap: var(--s-9);
+			align-items: start;
+		}
+	}
+
+	.conf__seal {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 5.5rem;
+		height: 5.5rem;
+		margin-bottom: var(--s-5);
+		color: var(--success);
+		animation: seal var(--dur-3) var(--ease-out);
+	}
+
+	.conf__seal :global(.conf__seal-mark) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		color: var(--soga);
+		animation: spin 400ms var(--ease-out);
+	}
+
+	@keyframes seal {
+		from {
+			opacity: 0;
+			transform: scale(0.8);
+		}
+	}
+
+	@keyframes spin {
+		from {
+			transform: rotate(-45deg);
+		}
+	}
+
+	.conf__main :global(.conf__title) {
+		margin-top: var(--s-3);
+		font-size: var(--step-5);
+	}
+
+	.conf__main :global(.conf__title em) {
+		color: var(--indigo);
+	}
+
+	.conf__main .lede {
+		margin-top: var(--s-5);
+	}
+
+	.conf__demo {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		margin-top: var(--s-6);
+		padding: var(--s-4) var(--s-5);
+		background: var(--soga-pale);
+		border-left: 3px solid var(--soga);
+		font-size: var(--step--1);
+	}
+
+	.conf__demo :global(.icon) {
+		flex: none;
+		color: var(--soga-text);
+	}
+
+	.conf__facts {
+		display: grid;
+		gap: var(--s-4);
+		margin: var(--s-7) 0 0;
+	}
+
+	@media (min-width: 48rem) {
+		.conf__facts {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.conf__facts div {
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--rule-strong);
+	}
+
+	.conf__facts dt {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--soga-text);
+	}
+
+	.conf__facts dd {
+		margin: var(--s-1) 0 0;
+	}
+
+	.conf__sub {
+		display: block;
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.conf__next {
+		display: grid;
+		gap: var(--s-4);
+		margin: var(--s-7) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.conf__next li {
+		display: flex;
+		gap: var(--s-4);
+	}
+
+	.conf__next li > span {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 2.25rem;
+		height: 2.25rem;
+		border: 1px solid var(--rule-strong);
+		border-radius: 50%;
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+	}
+
+	.conf__next p {
+		color: var(--ink-soft);
+		font-size: var(--step--1);
+	}
+
+	.conf__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-4) var(--s-6);
+		margin-top: var(--s-7);
+	}
+
+	.conf__summary {
+		padding: var(--s-5);
+		background: var(--paper-deep);
+	}
+
+	@media (min-width: 64rem) {
+		.conf__summary {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-5));
+			padding: var(--s-6);
+		}
+	}
+
+	.conf__summary h2 {
+		font-size: var(--step-3);
+	}
+
+	.conf__lines {
+		display: grid;
+		gap: var(--s-3);
+		margin: var(--s-4) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.conf__lines :global(li) {
+		display: grid;
+		grid-template-columns: 64px 1fr auto;
+		gap: var(--s-3);
+		align-items: center;
+		font-size: var(--step--1);
+	}
+
+	.conf__lines :global(img) {
+		width: 64px;
+		height: 80px;
+		object-fit: cover;
+	}
+
+	.conf__lines :global(li > span) {
+		display: grid;
+		color: var(--ink-muted);
+	}
+
+	.conf__lines :global(a) {
+		display: block;
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		line-height: 1.15;
+		color: var(--ink);
+		text-decoration: none;
+	}
+
+	.conf__rows {
+		display: grid;
+		gap: var(--s-2);
+		margin: var(--s-4) 0 0;
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--rule-strong);
+		font-size: var(--step--1);
+	}
+
+	.conf__rows div {
+		display: flex;
+		justify-content: space-between;
+	}
+
+	.conf__rows div[hidden] {
+		display: none;
+	}
+
+	.conf__rows dd {
+		margin: 0;
+	}
+
+	.conf__total {
+		margin-top: var(--s-2);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--rule-strong);
+		font-size: var(--step-1);
+		font-weight: 700;
+	}
+</style>

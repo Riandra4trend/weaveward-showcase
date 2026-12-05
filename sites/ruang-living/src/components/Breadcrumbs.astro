@@ -1,0 +1,83 @@
+---
+import { type Crumb, href } from "@showcase/seo";
+import Icon from "./Icon.astro";
+
+interface Props {
+	crumbs: Crumb[];
+}
+
+const { crumbs } = Astro.props;
+---
+
+<nav class="crumbs container" aria-label="Breadcrumb">
+	<ol>
+		{
+			crumbs.map((crumb, index) => (
+				<li>
+					{index < crumbs.length - 1 ? (
+						<>
+							<a href={href(crumb.path)}>{crumb.name}</a>
+							<Icon name="chevron-right" />
+						</>
+					) : (
+						<span aria-current="page">{crumb.name}</span>
+					)}
+				</li>
+			))
+		}
+	</ol>
+</nav>
+
+<style>
+	.crumbs {
+		padding-top: var(--space-5);
+	}
+
+	ol {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.9375rem;
+		color: var(--ink-2);
+	}
+
+	li {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-1);
+		min-width: 0;
+	}
+
+	a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 32px;
+		text-decoration: none;
+		color: var(--ink-2);
+		transition: color var(--dur-1) var(--ease-out);
+	}
+
+	a:hover {
+		color: var(--ink);
+		text-decoration: underline;
+	}
+
+	span[aria-current] {
+		color: var(--ink);
+		font-weight: 500;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		max-width: 60vw;
+	}
+
+	li :global(svg) {
+		width: 14px;
+		height: 14px;
+		opacity: 0.6;
+	}
+</style>

@@ -1,0 +1,2188 @@
+---
+import { breadcrumbNode, formatRupiah, href, nodeId, productNode, webPageNode } from "@showcase/seo";
+import type { GetStaticPaths } from "astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { currentOrNextDeal, dealState, formatWib } from "../../data/deals";
+import { socialImage, thumb } from "../../data/photos";
+import { getCategory, PRODUCTS, type Product, productPath, productsIn, totalStock } from "../../data/products";
+import { QUESTIONS, REVIEWS } from "../../data/reviews";
+import { CITIES, POLICY } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { defaultVariant, variantPrice, variantStock } from "../../lib/catalog";
+
+export const getStaticPaths = (() => PRODUCTS.map((product) => ({ params: { slug: product.slug }, props: { product } }))) satisfies GetStaticPaths;
+
+interface Props {
+	product: Product;
+}
+
+const { product } = Astro.props;
+const path = productPath(product);
+const category = getCategory(product.category);
+const reviews = REVIEWS[product.slug] ?? [];
+const questions = QUESTIONS[product.slug] ?? [];
+const ref = defaultVariant(product);
+const basePrice = variantPrice(product, ref);
+const stock = variantStock(product, ref);
+const now = new Date();
+const deal = currentOrNextDeal(product.slug, now);
+const state = deal ? dealState(deal, now) : "ended";
+const dealPrice = deal ? basePrice - deal.discount : basePrice;
+const payable = state === "live" ? dealPrice : basePrice;
+const related = [...productsIn(product.category).filter((entry) => entry.slug !== product.slug), ...PRODUCTS.filter((entry) => entry.category !== product.category)].slice(0, 4);
+const cover = product.photos[0]!;
+const ogImage = await socialImage(cover.src);
+const cardThumb = await thumb(cover.src);
+
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Shop", path: "/shop/" },
+	{ name: category.name, path: category.path },
+	{ name: product.name, path },
+];
+
+const title = `${product.name}, ${product.kind.toLowerCase()}`;
+const description = `${product.name} by ${product.brand}: ${product.tagline}. ${formatRupiah(basePrice)}, 0% instalments and ${POLICY.returnDays}-day returns.`;
+
+const ratingRows = product.ratingSplit.map((count, index) => ({ stars: 5 - index, count, share: count / product.reviewCount }));
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+/** Variant model for the client: prices, stock, the live or next deal and a bag payload base. */
+const model = {
+	slug: product.slug,
+	name: product.name,
+	brand: product.brand,
+	path: href(path),
+	image: cardThumb,
+	warrantyMonths: product.warrantyMonths,
+	price: product.price,
+	colours: product.colours.map((colour) => ({ name: colour.name, delta: colour.delta ?? 0, stock: colour.stock })),
+	option: product.option ?? null,
+	deal: deal ? { title: deal.title, discount: deal.discount, starts: deal.starts, ends: deal.ends } : null,
+	instalmentMin: POLICY.instalmentMin,
+};
+
+const availability = totalStock(product) === 0 ? "OutOfStock" : "InStock";
+const productLd = productNode({
+	path,
+	name: product.name,
+	description: product.description,
+	images: [ogImage],
+	sku: product.sku,
+	brand: product.brand,
+	category: `${category.name} > ${product.kind}`,
+	price: payable,
+	availability,
+	priceValidUntil: state === "live" && deal ? deal.ends.slice(0, 10) : "2027-06-30",
+	rating: { value: product.rating, count: product.reviewCount },
+	reviews: reviews.map((review) => ({ author: review.author, rating: review.rating, body: review.body, datePublished: review.date, title: review.title })),
+	extra: {
+		model: product.sku,
+		color: product.colours.map((colour) => colour.name).join(", "),
+		releaseDate: product.launched,
+		additionalProperty: [
+			...product.keySpecs.map((spec) => ({ "@type": "PropertyValue", name: spec.name, value: spec.value })),
+			{ "@type": "PropertyValue", name: "Warranty", value: `${product.warrantyMonths} months` },
+		],
+	},
+	offerExtra: {
+		hasMerchantReturnPolicy: {
+			"@type": "MerchantReturnPolicy",
+			applicableCountry: "ID",
+			returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+			merchantReturnDays: POLICY.returnDays,
+		},
+	},
+});
+---
+
+<BaseLayout
+	title={title.length > 56 ? product.name : title}
+	description={description}
+	image={ogImage}
+	imageAlt={cover.alt}
+	type="product"
+	stickyBar
+	jsonLd={[
+		webPageNode({ type: "ItemPage", path, name: product.name, description, image: ogImage, mainEntity: nodeId(path, "product"), hasBreadcrumb: true }),
+		breadcrumbNode(path, crumbs),
+		productLd,
+	]}
+>
+	<main id="main" data-pdp>
+		<script type="application/json" id="pdp-model" set:html={JSON.stringify(model)} />
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+
+			<section class="pdp" aria-label="Product">
+				<!-- gallery -->
+				<div class="gallery" data-gallery>
+					<div class="gallery__stage">
+						<div class="gallery__track" data-track tabindex="0" aria-label={`${product.name} photos, ${product.photos.length} images`} role="region">
+							{
+								product.photos.map((image, index) => (
+									<figure class="gallery__slide" data-slide={index}>
+										<Photo
+											src={image.src}
+											alt={image.alt}
+											position={image.position}
+											zoom={image.zoom}
+											ratio="1/1"
+											sizes="(min-width: 1024px) 640px, 100vw"
+											widths={[480, 720, 960, 1280]}
+											eager={index === 0}
+										/>
+									</figure>
+								))
+							}
+						</div>
+						<span class="gallery__count mono" aria-hidden="true"><span data-count>1</span> / {product.photos.length}</span>
+						<button class="icon-btn gallery__nav gallery__nav--prev" type="button" aria-label="Previous photo" data-step="-1"><Icon name="chevronLeft" /></button>
+						<button class="icon-btn gallery__nav gallery__nav--next" type="button" aria-label="Next photo" data-step="1"><Icon name="chevronRight" /></button>
+						{
+							deal && (
+								<span class="gallery__badge" data-deal-slug={deal.slug} data-deal-starts={deal.starts} data-deal-state={state}>
+									<span class="badge badge--lime if-deal-live">{deal.title}</span>
+								</span>
+							)
+						}
+					</div>
+					<ul class="gallery__thumbs" aria-label="Choose a photo">
+						{
+							product.photos.map((image, index) => (
+								<li>
+									<button type="button" class="gallery__thumb" data-thumb={index} aria-label={`Show photo ${index + 1}: ${image.alt}`} aria-current={index === 0 ? "true" : undefined}>
+										<Photo src={image.src} alt="" position={image.position} zoom={image.zoom} ratio="1/1" sizes="88px" widths={[176]} />
+									</button>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+
+				<!-- buy box -->
+				<div class="buy" id="buy">
+					<p class="buy__brand mono">{product.brand}<span aria-hidden="true"> / </span>{product.kind}</p>
+					<h1>{product.name}</h1>
+					<p class="buy__tagline">{product.tagline}.</p>
+					<a class="buy__rating" href="#reviews">
+						<span class="stars" style={`--rating: ${product.rating}`} aria-hidden="true"></span>
+						<span class="mono">{product.rating.toFixed(1)}</span>
+						<span>{product.reviewCount.toLocaleString("en-US")} ratings</span>
+						<span class="muted">· {questions.length} answered questions</span>
+					</a>
+
+					<div class="buy__price" data-deal-slug={deal?.slug} data-deal-starts={deal?.starts} data-deal-state={state}>
+						<p class="buy__price-row">
+							<span class="price buy__now" data-price-now>{formatRupiah(payable)}</span>
+							{deal && <span class="price-was if-deal-live" data-price-was>{formatRupiah(basePrice)}</span>}
+							{deal && <span class="badge badge--lime if-deal-live" data-price-save>Save {formatRupiah(deal.discount)}</span>}
+						</p>
+						{
+							deal && (
+								<p class="buy__deal if-deal-live mono">
+									<Icon name="clock" size={14} /> {deal.title} ends {formatWib(deal.ends)} · <span data-countdown={deal.ends}>{deal.ends}</span> left
+								</p>
+							)
+						}
+						{
+							deal && (
+								<p class="buy__deal buy__deal--soon if-deal-upcoming mono">
+									<Icon name="calendar" size={14} /> {deal.title}: {formatRupiah(deal.discount)} off from {formatWib(deal.starts)}
+								</p>
+							)
+						}
+						<p class="buy__monthly">or <strong class="mono" data-monthly-inline>{formatRupiah(Math.ceil(payable / 12))}</strong> a month for 12 months at 0% on the {POLICY.cardProgramme}</p>
+					</div>
+
+					<form class="variants" data-variants>
+						<fieldset class="vgroup">
+							<legend>Colour: <strong data-colour-name>{product.colours[ref.colour]!.name}</strong></legend>
+							<div class="vgroup__chips">
+								{
+									product.colours.map((colour, index) => (
+										<label class="vchip vchip--colour" data-soldout={String(colour.stock.every((units) => units === 0))}>
+											<input type="radio" name="colour" value={index} checked={index === ref.colour} />
+											<span class="vchip__swatch" style={`--swatch: ${colour.hex}`} aria-hidden="true" />
+											<span>{colour.name}</span>
+											{colour.delta ? <span class="vchip__delta mono">+{formatRupiah(colour.delta)}</span> : null}
+										</label>
+									))
+								}
+							</div>
+						</fieldset>
+						{
+							product.option && (
+								<fieldset class="vgroup">
+									<legend>
+										{product.option.label}: <strong data-option-name>{product.option.values[ref.option]!.label}</strong>
+									</legend>
+									<div class="vgroup__chips">
+										{product.option.values.map((value, index) => (
+											<label class="vchip">
+												<input type="radio" name="option" value={index} checked={index === ref.option} />
+												<span>{value.label}</span>
+												<span class="vchip__delta mono">{value.delta ? `+${formatRupiah(value.delta)}` : "Base"}</span>
+											</label>
+										))}
+									</div>
+								</fieldset>
+							)
+						}
+					</form>
+
+					<p class:list={["stock", { "stock--low": stock > 0 && stock <= 5, "stock--out": stock === 0 }]} data-stock aria-live="polite">
+						<span class="stock__dot" aria-hidden="true"></span>
+						<span data-stock-text>{stock === 0 ? "Sold out in this variant" : stock <= 5 ? `Only ${stock} left` : "In stock"}</span>
+					</p>
+
+					<div class="buy__actions" data-buy-actions>
+						<div class="stepper" role="group" aria-label="Quantity">
+							<button type="button" data-qty="-1" aria-label="Decrease quantity" disabled><Icon name="minus" size={18} /></button>
+							<output data-qty-value aria-live="polite">1</output>
+							<button type="button" data-qty="1" aria-label="Increase quantity"><Icon name="plus" size={18} /></button>
+						</div>
+						<button class="btn btn--primary buy__add" type="button" data-add disabled={stock === 0}>
+							<Icon name="bag" /> <span data-add-label>{stock === 0 ? "Sold out" : "Add to bag"}</span>
+						</button>
+						<button class="btn buy__compare" type="button" aria-pressed="false" data-compare-toggle={product.slug} data-name={product.name}>
+							<Icon name="compare" /> <span data-compare-label>Compare</span>
+						</button>
+					</div>
+
+					<ul class="buy__trust">
+						<li><Icon name="shield" size={18} />{product.warrantyMonths / 12}-year {product.brand} warranty</li>
+						<li><Icon name="refresh" size={18} />{POLICY.returnDays}-day returns</li>
+						<li><Icon name="truck" size={18} />Free delivery from {formatRupiah(POLICY.freeShippingFrom)}</li>
+					</ul>
+
+					<!-- instalment calculator -->
+					<section class="tool" id="instalments" aria-labelledby="inst-title">
+						<div class="tool__head">
+							<h2 id="inst-title"><Icon name="card" size={18} /> 0% instalments</h2>
+							<span class="mono tool__tag">{POLICY.cardProgramme}</span>
+						</div>
+						<div class="inst" data-instalments>
+							<div class="inst__tabs" role="radiogroup" aria-label="Instalment length">
+								{
+									POLICY.instalmentMonths.map((months) => (
+										<label class="inst__tab">
+											<input type="radio" name="tenor" value={months} checked={months === 12} />
+											<span class="mono">{months}</span> months
+										</label>
+									))
+								}
+							</div>
+							<p class="inst__result" aria-live="polite">
+								<span class="inst__amount mono" data-inst-amount>{formatRupiah(Math.ceil(payable / 12))}</span>
+								<span class="muted">a month for <span data-inst-months>12</span> months</span>
+							</p>
+							<dl class="inst__facts">
+								<div><dt>Interest</dt><dd class="mono">0%</dd></div>
+								<div><dt>Admin fee</dt><dd class="mono">Rp 0</dd></div>
+								<div><dt>Total paid</dt><dd class="mono" data-inst-total>{formatRupiah(payable)}</dd></div>
+							</dl>
+							<p class="inst__note" data-inst-note>
+								The {POLICY.cardProgramme} is a fictional card programme for this demo. Instalments apply to orders from {formatRupiah(POLICY.instalmentMin)}; the last month absorbs any rounding.
+							</p>
+						</div>
+					</section>
+
+					<!-- delivery estimate -->
+					<section class="tool" aria-labelledby="ship-title">
+						<div class="tool__head">
+							<h2 id="ship-title"><Icon name="truck" size={18} /> Delivery estimate</h2>
+						</div>
+						<div class="field">
+							<label for="ship-city">Deliver to</label>
+							<select class="select" id="ship-city" data-ship-city>
+								{CITIES.map((city) => <option value={city.name}>{city.name}</option>)}
+							</select>
+						</div>
+						<ul class="ship-list" data-ship-list aria-live="polite">
+							<li class="skeleton" style="height: 44px"></li>
+							<li class="skeleton" style="height: 44px"></li>
+						</ul>
+						<p class="hint muted">Orders placed before {POLICY.dispatchCutoff} leave our Cikarang warehouse the same working day. No deliveries on Sundays.</p>
+					</section>
+				</div>
+			</section>
+		</div>
+
+		<!-- section nav -->
+		<nav class="subnav" aria-label="Product sections">
+			<div class="container">
+				<ul>
+					<li><a href="#overview">Overview</a></li>
+					<li><a href="#specs">Specs</a></li>
+					<li><a href="#in-the-box">In the box</a></li>
+					<li><a href="#reviews">Reviews <span class="mono">{product.reviewCount}</span></a></li>
+					<li><a href="#questions">Q&amp;A <span class="mono">{questions.length}</span></a></li>
+				</ul>
+			</div>
+		</nav>
+
+		<div class="container">
+			<!-- overview -->
+			<section class="block" id="overview" aria-labelledby="overview-title">
+				<div class="overview">
+					<div>
+						<p class="eyebrow">Overview</p>
+						<h2 id="overview-title">{product.tagline}</h2>
+						<p class="overview__desc">{product.description}</p>
+						<dl class="overview__keys">
+							{
+								product.keySpecs.map((spec) => (
+									<div>
+										<dt>{spec.name}</dt>
+										<dd class="mono">{spec.value}</dd>
+									</div>
+								))
+							}
+						</dl>
+					</div>
+					<ul class="highlights">
+						{
+							product.highlights.map((item, index) => (
+								<li data-reveal>
+									<span class="highlights__n mono">{String(index + 1).padStart(2, "0")}</span>
+									<h3>{item.title}</h3>
+									<p>{item.body}</p>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</section>
+
+			<!-- specs -->
+			<section class="block" id="specs" aria-labelledby="specs-title">
+				<div class="block__head">
+					<div>
+						<p class="eyebrow eyebrow--cyan">Spec sheet</p>
+						<h2 id="specs-title">Specifications</h2>
+					</div>
+					<div class="spec-search">
+						<label class="visually-hidden" for="spec-q">Search specifications</label>
+						<Icon name="search" size={18} />
+						<input class="input" id="spec-q" type="search" placeholder="Search specs, e.g. battery" autocomplete="off" data-spec-search />
+					</div>
+				</div>
+				<p class="spec-status muted" aria-live="polite" data-spec-status></p>
+				<div class="specs" data-specs>
+					{
+						product.specs.map((group) => (
+							<section class="spec-group" data-spec-group>
+								<h3 class="mono">{group.group}</h3>
+								<table>
+									<tbody>
+										{group.items.map(([label, value]) => (
+											<tr data-spec-row data-spec-text={`${group.group} ${label} ${value}`.toLowerCase()}>
+												<th scope="row">{label}</th>
+												<td>{value}</td>
+											</tr>
+										))}
+										{group === product.specs.at(-1) && (
+											<tr data-spec-row data-spec-text={`${group.group} warranty ${product.warrantyMonths} months`.toLowerCase()}>
+												<th scope="row">Warranty</th>
+												<td>{product.warrantyMonths} months, {product.brand}</td>
+											</tr>
+										)}
+									</tbody>
+								</table>
+							</section>
+						))
+					}
+				</div>
+				<div class="state spec-empty" data-spec-empty hidden>
+					<span class="state__icon"><Icon name="search" /></span>
+					<h3>No spec matches that search</h3>
+					<p>Try a broader word such as battery, weight or Bluetooth, or ask us in the questions below.</p>
+					<button class="btn btn--sm" type="button" data-spec-clear>Clear search</button>
+				</div>
+			</section>
+
+			<!-- in the box -->
+			<section class="block" id="in-the-box" aria-labelledby="box-title">
+				<div class="block__head">
+					<div>
+						<p class="eyebrow">In the box</p>
+						<h2 id="box-title">What you unpack</h2>
+					</div>
+				</div>
+				<ul class="inbox">
+					{
+						product.inBox.map((item, index) => (
+							<li>
+								<span class="inbox__n mono">{String(index + 1).padStart(2, "0")}</span>
+								<Icon name={index === 0 ? "box" : "check"} size={20} />
+								<span>{item}</span>
+							</li>
+						))
+					}
+				</ul>
+			</section>
+
+			<!-- reviews -->
+			<section class="block" id="reviews" aria-labelledby="reviews-title">
+				<div class="block__head">
+					<div>
+						<p class="eyebrow">Reviews</p>
+						<h2 id="reviews-title">What owners say</h2>
+					</div>
+				</div>
+				<div class="reviews">
+					<aside class="rsummary">
+						<p class="rsummary__score mono">{product.rating.toFixed(1)}</p>
+						<span class="stars" style={`--rating: ${product.rating}`} aria-hidden="true"></span>
+						<p class="muted">{product.reviewCount.toLocaleString("en-US")} ratings, {reviews.length} written reviews</p>
+						<ul class="histo" aria-label="Filter reviews by rating">
+							{
+								ratingRows.map((row) => (
+									<li>
+										<button type="button" class="histo__row" data-star={row.stars} aria-pressed="false" aria-label={`${row.stars} stars: ${row.count} ratings. Show ${row.stars}-star reviews`}>
+											<span class="mono">{row.stars}</span>
+											<Icon name="star" size={14} />
+											<span class="histo__bar">
+												<span style={`width: ${(row.share * 100).toFixed(1)}%`} />
+											</span>
+											<span class="mono histo__n">{row.count}</span>
+										</button>
+									</li>
+								))
+							}
+						</ul>
+					</aside>
+					<div class="rlist-wrap">
+						<div class="rfilters">
+							<div class="rfilters__chips" role="group" aria-label="Filter by stars">
+								<button class="chip" type="button" data-star-chip="" aria-pressed="true">All</button>
+								{[5, 4, 3, 2, 1].map((stars) => <button class="chip" type="button" data-star-chip={stars} aria-pressed="false">{stars} <Icon name="star" size={14} /></button>)}
+							</div>
+							<label class="checkbox">
+								<input type="checkbox" data-verified />
+								<span>Verified purchases only</span>
+							</label>
+							<div class="rfilters__sort">
+								<label for="review-sort">Sort</label>
+								<select class="select" id="review-sort" data-review-sort>
+									<option value="helpful">Most helpful</option>
+									<option value="new">Newest</option>
+									<option value="high">Highest rating</option>
+									<option value="low">Lowest rating</option>
+								</select>
+							</div>
+						</div>
+						<p class="muted rcount" aria-live="polite" data-review-count>Showing {reviews.length} of {reviews.length} written reviews</p>
+						<ol class="rlist" data-review-list>
+							{
+								reviews.map((review) => (
+									<li
+										class="review"
+										data-review
+										data-rating={review.rating}
+										data-verified={String(review.verified)}
+										data-date={review.date}
+										data-helpful={review.helpful}
+									>
+										<div class="review__top">
+											<span class="stars" style={`--rating: ${review.rating}`} aria-hidden="true" />
+											<span class="visually-hidden">{review.rating} out of 5 stars</span>
+											<h3>{review.title}</h3>
+										</div>
+										<p>{review.body}</p>
+										<p class="review__meta">
+											<span class="review__who">
+												{review.author}, {review.city}
+											</span>
+											<span class="mono">{fmtDate(review.date)}</span>
+											<span>{review.variant}</span>
+											{review.verified && (
+												<span class="review__verified">
+													<Icon name="check" size={14} /> Verified purchase
+												</span>
+											)}
+										</p>
+										<button class="helpful" type="button" aria-pressed="false" data-helpful-btn={review.id}>
+											<Icon name="thumbUp" size={16} /> Helpful <span class="mono" data-helpful-n>{review.helpful}</span>
+										</button>
+									</li>
+								))
+							}
+						</ol>
+						<div class="state" data-review-empty hidden>
+							<span class="state__icon"><Icon name="star" /></span>
+							<h3>No written reviews match</h3>
+							<p>Nobody has written a review with these filters yet. The star ratings on the left still count every rating.</p>
+							<button class="btn btn--sm" type="button" data-review-reset>Show all reviews</button>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- questions -->
+			<section class="block" id="questions" aria-labelledby="qa-title">
+				<div class="block__head">
+					<div>
+						<p class="eyebrow eyebrow--cyan">Questions and answers</p>
+						<h2 id="qa-title">Asked by shoppers, answered by {product.brand === "Nyala" ? "Nyala Care" : product.brand}</h2>
+					</div>
+				</div>
+				<div class="qa">
+					<ul class="qa__list" data-qa-list>
+						{
+							questions.map((item) => (
+								<li class="qa__item">
+									<p class="qa__q">
+										<span class="qa__tag mono">Q</span>
+										<span>{item.question}</span>
+									</p>
+									<p class="qa__a">
+										<span class="qa__tag qa__tag--a mono">A</span>
+										<span>{item.answer}</span>
+									</p>
+									<p class="qa__meta">
+										Asked by {item.author}, {item.city} · Answered by <strong>{item.answeredBy}</strong> on <span class="mono">{fmtDate(item.answerDate)}</span>
+									</p>
+								</li>
+							))
+						}
+					</ul>
+					<form class="qa__form" novalidate data-qa-form>
+						<h3>Ask a question</h3>
+						<p class="muted">{product.brand === "Nyala" ? "Nyala Care" : product.brand} usually answers within one working day.</p>
+						<div class="field">
+							<label for="qa-question">Your question</label>
+							<textarea class="textarea" id="qa-question" name="question" rows="3" maxlength="300" aria-describedby="qa-question-error" placeholder="For example: does it work with my laptop?"></textarea>
+							<p class="field-error" id="qa-question-error"></p>
+						</div>
+						<div class="field">
+							<label for="qa-name">Name shown with the question</label>
+							<input class="input" id="qa-name" name="name" autocomplete="given-name" aria-describedby="qa-name-error" />
+							<p class="field-error" id="qa-name-error"></p>
+						</div>
+						<button class="btn btn--primary" type="submit">Post question</button>
+					</form>
+				</div>
+			</section>
+
+			<!-- related -->
+			<section class="block" aria-labelledby="related-title">
+				<div class="block__head">
+					<div>
+						<p class="eyebrow">Pairs well with</p>
+						<h2 id="related-title">More from {category.name}</h2>
+					</div>
+					<a class="link-arrow" href={href(category.path)}>All {category.name.toLowerCase()} <Icon name="arrowRight" /></a>
+				</div>
+				<div class="related">
+					{related.map((entry) => <ProductCard product={entry} sizes="(min-width: 1024px) 320px, 50vw" />)}
+				</div>
+			</section>
+		</div>
+
+		<!-- mobile sticky buy bar -->
+		<div class="buybar" data-buybar aria-hidden="true">
+			<div class="buybar__info">
+				<span class="buybar__name">{product.name}</span>
+				<span class="price" data-buybar-price>{formatRupiah(payable)}</span>
+			</div>
+			<button class="btn btn--primary" type="button" data-buybar-add tabindex="-1" disabled={stock === 0}><Icon name="bag" /> <span data-buybar-label>{stock === 0 ? "Sold out" : "Add to bag"}</span></button>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import { dealState } from "../../data/deals";
+	import { CITIES, COURIERS } from "../../data/site";
+	import { iconSvg } from "../../lib/icons";
+	import { addToBag, toast } from "../../lib/store";
+
+	interface Model {
+		slug: string;
+		name: string;
+		brand: string;
+		path: string;
+		image: string;
+		warrantyMonths: number;
+		price: number;
+		colours: { name: string; delta: number; stock: number[] }[];
+		option: { label: string; values: { label: string; delta: number }[] } | null;
+		deal: { title: string; discount: number; starts: string; ends: string } | null;
+		instalmentMin: number;
+	}
+
+	const model = JSON.parse(document.getElementById("pdp-model")?.textContent ?? "{}") as Model;
+	const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector);
+	const $$ = <T extends HTMLElement = HTMLElement>(selector: string) => Array.from(document.querySelectorAll<T>(selector));
+
+	/* ---------- gallery ---------- */
+	const track = $("[data-track]");
+	const slides = $$("[data-slide]");
+	const thumbs = $$<HTMLButtonElement>("[data-thumb]");
+	let activeSlide = 0;
+	const goTo = (index: number) => {
+		const next = (index + slides.length) % slides.length;
+		track?.scrollTo({ left: slides[next]!.offsetLeft, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+	};
+	if (track) {
+		const observer = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (!entry.isIntersecting) continue;
+					activeSlide = Number((entry.target as HTMLElement).dataset.slide);
+					$("[data-count]")!.textContent = String(activeSlide + 1);
+					thumbs.forEach((thumb, index) => (index === activeSlide ? thumb.setAttribute("aria-current", "true") : thumb.removeAttribute("aria-current")));
+				}
+			},
+			{ root: track, threshold: 0.6 },
+		);
+		slides.forEach((slide) => observer.observe(slide));
+		thumbs.forEach((thumb) => thumb.addEventListener("click", () => goTo(Number(thumb.dataset.thumb))));
+		$$<HTMLButtonElement>(".gallery__nav").forEach((button) => button.addEventListener("click", () => goTo(activeSlide + Number(button.dataset.step))));
+		track.addEventListener("keydown", (event) => {
+			if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+				event.preventDefault();
+				goTo(activeSlide + (event.key === "ArrowRight" ? 1 : -1));
+			}
+		});
+	}
+
+	/* ---------- variants, price, stock ---------- */
+	const variants = $<HTMLFormElement>("[data-variants]")!;
+	let qty = 1;
+	let tenor = 12;
+
+	function selection() {
+		const data = new FormData(variants);
+		const colour = Number(data.get("colour") ?? 0);
+		const option = Number(data.get("option") ?? 0);
+		const c = model.colours[colour]!;
+		const regular = model.price + c.delta + (model.option?.values[option]?.delta ?? 0);
+		const live = model.deal && dealState({ ...model.deal, slug: model.slug, cap: 0, note: "" }) === "live";
+		const payable = regular - (live && model.deal ? model.deal.discount : 0);
+		return { colour, option, colourName: c.name, optionName: model.option?.values[option]?.label, regular, payable, stock: c.stock[option] ?? 0 };
+	}
+
+	function update(): void {
+		const s = selection();
+		$("[data-colour-name]")!.textContent = s.colourName;
+		const optionName = $("[data-option-name]");
+		if (optionName && s.optionName) optionName.textContent = s.optionName;
+		$("[data-price-now]")!.textContent = formatRupiah(s.payable);
+		const was = $("[data-price-was]");
+		if (was) was.textContent = formatRupiah(s.regular);
+		$("[data-buybar-price]")!.textContent = formatRupiah(s.payable);
+		$("[data-monthly-inline]")!.textContent = formatRupiah(Math.ceil(s.payable / 12));
+
+		/* option chips show sold-out per colour */
+		$$<HTMLInputElement>('input[name="option"]').forEach((input) => {
+			const units = model.colours[s.colour]!.stock[Number(input.value)] ?? 0;
+			input.closest("label")!.dataset.soldout = String(units === 0);
+		});
+
+		const stockEl = $("[data-stock]")!;
+		qty = Math.max(1, Math.min(qty, s.stock || 1, 10));
+		stockEl.classList.toggle("stock--low", s.stock > 0 && s.stock <= 5);
+		stockEl.classList.toggle("stock--out", s.stock === 0);
+		const variantLabel = [s.colourName, s.optionName].filter(Boolean).join(", ");
+		$("[data-stock-text]")!.textContent =
+			s.stock === 0
+				? `Sold out in ${variantLabel}. Choose another ${model.option && model.colours[s.colour]!.stock.some((units) => units > 0) ? model.option.label.toLowerCase() : "colour"}.`
+				: s.stock <= 5
+					? `Only ${s.stock} left in ${variantLabel}`
+					: `In stock in ${variantLabel}, ships today before 15:00 WIB`;
+		const soldOut = s.stock === 0;
+		$<HTMLButtonElement>("[data-add]")!.disabled = soldOut;
+		$<HTMLButtonElement>("[data-buybar-add]")!.disabled = soldOut;
+		$("[data-add-label]")!.textContent = soldOut ? "Sold out" : "Add to bag";
+		$("[data-buybar-label]")!.textContent = soldOut ? "Sold out" : "Add to bag";
+		$("[data-qty-value]")!.textContent = String(qty);
+		$<HTMLButtonElement>('[data-qty="-1"]')!.disabled = qty <= 1;
+		$<HTMLButtonElement>('[data-qty="1"]')!.disabled = soldOut || qty >= Math.min(s.stock, 10);
+		updateInstalments(s.payable * qty);
+	}
+
+	function updateInstalments(total: number): void {
+		const amount = $("[data-inst-amount]")!;
+		const note = $("[data-inst-note]")!;
+		const eligible = total >= model.instalmentMin;
+		$$<HTMLInputElement>('input[name="tenor"]').forEach((input) => (input.disabled = !eligible));
+		$("[data-instalments]")!.classList.toggle("is-disabled", !eligible);
+		$("[data-inst-months]")!.textContent = String(tenor);
+		$("[data-inst-total]")!.textContent = formatRupiah(total);
+		amount.textContent = formatRupiah(Math.ceil(total / tenor));
+		note.textContent = eligible
+			? `0% interest and no admin fee on the Nyala Plus Card, a fictional card programme for this demo. ${tenor} payments of ${formatRupiah(Math.ceil(total / tenor))}${total % tenor ? `, with the last one adjusted for rounding` : ""}.`
+			: `Instalments start at ${formatRupiah(model.instalmentMin)}. Add a second unit or another item to unlock 3, 6 or 12 months at 0%.`;
+	}
+
+	variants.addEventListener("change", update);
+	$$<HTMLInputElement>('input[name="tenor"]').forEach((input) =>
+		input.addEventListener("change", () => {
+			tenor = Number(input.value);
+			update();
+		}),
+	);
+	$$<HTMLButtonElement>("[data-qty]").forEach((button) =>
+		button.addEventListener("click", () => {
+			qty += Number(button.dataset.qty);
+			update();
+		}),
+	);
+
+	function add(button: HTMLButtonElement): void {
+		const s = selection();
+		if (s.stock === 0) return;
+		const { qty: inBag, capped } = addToBag(
+			{
+				slug: model.slug,
+				name: model.name,
+				brand: model.brand,
+				path: model.path,
+				image: model.image,
+				colour: s.colourName,
+				option: s.optionName,
+				unitPrice: s.payable,
+				regularPrice: s.regular,
+				maxQty: s.stock,
+				warrantyMonths: model.warrantyMonths,
+			},
+			qty,
+		);
+		button.classList.add("is-added");
+		const label = button.querySelector("span");
+		const before = label?.textContent;
+		if (label) label.textContent = "Added";
+		window.setTimeout(() => {
+			button.classList.remove("is-added");
+			if (label && before) label.textContent = before;
+		}, 1400);
+		toast({
+			title: capped ? `Bag holds all ${inBag} we have` : "Added to bag",
+			body: `${model.name}, ${[s.colourName, s.optionName].filter(Boolean).join(", ")} · ${inBag} in bag`,
+			tone: capped ? "info" : "success",
+			action: { label: "View bag", onClick: () => window.dispatchEvent(new CustomEvent("nyala:open-bag")) },
+		});
+	}
+	$<HTMLButtonElement>("[data-add]")!.addEventListener("click", (event) => add(event.currentTarget as HTMLButtonElement));
+	$<HTMLButtonElement>("[data-buybar-add]")!.addEventListener("click", (event) => add(event.currentTarget as HTMLButtonElement));
+
+	/* sticky buy bar once the main button leaves the screen */
+	const buybar = $("[data-buybar]")!;
+	const actions = $("[data-buy-actions]")!;
+	new IntersectionObserver(([entry]) => {
+		const show = entry ? !entry.isIntersecting && entry.boundingClientRect.top < 0 : false;
+		buybar.classList.toggle("is-visible", show);
+		buybar.setAttribute("aria-hidden", String(!show));
+		$<HTMLButtonElement>("[data-buybar-add]")!.tabIndex = show ? 0 : -1;
+	}).observe(actions);
+
+	/* ---------- delivery estimate ---------- */
+	const citySelect = $<HTMLSelectElement>("[data-ship-city]")!;
+	const shipList = $("[data-ship-list]")!;
+	const dayFmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Jakarta" });
+
+	function addWorkingDays(from: Date, days: number): Date {
+		const date = new Date(from);
+		let left = days;
+		while (left > 0) {
+			date.setDate(date.getDate() + 1);
+			if (date.getDay() !== 0) left -= 1;
+		}
+		if (date.getDay() === 0) date.setDate(date.getDate() + 1);
+		return date;
+	}
+
+	function renderShipping(): void {
+		const city = CITIES.find((entry) => entry.name === citySelect.value) ?? CITIES[0];
+		const jakartaHour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Jakarta" }).format(new Date()));
+		const start = jakartaHour >= 15 ? addWorkingDays(new Date(), 1) : new Date();
+		shipList.innerHTML = COURIERS.map((courier) => {
+			const jakartaOnly = "jakartaOnly" in courier && courier.jakartaOnly;
+			if (jakartaOnly && !("jakarta" in city && city.jakarta)) {
+				return `<li class="ship ship--off"><span class="ship__name">${courier.name}</span><span class="ship__eta">Jakarta only</span></li>`;
+			}
+			if (jakartaOnly) {
+				const eta = jakartaHour < 14 ? "Today, within 3 hours" : "Tomorrow morning";
+				return `<li class="ship ship--fast"><span class="ship__name">${iconSvg("bolt", 16)}${courier.name}</span><span class="ship__eta">${eta}</span><span class="ship__fee mono">${formatRupiah(courier.fee)}</span></li>`;
+			}
+			const min = addWorkingDays(start, courier.days[0] + city.zone);
+			const max = addWorkingDays(start, courier.days[1] + city.zone);
+			const range = dayFmt.format(min) === dayFmt.format(max) ? dayFmt.format(min) : `${dayFmt.format(min)} to ${dayFmt.format(max)}`;
+			return `<li class="ship"><span class="ship__name">${courier.name}</span><span class="ship__eta">${range}</span><span class="ship__fee mono">${courier.freeEligible ? "Free from Rp 750.000" : formatRupiah(courier.fee)}</span></li>`;
+		}).join("");
+	}
+	citySelect.addEventListener("change", renderShipping);
+	renderShipping();
+
+	/* ---------- spec search ---------- */
+	const specInput = $<HTMLInputElement>("[data-spec-search]")!;
+	const specRows = $$("[data-spec-row]");
+	function filterSpecs(): void {
+		const words = specInput.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+		let shown = 0;
+		specRows.forEach((row) => {
+			const hit = words.every((word) => (row.dataset.specText ?? "").includes(word));
+			row.hidden = !hit;
+			row.classList.toggle("is-hit", hit && words.length > 0);
+			if (hit) shown += 1;
+		});
+		$$("[data-spec-group]").forEach((group) => (group.hidden = !group.querySelector("[data-spec-row]:not([hidden])")));
+		$("[data-spec-empty]")!.hidden = shown > 0;
+		$("[data-spec-status]")!.textContent = words.length ? `${shown} matching spec${shown === 1 ? "" : "s"}` : "";
+	}
+	specInput.addEventListener("input", filterSpecs);
+	$("[data-spec-clear]")!.addEventListener("click", () => {
+		specInput.value = "";
+		filterSpecs();
+		specInput.focus();
+	});
+
+	/* ---------- reviews ---------- */
+	const list = $("[data-review-list]")!;
+	const reviews = $$("[data-review]");
+	let star = "";
+	const HELPFUL_KEY = "nyala:helpful";
+	const voted = new Set<string>(JSON.parse(localStorage.getItem(HELPFUL_KEY) ?? "[]") as string[]);
+
+	function renderReviews(): void {
+		const verifiedOnly = $<HTMLInputElement>("[data-verified]")!.checked;
+		const sort = $<HTMLSelectElement>("[data-review-sort]")!.value;
+		const sorted = [...reviews].sort((a, b) => {
+			if (sort === "new") return (b.dataset.date ?? "").localeCompare(a.dataset.date ?? "");
+			if (sort === "high") return Number(b.dataset.rating) - Number(a.dataset.rating) || (b.dataset.date ?? "").localeCompare(a.dataset.date ?? "");
+			if (sort === "low") return Number(a.dataset.rating) - Number(b.dataset.rating) || (b.dataset.date ?? "").localeCompare(a.dataset.date ?? "");
+			return Number(b.dataset.helpful) - Number(a.dataset.helpful);
+		});
+		let shown = 0;
+		for (const review of sorted) {
+			const visible = (!star || review.dataset.rating === star) && (!verifiedOnly || review.dataset.verified === "true");
+			review.hidden = !visible;
+			if (visible) shown += 1;
+			list.append(review);
+		}
+		$("[data-review-count]")!.textContent = `Showing ${shown} of ${reviews.length} written reviews${star ? `, ${star} stars` : ""}${verifiedOnly ? ", verified only" : ""}`;
+		$("[data-review-empty]")!.hidden = shown > 0;
+		list.hidden = shown === 0;
+		$$<HTMLButtonElement>("[data-star-chip]").forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.starChip === star)));
+		$$<HTMLButtonElement>(".histo__row").forEach((row) => row.setAttribute("aria-pressed", String(row.dataset.star === star)));
+	}
+	$$<HTMLButtonElement>("[data-star-chip]").forEach((chip) =>
+		chip.addEventListener("click", () => {
+			star = chip.dataset.starChip ?? "";
+			renderReviews();
+		}),
+	);
+	$$<HTMLButtonElement>(".histo__row").forEach((row) =>
+		row.addEventListener("click", () => {
+			star = star === row.dataset.star ? "" : (row.dataset.star ?? "");
+			renderReviews();
+		}),
+	);
+	$("[data-verified]")!.addEventListener("change", renderReviews);
+	$("[data-review-sort]")!.addEventListener("change", renderReviews);
+	$("[data-review-reset]")!.addEventListener("click", () => {
+		star = "";
+		$<HTMLInputElement>("[data-verified]")!.checked = false;
+		renderReviews();
+	});
+	$$<HTMLButtonElement>("[data-helpful-btn]").forEach((button) => {
+		const id = button.dataset.helpfulBtn ?? "";
+		const counter = button.querySelector<HTMLElement>("[data-helpful-n]")!;
+		const base = Number(counter.textContent);
+		const paint = () => {
+			const on = voted.has(id);
+			button.setAttribute("aria-pressed", String(on));
+			counter.textContent = String(base + (on ? 1 : 0));
+		};
+		paint();
+		button.addEventListener("click", () => {
+			if (voted.has(id)) voted.delete(id);
+			else voted.add(id);
+			localStorage.setItem(HELPFUL_KEY, JSON.stringify([...voted]));
+			paint();
+		});
+	});
+
+	/* ---------- questions ---------- */
+	const qaForm = $<HTMLFormElement>("[data-qa-form]")!;
+	const qaList = $("[data-qa-list]")!;
+	const QA_KEY = `nyala:questions:${model.slug}`;
+	type Pending = { question: string; name: string; date: string };
+	const pending = JSON.parse(localStorage.getItem(QA_KEY) ?? "[]") as Pending[];
+
+	function pendingItem(item: Pending): HTMLLIElement {
+		const li = document.createElement("li");
+		li.className = "qa__item qa__item--pending";
+		li.innerHTML = `<p class="qa__q"><span class="qa__tag mono">Q</span><span></span></p><p class="qa__meta"><span class="badge badge--warn">Awaiting answer</span> Asked by <span></span> on this device. Questions in this demo are kept in your browser only.</p>`;
+		li.querySelector(".qa__q span:last-child")!.textContent = item.question;
+		li.querySelector(".qa__meta > span:last-child")!.textContent = item.name;
+		return li;
+	}
+	pending.forEach((item) => qaList.prepend(pendingItem(item)));
+
+	function setError(field: HTMLInputElement | HTMLTextAreaElement, message: string): boolean {
+		const error = document.getElementById(`${field.id}-error`)!;
+		error.textContent = message;
+		field.setAttribute("aria-invalid", String(Boolean(message)));
+		return !message;
+	}
+
+	qaForm.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const question = qaForm.querySelector<HTMLTextAreaElement>("#qa-question")!;
+		const name = qaForm.querySelector<HTMLInputElement>("#qa-name")!;
+		const q = question.value.trim();
+		const n = name.value.trim();
+		const okQ = setError(question, !q ? "Write your question first." : q.length < 12 ? "Add a little more detail so we can answer it properly (at least 12 characters)." : "");
+		const okN = setError(name, !n ? "Add a first name to show with your question." : n.length > 40 ? "Keep the name under 40 characters." : "");
+		if (!okQ) return question.focus();
+		if (!okN) return name.focus();
+		const item = { question: q.endsWith("?") ? q : `${q}?`, name: n, date: new Date().toISOString() };
+		pending.unshift(item);
+		localStorage.setItem(QA_KEY, JSON.stringify(pending));
+		const li = pendingItem(item);
+		qaList.prepend(li);
+		qaForm.reset();
+		toast({ title: "Question posted", body: "We will answer it here, usually within one working day.", icon: "chat" });
+	});
+
+	update();
+	renderReviews();
+</script>
+
+<style>
+	/* ---------- layout ---------- */
+	.pdp {
+		display: grid;
+		gap: var(--s-6);
+		padding: var(--s-5) 0 var(--s-8);
+	}
+
+	@media (min-width: 1024px) {
+		.pdp {
+			grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+			gap: var(--s-8);
+			align-items: start;
+		}
+		.gallery {
+			position: sticky;
+			top: calc(var(--header-h) + 48px);
+		}
+	}
+
+	/* ---------- gallery ---------- */
+	.gallery {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+
+	.gallery__stage {
+		position: relative;
+		border-radius: var(--r-xl);
+		border: 1px solid var(--line);
+		overflow: hidden;
+		background: #0d0e11;
+	}
+
+	.gallery__track {
+		display: flex;
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+		overscroll-behavior-x: contain;
+	}
+
+	.gallery__track::-webkit-scrollbar {
+		display: none;
+	}
+
+	.gallery__track:focus-visible {
+		outline-offset: -3px;
+	}
+
+	.gallery__slide {
+		flex: 0 0 100%;
+		margin: 0;
+		scroll-snap-align: start;
+	}
+
+	.gallery__count {
+		position: absolute;
+		left: var(--s-4);
+		bottom: var(--s-4);
+		padding: 4px 10px;
+		border-radius: var(--r-pill);
+		background: var(--glass);
+		border: 1px solid var(--line-2);
+		backdrop-filter: blur(10px);
+		font-size: 0.75rem;
+	}
+
+	.gallery__badge {
+		position: absolute;
+		top: var(--s-4);
+		left: var(--s-4);
+	}
+
+	.gallery__nav {
+		position: absolute;
+		top: 50%;
+		transform: translateY(-50%);
+		background: var(--glass);
+		backdrop-filter: blur(10px);
+		border-color: var(--line-2);
+		display: none;
+	}
+
+	.gallery__nav:active {
+		transform: translateY(-50%) scale(0.94);
+	}
+
+	.gallery__nav--prev {
+		left: var(--s-3);
+	}
+
+	.gallery__nav--next {
+		right: var(--s-3);
+	}
+
+	.gallery__thumbs {
+		list-style: none;
+		display: flex;
+		gap: var(--s-2);
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.gallery__thumb {
+		display: block;
+		width: 72px;
+		padding: 0;
+		border-radius: var(--r-md);
+		border: 1px solid var(--line-2);
+		overflow: hidden;
+		background: none;
+		opacity: 0.6;
+		transition:
+			opacity var(--dur-fast) var(--ease-out),
+			border-color var(--dur-fast) var(--ease-out),
+			transform var(--dur-fast) var(--ease-out);
+	}
+
+	.gallery__thumb:hover {
+		opacity: 1;
+	}
+
+	.gallery__thumb:active {
+		transform: scale(0.96);
+	}
+
+	.gallery__thumb[aria-current="true"] {
+		opacity: 1;
+		border-color: var(--lime);
+		box-shadow: 0 0 0 1px var(--lime);
+	}
+
+	@media (min-width: 1024px) {
+		.gallery__nav {
+			display: grid;
+		}
+		.gallery__thumb {
+			width: 88px;
+		}
+	}
+
+	/* ---------- buy box ---------- */
+	.buy {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+		min-width: 0;
+	}
+
+	.buy__brand {
+		font-size: var(--fs-xs);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: var(--cyan);
+	}
+
+	.buy h1 {
+		font-size: var(--fs-3xl);
+		line-height: 1.02;
+		letter-spacing: -0.035em;
+		margin-top: calc(-1 * var(--s-2));
+	}
+
+	.buy__tagline {
+		font-size: var(--fs-md);
+		color: var(--text-2);
+		margin-top: calc(-1 * var(--s-2));
+	}
+
+	.buy__rating {
+		display: inline-flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px 8px;
+		width: fit-content;
+		min-height: 44px;
+		font-size: var(--fs-sm);
+		text-decoration: none;
+	}
+
+	.buy__rating:hover span:not(.stars):not(.muted) {
+		color: var(--lime);
+	}
+
+	.buy__price {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-4) 0;
+		border-block: 1px solid var(--line);
+	}
+
+	.buy__price-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-2) var(--s-3);
+	}
+
+	.buy__now {
+		font-size: var(--fs-2xl);
+	}
+
+	[data-deal-state="live"] .buy__now {
+		color: var(--lime);
+	}
+
+	.buy__deal {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 6px;
+		font-size: 0.8125rem;
+		color: var(--lime);
+	}
+
+	.buy__deal--soon {
+		color: var(--cyan);
+	}
+
+	.buy__monthly {
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.buy__monthly strong {
+		color: var(--text);
+	}
+
+	.vgroup {
+		margin: 0 0 var(--s-4);
+		padding: 0;
+		border: 0;
+	}
+
+	.vgroup legend {
+		margin-bottom: var(--s-2);
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.vgroup legend strong {
+		color: var(--text);
+		font-weight: 600;
+	}
+
+	.vgroup__chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.vchip {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 48px;
+		padding: 0 var(--s-4);
+		border-radius: var(--r-md);
+		border: 1px solid var(--line-2);
+		background: var(--surface);
+		font-size: 0.9375rem;
+		cursor: pointer;
+		transition:
+			border-color var(--dur-fast) var(--ease-out),
+			background-color var(--dur-fast) var(--ease-out),
+			transform var(--dur-fast) var(--ease-out);
+	}
+
+	.vchip:hover {
+		border-color: var(--line-3);
+	}
+
+	.vchip:active {
+		transform: scale(0.97);
+	}
+
+	.vchip input {
+		position: absolute;
+		inset: 0;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.vchip:has(input:checked) {
+		border-color: var(--lime);
+		background: var(--lime-soft);
+		box-shadow: 0 0 0 1px var(--lime) inset;
+	}
+
+	.vchip:has(input:focus-visible) {
+		outline: 2px solid var(--cyan);
+		outline-offset: 2px;
+	}
+
+	.vchip[data-soldout="true"] {
+		border-style: dashed;
+		color: var(--text-2);
+	}
+
+	.vchip[data-soldout="true"]::after {
+		content: "Sold out";
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		color: var(--danger);
+	}
+
+	.vchip__swatch {
+		width: 18px;
+		height: 18px;
+		border-radius: 50%;
+		background: var(--swatch);
+		box-shadow: 0 0 0 1px rgb(255 255 255 / 0.3) inset;
+	}
+
+	.vchip__delta {
+		font-size: 0.75rem;
+		color: var(--text-2);
+	}
+
+	.stock {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--fs-sm);
+		color: var(--text);
+	}
+
+	.stock__dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--lime);
+		animation: pulse-dot 2s var(--ease-in-out) infinite;
+		flex: none;
+	}
+
+	.stock--low .stock__dot {
+		background: var(--warn);
+		animation: none;
+	}
+
+	.stock--low {
+		color: var(--warn);
+	}
+
+	.stock--out .stock__dot {
+		background: var(--danger);
+		animation: none;
+	}
+
+	.stock--out {
+		color: var(--danger);
+	}
+
+	.buy__actions {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-3);
+	}
+
+	.buy__add {
+		min-height: 52px;
+	}
+
+	.buy__add:global(.is-added) {
+		animation: pop 400ms var(--ease-spring);
+	}
+
+	.buy__compare {
+		grid-column: 1 / -1;
+	}
+
+	.buy__compare[aria-pressed="true"] {
+		border-color: var(--cyan);
+		color: var(--cyan);
+		background: var(--cyan-soft);
+	}
+
+	@media (min-width: 560px) {
+		.buy__actions {
+			grid-template-columns: auto 1fr auto;
+		}
+		.buy__compare {
+			grid-column: auto;
+		}
+	}
+
+	.buy__trust {
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-5);
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.buy__trust li {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.buy__trust :global(svg) {
+		color: var(--lime);
+	}
+
+	/* ---------- tools ---------- */
+	.tool {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--surface);
+	}
+
+	.tool__head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+
+	.tool__head h2 {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--fs-md);
+	}
+
+	.tool__head :global(svg) {
+		color: var(--lime);
+	}
+
+	.tool__tag {
+		font-size: 0.75rem;
+		color: var(--cyan);
+	}
+
+	.inst {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.inst__tabs {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 4px;
+		padding: 4px;
+		border-radius: var(--r-pill);
+		background: var(--bg-raised);
+		border: 1px solid var(--line);
+	}
+
+	.inst__tab {
+		position: relative;
+		display: grid;
+		place-items: center;
+		min-height: 44px;
+		border-radius: var(--r-pill);
+		font-size: var(--fs-sm);
+		cursor: pointer;
+		transition:
+			background-color var(--dur) var(--ease-out),
+			color var(--dur) var(--ease-out);
+	}
+
+	.inst__tab input {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		margin: 0;
+		cursor: pointer;
+	}
+
+	.inst__tab:hover {
+		background: var(--surface-2);
+	}
+
+	.inst__tab:has(input:checked) {
+		background: var(--lime);
+		color: var(--on-lime);
+		font-weight: 600;
+	}
+
+	.inst__tab:has(input:focus-visible) {
+		outline: 2px solid var(--cyan);
+		outline-offset: 2px;
+	}
+
+	.inst__result {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-2);
+	}
+
+	.inst__amount {
+		font-size: var(--fs-2xl);
+		font-weight: 600;
+		letter-spacing: -0.03em;
+	}
+
+	.inst__facts {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-3);
+		margin: 0;
+	}
+
+	.inst__facts dt {
+		font-size: 0.75rem;
+		color: var(--text-2);
+	}
+
+	.inst__facts dd {
+		margin: 2px 0 0;
+	}
+
+	.inst__note {
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.inst:global(.is-disabled) .inst__tabs,
+	.inst:global(.is-disabled) .inst__result,
+	.inst:global(.is-disabled) .inst__facts {
+		opacity: 0.45;
+	}
+
+	.ship-list {
+		list-style: none;
+		display: grid;
+		gap: 2px;
+	}
+
+	.ship-list :global(.ship) {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 2px var(--s-3);
+		padding: var(--s-3) 0;
+		border-bottom: 1px solid var(--line);
+		font-size: var(--fs-sm);
+	}
+
+	.ship-list :global(.ship__name) {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-weight: 600;
+	}
+
+	.ship-list :global(.ship__eta) {
+		text-align: right;
+	}
+
+	.ship-list :global(.ship__fee) {
+		grid-column: 1 / -1;
+		font-size: 0.75rem;
+		color: var(--text-2);
+	}
+
+	.ship-list :global(.ship--fast .ship__name),
+	.ship-list :global(.ship--fast .ship__eta) {
+		color: var(--lime);
+	}
+
+	.ship-list :global(.ship--off) {
+		color: var(--text-3);
+	}
+
+	/* ---------- sub nav ---------- */
+	.subnav {
+		position: sticky;
+		top: calc(var(--header-h) + 33px);
+		z-index: 40;
+		background: rgb(10 11 13 / 0.86);
+		backdrop-filter: blur(14px);
+		border-block: 1px solid var(--line);
+	}
+
+	.subnav ul {
+		list-style: none;
+		display: flex;
+		gap: var(--s-1);
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.subnav a {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 52px;
+		padding: 0 var(--s-3);
+		color: var(--text-2);
+		font-size: 0.9375rem;
+		font-weight: 500;
+		text-decoration: none;
+		white-space: nowrap;
+		border-bottom: 2px solid transparent;
+		transition:
+			color var(--dur-fast) var(--ease-out),
+			border-color var(--dur-fast) var(--ease-out);
+	}
+
+	.subnav a:hover {
+		color: var(--text);
+		border-color: var(--lime);
+	}
+
+	.subnav .mono {
+		font-size: 0.75rem;
+		color: var(--text-3);
+	}
+
+	/* ---------- blocks ---------- */
+	.block {
+		padding-top: var(--s-8);
+		scroll-margin-top: calc(var(--header-h) + 100px);
+	}
+
+	.block__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--s-4);
+		margin-bottom: var(--s-5);
+	}
+
+	.block__head h2,
+	.overview h2 {
+		font-size: var(--fs-2xl);
+		margin-top: var(--s-2);
+	}
+
+	.overview {
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	.overview__desc {
+		margin-top: var(--s-4);
+		font-size: var(--fs-md);
+		color: var(--text-2);
+		max-width: 62ch;
+	}
+
+	.overview__keys {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: var(--s-4) var(--s-5);
+		margin: var(--s-5) 0 0;
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--line);
+	}
+
+	.overview__keys dt {
+		font-size: 0.75rem;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--text-2);
+	}
+
+	.overview__keys dd {
+		margin: 4px 0 0;
+		font-size: var(--fs-md);
+	}
+
+	.highlights {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.highlights li {
+		position: relative;
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--surface);
+		overflow: hidden;
+		transition:
+			border-color var(--dur) var(--ease-out),
+			box-shadow var(--dur) var(--ease-out);
+	}
+
+	.highlights li:hover {
+		border-color: var(--lime-line);
+		box-shadow: 0 0 32px rgb(198 255 61 / 0.06);
+	}
+
+	.highlights__n {
+		font-size: 0.75rem;
+		color: var(--lime);
+	}
+
+	.highlights h3 {
+		font-size: var(--fs-lg);
+		margin: var(--s-2) 0;
+	}
+
+	.highlights p {
+		color: var(--text-2);
+	}
+
+	@media (min-width: 720px) {
+		.highlights {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.overview {
+			grid-template-columns: 1fr 1.2fr;
+			gap: var(--s-8);
+		}
+	}
+
+	/* specs */
+	.spec-search {
+		position: relative;
+		width: min(100%, 340px);
+	}
+
+	.spec-search :global(svg) {
+		position: absolute;
+		left: 14px;
+		top: 50%;
+		transform: translateY(-50%);
+		color: var(--text-3);
+		pointer-events: none;
+	}
+
+	.spec-search .input {
+		padding-left: 42px;
+		border-radius: var(--r-pill);
+	}
+
+	.spec-status:empty {
+		display: none;
+	}
+
+	.spec-status {
+		margin-bottom: var(--s-3);
+		font-size: var(--fs-sm);
+	}
+
+	.specs {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.spec-group {
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--surface);
+		overflow: hidden;
+	}
+
+	.spec-group h3 {
+		padding: var(--s-3) var(--s-5);
+		font-size: var(--fs-xs);
+		font-weight: 500;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--cyan);
+		background: var(--bg-raised);
+		border-bottom: 1px solid var(--line);
+	}
+
+	.spec-group table {
+		width: 100%;
+	}
+
+	.spec-group tr + tr th,
+	.spec-group tr + tr td {
+		border-top: 1px solid var(--line);
+	}
+
+	.spec-group th,
+	.spec-group td {
+		padding: var(--s-3) var(--s-5);
+		text-align: left;
+		vertical-align: top;
+		font-size: 0.9375rem;
+	}
+
+	.spec-group th {
+		width: 42%;
+		font-weight: 400;
+		color: var(--text-2);
+	}
+
+	.spec-group td {
+		font-family: var(--font-mono);
+		font-size: 0.875rem;
+	}
+
+	.spec-group tr:global(.is-hit) {
+		background: rgb(198 255 61 / 0.06);
+	}
+
+	.spec-group tr:global(.is-hit) th {
+		color: var(--lime);
+	}
+
+	@media (min-width: 900px) {
+		.specs {
+			grid-template-columns: repeat(2, 1fr);
+			align-items: start;
+		}
+	}
+
+	/* in the box */
+	.inbox {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.inbox li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-md);
+		border: 1px solid var(--line);
+		background: var(--surface);
+	}
+
+	.inbox__n {
+		font-size: 0.75rem;
+		color: var(--text-3);
+	}
+
+	.inbox :global(svg) {
+		color: var(--lime);
+		flex: none;
+	}
+
+	@media (min-width: 720px) {
+		.inbox {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.inbox {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+
+	/* reviews */
+	.reviews {
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	.rsummary {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--surface);
+	}
+
+	.rsummary__score {
+		font-size: clamp(3rem, 2rem + 3vw, 4.5rem);
+		font-weight: 600;
+		line-height: 1;
+		letter-spacing: -0.05em;
+	}
+
+	.histo {
+		list-style: none;
+		display: grid;
+		gap: 2px;
+		margin-top: var(--s-3);
+	}
+
+	.histo__row {
+		display: grid;
+		grid-template-columns: 14px 14px 1fr 44px;
+		align-items: center;
+		gap: var(--s-2);
+		width: 100%;
+		min-height: 36px;
+		padding: 0 var(--s-2);
+		border: 1px solid transparent;
+		border-radius: var(--r-xs);
+		background: none;
+		color: var(--text);
+		font-size: var(--fs-sm);
+		transition:
+			background-color var(--dur-fast) var(--ease-out),
+			border-color var(--dur-fast) var(--ease-out);
+	}
+
+	.histo__row :global(svg) {
+		color: var(--lime);
+	}
+
+	.histo__row:hover {
+		background: var(--surface-2);
+	}
+
+	.histo__row[aria-pressed="true"] {
+		border-color: var(--lime-line);
+		background: var(--lime-soft);
+	}
+
+	.histo__bar {
+		height: 8px;
+		border-radius: 8px;
+		background: var(--surface-3);
+		overflow: hidden;
+	}
+
+	.histo__bar span {
+		display: block;
+		height: 100%;
+		border-radius: inherit;
+		background: var(--lime);
+	}
+
+	.histo__n {
+		text-align: right;
+		color: var(--text-2);
+		font-size: 0.75rem;
+	}
+
+	.rfilters {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3) var(--s-5);
+	}
+
+	.rfilters__chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.rfilters__chips .chip {
+		min-height: 40px;
+		padding: 0 var(--s-3);
+	}
+
+	.rfilters__sort {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-left: auto;
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.rfilters__sort .select {
+		width: auto;
+		min-width: 160px;
+		border-radius: var(--r-pill);
+	}
+
+	.rcount {
+		margin: var(--s-4) 0;
+		font-size: var(--fs-sm);
+	}
+
+	.rlist {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.review {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--surface);
+	}
+
+	.review__top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+	}
+
+	.review h3 {
+		font-size: var(--fs-md);
+	}
+
+	.review > p:first-of-type {
+		color: var(--text);
+	}
+
+	.review__meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px var(--s-4);
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.review__who {
+		color: var(--text);
+		font-weight: 500;
+	}
+
+	.review__verified {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		color: var(--lime);
+	}
+
+	.helpful {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		width: fit-content;
+		min-height: 40px;
+		padding: 0 var(--s-3);
+		border-radius: var(--r-pill);
+		border: 1px solid var(--line-2);
+		background: none;
+		color: var(--text-2);
+		font-size: var(--fs-sm);
+		transition:
+			border-color var(--dur-fast) var(--ease-out),
+			color var(--dur-fast) var(--ease-out),
+			transform var(--dur-fast) var(--ease-out);
+	}
+
+	.helpful:hover {
+		border-color: var(--line-3);
+		color: var(--text);
+	}
+
+	.helpful:active {
+		transform: scale(0.95);
+	}
+
+	.helpful[aria-pressed="true"] {
+		border-color: var(--lime);
+		color: var(--lime);
+		background: var(--lime-soft);
+	}
+
+	@media (min-width: 1024px) {
+		.reviews {
+			grid-template-columns: 320px 1fr;
+			gap: var(--s-7);
+		}
+		.rsummary {
+			position: sticky;
+			top: calc(var(--header-h) + 110px);
+		}
+	}
+
+	/* questions */
+	.qa {
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	.qa__list {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.qa__item {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--surface);
+	}
+
+	:global(.qa__item--pending) {
+		border-style: dashed !important;
+		animation: toast-in var(--dur-slow) var(--ease-out) both;
+	}
+
+	.qa__q,
+	.qa__a {
+		display: grid;
+		grid-template-columns: 28px 1fr;
+		gap: var(--s-3);
+	}
+
+	.qa__q {
+		font-family: var(--font-display);
+		font-weight: 600;
+		font-size: var(--fs-md);
+	}
+
+	.qa__a {
+		color: var(--text-2);
+	}
+
+	.qa__tag {
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 8px;
+		background: var(--surface-3);
+		font-size: 0.8125rem;
+		font-weight: 700;
+		color: var(--text);
+	}
+
+	.qa__tag--a {
+		background: var(--lime);
+		color: var(--on-lime);
+	}
+
+	.qa__meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px;
+		padding-left: 40px;
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.qa__form {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line-2);
+		background: var(--bg-raised);
+	}
+
+	.qa__form h3 {
+		font-size: var(--fs-lg);
+	}
+
+	.qa__form .btn {
+		justify-self: start;
+	}
+
+	@media (min-width: 1024px) {
+		.qa {
+			grid-template-columns: 1fr 380px;
+			gap: var(--s-7);
+		}
+		.qa__form {
+			position: sticky;
+			top: calc(var(--header-h) + 110px);
+		}
+	}
+
+	/* related */
+	.related {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-3);
+	}
+
+	@media (min-width: 1024px) {
+		.related {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: var(--s-4);
+		}
+	}
+
+	/* ---------- mobile buy bar ---------- */
+	.buybar {
+		position: fixed;
+		z-index: 70;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		padding: var(--s-3) var(--gutter) calc(var(--s-3) + env(safe-area-inset-bottom));
+		background: var(--glass-strong);
+		backdrop-filter: blur(18px);
+		border-top: 1px solid var(--line-2);
+		transform: translateY(110%);
+		transition: transform var(--dur-slow) var(--ease-out);
+	}
+
+	.buybar:global(.is-visible) {
+		transform: none;
+	}
+
+	.buybar__info {
+		display: grid;
+		min-width: 0;
+	}
+
+	.buybar__name {
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.buybar .price {
+		font-size: var(--fs-md);
+	}
+
+	@media (min-width: 1024px) {
+		.buybar {
+			display: none;
+		}
+	}
+</style>

@@ -1,0 +1,350 @@
+---
+import { href, itemListNode, webPageNode } from "@showcase/seo";
+import CtaBand from "../../components/CtaBand.astro";
+import DentistCard from "../../components/DentistCard.astro";
+import Icon from "../../components/Icon.astro";
+import PageHead from "../../components/PageHead.astro";
+import { CLINICS, DAY_SHORT, WEEK_ORDER } from "../../data/clinics";
+import { DENTISTS, dentistClinics } from "../../data/dentists";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { photo } from "../../lib/photos";
+import { personNode } from "../../lib/schema";
+
+const path = "/dentists/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Dentists", path },
+];
+const title = "Our dentists in Kemang and Dago";
+const description =
+	"Meet Rekah's six dentists: an orthodontist, oral surgeon, endodontist, paediatric dentist and two general dentists, with languages and weekly schedules.";
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	path={path}
+	crumbs={crumbs}
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+		itemListNode(
+			path,
+			DENTISTS.map((dentist) => ({ name: dentist.name, path: `/dentists/${dentist.slug}/` })),
+			"Dentists at Rekah Dental",
+		),
+		...DENTISTS.map((dentist) => personNode(dentist, photo(dentist.photo).src)),
+	]}
+>
+	<main id="main">
+		<PageHead
+			crumbs={crumbs}
+			eyebrow="Our dentists"
+			title="Six dentists who explain before they treat"
+			lede="Four specialists and two general dentists share Kemang and Dago. Choose one when you book, or take the first available slot for your treatment."
+		/>
+
+		<section class="section" aria-labelledby="team-title">
+			<div class="container">
+				<div class="team-head">
+					<h2 id="team-title" class="visually-hidden">The team</h2>
+					<div class="filters" role="group" aria-label="Filter by clinic">
+						<button type="button" class="chip" aria-pressed="true" data-clinic="all">All clinics</button>
+						{
+							CLINICS.map((clinic) => (
+								<button type="button" class="chip" aria-pressed="false" data-clinic={clinic.slug}>
+									{clinic.area}
+								</button>
+							))
+						}
+					</div>
+					<p class="muted" aria-live="polite" data-count>Showing all {DENTISTS.length} dentists</p>
+				</div>
+				<ul role="list" class="team">
+					{
+						DENTISTS.map((dentist) => (
+							<li data-clinics={dentistClinics(dentist).join(" ")}>
+								<DentistCard dentist={dentist} headingLevel="h3" />
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section section--tint" aria-labelledby="roster-title">
+			<div class="container">
+				<div class="section-head">
+					<p class="eyebrow">Weekly roster</p>
+					<h2 id="roster-title">Who is in, and when</h2>
+					<p class="lede">The same every week, except on 25 December and 1 January when both clinics close.</p>
+				</div>
+				<div class="tabs" data-tabs>
+					<div class="tablist" role="tablist" aria-label="Clinic">
+						{
+							CLINICS.map((clinic, index) => (
+								<button
+									type="button"
+									role="tab"
+									id={`tab-${clinic.slug}`}
+									aria-controls={`panel-${clinic.slug}`}
+									aria-selected={index === 0 ? "true" : "false"}
+									tabindex={index === 0 ? 0 : -1}
+								>
+									<Icon name="pin" size={18} />
+									{clinic.area}
+								</button>
+							))
+						}
+					</div>
+					{
+						CLINICS.map((clinic, index) => (
+							<div class="roster" role="tabpanel" id={`panel-${clinic.slug}`} aria-labelledby={`tab-${clinic.slug}`} hidden={index !== 0} tabindex="0">
+								{WEEK_ORDER.map((day) => {
+									const shifts = DENTISTS.flatMap((dentist) =>
+										dentist.schedule
+											.filter((block) => block.clinic === clinic.slug && block.day === day)
+											.map((block) => ({ dentist, block })),
+									);
+									return (
+										<div class:list={["roster-day", { "is-closed": shifts.length === 0 }]}>
+											<h3>{DAY_SHORT[day]}</h3>
+											{shifts.length === 0 ? (
+												<p class="roster-closed">Closed</p>
+											) : (
+												<ul role="list">
+													{shifts.map(({ dentist, block }) => (
+														<li>
+															<a href={href(`/dentists/${dentist.slug}/`)}>{dentist.shortName}</a>
+															<span>
+																{block.start} to {block.end}
+															</span>
+														</li>
+													))}
+												</ul>
+											)}
+										</div>
+									);
+								})}
+							</div>
+						))
+					}
+				</div>
+			</div>
+		</section>
+
+		<CtaBand title="Found your dentist?" text="Book with them directly, or let us match you with the first dentist free for your treatment." illustration="chair" />
+	</main>
+</BaseLayout>
+
+<script>
+	const buttons = document.querySelectorAll<HTMLButtonElement>("[data-clinic]");
+	const items = document.querySelectorAll<HTMLElement>("[data-clinics]");
+	const count = document.querySelector<HTMLElement>("[data-count]");
+	buttons.forEach((button) =>
+		button.addEventListener("click", () => {
+			const clinic = button.dataset.clinic ?? "all";
+			buttons.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+			let shown = 0;
+			items.forEach((item) => {
+				const visible = clinic === "all" || (item.dataset.clinics ?? "").split(" ").includes(clinic);
+				item.hidden = !visible;
+				if (visible) shown += 1;
+			});
+			if (count) count.textContent = clinic === "all" ? `Showing all ${shown} dentists` : `${shown} dentists work at ${button.textContent?.trim()}`;
+		}),
+	);
+
+	document.querySelectorAll<HTMLElement>("[data-tabs]").forEach((root) => {
+		const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+		const select = (tab: HTMLButtonElement, focus = true) => {
+			tabs.forEach((other) => {
+				const selected = other === tab;
+				other.setAttribute("aria-selected", String(selected));
+				other.tabIndex = selected ? 0 : -1;
+				const panel = document.getElementById(other.getAttribute("aria-controls") ?? "");
+				if (panel) panel.hidden = !selected;
+			});
+			if (focus) tab.focus();
+		};
+		tabs.forEach((tab, index) => {
+			tab.addEventListener("click", () => select(tab, false));
+			tab.addEventListener("keydown", (event) => {
+				const keys: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
+				if (event.key in keys) {
+					event.preventDefault();
+					select(tabs[(index + keys[event.key]! + tabs.length) % tabs.length]!);
+				} else if (event.key === "Home") {
+					event.preventDefault();
+					select(tabs[0]!);
+				} else if (event.key === "End") {
+					event.preventDefault();
+					select(tabs[tabs.length - 1]!);
+				}
+			});
+		});
+	});
+</script>
+
+<style>
+	.team-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+		margin-bottom: var(--space-6);
+	}
+
+	.filters {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.chip {
+		min-height: 2.75rem;
+		padding: 0.5rem 1.25rem;
+		border: 1.5px solid var(--line);
+		border-radius: var(--radius-pill);
+		background: var(--white);
+		color: var(--navy);
+		font-size: var(--step--1);
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			border-color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+
+	.chip:hover {
+		border-color: var(--teal-500);
+	}
+
+	.chip:active {
+		transform: scale(0.97);
+	}
+
+	.chip[aria-pressed="true"] {
+		background: var(--teal-600);
+		border-color: var(--teal-600);
+		color: var(--white);
+	}
+
+	.team {
+		display: grid;
+		gap: var(--space-5);
+		margin: 0;
+	}
+
+	@media (min-width: 40em) {
+		.team {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 64em) {
+		.team {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.tablist {
+		display: inline-flex;
+		gap: 0.25rem;
+		padding: 0.3rem;
+		margin-bottom: var(--space-5);
+		border-radius: var(--radius-pill);
+		background: var(--white);
+		box-shadow: var(--shadow-1);
+	}
+
+	[role="tab"] {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2.75rem;
+		padding: 0.5rem 1.25rem;
+		border: 0;
+		border-radius: var(--radius-pill);
+		background: none;
+		color: var(--navy-700);
+		font-weight: 450;
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+
+	[role="tab"]:hover {
+		background: var(--sky);
+	}
+
+	[role="tab"][aria-selected="true"] {
+		background: var(--teal-600);
+		color: var(--white);
+	}
+
+	.roster {
+		display: grid;
+		gap: var(--space-3);
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+		border-radius: var(--radius-lg);
+	}
+
+	.roster[hidden] {
+		display: none;
+	}
+
+	.roster-day {
+		display: grid;
+		align-content: start;
+		gap: var(--space-3);
+		padding: var(--space-4);
+		border-radius: var(--radius);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+
+	.roster-day.is-closed {
+		background: transparent;
+		border-style: dashed;
+	}
+
+	.roster-day h3 {
+		font-size: var(--step--1);
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--teal-700);
+	}
+
+	.roster-day ul {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+	}
+
+	.roster-day li {
+		display: grid;
+		font-size: var(--step--1);
+		line-height: 1.3;
+	}
+
+	.roster-day a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 1.75rem;
+		font-weight: 500;
+		color: var(--navy);
+	}
+
+	.roster-day a:hover {
+		color: var(--teal-700);
+	}
+
+	.roster-day li span {
+		color: var(--muted);
+		font-size: 0.875rem;
+	}
+
+	.roster-closed {
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+</style>

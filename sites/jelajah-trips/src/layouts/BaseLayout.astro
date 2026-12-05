@@ -1,20 +1,29 @@
 ---
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/inter";
 import { href, type JsonLdNode, organizationNode, websiteNode } from "@showcase/seo";
 import SeoHead from "@showcase/seo/SeoHead.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import { DESTINATIONS } from "../data/destinations";
 import { SITE } from "../data/site";
+import "../styles/global.css";
 
 interface Props {
+	/** The page part of the title; the layout appends "| Jelajah Trips". */
 	title: string;
 	description: string;
-	/** This page's graph nodes; the layout adds Organization and WebSite. */
+	/** This page's graph nodes; the layout adds TravelAgency and WebSite. */
 	jsonLd?: JsonLdNode[];
 	image?: string;
 	imageAlt?: string;
 	type?: "website" | "article" | "product";
 	noindex?: boolean;
+	bodyClass?: string;
 }
 
-const { title, description, jsonLd = [], ...seo } = Astro.props;
+const { title, description, jsonLd = [], bodyClass, ...seo } = Astro.props;
+const fullTitle = title === SITE.name || title.endsWith(`| ${SITE.name}`) ? title : `${title} | ${SITE.name}`;
 
 const siteNodes: JsonLdNode[] = [
 	organizationNode({
@@ -25,8 +34,15 @@ const siteNodes: JsonLdNode[] = [
 		email: SITE.email,
 		telephone: SITE.telephone,
 		address: SITE.address,
+		extra: {
+			foundingDate: String(SITE.founded),
+			openingHours: SITE.openingHours,
+			currenciesAccepted: "IDR",
+			paymentAccepted: SITE.payments.join(", "),
+			areaServed: DESTINATIONS.map((item) => ({ "@type": "TouristDestination", name: `${item.name}, ${item.province}, Indonesia` })),
+		},
 	}),
-	websiteNode({ name: SITE.name, description: SITE.description }),
+	websiteNode({ name: SITE.name, description: SITE.description, searchPath: "/experiences/?q={search_term_string}" }),
 ];
 ---
 
@@ -34,19 +50,26 @@ const siteNodes: JsonLdNode[] = [
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
 		<SeoHead
-			title={title}
+			title={fullTitle}
 			description={description}
 			siteName={SITE.name}
 			jsonLd={[...siteNodes, ...jsonLd]}
 			themeColor={SITE.themeColor}
 			{...seo}
 		/>
+		<script is:inline>document.documentElement.classList.add("js");</script>
 	</head>
-	<body>
+	<body class={bodyClass}>
 		<a class="skip-link" href="#main">Skip to content</a>
+		<Header />
 		<slot />
+		<Footer />
+		<div class="toast-region" data-toasts role="status" aria-live="polite"></div>
+		<script>
+			import "../scripts/ui";
+		</script>
 	</body>
 </html>

@@ -1,0 +1,655 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { clientHotels, HOTELS } from "../../data/catalog";
+import { PAYMENT_METHODS, VA_BANKS } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/booking/";
+const title = "Complete your booking";
+const description = "Enter guest details, special requests and arrival time, choose card, virtual account, QRIS or pay at the hotel, and review the all-in price before you confirm.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Booking", path },
+];
+const jsonLd = [webPageNode({ type: "CheckoutPage", path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+const policies = Object.fromEntries(HOTELS.map((hotel) => [hotel.slug, { address: `${hotel.address.street}, ${hotel.address.locality}, ${hotel.address.province} ${hotel.address.postalCode}`, children: hotel.policies.children, deposit: hotel.policies.deposit }]));
+const data = { hotels: await clientHotels(), policies };
+const arrivalTimes = ["I don't know yet", "Before 12:00", "12:00 to 14:00", "14:00 to 16:00", "16:00 to 18:00", "18:00 to 20:00", "20:00 to 22:00", "After 22:00"];
+const requests = ["Quiet room away from the lift", "High floor", "Twin beds instead of one large bed", "Baby cot", "Early check-in if possible", "Late check-out if possible", "Airport pickup (hotel will quote a price)", "Celebrating a birthday or anniversary"];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex hideTray bodyClass="page-booking">
+	<main id="main" class="container booking">
+		<Breadcrumbs crumbs={crumbs} />
+		<ol class="progress" aria-label="Booking progress">
+			<li class="done"><span><Icon name="check" size={16} /></span> Choose a room</li>
+			<li class="current" aria-current="step"><span>2</span> Your details and payment</li>
+			<li><span>3</span> Confirmation</li>
+		</ol>
+		<h1>Complete your booking</h1>
+
+		<div class="bk-missing empty" data-missing hidden>
+			<h2>Choose a room first</h2>
+			<p>This page needs a hotel, room and rate. Pick one from a hotel page and press Reserve; your dates and guests come with it.</p>
+			<a class="btn btn-cta" href={href("/search/")}><Icon name="search" size={18} /> Find a stay</a>
+		</div>
+
+		<div class="bk-grid" data-booking>
+			<aside class="summary card" aria-labelledby="sum-title" data-summary>
+				<button type="button" class="sum-toggle" aria-expanded="false" aria-controls="sum-body" data-sum-toggle>
+					<span><span class="muted">Total, all-in</span> <strong data-sum-total-short>Loading</strong></span>
+					<span class="sum-toggle-label">Details <Icon name="chevron-down" size={18} /></span>
+				</button>
+				<div class="sum-body" id="sum-body">
+					<div class="sum-hotel">
+						<div class="sum-img skeleton" data-sum-img></div>
+						<div>
+							<h2 id="sum-title" data-sum-hotel><span class="skeleton sk-line"></span></h2>
+							<p class="muted" data-sum-place></p>
+						</div>
+					</div>
+					<dl class="sum-stay">
+						<div><dt>Check-in</dt><dd data-sum-in></dd></div>
+						<div><dt>Check-out</dt><dd data-sum-out></dd></div>
+						<div><dt>Room</dt><dd data-sum-room></dd></div>
+						<div><dt>Rate</dt><dd data-sum-plan></dd></div>
+						<div><dt>Guests</dt><dd data-sum-guests></dd></div>
+					</dl>
+					<h3 class="sum-h">Price breakdown</h3>
+					<dl class="sum-price" data-sum-price></dl>
+					<h3 class="sum-h">If you need to cancel</h3>
+					<div data-sum-cancel></div>
+					<p class="sum-pay muted" data-sum-pay></p>
+				</div>
+			</aside>
+
+			<form class="bk-form" novalidate data-form>
+				<div class="err-summary" role="alert" tabindex="-1" data-errors hidden>
+					<h2><Icon name="circle-x" size={20} /> Please fix <span data-error-count></span> before confirming</h2>
+					<ul data-error-list></ul>
+				</div>
+
+				<fieldset class="step card">
+					<legend><span class="step-n">1</span> Who is checking in?</legend>
+					<p class="step-hint">Use the name on the ID the guest will show at check-in.</p>
+					<div class="grid-2">
+						<div class="field">
+							<label for="first">First name</label>
+							<input class="input" id="first" name="first" autocomplete="given-name" required aria-describedby="first-err" />
+							<p class="field-error" id="first-err"><Icon name="circle-x" size={16} /> <span>Enter the guest's first name</span></p>
+						</div>
+						<div class="field">
+							<label for="last">Last name</label>
+							<input class="input" id="last" name="last" autocomplete="family-name" required aria-describedby="last-err" />
+							<p class="field-error" id="last-err"><Icon name="circle-x" size={16} /> <span>Enter the last name; if the guest has one name, repeat it here</span></p>
+						</div>
+						<div class="field">
+							<label for="email">Email</label>
+							<input class="input" id="email" name="email" type="email" autocomplete="email" placeholder="nama@email.example" required aria-describedby="email-hint email-err" />
+							<p class="hint" id="email-hint">We send the confirmation here</p>
+							<p class="field-error" id="email-err"><Icon name="circle-x" size={16} /> <span>Enter an email address like nama@email.example</span></p>
+						</div>
+						<div class="field">
+							<label for="phone">Mobile number</label>
+							<input class="input" id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+62 812 0000 0000" required aria-describedby="phone-hint phone-err" />
+							<p class="hint" id="phone-hint">The hotel may message you on the day</p>
+							<p class="field-error" id="phone-err"><Icon name="circle-x" size={16} /> <span>Enter a mobile number starting with +62 or 08</span></p>
+						</div>
+					</div>
+				</fieldset>
+
+				<fieldset class="step card">
+					<legend><span class="step-n">2</span> Requests and arrival</legend>
+					<p class="step-hint">Requests go to the hotel. They try their best but cannot promise.</p>
+					<div class="requests">
+						{
+							requests.map((request) => (
+								<label class="req">
+									<input type="checkbox" name="requests" value={request} />
+									<span>{request}</span>
+								</label>
+							))
+						}
+					</div>
+					<div class="grid-2 mt">
+						<div class="field">
+							<label for="arrival">Estimated arrival time</label>
+							<select class="select" id="arrival" name="arrival" aria-describedby="arrival-hint">
+								{arrivalTimes.map((time) => <option value={time}>{time}</option>)}
+							</select>
+							<p class="hint" id="arrival-hint" data-arrival-hint>Check-in opens at 14:00</p>
+						</div>
+						<div class="field">
+							<label for="note">Anything else for the hotel? <span class="muted">(optional)</span></label>
+							<textarea class="textarea" id="note" name="note" maxlength="400" placeholder="For example: arriving on the 16:30 flight from Jakarta" aria-describedby="note-count"></textarea>
+							<p class="hint" id="note-count" data-note-count>0 of 400 characters</p>
+						</div>
+					</div>
+				</fieldset>
+
+				<fieldset class="step card">
+					<legend><span class="step-n">3</span> How would you like to pay?</legend>
+					<p class="step-hint">Same all-in price whichever you choose. No card fees.</p>
+					<div class="pay-options" role="radiogroup" aria-describedby="pay-err">
+						<label class="pay-opt">
+							<input type="radio" name="payment" value="card" />
+							<span class="pay-card"><Icon name="card" size={22} /><strong>Card</strong><span>{PAYMENT_METHODS.card}</span></span>
+						</label>
+						<label class="pay-opt">
+							<input type="radio" name="payment" value="va" />
+							<span class="pay-card"><Icon name="bank" size={22} /><strong>Virtual account</strong><span>BCA, Mandiri, BNI, BRI, Permata</span></span>
+						</label>
+						<label class="pay-opt">
+							<input type="radio" name="payment" value="qris" />
+							<span class="pay-card"><Icon name="qr" size={22} /><strong>QRIS</strong><span>Any bank or e-wallet app</span></span>
+						</label>
+						<label class="pay-opt" data-pay-hotel>
+							<input type="radio" name="payment" value="hotel" />
+							<span class="pay-card"><Icon name="hotel" size={22} /><strong>Pay at the hotel</strong><span data-pay-hotel-text>Pay at check-in</span></span>
+						</label>
+					</div>
+					<p class="field-error pay-error" id="pay-err" data-pay-error><Icon name="circle-x" size={16} /> <span>Choose how you would like to pay</span></p>
+
+					<div class="pay-panel" data-panel="card" hidden>
+						<div class="grid-2">
+							<div class="field span-2">
+								<label for="card-number">Card number</label>
+								<input class="input mono" id="card-number" name="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="4111 1111 1111 1111" maxlength="19" aria-describedby="card-number-err" />
+								<p class="field-error" id="card-number-err"><Icon name="circle-x" size={16} /> <span>Enter the 16 digits on the front of the card</span></p>
+							</div>
+							<div class="field span-2">
+								<label for="card-name">Name on card</label>
+								<input class="input" id="card-name" name="cardName" autocomplete="cc-name" aria-describedby="card-name-err" />
+								<p class="field-error" id="card-name-err"><Icon name="circle-x" size={16} /> <span>Enter the name as printed on the card</span></p>
+							</div>
+							<div class="field">
+								<label for="card-exp">Expiry (MM/YY)</label>
+								<input class="input mono" id="card-exp" name="cardExp" inputmode="numeric" autocomplete="cc-exp" placeholder="08/29" maxlength="5" aria-describedby="card-exp-err" />
+								<p class="field-error" id="card-exp-err"><Icon name="circle-x" size={16} /> <span>Enter a future expiry date as MM/YY</span></p>
+							</div>
+							<div class="field">
+								<label for="card-cvc">Security code</label>
+								<input class="input mono" id="card-cvc" name="cardCvc" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4" aria-describedby="card-cvc-err" />
+								<p class="field-error" id="card-cvc-err"><Icon name="circle-x" size={16} /> <span>Enter the 3 or 4 digit code</span></p>
+							</div>
+						</div>
+						<p class="demo-line"><Icon name="info" size={16} /> Demo: use 4111 1111 1111 1111. Nothing is charged and card details never leave this page.</p>
+					</div>
+					<div class="pay-panel" data-panel="va" hidden>
+						<div class="field">
+							<label for="bank">Bank</label>
+							<select class="select" id="bank" name="bank">
+								{VA_BANKS.map((bank) => <option value={bank}>{bank}</option>)}
+							</select>
+							<p class="hint">You get a virtual account number on the next page, valid for 6 hours.</p>
+						</div>
+					</div>
+					<div class="pay-panel" data-panel="qris" hidden>
+						<p class="hint">A QRIS code appears on the next page. Scan it with any banking or e-wallet app within 30 minutes.</p>
+					</div>
+					<div class="pay-panel" data-panel="hotel" hidden>
+						<p class="hint" data-hotel-pay-hint>Nothing is paid now. You pay the all-in total at check-in, by card or cash.</p>
+					</div>
+				</fieldset>
+
+				<div class="confirm card">
+					<label class="check agree">
+						<input type="checkbox" name="agree" id="agree" aria-describedby="agree-err" />
+						<span>I have read the cancellation timeline and the hotel's house policies.</span>
+					</label>
+					<p class="field-error" id="agree-err" data-agree-error><Icon name="circle-x" size={16} /> <span>Tick this box to confirm you have read the cancellation terms</span></p>
+					<button class="btn btn-cta btn-lg btn-block" type="submit" data-submit>
+						<span data-submit-label>Confirm booking</span>
+					</button>
+					<p class="demo-line"><Icon name="shield" size={16} /> Demo site: nothing is booked or paid. Your booking is stored only in this browser.</p>
+				</div>
+			</form>
+		</div>
+		<script type="application/json" id="booking-data" set:html={JSON.stringify(data)} />
+	</main>
+</BaseLayout>
+
+<script>
+	import "../../scripts/booking";
+</script>
+
+<style>
+	.booking {
+		padding-block: var(--s-5) var(--s-8);
+	}
+	.progress {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-5);
+		list-style: none;
+		margin: var(--s-5) 0 var(--s-3);
+		padding: 0;
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--muted);
+	}
+	.progress li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.progress li > span {
+		display: grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: 50%;
+		border: 1.5px solid var(--line-strong);
+		font-size: 0.8125rem;
+	}
+	.progress .done {
+		color: var(--green-700);
+	}
+	.progress .done > span {
+		background: var(--green-700);
+		border-color: var(--green-700);
+		color: var(--white);
+	}
+	.progress .current {
+		color: var(--ink-900);
+	}
+	.progress .current > span {
+		background: var(--teal-700);
+		border-color: var(--teal-700);
+		color: var(--white);
+	}
+	.booking h1 {
+		font-size: var(--step-3);
+		margin-bottom: var(--s-5);
+	}
+	.bk-missing[hidden],
+	.bk-grid[hidden] {
+		display: none;
+	}
+	.bk-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 24rem;
+		grid-template-areas: "form summary";
+		gap: var(--s-6);
+		align-items: start;
+	}
+	.summary {
+		grid-area: summary;
+		position: sticky;
+		top: calc(var(--header-h) + var(--s-4));
+		padding: var(--s-5);
+	}
+	.bk-form {
+		grid-area: form;
+		display: grid;
+		gap: var(--s-5);
+	}
+	.sum-toggle {
+		display: none;
+	}
+	.sum-hotel {
+		display: grid;
+		grid-template-columns: 5.5rem 1fr;
+		gap: var(--s-3);
+		align-items: center;
+		padding-bottom: var(--s-4);
+		border-bottom: 1px solid var(--line);
+	}
+	.sum-img {
+		width: 5.5rem;
+		height: 5.5rem;
+		border-radius: var(--r-md);
+		overflow: hidden;
+	}
+	.sum-img :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.sum-hotel h2 {
+		font-size: var(--step-1);
+	}
+	.sk-line {
+		display: block;
+		height: 1.2rem;
+		width: 80%;
+	}
+	.sum-hotel p {
+		font-size: var(--step--1);
+	}
+	.sum-stay,
+	.sum-price {
+		margin: var(--s-3) 0;
+		display: grid;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+	}
+	.sum-stay div,
+	.sum-price :global(div) {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+	.sum-stay dt,
+	.sum-price :global(dt) {
+		color: var(--text-2);
+	}
+	.sum-stay dd,
+	.sum-price :global(dd) {
+		margin: 0;
+		font-weight: 600;
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
+	.sum-price :global(.discount dd) {
+		color: var(--green-700);
+	}
+	.sum-price :global(.total) {
+		margin-top: var(--s-2);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--line);
+		font-size: var(--step-0);
+	}
+	.sum-price :global(.total dt) {
+		color: var(--ink-900);
+		font-weight: 700;
+	}
+	.sum-price :global(.total dd) {
+		font-size: var(--step-2);
+		font-weight: 750;
+		color: var(--teal-800);
+	}
+	.sum-price :global(.pay-split dd) {
+		color: var(--teal-700);
+	}
+	.sum-h {
+		font-size: var(--step-0);
+		margin-top: var(--s-5);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+	}
+	.sum-pay {
+		margin-top: var(--s-3);
+		font-size: var(--step--1);
+	}
+	.err-summary {
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-md);
+		background: var(--red-100);
+		border: 1px solid #f2b8b2;
+		color: var(--red-700);
+		animation: pop-in var(--d-med) var(--ease-out);
+	}
+	.err-summary[hidden] {
+		display: none;
+	}
+	.err-summary h2 {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step-0);
+	}
+	.err-summary ul {
+		margin: var(--s-2) 0 0;
+		padding-left: 1.75rem;
+	}
+	.err-summary a {
+		color: var(--red-700);
+		font-weight: 600;
+	}
+	.step {
+		border: 1px solid var(--line);
+		margin: 0;
+		padding: var(--s-5) var(--s-6) var(--s-6);
+		min-width: 0;
+	}
+	.step legend {
+		float: left;
+		width: 100%;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		font-size: var(--step-1);
+		font-weight: 680;
+		padding: 0;
+	}
+	.step legend + * {
+		clear: both;
+	}
+	.step-n {
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border-radius: 50%;
+		background: var(--teal-50);
+		color: var(--teal-800);
+		font-size: var(--step--1);
+	}
+	.step-hint {
+		color: var(--muted);
+		font-size: var(--step--1);
+		margin: var(--s-2) 0 var(--s-4);
+	}
+	.grid-2 {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-4);
+	}
+	.span-2 {
+		grid-column: span 2;
+	}
+	.mt {
+		margin-top: var(--s-5);
+	}
+	.mono {
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.04em;
+	}
+	.requests {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-2);
+	}
+	.req {
+		position: relative;
+		cursor: pointer;
+	}
+	.req input {
+		position: absolute;
+		left: 0.9rem;
+		top: 50%;
+		transform: translateY(-50%);
+		width: 1.15rem;
+		height: 1.15rem;
+		accent-color: var(--teal-700);
+		margin: 0;
+	}
+	.req span {
+		display: flex;
+		align-items: center;
+		min-height: 3rem;
+		padding: var(--s-2) var(--s-3) var(--s-2) 2.75rem;
+		border: 1.5px solid var(--line);
+		border-radius: var(--r-sm);
+		font-size: var(--step--1);
+		font-weight: 520;
+		transition: border-color var(--d-fast) var(--ease-out), background-color var(--d-fast) var(--ease-out);
+	}
+	.req:hover span {
+		border-color: var(--teal-500);
+	}
+	.req input:checked + span {
+		border-color: var(--teal-700);
+		background: var(--teal-50);
+	}
+	.pay-options {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: var(--s-3);
+	}
+	.pay-opt {
+		position: relative;
+		cursor: pointer;
+	}
+	.pay-opt[hidden] {
+		display: none;
+	}
+	.pay-opt input {
+		position: absolute;
+		opacity: 0;
+		inset: 0;
+		cursor: pointer;
+	}
+	.pay-card {
+		display: grid;
+		gap: 2px;
+		align-content: start;
+		height: 100%;
+		min-height: 7.5rem;
+		padding: var(--s-4);
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--r-md);
+		font-size: 0.8125rem;
+		color: var(--muted);
+		transition: border-color var(--d-fast) var(--ease-out), background-color var(--d-fast) var(--ease-out), box-shadow var(--d-fast) var(--ease-out);
+	}
+	.pay-card :global(.icon) {
+		color: var(--teal-700);
+		margin-bottom: var(--s-2);
+	}
+	.pay-card strong {
+		color: var(--ink-900);
+		font-size: var(--step-0);
+	}
+	.pay-opt:hover .pay-card {
+		border-color: var(--teal-500);
+	}
+	.pay-opt input:checked + .pay-card {
+		border-color: var(--teal-700);
+		background: var(--teal-50);
+		box-shadow: inset 0 0 0 1px var(--teal-700);
+	}
+	.pay-opt input:focus-visible + .pay-card {
+		outline: 3px solid var(--focus);
+		outline-offset: 2px;
+	}
+	.pay-error {
+		margin-top: var(--s-2);
+	}
+	.pay-error.is-on,
+	.field-error.is-on {
+		display: flex;
+	}
+	.pay-panel {
+		margin-top: var(--s-5);
+		padding-top: var(--s-5);
+		border-top: 1px dashed var(--line-strong);
+		animation: pop-in var(--d-med) var(--ease-out);
+	}
+	.pay-panel[hidden] {
+		display: none;
+	}
+	.demo-line {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-top: var(--s-3);
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+	.confirm {
+		padding: var(--s-5) var(--s-6);
+		display: grid;
+		gap: var(--s-3);
+	}
+	.agree {
+		font-weight: 560;
+	}
+	[data-submit].is-loading {
+		pointer-events: none;
+	}
+	[data-submit].is-loading::before {
+		content: "";
+		width: 1.1rem;
+		height: 1.1rem;
+		border-radius: 50%;
+		border: 2.5px solid rgb(15 33 41 / 0.25);
+		border-top-color: var(--ink-900);
+		animation: spin 700ms linear infinite;
+	}
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+	@media (max-width: 1100px) {
+		.pay-options {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	@media (max-width: 960px) {
+		.bk-grid {
+			grid-template-columns: 1fr;
+			grid-template-areas:
+				"summary"
+				"form";
+		}
+		.summary {
+			position: static;
+			padding: 0;
+			overflow: hidden;
+		}
+		.sum-toggle {
+			display: flex;
+			justify-content: space-between;
+			align-items: center;
+			width: 100%;
+			min-height: 3.5rem;
+			padding: var(--s-3) var(--s-5);
+			border: 0;
+			background: var(--teal-50);
+			text-align: left;
+		}
+		.sum-toggle strong {
+			font-size: var(--step-1);
+			color: var(--teal-800);
+			margin-left: var(--s-2);
+		}
+		.sum-toggle-label {
+			display: inline-flex;
+			align-items: center;
+			gap: var(--s-1);
+			font-weight: 650;
+			color: var(--teal-700);
+		}
+		.sum-toggle[aria-expanded="true"] :global(.icon) {
+			transform: rotate(180deg);
+		}
+		.sum-body {
+			padding: var(--s-5);
+		}
+		.summary:not(.is-open) .sum-body > :not(.sum-hotel) {
+			display: none;
+		}
+		.summary:not(.is-open) .sum-hotel {
+			border-bottom: 0;
+			padding-bottom: 0;
+		}
+	}
+	@media (max-width: 640px) {
+		.grid-2,
+		.requests {
+			grid-template-columns: 1fr;
+		}
+		.span-2 {
+			grid-column: auto;
+		}
+		.step,
+		.confirm {
+			padding: var(--s-5) var(--s-4);
+		}
+	}
+</style>

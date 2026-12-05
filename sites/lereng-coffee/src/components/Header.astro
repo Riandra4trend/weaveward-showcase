@@ -1,0 +1,470 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { NAV, POLICIES } from "../data/site";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+const path = Astro.url.pathname;
+const isActive = (target: string) => path.startsWith(href(target));
+---
+
+<div class="announce on-dark">
+	<p>
+		<Icon name="truck" size={16} />
+		<span>Free JNE shipping from {formatRupiah(POLICIES.freeShippingFrom)}</span>
+		<span class="announce-sep" aria-hidden="true"></span>
+		<span class="announce-extra">Roasted every Tuesday and Friday in Bandung</span>
+	</p>
+</div>
+<header class="site-header" data-header>
+	<div class="container header-inner">
+		<a class="brand" href={href("/")} aria-label="Lereng Coffee Roasters home">
+			<Logo />
+		</a>
+		<nav class="main-nav" aria-label="Main">
+			<ul>
+				{
+					NAV.map((item) => (
+						<li>
+							<a href={href(item.path)} aria-current={isActive(item.path) ? "page" : undefined}>
+								{item.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+		<div class="header-actions">
+			<a class="quiz-link" href={href("/quiz/")} aria-current={isActive("/quiz/") ? "page" : undefined}>
+				<Icon name="sparkle" size={18} />
+				<span>Find your coffee</span>
+			</a>
+			<div class="search-wrap">
+				<button class="icon-btn" type="button" aria-expanded="false" aria-controls="site-search" aria-label="Search coffee and gear" data-search-toggle>
+					<Icon name="search" />
+				</button>
+				<form class="search-pop" id="site-search" role="search" action={href("/shop/")} method="get" hidden data-search-pop>
+					<label class="sr-only" for="header-q">Search coffee and gear</label>
+					<Icon name="search" size={18} />
+					<input id="header-q" name="q" type="search" placeholder="Try Gayo, natural or kettle" autocomplete="off" />
+					<button class="btn btn-sm" type="submit">Search</button>
+				</form>
+			</div>
+			<a class="icon-btn bag-btn" href={href("/cart/")} data-bag-button aria-label="Bag, 0 items">
+				<Icon name="bag" />
+				<span class="bag-count" data-bag-count hidden>0</span>
+			</a>
+			<button class="icon-btn menu-btn" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="nav-drawer" data-menu-open>
+				<Icon name="menu" />
+			</button>
+		</div>
+	</div>
+</header>
+
+<dialog class="drawer" id="nav-drawer" aria-label="Menu" data-drawer>
+	<div class="drawer-head">
+		<Logo />
+		<button class="icon-btn" type="button" aria-label="Close menu" data-drawer-close>
+			<Icon name="close" />
+		</button>
+	</div>
+	<form class="drawer-search" role="search" action={href("/shop/")} method="get">
+		<label class="sr-only" for="drawer-q">Search coffee and gear</label>
+		<Icon name="search" size={18} />
+		<input id="drawer-q" name="q" type="search" placeholder="Search coffee and gear" />
+	</form>
+	<nav aria-label="Mobile">
+		<ul class="drawer-nav">
+			{
+				NAV.map((item) => (
+					<li>
+						<a href={href(item.path)} aria-current={isActive(item.path) ? "page" : undefined}>
+							<span>{item.label}</span>
+							<Icon name="arrowRight" />
+						</a>
+					</li>
+				))
+			}
+			<li>
+				<a href={href("/quiz/")}>
+					<span>Find your coffee</span>
+					<Icon name="sparkle" />
+				</a>
+			</li>
+		</ul>
+		<ul class="drawer-small">
+			<li><a href={href("/faq/")}>FAQ and shipping</a></li>
+			<li><a href={href("/cart/")}>Your bag</a></li>
+		</ul>
+	</nav>
+	<p class="drawer-note">Roastery cafe open daily from 07:00, Jl. Bukit Pakar Timur 41, Bandung</p>
+</dialog>
+
+<style>
+	.announce {
+		background: var(--brown);
+		color: var(--on-dark);
+		font-size: var(--step--1);
+	}
+	.announce p {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--space-2);
+		min-height: 36px;
+		padding: 6px var(--gutter);
+		text-align: center;
+	}
+	.announce-sep {
+		width: 4px;
+		height: 4px;
+		border-radius: 50%;
+		background: var(--honey);
+		margin-inline: var(--space-2);
+	}
+	@media (max-width: 640px) {
+		.announce-sep,
+		.announce-extra {
+			display: none;
+		}
+	}
+
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 40;
+		background: rgb(244 236 223 / 0.88);
+		backdrop-filter: blur(14px) saturate(1.2);
+		-webkit-backdrop-filter: blur(14px) saturate(1.2);
+		border-bottom: 1px solid transparent;
+		transition: border-color var(--dur-2) var(--ease-out), box-shadow var(--dur-2) var(--ease-out);
+	}
+	.site-header.is-scrolled {
+		border-color: var(--line);
+		box-shadow: 0 6px 20px -16px rgb(42 26 18 / 0.5);
+	}
+	.header-inner {
+		display: flex;
+		align-items: center;
+		gap: var(--space-5);
+		min-height: 76px;
+	}
+	.brand {
+		text-decoration: none;
+		margin-right: auto;
+		border-radius: var(--r-md);
+	}
+	.main-nav ul {
+		display: flex;
+		gap: var(--space-1);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.main-nav a {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 14px;
+		border-radius: var(--r-pill);
+		font-weight: 500;
+		text-decoration: none;
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+	.main-nav a:hover {
+		background: var(--cream-2);
+	}
+	.main-nav a[aria-current="page"] {
+		font-weight: 700;
+	}
+	.main-nav a[aria-current="page"]::after {
+		content: "";
+		position: absolute;
+		left: 50%;
+		bottom: 4px;
+		width: 18px;
+		height: 3px;
+		margin-left: -9px;
+		border-radius: 3px;
+		background: var(--clay);
+	}
+	.header-actions {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		margin-left: var(--space-4);
+	}
+	.quiz-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 16px;
+		border-radius: var(--r-pill);
+		background: var(--leaf);
+		color: #fff;
+		font-weight: 600;
+		text-decoration: none;
+		transition: background-color var(--dur-2) var(--ease-out), transform var(--dur-1) var(--ease-out);
+	}
+	.quiz-link:hover {
+		background: var(--leaf-deep);
+	}
+	.quiz-link:active {
+		transform: scale(0.97);
+	}
+	.search-wrap {
+		position: relative;
+	}
+	.search-pop {
+		position: absolute;
+		right: 0;
+		top: calc(100% + 10px);
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		width: min(420px, 80vw);
+		padding: 8px 8px 8px 16px;
+		background: var(--paper);
+		border: 1px solid var(--line);
+		border-radius: var(--r-pill);
+		box-shadow: var(--shadow-3);
+		animation: pop var(--dur-2) var(--ease-out);
+	}
+	.search-pop[hidden] {
+		display: none;
+	}
+	.search-pop input {
+		flex: 1;
+		min-width: 0;
+		min-height: 44px;
+		border: 0;
+		background: transparent;
+		font-size: 1rem;
+	}
+	.search-pop input:focus-visible {
+		outline: none;
+	}
+	.search-pop:focus-within {
+		outline: 3px solid var(--clay);
+		outline-offset: 2px;
+	}
+	@keyframes pop {
+		from {
+			opacity: 0;
+			transform: translateY(-6px) scale(0.98);
+		}
+	}
+	.bag-btn {
+		position: relative;
+		text-decoration: none;
+	}
+	.bag-count {
+		position: absolute;
+		top: -4px;
+		right: -4px;
+		min-width: 22px;
+		height: 22px;
+		padding: 0 6px;
+		border-radius: var(--r-pill);
+		background: var(--clay-ink);
+		color: #fff;
+		font-size: 0.75rem;
+		font-weight: 700;
+		display: grid;
+		place-items: center;
+		border: 2px solid var(--cream);
+	}
+	.bag-count[hidden] {
+		display: none;
+	}
+	:global(.is-bumped) {
+		animation: bump 450ms var(--ease-spring);
+	}
+	@keyframes bump {
+		30% {
+			transform: scale(1.18) rotate(-6deg);
+		}
+		60% {
+			transform: scale(0.94) rotate(3deg);
+		}
+	}
+	.menu-btn {
+		display: none;
+	}
+
+	@media (max-width: 1100px) {
+		.main-nav,
+		.quiz-link {
+			display: none;
+		}
+		.menu-btn {
+			display: inline-grid;
+		}
+	}
+	@media (max-width: 480px) {
+		.search-wrap {
+			display: none;
+		}
+		.header-inner {
+			min-height: 68px;
+		}
+	}
+
+	/* Drawer */
+	.drawer {
+		position: fixed;
+		inset: 0 0 0 auto;
+		width: min(420px, 100vw);
+		height: 100dvh;
+		max-height: none;
+		max-width: none;
+		margin: 0;
+		padding: var(--space-5);
+		border: 0;
+		background: var(--cream);
+		color: var(--brown);
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-5);
+		transform: translateX(100%);
+		transition:
+			transform var(--dur-3) var(--ease-out),
+			overlay var(--dur-3) allow-discrete,
+			display var(--dur-3) allow-discrete;
+	}
+	.drawer:not([open]) {
+		display: none;
+	}
+	.drawer[open] {
+		transform: none;
+	}
+	@starting-style {
+		.drawer[open] {
+			transform: translateX(100%);
+		}
+	}
+	.drawer::backdrop {
+		background: rgb(42 26 18 / 0.5);
+		backdrop-filter: blur(2px);
+	}
+	.drawer-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+	}
+	.drawer-search {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		padding: 0 16px;
+		border-radius: var(--r-pill);
+		background: var(--paper);
+		border: 1.5px solid var(--line-strong);
+	}
+	.drawer-search:focus-within {
+		border-color: var(--brown);
+	}
+	.drawer-search input {
+		flex: 1;
+		min-height: 48px;
+		border: 0;
+		background: transparent;
+		font-size: 1rem;
+	}
+	.drawer-search input:focus-visible {
+		outline: none;
+	}
+	.drawer-nav,
+	.drawer-small {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.drawer-nav a {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 60px;
+		border-bottom: 1px solid var(--line);
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 1;
+		font-size: 1.6rem;
+		font-weight: 520;
+		text-decoration: none;
+		transition: padding var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+	}
+	.drawer-nav a:hover,
+	.drawer-nav a[aria-current="page"] {
+		color: var(--clay-ink);
+		padding-left: 6px;
+	}
+	.drawer-small {
+		display: flex;
+		gap: var(--space-5);
+		margin-top: var(--space-4);
+	}
+	.drawer-small a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		font-weight: 600;
+	}
+	.drawer-note {
+		margin-top: auto;
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+</style>
+
+<script>
+	import { cartCount, readCart } from "../scripts/cart";
+
+	const header = document.querySelector<HTMLElement>("[data-header]");
+	const onScroll = () => header?.classList.toggle("is-scrolled", window.scrollY > 8);
+	onScroll();
+	window.addEventListener("scroll", onScroll, { passive: true });
+
+	const syncBag = () => {
+		const count = cartCount(readCart());
+		document.querySelectorAll<HTMLElement>("[data-bag-count]").forEach((badge) => {
+			badge.textContent = String(count);
+			badge.hidden = count === 0;
+		});
+		document.querySelectorAll<HTMLElement>("[data-bag-button]").forEach((button) => {
+			button.setAttribute("aria-label", `Bag, ${count} ${count === 1 ? "item" : "items"}`);
+		});
+	};
+	syncBag();
+	document.addEventListener("cart:change", syncBag);
+	window.addEventListener("storage", syncBag);
+
+	const drawer = document.querySelector<HTMLDialogElement>("[data-drawer]");
+	const opener = document.querySelector<HTMLButtonElement>("[data-menu-open]");
+	opener?.addEventListener("click", () => drawer?.showModal());
+	drawer?.querySelector("[data-drawer-close]")?.addEventListener("click", () => drawer.close());
+	drawer?.addEventListener("click", (event) => {
+		if (event.target === drawer) drawer.close();
+	});
+	drawer?.addEventListener("close", () => opener?.focus());
+
+	const toggle = document.querySelector<HTMLButtonElement>("[data-search-toggle]");
+	const pop = document.querySelector<HTMLFormElement>("[data-search-pop]");
+	const setSearch = (open: boolean) => {
+		if (!toggle || !pop) return;
+		pop.hidden = !open;
+		toggle.setAttribute("aria-expanded", String(open));
+		if (open) pop.querySelector("input")?.focus();
+	};
+	toggle?.addEventListener("click", () => setSearch(pop?.hidden ?? false));
+	pop?.addEventListener("keydown", (event) => {
+		if (event.key === "Escape") {
+			setSearch(false);
+			toggle?.focus();
+		}
+	});
+	document.addEventListener("click", (event) => {
+		if (pop && !pop.hidden && !(event.target as Element).closest(".search-wrap")) setSearch(false);
+	});
+</script>

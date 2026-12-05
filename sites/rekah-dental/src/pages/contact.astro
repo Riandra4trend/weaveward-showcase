@@ -1,0 +1,454 @@
+---
+import { DEMO_NOTICE, href, webPageNode } from "@showcase/seo";
+import Icon from "../components/Icon.astro";
+import PageHead from "../components/PageHead.astro";
+import { CLINICS, hoursSummary } from "../data/clinics";
+import { SITE, telHref } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { allClinicNodes } from "../lib/schema";
+
+const path = "/contact/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Contact", path },
+];
+const title = "Contact Rekah Dental";
+const description =
+	"Call, email or message Rekah Dental Kemang (+62 21 0451 2800) or Dago (+62 22 0250 4142). Emergency line answered 07:00 to 22:00 every day.";
+const topics = ["A question about treatment", "Prices and payment", "Insurance documents", "Changing an appointment", "Feedback", "Something else"];
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	path={path}
+	crumbs={crumbs}
+	jsonLd={[webPageNode({ type: "ContactPage", path, name: title, description, hasBreadcrumb: true }), ...allClinicNodes()]}
+>
+	<main id="main">
+		<PageHead
+			crumbs={crumbs}
+			eyebrow="Contact"
+			title="Talk to a real person"
+			lede="Reception answers calls during clinic hours and replies to messages within one working day. For pain or swelling, call the emergency line instead."
+		/>
+
+		<section class="section">
+			<div class="container layout">
+				<div class="form-card">
+					<form class="contact-form" novalidate data-contact-form>
+						<h2>Send us a message</h2>
+						<p class="muted">Fields marked optional can be left empty.</p>
+						<div class="form-error" role="alert" hidden data-form-error>
+							<Icon name="alert" size={22} />
+							<p>Please fix the highlighted fields below.</p>
+						</div>
+						<div class="grid-2">
+							<div class="field">
+								<label for="c-name">Full name</label>
+								<input id="c-name" name="name" autocomplete="name" aria-describedby="c-name-error" />
+								<p class="field-error" id="c-name-error"></p>
+							</div>
+							<div class="field">
+								<label for="c-phone">Phone or WhatsApp</label>
+								<input id="c-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" aria-describedby="c-phone-error" />
+								<p class="field-error" id="c-phone-error"></p>
+							</div>
+						</div>
+						<div class="field">
+							<label for="c-email">Email <span class="optional">optional</span></label>
+							<input id="c-email" name="email" type="email" autocomplete="email" aria-describedby="c-email-error" />
+							<p class="field-error" id="c-email-error"></p>
+						</div>
+						<div class="grid-2">
+							<div class="field">
+								<label for="c-clinic">Clinic</label>
+								<select id="c-clinic" name="clinic">
+									<option value="either">Either clinic</option>
+									{CLINICS.map((clinic) => <option value={clinic.slug}>{clinic.name}</option>)}
+								</select>
+							</div>
+							<div class="field">
+								<label for="c-topic">Topic</label>
+								<select id="c-topic" name="topic">
+									{topics.map((topic) => <option>{topic}</option>)}
+								</select>
+							</div>
+						</div>
+						<div class="field">
+							<label for="c-message">Message</label>
+							<textarea id="c-message" name="message" rows="5" maxlength="1000" aria-describedby="c-message-hint c-message-error"></textarea>
+							<p class="hint" id="c-message-hint"><span data-count>0</span> of 1000 characters. Please do not include sensitive medical details.</p>
+							<p class="field-error" id="c-message-error"></p>
+						</div>
+						<label class="check">
+							<input type="checkbox" name="consent" aria-describedby="c-consent-error" />
+							<span>I agree that Rekah Dental may contact me about this message by phone, WhatsApp or email.</span>
+						</label>
+						<p class="field-error" id="c-consent-error"></p>
+						<button class="btn btn--lg" type="submit" data-submit>
+							<span class="btn-label">Send message</span>
+							<Icon name="arrow-right" />
+						</button>
+					</form>
+
+					<div class="success" hidden tabindex="-1" data-contact-success>
+						<span class="success-icon"><Icon name="check" size={32} strokeWidth={2.5} /></span>
+						<h2>Thank you, <span data-success-name>we have it</span></h2>
+						<p class="lede">In a real clinic, reception would reply within one working day.</p>
+						<div class="notice">
+							<Icon name="info" />
+							<p><strong>Demo only: no message was sent.</strong> {DEMO_NOTICE}</p>
+						</div>
+						<div class="success-actions">
+							<a class="btn" href={href("/book/")}><Icon name="calendar" />Book an appointment</a>
+							<button class="btn btn--secondary" type="button" data-contact-again>Send another message</button>
+						</div>
+					</div>
+				</div>
+
+				<aside class="contact-side" aria-label="Phone numbers and addresses">
+					<a class="emergency-card" href={telHref(SITE.emergencyPhone)}>
+						<span class="icon-tile"><Icon name="alert" /></span>
+						<span>
+							<strong>Emergency line</strong>
+							<span class="big">{SITE.emergencyPhone}</span>
+							<span>Answered {SITE.emergencyHours}</span>
+						</span>
+					</a>
+					{
+						CLINICS.map((clinic) => (
+							<div class="clinic-card">
+								<h2>{clinic.name}</h2>
+								<ul role="list">
+									<li>
+										<Icon name="phone" size={20} />
+										<a href={telHref(clinic.telephone)}>{clinic.telephone}</a>
+									</li>
+									<li>
+										<Icon name="mail" size={20} />
+										<a href={`mailto:${clinic.email}`}>{clinic.email}</a>
+									</li>
+									<li>
+										<Icon name="pin" size={20} />
+										<span>
+											{clinic.address.streetAddress}, {clinic.address.addressLocality} {clinic.address.postalCode}
+										</span>
+									</li>
+									<li>
+										<Icon name="clock" size={20} />
+										<span>{hoursSummary(clinic)}</span>
+									</li>
+								</ul>
+								<a class="text-link" href={href(`/clinics/${clinic.slug}/`)}>
+									Directions and parking
+									<Icon name="arrow-right" />
+								</a>
+							</div>
+						))
+					}
+				</aside>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import { emailError, nameError, phoneError } from "../lib/validate";
+	import { toast } from "../lib/ui";
+
+	const form = document.querySelector<HTMLFormElement>("[data-contact-form]");
+	const success = document.querySelector<HTMLElement>("[data-contact-success]");
+	if (form && success) {
+		const banner = form.querySelector<HTMLElement>("[data-form-error]")!;
+		const submit = form.querySelector<HTMLButtonElement>("[data-submit]")!;
+		const message = form.querySelector<HTMLTextAreaElement>("#c-message")!;
+		const counter = form.querySelector<HTMLElement>("[data-count]")!;
+		const checks: Record<string, () => string> = {
+			name: () => nameError((form.elements.namedItem("name") as HTMLInputElement).value).replace("the patient's", "your"),
+			phone: () => phoneError((form.elements.namedItem("phone") as HTMLInputElement).value),
+			email: () => emailError((form.elements.namedItem("email") as HTMLInputElement).value),
+			message: () => {
+				const text = message.value.trim();
+				if (!text) return "Write a short message so we know how to help.";
+				if (text.length < 10) return "Add a little more detail, at least 10 characters.";
+				return "";
+			},
+			consent: () => ((form.elements.namedItem("consent") as HTMLInputElement).checked ? "" : "Tick the box so we are allowed to reply."),
+		};
+		const ids: Record<string, string> = { name: "c-name", phone: "c-phone", email: "c-email", message: "c-message", consent: "c-consent" };
+
+		const show = (field: string): boolean => {
+			const error = checks[field]!();
+			const input = form.elements.namedItem(field) as HTMLInputElement;
+			const slot = document.getElementById(`${ids[field]}-error`);
+			if (slot) slot.textContent = error;
+			if (error) input.setAttribute("aria-invalid", "true");
+			else input.removeAttribute("aria-invalid");
+			return !error;
+		};
+
+		Object.keys(checks).forEach((field) => {
+			const input = form.elements.namedItem(field) as HTMLInputElement;
+			input.addEventListener("blur", () => {
+				if (input.value || input.hasAttribute("aria-invalid")) show(field);
+			});
+			input.addEventListener("input", () => {
+				if (input.hasAttribute("aria-invalid")) show(field);
+			});
+			input.addEventListener("change", () => {
+				if (input.type === "checkbox") show(field);
+			});
+		});
+
+		message.addEventListener("input", () => {
+			counter.textContent = String(message.value.length);
+		});
+
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const results = Object.keys(checks).map((field) => ({ field, ok: show(field) }));
+			const firstBad = results.find((result) => !result.ok);
+			banner.hidden = !firstBad;
+			if (firstBad) {
+				(form.elements.namedItem(firstBad.field) as HTMLElement).focus();
+				return;
+			}
+			submit.disabled = true;
+			submit.querySelector(".btn-label")!.textContent = "Sending";
+			window.setTimeout(() => {
+				const name = (form.elements.namedItem("name") as HTMLInputElement).value.trim().split(/\s+/)[0] ?? "";
+				success.querySelector("[data-success-name]")!.textContent = name;
+				form.hidden = true;
+				success.hidden = false;
+				success.focus();
+				toast("Message ready. Demo only, nothing was sent");
+				submit.disabled = false;
+				submit.querySelector(".btn-label")!.textContent = "Send message";
+			}, 700);
+		});
+
+		success.querySelector("[data-contact-again]")?.addEventListener("click", () => {
+			form.reset();
+			counter.textContent = "0";
+			success.hidden = true;
+			form.hidden = false;
+			(form.elements.namedItem("name") as HTMLInputElement).focus();
+		});
+	}
+</script>
+
+<style>
+	.layout {
+		display: grid;
+		gap: var(--space-6);
+	}
+
+	@media (min-width: 64em) {
+		.layout {
+			grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+			gap: var(--space-7);
+			align-items: start;
+		}
+	}
+
+	.form-card {
+		padding: clamp(1.5rem, 1rem + 2.5vw, 3rem);
+		border-radius: var(--radius-xl);
+		border: 1px solid var(--line);
+		box-shadow: var(--shadow-2);
+		background: var(--white);
+	}
+
+	.contact-form {
+		display: grid;
+		gap: var(--space-5);
+	}
+
+	.contact-form h2,
+	.success h2 {
+		font-size: var(--step-3);
+	}
+
+	.contact-form > .muted {
+		margin-top: calc(-1 * var(--space-3));
+	}
+
+	.optional {
+		font-weight: 400;
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+
+	.grid-2 {
+		display: grid;
+		gap: var(--space-5);
+	}
+
+	@media (min-width: 40em) {
+		.grid-2 {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.form-error {
+		display: flex;
+		gap: var(--space-3);
+		align-items: center;
+		padding: var(--space-4);
+		border-radius: var(--radius);
+		background: var(--danger-bg);
+		color: var(--danger);
+		font-weight: 500;
+	}
+
+	.form-error[hidden] {
+		display: none;
+	}
+
+	.contact-form .btn {
+		justify-self: start;
+	}
+
+	.contact-form > .field-error {
+		margin-top: calc(-1 * var(--space-4));
+	}
+
+	.success {
+		display: grid;
+		gap: var(--space-4);
+		justify-items: start;
+		animation: rise var(--dur-3) var(--ease-out);
+	}
+
+	.success[hidden] {
+		display: none;
+	}
+
+	.success:focus-visible {
+		box-shadow: none;
+	}
+
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(10px);
+		}
+	}
+
+	.success-icon {
+		display: grid;
+		place-items: center;
+		width: 4rem;
+		height: 4rem;
+		border-radius: 50%;
+		background: var(--teal-600);
+		color: var(--white);
+		animation: pop 500ms var(--ease-out);
+	}
+
+	@keyframes pop {
+		0% {
+			transform: scale(0.4);
+		}
+		70% {
+			transform: scale(1.08);
+		}
+	}
+
+	.success-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+	}
+
+	.contact-side {
+		display: grid;
+		gap: var(--space-4);
+	}
+
+	@media (min-width: 46em) and (max-width: 63.99em) {
+		.contact-side {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.emergency-card {
+			grid-column: 1 / -1;
+		}
+	}
+
+	.emergency-card {
+		display: flex;
+		gap: var(--space-4);
+		align-items: center;
+		padding: var(--space-5);
+		border-radius: var(--radius-lg);
+		background: var(--teal-800);
+		color: var(--white);
+		text-decoration: none;
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+
+	.emergency-card:hover {
+		background: var(--teal-900);
+		color: var(--white);
+	}
+
+	.emergency-card .icon-tile {
+		background: var(--coral);
+		color: var(--navy);
+	}
+
+	.emergency-card > span:last-child {
+		display: grid;
+		line-height: 1.35;
+	}
+
+	.emergency-card .big {
+		font-size: var(--step-2);
+		font-weight: 600;
+		letter-spacing: -0.02em;
+	}
+
+	.emergency-card span span:last-child {
+		color: var(--teal-200);
+		font-size: var(--step--1);
+	}
+
+	.clinic-card {
+		display: grid;
+		gap: var(--space-3);
+		padding: var(--space-5);
+		border-radius: var(--radius-lg);
+		background: var(--sky);
+	}
+
+	.clinic-card h2 {
+		font-size: var(--step-1);
+	}
+
+	.clinic-card ul {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		font-size: var(--step--1);
+	}
+
+	.clinic-card li {
+		display: flex;
+		gap: 0.625rem;
+		align-items: flex-start;
+	}
+
+	.clinic-card li :global(svg) {
+		flex: none;
+		margin-top: 0.15rem;
+		color: var(--teal-600);
+	}
+
+	.clinic-card li a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 1.75rem;
+	}
+</style>

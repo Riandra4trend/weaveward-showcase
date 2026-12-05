@@ -1,0 +1,152 @@
+---
+import { href } from "@showcase/seo";
+import Icon from "./Icon.astro";
+---
+
+<aside class="compare-tray" data-compare-tray hidden aria-label="Compare list">
+	<div class="tray-inner">
+		<div class="tray-title">
+			<Icon name="compare" size={20} />
+			<div>
+				<strong>Compare</strong>
+				<span data-compare-label>0 of 3 selected</span>
+			</div>
+		</div>
+		<ul class="tray-slots" data-compare-slots></ul>
+		<div class="tray-actions">
+			<button type="button" class="link-btn" data-compare-clear>Clear</button>
+			<a class="btn btn-cta" href={href("/compare/")} data-compare-go>Compare now <Icon name="arrow-right" size={18} /></a>
+		</div>
+	</div>
+</aside>
+
+<style>
+	.compare-tray {
+		position: fixed;
+		z-index: 70;
+		left: 50%;
+		bottom: var(--s-4);
+		transform: translateX(-50%);
+		width: min(46rem, calc(100% - 1.5rem));
+		background: var(--white);
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		box-shadow: var(--e-3);
+		animation: sheet-up var(--d-slow) var(--ease-out);
+	}
+	.compare-tray[hidden] {
+		display: none;
+	}
+	.tray-inner {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		padding: var(--s-3) var(--s-3) var(--s-3) var(--s-5);
+	}
+	.tray-title {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		color: var(--teal-700);
+	}
+	.tray-title div {
+		display: grid;
+		line-height: 1.25;
+	}
+	.tray-title strong {
+		color: var(--ink-900);
+	}
+	.tray-title span {
+		font-size: var(--step--1);
+		color: var(--muted);
+		white-space: nowrap;
+	}
+	.tray-slots {
+		display: flex;
+		gap: var(--s-2);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		flex: 1;
+		min-width: 0;
+	}
+	.tray-slots :global(.tray-item) {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-width: 0;
+		flex: 1;
+		max-width: 12rem;
+		padding: 4px 2.5rem 4px 4px;
+		border-radius: var(--r-sm);
+		background: var(--sand-100);
+		font-size: var(--step--1);
+		font-weight: 560;
+	}
+	.tray-slots :global(.tray-item span) {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.tray-slots :global(.tray-item img) {
+		width: 44px;
+		height: 44px;
+		object-fit: cover;
+		border-radius: 8px;
+		flex: none;
+	}
+	.tray-slots :global(.tray-remove) {
+		position: absolute;
+		right: 2px;
+		top: 50%;
+		transform: translateY(-50%);
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--ink-700);
+	}
+	.tray-slots :global(.tray-remove:hover) {
+		background: var(--white);
+		color: var(--red-700);
+	}
+	.tray-slots :global(.tray-empty) {
+		display: grid;
+		place-items: center;
+		width: 52px;
+		height: 52px;
+		flex: none;
+		border: 1.5px dashed var(--line-strong);
+		border-radius: var(--r-sm);
+		color: var(--sand-400);
+	}
+	.tray-actions {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+	}
+	@media (max-width: 760px) {
+		.compare-tray {
+			bottom: var(--s-2);
+		}
+		.tray-inner {
+			flex-wrap: wrap;
+			padding: var(--s-3);
+			gap: var(--s-3);
+		}
+		.tray-slots {
+			order: 3;
+			flex-basis: 100%;
+		}
+		.tray-slots :global(.tray-empty) {
+			display: none;
+		}
+		.tray-actions {
+			margin-left: auto;
+		}
+	}
+</style>

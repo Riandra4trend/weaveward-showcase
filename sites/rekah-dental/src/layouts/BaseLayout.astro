@@ -1,20 +1,33 @@
 ---
-import { href, type JsonLdNode, organizationNode, websiteNode } from "@showcase/seo";
+import { breadcrumbNode, type Crumb, href, type JsonLdNode, organizationNode, websiteNode } from "@showcase/seo";
 import SeoHead from "@showcase/seo/SeoHead.astro";
-import { SITE } from "../data/site";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import Icon from "../components/Icon.astro";
+import { SITE, telHref } from "../data/site";
+import { organizationExtra } from "../lib/schema";
+import "../styles/global.css";
 
 interface Props {
+	/** The page part of the title; the layout appends "| Rekah Dental". */
 	title: string;
+	/** Use the title as given, for the home page. */
+	fullTitle?: boolean;
 	description: string;
-	/** This page's graph nodes; the layout adds Organization and WebSite. */
+	/** This page's graph nodes; the layout adds the Dentist group node, WebSite and the BreadcrumbList. */
 	jsonLd?: JsonLdNode[];
+	/** Site-relative path of this page, used for the BreadcrumbList id. */
+	path?: string;
+	crumbs?: readonly Crumb[];
 	image?: string;
 	imageAlt?: string;
 	type?: "website" | "article" | "product";
 	noindex?: boolean;
+	/** The sticky Call and Book bar on phones; the booking pages turn it off. */
+	mobileBar?: boolean;
 }
 
-const { title, description, jsonLd = [], ...seo } = Astro.props;
+const { title, fullTitle = false, description, jsonLd = [], path, crumbs, mobileBar = true, ...seo } = Astro.props;
 
 const siteNodes: JsonLdNode[] = [
 	organizationNode({
@@ -25,19 +38,24 @@ const siteNodes: JsonLdNode[] = [
 		email: SITE.email,
 		telephone: SITE.telephone,
 		address: SITE.address,
+		extra: organizationExtra,
 	}),
 	websiteNode({ name: SITE.name, description: SITE.description }),
 ];
+if (crumbs && path) siteNodes.push(breadcrumbNode(path, crumbs));
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
+		<script is:inline>
+			document.documentElement.classList.add("js");
+		</script>
 		<SeoHead
-			title={title}
+			title={fullTitle ? title : `${title} | ${SITE.name}`}
 			description={description}
 			siteName={SITE.name}
 			jsonLd={[...siteNodes, ...jsonLd]}
@@ -45,8 +63,93 @@ const siteNodes: JsonLdNode[] = [
 			{...seo}
 		/>
 	</head>
-	<body>
+	<body class:list={{ "has-mobile-bar": mobileBar }}>
 		<a class="skip-link" href="#main">Skip to content</a>
+		<Header />
 		<slot />
+		<Footer />
+		{
+			mobileBar && (
+				<div class="mobile-bar" role="region" aria-label="Quick actions">
+					<a class="btn btn--secondary" href={telHref(SITE.emergencyPhone)}>
+						<Icon name="phone" />
+						Call
+					</a>
+					<a class="btn" href={href("/book/")}>
+						<Icon name="calendar" />
+						Book a visit
+					</a>
+				</div>
+			)
+		}
+		<div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
+		<script>
+			// Reveal anything whose top has reached the lower edge of the viewport, including items a fast
+			// scroll jumped past, so content can never stay hidden.
+			const pending = new Set(document.querySelectorAll<HTMLElement>(".reveal"));
+			const reveal = () => {
+				const limit = window.innerHeight * 0.94;
+				for (const item of pending) {
+					if (item.getBoundingClientRect().top < limit) {
+						item.classList.add("is-visible");
+						pending.delete(item);
+					}
+				}
+			};
+			if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+				pending.forEach((item) => item.classList.add("is-visible"));
+			} else {
+				let queued = false;
+				const schedule = () => {
+					if (queued || !pending.size) return;
+					queued = true;
+					requestAnimationFrame(() => {
+						queued = false;
+						reveal();
+					});
+				};
+				window.addEventListener("scroll", schedule, { passive: true });
+				window.addEventListener("resize", schedule);
+				reveal();
+			}
+		</script>
 	</body>
 </html>
+
+<style is:global>
+	.mobile-bar {
+		position: fixed;
+		inset: auto 0 0 0;
+		z-index: 30;
+		display: grid;
+		grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+		gap: 0.625rem;
+		padding: 0.75rem var(--gutter) calc(0.75rem + env(safe-area-inset-bottom));
+		background: rgba(255, 255, 255, 0.96);
+		backdrop-filter: blur(12px);
+		border-top: 1px solid var(--line);
+		box-shadow: 0 -8px 24px -12px rgba(18, 38, 58, 0.18);
+	}
+
+	.has-mobile-bar {
+		padding-bottom: 5rem;
+	}
+
+	.has-mobile-bar .toast-region {
+		bottom: calc(5.75rem + env(safe-area-inset-bottom));
+	}
+
+	@media (min-width: 46em) {
+		.mobile-bar {
+			display: none;
+		}
+
+		.has-mobile-bar {
+			padding-bottom: 0;
+		}
+
+		.has-mobile-bar .toast-region {
+			bottom: 1.25rem;
+		}
+	}
+</style>

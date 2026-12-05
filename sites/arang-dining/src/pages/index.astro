@@ -1,14 +1,918 @@
 ---
-import { webPageNode } from "@showcase/seo";
+import { formatRupiah, href } from "@showcase/seo";
+import EventCard from "../components/EventCard.astro";
+import HoursList from "../components/HoursList.astro";
+import Icon from "../components/Icon.astro";
+import MapArt from "../components/MapArt.astro";
+import Photo from "../components/Photo.astro";
+import { EVENTS } from "../data/events";
+import { DESSERTS, DRINKS, itemById, SPICE_LABEL, TASTING } from "../data/menu";
+import { POLICIES, SITE } from "../data/site";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { SITE } from "../data/site";
 
-const title = `${SITE.name}`;
-const description = SITE.description || "Replace this description.";
+const title = "Arang Dining Room | Charcoal Grill on Senopati, Jakarta";
+const description =
+	"Modern Indonesian food cooked over charcoal on Jalan Senopati: sate lilit, iga bakar, Jimbaran fish and a sambal flight. Dinner Tue to Sun from 17:30.";
+
+const highlights = [
+	{ id: "sate-lilit", photo: "satay-coals", alt: "Skewers of marinated meat turning over a bed of black and red charcoal", position: "50% 40%" },
+	{ id: "iga-bakar", photo: "ribs", alt: "Racks of beef short rib charring over a grill", position: "50% 50%" },
+	{ id: "ikan-jimbaran", photo: "fish-embers", alt: "Two whole fish cooking on a rack above glowing embers", position: "50% 60%" },
+	{ id: "bebek-betutu", photo: "bebek", alt: "Crisp smoked duck on banana leaf with small bowls of sambal", position: "50% 50%" },
+].map((h) => ({ ...h, item: itemById(h.id) }));
+
+const teaser = [
+	...["sate-lilit", "sate-ayam", "iga-bakar", "ikan-jimbaran", "sambal-flight"].map(itemById),
+];
+const teaserDrinks = [DRINKS.sections[0].items[0], DRINKS.sections[1].items[0], DESSERTS.sections[0].items[0]];
+
+const quickDates = Array.from({ length: 14 }, (_, i) => i);
 ---
 
-<BaseLayout title={title} description={description} jsonLd={[webPageNode({ path: "/", name: title, description })]}>
-	<main id="main">
-		<h1>{SITE.name}</h1>
-	</main>
+<BaseLayout title={title} fullTitle description={description}>
+	<section class="hero" aria-labelledby="hero-title">
+		<div class="hero__media">
+			<Photo
+				src="hero-satay"
+				alt="Rows of chicken satay grilling over glowing charcoal, smoke rising in the dark"
+				sizes="100vw"
+				widths={[640, 960, 1400, 2000]}
+				position="60% 50%"
+				eager
+			/>
+			<div class="hero__glow" aria-hidden="true"></div>
+		</div>
+		<div class="hero__inner wrap">
+			<div class="hero__copy">
+				<p class="eyebrow">Jalan Senopati, Jakarta</p>
+				<h1 id="hero-title">Indonesian fire, <em>after dark.</em></h1>
+				<p class="hero__lead">
+					Sate lilit, iga bakar and Jimbaran-style fish cooked over coconut-shell charcoal. Dinner Tuesday to Sunday from 17:30, grill brunch on Sundays.
+				</p>
+				<div class="hero__actions">
+					<a class="btn btn--ember" href={href("/reserve/")}>Book a table <Icon name="arrow" /></a>
+					<a class="btn" href={href("/menu/")}>See the menu</a>
+				</div>
+			</div>
+			<aside class="tonight" aria-labelledby="tonight-title" data-tonight>
+				<p class="tonight__label"><span class="tonight__dot" aria-hidden="true"></span><span id="tonight-title" data-tonight-title>Tables tonight</span></p>
+				<p class="tonight__date" data-tonight-date>Dinner from 17:30</p>
+				<ul class="tonight__slots" data-tonight-slots>
+					<li><a href={href("/reserve/")}>18:00</a></li>
+					<li><a href={href("/reserve/")}>18:30</a></li>
+					<li><a href={href("/reserve/")}>21:00</a></li>
+				</ul>
+				<p class="tonight__note" data-tonight-note>Times shown for 2 guests in the dining room.</p>
+				<a class="text-link" href={href("/reserve/")}>All times <Icon name="arrow" /></a>
+			</aside>
+		</div>
+		<ul class="hero__facts wrap" aria-label="Key facts">
+			<li><span>Dinner</span>Tue to Sun, 17:30</li>
+			<li><span>Last seating</span>21:30</li>
+			<li><span>Average spend</span>Rp 350.000 to 650.000</li>
+			<li><span>Private room</span>Up to 18 guests</li>
+		</ul>
+	</section>
+
+	<section class="section highlights" aria-labelledby="highlights-title">
+		<div class="wrap">
+			<div class="section-head">
+				<div>
+					<p class="eyebrow">Tonight's highlights</p>
+					<h2 id="highlights-title">Four plates the grill <em class="display-italic">is known for</em></h2>
+				</div>
+				<p class="muted section-head__aside">Every one of them meets the coals. Prices per plate; {SITE.pricesNote.toLowerCase().replace("prices are in rupiah and ", "")}</p>
+			</div>
+			<ol class="highlights__list">
+				{
+					highlights.map((h, index) => (
+						<li class="dish" data-reveal style={`transition-delay: ${index * 80}ms`}>
+							<Photo src={h.photo} alt={h.alt} ratio="3/4" position={h.position} sizes="(max-width: 720px) 78vw, (max-width: 1100px) 44vw, 24vw" />
+							<div class="dish__body">
+								<span class="dish__num">0{index + 1}</span>
+								<h3>{h.item.name}</h3>
+								{h.item.local && <p class="dish__local">{h.item.local}</p>}
+								<p class="dish__desc">{h.item.description}</p>
+								<p class="dish__meta">
+									<span class="dish__price">{formatRupiah(h.item.price)}</span>
+									<span class="chip">
+										<Icon name="chili" />
+										{SPICE_LABEL[h.item.spice]}
+									</span>
+								</p>
+							</div>
+						</li>
+					))
+				}
+			</ol>
+		</div>
+	</section>
+
+	<section class="section story section--raised" aria-labelledby="story-title">
+		<div class="wrap story__grid">
+			<div class="story__media" data-reveal>
+				<Photo src="embers" alt="A charcoal bed glowing red under a steel grill grate" ratio="4/5" sizes="(max-width: 900px) 92vw, 44vw" position="50% 55%" />
+				<Photo src="chef-grill" alt="A cook turning food over leaping flames in the Arang kitchen" ratio="3/4" class="story__inset" sizes="(max-width: 900px) 40vw, 18vw" position="40% 40%" />
+			</div>
+			<div class="story__copy stack" style="--flow: var(--space-5)">
+				<p class="eyebrow">The grill story</p>
+				<h2 id="story-title">Coconut-shell charcoal, <em class="display-italic">and patience</em></h2>
+				<p class="lead">
+					Chef Raka Wiradinata grew up fanning sate over a clay brazier at his grandmother's warung in Klungkung. Arang is that brazier scaled up: three grills, three heats, and nothing cooked on gas.
+				</p>
+				<p class="muted">
+					We burn charcoal made from coconut shells by a cooperative in Pangandaran. It burns hotter and cleaner than wood charcoal, and it gives the iga its glaze and the fish its blistered skin.
+				</p>
+				<dl class="stats">
+					<div><dt>3</dt><dd>grills, each held at its own heat</dd></div>
+					<div><dt>8 h</dt><dd>braise before the iga meets the coals</dd></div>
+					<div><dt>5</dt><dd>sambals ground by hand every afternoon</dd></div>
+				</dl>
+				<a class="text-link" href={href("/story/")}>Meet the chef and producers <Icon name="arrow" /></a>
+			</div>
+		</div>
+	</section>
+
+	<section class="section teaser" aria-labelledby="teaser-title">
+		<div class="wrap teaser__grid">
+			<div class="teaser__intro">
+				<p class="eyebrow">The menu</p>
+				<h2 id="teaser-title">Read it slowly, <em class="display-italic">order generously</em></h2>
+				<p class="muted">Most tables share three to four dishes per two people. The {TASTING.courses.length}-course Bara tasting menu is {formatRupiah(TASTING.price)} per guest.</p>
+				<Photo src="sambal-flight" alt="A line of bowls holding red, orange and green sambal" ratio="4/5" sizes="(max-width: 900px) 92vw, 30vw" class="teaser__photo" position="50% 40%" />
+			</div>
+			<div class="teaser__menu">
+				<h3 class="teaser__heading">From the kitchen</h3>
+				<ul class="menu-lines">
+					{
+						teaser.map((item) => (
+							<li>
+								<div class="leader">
+									<span class="leader__name">{item.name}</span>
+									<span class="leader__dots" aria-hidden="true" />
+									<span class="leader__price">{formatRupiah(item.price)}</span>
+								</div>
+								<p class="muted">{item.description}</p>
+							</li>
+						))
+					}
+				</ul>
+				<h3 class="teaser__heading">From the bar and pastry</h3>
+				<ul class="menu-lines">
+					{
+						teaserDrinks.map((item) => (
+							<li>
+								<div class="leader">
+									<span class="leader__name">{item.name}</span>
+									<span class="leader__dots" aria-hidden="true" />
+									<span class="leader__price">{formatRupiah(item.price)}</span>
+								</div>
+								<p class="muted">{item.description}</p>
+							</li>
+						))
+					}
+				</ul>
+				<div class="teaser__links">
+					<a class="btn btn--brass" href={href("/menu/")}>Full menu</a>
+					<a class="text-link" href={href("/menu/#tasting")}>Tasting menu <Icon name="arrow" /></a>
+					<a class="text-link" href={href("/menu/#drinks")}>Drinks <Icon name="arrow" /></a>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="cta" aria-labelledby="cta-title">
+		<div class="cta__media">
+			<Photo src="flame" alt="" sizes="100vw" widths={[640, 1024, 1600]} position="50% 45%" />
+		</div>
+		<div class="wrap cta__inner">
+			<div class="cta__copy">
+				<p class="eyebrow">Reservations</p>
+				<h2 id="cta-title">Your table, <em class="display-italic">by the fire</em></h2>
+				<p class="lead">Book up to 60 days ahead. We hold tables for 15 minutes and you can cancel free of charge up to 24 hours before.</p>
+			</div>
+			<form class="cta__form" action={href("/reserve/")} method="get">
+				<div class="field">
+					<label for="cta-party">Guests</label>
+					<select class="input" id="cta-party" name="party">
+						{Array.from({ length: 8 }, (_, i) => <option value={i + 1} selected={i === 1}>{i + 1} {i === 0 ? "guest" : "guests"}</option>)}
+					</select>
+				</div>
+				<div class="field">
+					<label for="cta-date">Date</label>
+					<select class="input" id="cta-date" name="date" data-quick-dates>
+						{quickDates.map((offset) => <option value={String(offset)}>{offset === 0 ? "Today" : offset === 1 ? "Tomorrow" : `In ${offset} days`}</option>)}
+					</select>
+				</div>
+				<button class="btn btn--ember" type="submit">Find a table <Icon name="arrow" /></button>
+			</form>
+		</div>
+	</section>
+
+	<section class="section events" aria-labelledby="events-title">
+		<div class="wrap">
+			<div class="section-head">
+				<div>
+					<p class="eyebrow">Events</p>
+					<h2 id="events-title">Nights worth <em class="display-italic">planning around</em></h2>
+				</div>
+				<a class="text-link" href={href("/events/")}>All events <Icon name="arrow" /></a>
+			</div>
+			<div class="events__grid">
+				{EVENTS.map((event) => <EventCard event={event} />)}
+			</div>
+		</div>
+	</section>
+
+	<section class="section private section--raised" aria-labelledby="private-title">
+		<div class="wrap private__grid">
+			<div class="private__copy stack" style="--flow: var(--space-5)">
+				<p class="eyebrow">Private dining</p>
+				<h2 id="private-title">Ruang Bara, <em class="display-italic">a room of your own</em></h2>
+				<p class="lead">A teak-panelled room behind the grill for 8 to 18 guests, with its own entrance, sound system and a window onto the coals.</p>
+				<ul class="ticks">
+					<li><Icon name="check" />Set menus from Rp 650.000 per guest</li>
+					<li><Icon name="check" />Minimum spend from Rp 12.000.000 on weeknights</li>
+					<li><Icon name="check" />A dedicated host and sommelier for the evening</li>
+				</ul>
+				<div class="hero__actions">
+					<a class="btn btn--ember" href={href("/private-dining/")}>Plan an event</a>
+					<a class="text-link" href={href("/private-dining/#menus")}>See the menus <Icon name="arrow" /></a>
+				</div>
+			</div>
+			<div class="private__media" data-reveal>
+				<Photo src="private-room" alt="A long candle-lit table set with glassware in a dark, warm room" ratio="5/4" sizes="(max-width: 900px) 92vw, 50vw" />
+			</div>
+		</div>
+	</section>
+
+	<section class="section visit" aria-labelledby="visit-title">
+		<div class="wrap visit__grid">
+			<div class="stack" style="--flow: var(--space-5)">
+				<p class="eyebrow">Location and hours</p>
+				<h2 id="visit-title">Find the smoke on <em class="display-italic">Senopati</em></h2>
+				<address class="visit__address">
+					<Icon name="pin" />
+					<span>{SITE.address.streetAddress}, {SITE.address.addressLocality} {SITE.address.postalCode}</span>
+				</address>
+				<HoursList />
+				<p class="muted">{POLICIES.valet}</p>
+				<a class="text-link" href={href("/visit/")}>Parking, dress code and FAQ <Icon name="arrow" /></a>
+			</div>
+			<MapArt />
+		</div>
+	</section>
 </BaseLayout>
+
+<style>
+	/* ---------- hero ---------- */
+	.hero {
+		position: relative;
+		display: grid;
+		grid-template-rows: 1fr auto;
+		min-height: max(680px, 100svh);
+		padding-top: calc(var(--header-h) + var(--space-6));
+		isolation: isolate;
+		overflow: hidden;
+	}
+
+	.hero__media {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+	}
+
+	.hero__media :global(.photo) {
+		height: 100%;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.hero__media :global(img) {
+			animation: slow-zoom 18s var(--ease-out) both;
+		}
+	}
+
+	@keyframes slow-zoom {
+		from {
+			transform: scale(1.08);
+		}
+	}
+
+	.hero__media::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background:
+			linear-gradient(90deg, rgb(18 16 16 / 0.9) 0%, rgb(18 16 16 / 0.55) 42%, rgb(18 16 16 / 0.1) 75%),
+			linear-gradient(0deg, rgb(18 16 16 / 1) 0%, rgb(18 16 16 / 0) 38%);
+	}
+
+	.hero__glow {
+		position: absolute;
+		inset: auto 0 0 auto;
+		width: 70%;
+		height: 60%;
+		background: radial-gradient(closest-side, rgb(226 104 60 / 0.35), transparent);
+		z-index: 1;
+		pointer-events: none;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.hero__glow {
+			animation: flicker 1.6s ease-out both;
+		}
+	}
+
+	@keyframes flicker {
+		0% {
+			opacity: 0.7;
+		}
+		40% {
+			opacity: 1;
+		}
+		60% {
+			opacity: 0.8;
+		}
+		100% {
+			opacity: 0.95;
+		}
+	}
+
+	.hero__inner {
+		display: grid;
+		align-items: end;
+		gap: var(--space-7);
+		padding-bottom: var(--space-7);
+	}
+
+	@media (min-width: 1100px) {
+		.hero__inner {
+			grid-template-columns: 1fr 320px;
+		}
+	}
+
+	.hero__copy {
+		display: grid;
+		gap: var(--space-5);
+		justify-items: start;
+		max-width: 760px;
+	}
+
+	.hero h1 {
+		font-size: clamp(3rem, 1.4rem + 6.4vw, 7.25rem);
+		line-height: 0.98;
+		letter-spacing: -0.02em;
+	}
+
+	.hero h1 em {
+		display: block;
+		color: var(--brass);
+		font-weight: 400;
+	}
+
+	.hero__lead {
+		max-width: 46ch;
+		font-size: var(--step-1);
+		color: var(--cream-dim);
+	}
+
+	.hero__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3) var(--space-5);
+	}
+
+	.tonight {
+		display: grid;
+		gap: var(--space-3);
+		padding: var(--space-5);
+		background: rgb(18 16 16 / 0.72);
+		backdrop-filter: blur(10px);
+		border: var(--rule);
+		border-radius: var(--radius-3);
+		box-shadow: var(--shadow-2);
+	}
+
+	.tonight__label {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		font-size: var(--step--1);
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
+		color: var(--brass);
+	}
+
+	.tonight__dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--ember);
+		box-shadow: 0 0 0 4px rgb(226 104 60 / 0.25);
+	}
+
+	.tonight__date {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+	}
+
+	.tonight__slots {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.tonight__slots :global(a) {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 var(--space-4);
+		border: 1px solid rgb(201 164 106 / 0.5);
+		border-radius: var(--radius-pill);
+		font-variant-numeric: tabular-nums;
+		text-decoration: none;
+		transition: background var(--dur-1), color var(--dur-1), border-color var(--dur-1);
+	}
+
+	.tonight__slots :global(a:hover) {
+		background: var(--brass);
+		color: var(--char-950);
+	}
+
+	.tonight__note {
+		font-size: var(--step--1);
+		color: var(--smoke-300);
+	}
+
+	.hero__facts {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		margin-bottom: var(--space-6);
+		padding: 0;
+		list-style: none;
+		border-top: var(--rule);
+	}
+
+	.hero__facts li {
+		display: grid;
+		padding: var(--space-4) var(--space-4) 0 0;
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+	}
+
+	.hero__facts span {
+		font-family: var(--font-body);
+		font-size: 0.8125rem;
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
+		color: var(--brass);
+	}
+
+	@media (min-width: 900px) {
+		.hero__facts {
+			grid-template-columns: repeat(4, 1fr);
+		}
+
+		.hero__facts li + li {
+			padding-left: var(--space-5);
+			border-left: var(--rule);
+		}
+	}
+
+	@media (max-width: 899px) {
+		.hero__facts li:nth-child(n + 3) {
+			padding-top: var(--space-4);
+		}
+	}
+
+	@media (max-width: 1099px) {
+		.tonight {
+			max-width: 520px;
+		}
+	}
+
+	/* ---------- highlights ---------- */
+	.highlights__list {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: var(--space-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.dish {
+		display: grid;
+		gap: var(--space-4);
+		align-content: start;
+	}
+
+	.dish :global(.photo) {
+		border-radius: var(--radius-2);
+	}
+
+	.dish :global(img) {
+		transition: transform 900ms var(--ease-out);
+	}
+
+	.dish:hover :global(img) {
+		transform: scale(1.05);
+	}
+
+	.dish__body {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.dish__num {
+		font-family: var(--font-display);
+		font-style: italic;
+		color: var(--ember);
+	}
+
+	.dish h3 {
+		font-size: var(--step-2);
+	}
+
+	.dish__local {
+		font-size: var(--step--1);
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--brass);
+	}
+
+	.dish__desc {
+		color: var(--cream-dim);
+	}
+
+	.dish__meta {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding-top: var(--space-3);
+		border-top: var(--rule);
+	}
+
+	.dish__price {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		color: var(--brass);
+	}
+
+	@media (max-width: 1100px) {
+		.highlights__list {
+			grid-template-columns: repeat(2, 1fr);
+			gap: var(--space-7) var(--space-5);
+		}
+	}
+
+	@media (max-width: 720px) {
+		.highlights__list {
+			grid-template-columns: none;
+			grid-auto-flow: column;
+			grid-auto-columns: 78%;
+			overflow-x: auto;
+			scroll-snap-type: x mandatory;
+			margin-inline: calc(var(--gutter) * -1);
+			padding-inline: var(--gutter);
+			scroll-padding-inline: var(--gutter);
+			padding-bottom: var(--space-3);
+			scrollbar-width: thin;
+		}
+
+		.dish {
+			scroll-snap-align: start;
+		}
+	}
+
+	/* ---------- story ---------- */
+	.story__grid {
+		display: grid;
+		gap: var(--space-8);
+		align-items: center;
+	}
+
+	@media (min-width: 900px) {
+		.story__grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.story__media {
+		position: relative;
+		padding-right: 18%;
+		padding-bottom: 12%;
+	}
+
+	.story__media > :global(.photo:first-child) {
+		border-radius: var(--radius-3);
+	}
+
+	.story__media :global(.story__inset) {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		width: 42%;
+		border: 6px solid var(--char-900);
+		border-radius: var(--radius-3);
+		box-shadow: var(--shadow-2);
+	}
+
+	.stats {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--space-4);
+		margin: 0;
+		padding-block: var(--space-5);
+		border-block: var(--rule);
+	}
+
+	.stats dt {
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		line-height: 1;
+		color: var(--ember);
+	}
+
+	.stats dd {
+		margin: var(--space-2) 0 0;
+		font-size: var(--step--1);
+		color: var(--smoke-300);
+	}
+
+	/* ---------- teaser ---------- */
+	.teaser__grid {
+		display: grid;
+		gap: var(--space-8);
+	}
+
+	@media (min-width: 900px) {
+		.teaser__grid {
+			grid-template-columns: 5fr 7fr;
+		}
+	}
+
+	.teaser__intro {
+		display: grid;
+		gap: var(--space-5);
+		align-content: start;
+	}
+
+	.teaser__intro :global(.teaser__photo) {
+		border-radius: var(--radius-3);
+		margin-top: var(--space-3);
+	}
+
+	@media (max-width: 899px) {
+		.teaser__intro :global(.teaser__photo) {
+			aspect-ratio: 16 / 9 !important;
+		}
+	}
+
+	.teaser__menu {
+		padding: clamp(1.5rem, 4vw, 3.5rem);
+		border: var(--rule);
+		border-radius: var(--radius-3);
+		background: linear-gradient(180deg, rgb(201 164 106 / 0.05), transparent 30%), var(--char-900);
+	}
+
+	.teaser__heading {
+		font-family: var(--font-body);
+		font-size: var(--step--1);
+		font-weight: 500;
+		letter-spacing: 0.22em;
+		text-transform: uppercase;
+		color: var(--ember);
+		margin-bottom: var(--space-4);
+	}
+
+	.menu-lines {
+		display: grid;
+		gap: var(--space-5);
+		margin: 0 0 var(--space-7);
+		padding: 0;
+		list-style: none;
+	}
+
+	.menu-lines p {
+		margin-top: var(--space-1);
+		max-width: 56ch;
+	}
+
+	.teaser__links {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3) var(--space-5);
+	}
+
+	/* ---------- cta ---------- */
+	.cta {
+		position: relative;
+		padding-block: var(--section);
+		isolation: isolate;
+		overflow: hidden;
+	}
+
+	.cta__media {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+	}
+
+	.cta__media :global(.photo) {
+		height: 100%;
+	}
+
+	.cta__media::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(90deg, rgb(18 16 16 / 0.94) 20%, rgb(18 16 16 / 0.6) 70%, rgb(18 16 16 / 0.4));
+	}
+
+	.cta__inner {
+		display: grid;
+		gap: var(--space-7);
+		align-items: end;
+	}
+
+	@media (min-width: 1000px) {
+		.cta__inner {
+			grid-template-columns: 1.1fr 1fr;
+		}
+	}
+
+	.cta__copy {
+		display: grid;
+		gap: var(--space-4);
+	}
+
+	.cta__form {
+		display: grid;
+		gap: var(--space-4);
+		padding: var(--space-5);
+		background: rgb(18 16 16 / 0.78);
+		backdrop-filter: blur(8px);
+		border: var(--rule);
+		border-radius: var(--radius-3);
+	}
+
+	@media (min-width: 600px) {
+		.cta__form {
+			grid-template-columns: 1fr 1fr auto;
+			align-items: end;
+		}
+	}
+
+	/* ---------- events ---------- */
+	.events__grid {
+		display: grid;
+		gap: var(--space-5);
+		grid-template-columns: repeat(3, 1fr);
+	}
+
+	@media (max-width: 1100px) {
+		.events__grid {
+			grid-template-columns: repeat(2, 1fr);
+		}
+
+		.events__grid > :global(:last-child) {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (max-width: 720px) {
+		.events__grid {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	/* ---------- private ---------- */
+	.private__grid {
+		display: grid;
+		gap: var(--space-8);
+		align-items: center;
+	}
+
+	@media (min-width: 900px) {
+		.private__grid {
+			grid-template-columns: 5fr 6fr;
+		}
+	}
+
+	.private__media :global(.photo) {
+		border-radius: var(--radius-3);
+	}
+
+	.ticks {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.ticks li {
+		display: flex;
+		gap: var(--space-3);
+		align-items: flex-start;
+	}
+
+	.ticks :global(svg) {
+		flex: none;
+		margin-top: 3px;
+		color: var(--ember);
+	}
+
+	/* ---------- visit ---------- */
+	.visit__grid {
+		display: grid;
+		gap: var(--space-8);
+		align-items: center;
+	}
+
+	@media (min-width: 900px) {
+		.visit__grid {
+			grid-template-columns: 1fr 1.2fr;
+		}
+	}
+
+	.visit__address {
+		display: flex;
+		gap: var(--space-3);
+		font-style: normal;
+		font-size: var(--step-1);
+	}
+
+	.visit__address :global(svg) {
+		flex: none;
+		margin-top: 4px;
+		color: var(--ember);
+	}
+
+	@media (max-width: 899px) {
+		.story__copy,
+		.private__copy {
+			order: -1;
+		}
+	}
+</style>
+
+<script>
+	import { href } from "@showcase/seo";
+	import { dateStatus, formatShortDate, isoDate, slotsFor, today } from "../lib/reservations";
+
+	// Tonight's widget: the next open dinner times for two in the dining room.
+	const now = new Date();
+	let day = today(now);
+	let label = "Tables tonight";
+	for (let i = 0; i < 14; i += 1) {
+		if (dateStatus(isoDate(day), 2, "dining") === null) break;
+		day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+		label = "Next open tables";
+	}
+	const iso = isoDate(day);
+	const slots = slotsFor(iso, 2, "dining").filter((slot) => slot.service === "dinner" && (slot.state === "open" || slot.state === "low"));
+	const list = document.querySelector<HTMLElement>("[data-tonight-slots]");
+	const title = document.querySelector<HTMLElement>("[data-tonight-title]");
+	const date = document.querySelector<HTMLElement>("[data-tonight-date]");
+	const note = document.querySelector<HTMLElement>("[data-tonight-note]");
+	if (list && title && date && note) {
+		title.textContent = label;
+		date.textContent = iso === isoDate(now) ? `Tonight, ${formatShortDate(iso)}` : formatShortDate(iso);
+		const pick = slots.length > 4 ? [slots[0], slots[Math.floor(slots.length / 2)], slots[slots.length - 1]] : slots;
+		list.innerHTML = "";
+		for (const slot of pick) {
+			const li = document.createElement("li");
+			const a = document.createElement("a");
+			a.href = `${href("/reserve/")}?party=2&seating=dining&date=${iso}&time=${slot.time}`;
+			a.textContent = slot.time;
+			a.setAttribute("aria-label", `Book ${slot.time} on ${formatShortDate(iso)} for 2`);
+			li.append(a);
+			list.append(li);
+		}
+		note.textContent = pick.length
+			? `Times for 2 guests in the dining room. ${slots.filter((s) => s.state === "low").length ? "Some are nearly full." : ""}`
+			: "The dining room is fully booked; try the counter or the terrace.";
+	}
+
+	// Quick finder: turn day offsets into real dates.
+	const select = document.querySelector<HTMLSelectElement>("[data-quick-dates]");
+	if (select) {
+		for (const option of Array.from(select.options)) {
+			const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + Number(option.value));
+			const iso = isoDate(d);
+			option.value = iso;
+			const closed = d.getDay() === 1;
+			option.textContent = `${option.textContent?.startsWith("In") ? "" : `${option.textContent}, `}${formatShortDate(iso)}${closed ? " (closed)" : ""}`;
+			option.disabled = closed;
+		}
+		if (select.selectedOptions[0]?.disabled) select.selectedIndex = Array.from(select.options).findIndex((o) => !o.disabled);
+	}
+</script>

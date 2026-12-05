@@ -1,0 +1,170 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import { ARTICLES } from "../../data/journal";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const title = "Journal: batik care, motifs and natural dye";
+const description = "Notes from the Kirana Atelier workshop: how to care for hand-drawn batik, how to read a parang motif, and how natural indigo goes from leaf to vat.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Journal", path: "/journal/" },
+];
+const [lead, ...rest] = ARTICLES;
+const formatDate = (date: string) => new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path: "/journal/", name: `${title} | Kirana Atelier`, description, hasBreadcrumb: true }),
+	breadcrumbNode("/journal/", crumbs),
+	itemListNode("/journal/", ARTICLES.map((article) => ({ name: article.title, path: `/journal/${article.slug}/` })), "Kirana Atelier journal"),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="page-head jr__head">
+				<p class="eyebrow">Journal</p>
+				<h1 class="display">Notes from the <em>workshop</em></h1>
+				<p class="lede">Practical guides and stories from our pembatik, dyers and tailors in Yogyakarta. New notes every month.</p>
+			</header>
+
+			<article class="jr-lead">
+				<a class="jr-lead__link" href={href(`/journal/${lead.slug}/`)}>
+					<Photo src={lead.image} alt={lead.imageAlt} ratio="16/10" position={lead.position} sizes="(min-width: 64rem) 58vw, 100vw" eager />
+					<div class="jr-lead__text">
+						<p class="eyebrow">{lead.category} · {lead.readMinutes} min read</p>
+						<h2>{lead.title}</h2>
+						<p>{lead.dek}</p>
+						<p class="jr__by">
+							{lead.author}, {lead.authorRole} · <time datetime={lead.date}>{formatDate(lead.date)}</time>
+						</p>
+						<span class="link-arrow"><span>Read the story</span><Icon name="arrow-right" size={18} /></span>
+					</div>
+				</a>
+			</article>
+
+			<div class="jr__grid">
+				{
+					rest.map((article, index) => (
+						<article class="jr-card" data-reveal style={`--reveal-delay:${index * 80}ms`}>
+							<a href={href(`/journal/${article.slug}/`)}>
+								<Photo src={article.image} alt={article.imageAlt} ratio="4/5" position={article.position} sizes="(min-width: 48rem) 40vw, 100vw" />
+								<p class="eyebrow">{article.category} · {article.readMinutes} min read</p>
+								<h2>{article.title}</h2>
+								<p>{article.dek}</p>
+								<p class="jr__by">
+									{article.author} · <time datetime={article.date}>{formatDate(article.date)}</time>
+								</p>
+							</a>
+						</article>
+					))
+				}
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.jr__head h1 em {
+		color: var(--indigo);
+	}
+
+	.jr-lead__link {
+		display: grid;
+		gap: var(--s-5);
+		text-decoration: none;
+	}
+
+	@media (min-width: 64rem) {
+		.jr-lead__link {
+			grid-template-columns: 7fr 5fr;
+			gap: var(--s-8);
+			align-items: center;
+		}
+	}
+
+	.jr-lead__text {
+		display: grid;
+		gap: var(--s-3);
+		justify-items: start;
+	}
+
+	.jr-lead h2 {
+		font-size: var(--step-5);
+	}
+
+	.jr-lead__text > p:not(.eyebrow):not(.jr__by) {
+		font-size: var(--step-1);
+		color: var(--ink-soft);
+	}
+
+	.jr-lead__link:hover h2,
+	.jr-card a:hover h2 {
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.12em;
+	}
+
+	.jr-lead__link :global(img),
+	.jr-card :global(img) {
+		transition: transform 400ms var(--ease-out);
+	}
+
+	.jr-lead__link:hover :global(img),
+	.jr-card a:hover :global(img) {
+		transform: scale(1.03);
+	}
+
+	.jr__by {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.jr__grid {
+		display: grid;
+		gap: var(--s-8);
+		margin-top: var(--section);
+		padding-top: var(--s-8);
+		border-top: 1px solid var(--rule);
+	}
+
+	@media (min-width: 48rem) {
+		.jr__grid {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--s-6);
+		}
+
+		.jr-card:nth-child(2) {
+			margin-top: var(--s-9);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.jr__grid {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--s-9);
+			padding-inline: 8%;
+		}
+	}
+
+	.jr-card a {
+		display: grid;
+		gap: var(--s-3);
+		text-decoration: none;
+	}
+
+	.jr-card .eyebrow {
+		margin-top: var(--s-2);
+	}
+
+	.jr-card h2 {
+		font-size: var(--step-4);
+	}
+
+	.jr-card a > p:not(.eyebrow):not(.jr__by) {
+		color: var(--ink-soft);
+	}
+</style>

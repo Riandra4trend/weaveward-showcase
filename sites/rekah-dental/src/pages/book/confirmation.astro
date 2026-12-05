@@ -1,0 +1,557 @@
+---
+import { DEMO_NOTICE, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { SITE, telHref } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/book/confirmation/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Book an appointment", path: "/book/" },
+	{ name: "Confirmation", path },
+];
+const title = "Booking confirmation";
+const description = "Your Rekah Dental booking summary, calendar file and what to bring. This demo saves bookings on your device only.";
+const bring = [
+	"Your KTP, passport or KITAS, or your child's Kartu Identitas Anak",
+	"Your insurance card if you plan to claim",
+	"Recent dental X-rays and the names of any medicines you take",
+	"For children, a parent or guardian, plus the child's health book",
+	"Glasses if you need them to read the health form",
+];
+---
+
+<BaseLayout title={title} description={description} path={path} crumbs={crumbs} noindex mobileBar={false} jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true })]}>
+	<main id="main" class="confirm-main">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+		</div>
+
+		<div class="container confirm-wrap">
+			<header class="confirm-hero">
+				<span class="skeleton hero-skeleton" data-hero-icon="loading"></span>
+				<span class="tick" data-hero-icon="found" hidden><Icon name="check" size={36} strokeWidth={2.5} /></span>
+				<span class="empty-icon" data-hero-icon="cancelled" hidden><Icon name="calendar" size={36} /></span>
+				<span class="empty-icon" data-hero-icon="missing" hidden><Icon name="search" size={36} /></span>
+				<p class="eyebrow" data-hero-ref hidden>Reference <span data-field="ref"></span></p>
+				<h1 tabindex="-1" data-heading>Booking confirmation</h1>
+				<p class="lede" data-hero-lede>Looking up your booking</p>
+			</header>
+
+			<!-- Loading state, replaced by the script -->
+			<section class="state state--loading" data-state="loading" aria-hidden="true">
+				<span class="skeleton" style="width: 100%; height: 14rem"></span>
+			</section>
+
+			<!-- Booking found -->
+			<section class="state" data-state="found" hidden>
+				<div class="notice notice--coral demo">
+					<Icon name="info" />
+					<p><strong>Nothing was booked and nothing was paid.</strong> {DEMO_NOTICE} The booking is saved in this browser only, so its slot no longer shows as free here.</p>
+				</div>
+
+				<div class="confirm-grid">
+					<div class="ticket">
+						<div class="ticket-date">
+							<span data-field="month"></span>
+							<strong data-field="day"></strong>
+							<span data-field="weekday"></span>
+						</div>
+						<dl class="ticket-details">
+							<div><dt>Time</dt><dd data-field="time"></dd></div>
+							<div><dt>Treatment</dt><dd data-field="reason"></dd></div>
+							<div><dt>Dentist</dt><dd data-field="dentist"></dd></div>
+							<div><dt>Clinic</dt><dd data-field="clinic"></dd></div>
+							<div><dt>Patient</dt><dd data-field="patient"></dd></div>
+							<div><dt>Estimated price</dt><dd data-field="price"></dd></div>
+						</dl>
+						<div class="ticket-actions">
+							<button type="button" class="btn" data-ics><Icon name="download" />Add to calendar (.ics)</button>
+							<a class="btn btn--secondary" data-directions href={href("/clinics/")}><Icon name="pin" />Directions</a>
+						</div>
+					</div>
+
+					<div class="side">
+						<section class="bring" aria-labelledby="bring-title">
+							<h2 id="bring-title">What to bring</h2>
+							<ul class="ticks">{bring.map((item) => <li>{item}</li>)}</ul>
+						</section>
+						<section class="before" aria-labelledby="before-title">
+							<h2 id="before-title">Before your visit</h2>
+							<ul role="list">
+								<li><Icon name="clock" size={20} /><span>Arrive 10 minutes early for a short health form.</span></li>
+								<li><Icon name="chat" size={20} /><span data-field="reminder"></span></li>
+								<li><Icon name="phone" size={20} /><span>Running late or unwell? Call <a data-clinic-phone href={telHref(SITE.telephone)}>{SITE.telephone}</a>.</span></li>
+							</ul>
+						</section>
+						<section class="manage" aria-labelledby="manage-title">
+							<h2 id="manage-title">Need to change it?</h2>
+							<p class="muted">Cancelling frees the slot straight away. There is no cancellation fee.</p>
+							<div class="manage-actions">
+								<button type="button" class="btn btn--secondary" data-cancel><Icon name="trash" />Cancel this booking</button>
+								<div class="cancel-confirm" hidden data-cancel-confirm>
+									<p>Cancel this appointment?</p>
+									<button type="button" class="btn btn--sm cancel-yes" data-cancel-yes>Yes, cancel it</button>
+									<button type="button" class="btn btn--ghost btn--sm" data-cancel-no>Keep it</button>
+								</div>
+							</div>
+						</section>
+					</div>
+				</div>
+			</section>
+
+			<!-- Cancelled -->
+			<section class="state state--empty" data-state="cancelled" hidden>
+				<div class="empty-actions">
+					<a class="btn btn--lg" href={href("/book/")}><Icon name="calendar" />Book a new time</a>
+					<a class="btn btn--secondary btn--lg" href={href("/")}>Back to home</a>
+				</div>
+			</section>
+
+			<!-- Nothing found -->
+			<section class="state state--empty" data-state="missing" hidden>
+				<ul role="list" class="other-bookings" data-others hidden></ul>
+				<div class="empty-actions">
+					<a class="btn btn--lg" href={href("/book/")}><Icon name="calendar" />Book an appointment</a>
+					<a class="btn btn--secondary btn--lg" href={telHref(SITE.telephone)}><Icon name="phone" />Call {SITE.telephone}</a>
+				</div>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { formatRupiah, href } from "@showcase/seo";
+	import { CLINICS } from "../../data/clinics";
+	import { DENTISTS } from "../../data/dentists";
+	import { BOOKINGS_EVENT, bookingIcs, cancelBooking, findBooking, formatDate, formatShortDate, getReason, loadBookings, type Booking } from "../../lib/booking";
+	import { escapeHtml, toast } from "../../lib/ui";
+
+	const states = Array.from(document.querySelectorAll<HTMLElement>("[data-state]"));
+	const heading = document.querySelector<HTMLElement>("[data-heading]")!;
+	const lede = document.querySelector<HTMLElement>("[data-hero-lede]")!;
+	const titles: Record<string, string> = {
+		found: "Appointment confirmed",
+		cancelled: "Booking cancelled",
+		missing: "No booking to show",
+	};
+	const ledes: Record<string, string> = {
+		cancelled: "The slot is free again. Demo only: nothing had been booked with a real clinic.",
+		missing: "We could not find that booking in this browser. Bookings in this demo are saved on the device you made them on.",
+	};
+	const show = (name: string, focus = false, text?: string) => {
+		states.forEach((state) => (state.hidden = state.dataset.state !== name));
+		document.querySelectorAll<HTMLElement>("[data-hero-icon]").forEach((icon) => (icon.hidden = icon.dataset.heroIcon !== name));
+		document.querySelector<HTMLElement>("[data-hero-ref]")!.hidden = name !== "found";
+		heading.textContent = titles[name] ?? heading.textContent;
+		lede.textContent = text ?? ledes[name] ?? "";
+		if (focus) heading.focus();
+	};
+	const set = (field: string, text: string) => {
+		const element = document.querySelector<HTMLElement>(`[data-field="${field}"]`);
+		if (element) element.textContent = text;
+	};
+
+	let booking: Booking | undefined;
+
+	function render() {
+		const ref = new URLSearchParams(location.search).get("ref") ?? "";
+		booking = ref ? findBooking(ref) : undefined;
+		if (!booking) {
+			const others = loadBookings().slice(-3).reverse();
+			const list = document.querySelector<HTMLElement>("[data-others]")!;
+			list.hidden = others.length === 0;
+			list.innerHTML = others
+				.map((entry) => {
+					const reason = getReason(entry.reason);
+					return `<li><a href="${href("/book/confirmation/")}?ref=${encodeURIComponent(entry.ref)}"><strong>${escapeHtml(reason?.name ?? "Appointment")}</strong><span>${escapeHtml(formatShortDate(entry.date))}, ${entry.time} · ${entry.ref}</span></a></li>`;
+				})
+				.join("");
+			show("missing");
+			return;
+		}
+		const reason = getReason(booking.reason);
+		const clinic = CLINICS.find((entry) => entry.slug === booking!.clinic)!;
+		const dentist = DENTISTS.find((entry) => entry.slug === booking!.dentist);
+		const date = new Date(`${booking.date}T00:00:00Z`);
+		const firstName = booking.patient.name.split(/\s+/)[0] ?? "";
+		set("ref", booking.ref);
+		set("month", date.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" }));
+		set("day", String(date.getUTCDate()));
+		set("weekday", date.toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" }));
+		set("time", `${booking.time}, about ${booking.minutes} minutes`);
+		set("reason", reason?.name ?? booking.reason);
+		set("dentist", dentist ? `${dentist.name}, ${dentist.role.toLowerCase()}` : "");
+		set("clinic", `${clinic.name}, ${clinic.address.streetAddress}, ${clinic.address.addressLocality}`);
+		set("patient", `${booking.patient.name} (${booking.patient.kind === "returning" ? "returning" : "new"} patient)`);
+		set("price", reason ? `From ${formatRupiah(reason.priceFrom)}, paid at the clinic` : "Confirmed at the clinic");
+		set(
+			"reminder",
+			booking.patient.reminder ? `A WhatsApp reminder would go to ${booking.patient.phone} the day before.` : "You chose not to get a reminder, so add it to your calendar.",
+		);
+		document.querySelector<HTMLAnchorElement>("[data-directions]")!.href = href(`/clinics/${clinic.slug}/#directions`);
+		const phone = document.querySelector<HTMLAnchorElement>("[data-clinic-phone]")!;
+		phone.href = `tel:${clinic.telephone.replace(/[^\d+]/g, "")}`;
+		phone.textContent = clinic.telephone;
+		show("found", false, `${firstName ? `${firstName}, we` : "We"} will see you on ${formatDate(booking.date)} at ${booking.time}.`);
+	}
+
+	document.querySelector("[data-ics]")?.addEventListener("click", () => {
+		if (!booking) return;
+		const clinic = CLINICS.find((entry) => entry.slug === booking!.clinic)!;
+		const dentist = DENTISTS.find((entry) => entry.slug === booking!.dentist);
+		const ics = bookingIcs(
+			booking,
+			clinic.name,
+			`${clinic.address.streetAddress}, ${clinic.address.addressLocality} ${clinic.address.postalCode}`,
+			dentist?.name ?? "your dentist",
+			getReason(booking.reason)?.name ?? "Dental appointment",
+		);
+		const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+		const link = document.createElement("a");
+		link.href = url;
+		link.download = `rekah-${booking.ref.toLowerCase()}.ics`;
+		document.body.append(link);
+		link.click();
+		link.remove();
+		window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+		toast("Calendar file downloaded");
+	});
+
+	const cancelButton = document.querySelector<HTMLButtonElement>("[data-cancel]")!;
+	const cancelConfirm = document.querySelector<HTMLElement>("[data-cancel-confirm]")!;
+	cancelButton.addEventListener("click", () => {
+		cancelButton.hidden = true;
+		cancelConfirm.hidden = false;
+		cancelConfirm.querySelector<HTMLButtonElement>("[data-cancel-no]")!.focus();
+	});
+	cancelConfirm.querySelector("[data-cancel-no]")!.addEventListener("click", () => {
+		cancelConfirm.hidden = true;
+		cancelButton.hidden = false;
+		cancelButton.focus();
+	});
+	cancelConfirm.querySelector("[data-cancel-yes]")!.addEventListener("click", () => {
+		if (!booking) return;
+		cancelBooking(booking.ref);
+		show("cancelled", true);
+		toast("Booking cancelled and the slot released");
+	});
+
+	window.addEventListener(BOOKINGS_EVENT, () => {
+		if (!document.querySelector<HTMLElement>('[data-state="cancelled"]')!.hidden) return;
+		render();
+	});
+	window.addEventListener("storage", (event) => {
+		if (event.key === "rekah-bookings") render();
+	});
+	render();
+
+</script>
+
+<style>
+	.confirm-main {
+		background: linear-gradient(180deg, var(--sky) 0, var(--white) 30rem);
+		padding-block: var(--space-4) var(--section);
+	}
+
+	.confirm-wrap {
+		margin-top: var(--space-5);
+	}
+
+	.state {
+		display: grid;
+		gap: var(--space-6);
+		animation: rise var(--dur-3) var(--ease-out);
+	}
+
+	.state[hidden] {
+		display: none;
+	}
+
+	.state--loading {
+		gap: var(--space-4);
+		max-width: 48rem;
+	}
+
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(10px);
+		}
+	}
+
+	.confirm-hero {
+		display: grid;
+		gap: var(--space-3);
+		justify-items: start;
+	}
+
+	.confirm-hero {
+		margin-bottom: var(--space-6);
+	}
+
+	.hero-skeleton {
+		width: 4.5rem;
+		height: 4.5rem;
+		border-radius: 50% !important;
+	}
+
+	.confirm-hero [hidden] {
+		display: none;
+	}
+
+	.confirm-hero h1 {
+		font-size: var(--step-4);
+	}
+
+	[data-heading]:focus-visible {
+		box-shadow: none;
+		outline: none;
+	}
+
+	.tick {
+		display: grid;
+		place-items: center;
+		width: 4.5rem;
+		height: 4.5rem;
+		border-radius: 50%;
+		background: var(--teal-600);
+		color: var(--white);
+		box-shadow: 0 0 0 10px var(--teal-100);
+		animation: pop 600ms var(--ease-out);
+	}
+
+	@keyframes pop {
+		0% {
+			transform: scale(0.3);
+			opacity: 0;
+		}
+		70% {
+			transform: scale(1.1);
+		}
+	}
+
+	.demo {
+		max-width: 56rem;
+	}
+
+	.confirm-grid {
+		display: grid;
+		gap: var(--space-6);
+		align-items: start;
+	}
+
+	@media (min-width: 64em) {
+		.confirm-grid {
+			grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+			gap: var(--space-7);
+		}
+	}
+
+	.ticket {
+		position: relative;
+		display: grid;
+		gap: var(--space-5);
+		padding: clamp(1.25rem, 1rem + 2vw, 2.5rem);
+		border-radius: var(--radius-xl);
+		background: var(--white);
+		border: 1px solid var(--line);
+		box-shadow: var(--shadow-3);
+	}
+
+	@media (min-width: 40em) {
+		.ticket {
+			grid-template-columns: 8.5rem 1fr;
+			column-gap: var(--space-6);
+		}
+
+		.ticket-actions {
+			grid-column: 1 / -1;
+		}
+	}
+
+	.ticket-date {
+		display: grid;
+		justify-items: center;
+		align-content: center;
+		gap: 0.125rem;
+		padding: var(--space-4);
+		border-radius: var(--radius-lg);
+		background: var(--teal-700);
+		color: var(--white);
+		text-align: center;
+		align-self: start;
+	}
+
+	.ticket-date span {
+		font-size: 0.8125rem;
+		color: var(--teal-100);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+
+	.ticket-date strong {
+		font-size: 3rem;
+		line-height: 1;
+		font-weight: 600;
+	}
+
+	.ticket-details {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+	}
+
+	@media (min-width: 46em) {
+		.ticket-details {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.ticket-details dt {
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	.ticket-details dd {
+		margin: 0;
+		font-weight: 500;
+		line-height: 1.4;
+	}
+
+	.ticket-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		padding-top: var(--space-5);
+		border-top: 1.5px dashed var(--line-strong);
+	}
+
+	.side {
+		display: grid;
+		gap: var(--space-5);
+	}
+
+	.side h2 {
+		font-size: var(--step-1);
+		margin-bottom: var(--space-3);
+	}
+
+	.bring,
+	.before,
+	.manage {
+		padding: var(--space-5);
+		border-radius: var(--radius-lg);
+		background: var(--sky-50);
+		border: 1px solid var(--line);
+	}
+
+	.before ul {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+		font-size: var(--step--1);
+	}
+
+	.before li {
+		display: flex;
+		gap: var(--space-3);
+		align-items: flex-start;
+	}
+
+	.before :global(svg) {
+		flex: none;
+		color: var(--teal-600);
+		margin-top: 0.1rem;
+	}
+
+	.manage-actions {
+		margin-top: var(--space-4);
+	}
+
+	.cancel-confirm {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius);
+		background: var(--danger-bg);
+	}
+
+	.cancel-confirm[hidden] {
+		display: none;
+	}
+
+	.cancel-confirm p {
+		font-weight: 500;
+		color: var(--danger);
+		margin-right: auto;
+	}
+
+	.cancel-yes {
+		--btn-bg: var(--danger);
+		--btn-border: var(--danger);
+	}
+
+	.cancel-yes:hover {
+		--btn-bg: #8f1c13;
+		--btn-border: #8f1c13;
+	}
+
+	.state--empty {
+		justify-items: start;
+		gap: var(--space-4);
+		max-width: 44rem;
+		padding-block: var(--space-6);
+	}
+
+	.empty-icon {
+		display: grid;
+		place-items: center;
+		width: 4.5rem;
+		height: 4.5rem;
+		border-radius: 50%;
+		background: var(--sky);
+		color: var(--teal-700);
+	}
+
+	.empty-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		margin-top: var(--space-3);
+	}
+
+	.other-bookings {
+		display: grid;
+		gap: var(--space-2);
+		width: 100%;
+		margin: 0;
+	}
+
+	.other-bookings[hidden] {
+		display: none;
+	}
+
+	.other-bookings :global(a) {
+		display: grid;
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius);
+		border: 1px solid var(--line);
+		color: var(--navy);
+		text-decoration: none;
+		line-height: 1.4;
+	}
+
+	.other-bookings :global(a:hover) {
+		border-color: var(--teal-300);
+		background: var(--sky-50);
+	}
+
+	.other-bookings :global(span) {
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+</style>

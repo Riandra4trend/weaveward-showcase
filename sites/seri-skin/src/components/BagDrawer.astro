@@ -1,0 +1,248 @@
+---
+import { href } from "@showcase/seo";
+import Icon from "./Icon.astro";
+---
+
+<div class="bag-drawer" id="bag-drawer" role="dialog" aria-modal="true" aria-labelledby="bag-drawer-title" hidden data-bag-drawer>
+	<div class="bag-drawer__scrim" data-bag-close></div>
+	<aside class="bag-drawer__panel">
+		<header class="bag-drawer__head">
+			<p class="bag-drawer__title" id="bag-drawer-title">Your bag <span data-bag-drawer-count></span></p>
+			<button class="icon-btn" type="button" aria-label="Close bag" data-bag-close data-autofocus>
+				<Icon name="close" size={22} />
+			</button>
+		</header>
+		<div class="bag-drawer__progress" data-bag-progress></div>
+		<div class="bag-drawer__body">
+			<ul class="lines" data-bag-lines></ul>
+			<div class="bag-drawer__empty" data-bag-empty hidden>
+				<svg viewBox="0 0 160 120" aria-hidden="true">
+					<ellipse cx="80" cy="104" rx="56" ry="8" fill="#F3EDE4"></ellipse>
+					<path d="M48 44h64l-6 56H54l-6-56Z" fill="#F6E3DD" stroke="#2B2024" stroke-width="1.6" stroke-linejoin="round"></path>
+					<path d="M64 52V36a16 16 0 0 1 32 0v16" fill="none" stroke="#2B2024" stroke-width="1.6" stroke-linecap="round"></path>
+					<circle cx="122" cy="30" r="10" fill="#9CB59A"></circle>
+					<path d="M30 70c6-8 14-10 20-8" fill="none" stroke="#9CB59A" stroke-width="1.6" stroke-linecap="round"></path>
+				</svg>
+				<p class="bag-drawer__empty-title">Your bag is empty</p>
+				<p class="muted">Not sure where to start? Five questions and we will build your routine.</p>
+				<div class="bag-drawer__empty-actions">
+					<a class="btn" href={href("/skin-quiz/")}><Icon name="sparkle" /> Take the skin quiz</a>
+					<a class="btn btn--ghost" href={href("/shop/")}>Browse the shop</a>
+				</div>
+			</div>
+		</div>
+		<footer class="bag-drawer__foot" data-bag-foot hidden>
+			<div class="bag-drawer__total">
+				<span>Subtotal</span>
+				<strong class="price" data-bag-subtotal></strong>
+			</div>
+			<p class="bag-drawer__note">Shipping and samples are chosen in your bag. Two free sachets with every order.</p>
+			<div class="bag-drawer__actions">
+				<a class="btn btn--ghost" href={href("/cart/")}>View bag</a>
+				<a class="btn" href={href("/checkout/")}>Checkout <Icon name="arrow-right" /></a>
+			</div>
+		</footer>
+	</aside>
+</div>
+
+<div class="toast-region" id="toast-region" role="status" aria-live="polite"></div>
+
+<style>
+	.bag-drawer {
+		position: fixed;
+		inset: 0;
+		z-index: 130;
+	}
+
+	.bag-drawer__scrim {
+		position: absolute;
+		inset: 0;
+		background: rgb(43 32 36 / 0.4);
+		opacity: 0;
+		transition: opacity var(--d-3) var(--ease-out);
+	}
+
+	.bag-drawer__panel {
+		position: absolute;
+		inset: 0 0 0 auto;
+		width: min(440px, 100%);
+		display: flex;
+		flex-direction: column;
+		background: var(--cream);
+		border-radius: var(--r-xl) 0 0 var(--r-xl);
+		box-shadow: var(--shadow-3);
+		transform: translateX(100%);
+		transition: transform var(--d-3) var(--ease-out);
+	}
+
+	@media (max-width: 480px) {
+		.bag-drawer__panel {
+			border-radius: 0;
+		}
+	}
+
+	.bag-drawer.is-open .bag-drawer__scrim {
+		opacity: 1;
+	}
+
+	.bag-drawer.is-open .bag-drawer__panel {
+		transform: none;
+	}
+
+	.bag-drawer__head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--s-4) var(--s-4) var(--s-2) var(--s-5);
+	}
+
+	.bag-drawer__title {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+	}
+
+	.bag-drawer__title span {
+		font-family: var(--font-body);
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.bag-drawer__progress {
+		padding: var(--s-3) var(--s-5) var(--s-4);
+		border-bottom: 1px solid var(--line);
+	}
+
+	.bag-drawer__body {
+		flex: 1;
+		overflow-y: auto;
+		padding: 0 var(--s-5);
+		overscroll-behavior: contain;
+	}
+
+	.bag-drawer__empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		padding: var(--s-8) 0;
+		text-align: center;
+	}
+
+	.bag-drawer__empty svg {
+		width: 160px;
+		margin-bottom: var(--s-3);
+	}
+
+	.bag-drawer__empty-title {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+	}
+
+	.bag-drawer__empty-actions {
+		display: grid;
+		gap: var(--s-3);
+		width: 100%;
+		margin-top: var(--s-4);
+	}
+
+	.bag-drawer__foot {
+		padding: var(--s-5);
+		border-top: 1px solid var(--line);
+		background: var(--white);
+		border-bottom-left-radius: inherit;
+	}
+
+	.bag-drawer__total {
+		display: flex;
+		justify-content: space-between;
+		font-size: var(--step-1);
+	}
+
+	.bag-drawer__note {
+		margin: var(--s-2) 0 var(--s-4);
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+
+	.bag-drawer__actions {
+		display: grid;
+		grid-template-columns: 1fr 1.4fr;
+		gap: var(--s-3);
+	}
+
+	.bag-drawer__actions .btn {
+		padding-inline: var(--s-4);
+	}
+</style>
+
+<script>
+	import { catalog, count, readBag, removeLine, resolve, rupiah, setQty } from "../lib/bag";
+	import { lineHtml, shippingProgressHtml } from "../lib/render";
+	import { closeDialog, openDialog } from "../lib/ui";
+
+	const drawer = document.querySelector<HTMLElement>("[data-bag-drawer]");
+	const lines = drawer?.querySelector<HTMLElement>("[data-bag-lines]");
+	const empty = drawer?.querySelector<HTMLElement>("[data-bag-empty]");
+	const foot = drawer?.querySelector<HTMLElement>("[data-bag-foot]");
+	const progress = drawer?.querySelector<HTMLElement>("[data-bag-progress]");
+	const subtotalEl = drawer?.querySelector<HTMLElement>("[data-bag-subtotal]");
+	const drawerCount = drawer?.querySelector<HTMLElement>("[data-bag-drawer-count]");
+	let lastCount = -1;
+
+	function render(): void {
+		catalog();
+		const state = readBag();
+		const resolved = resolve(state);
+		const total = resolved.reduce((sum, line) => sum + line.total, 0);
+		const items = count(state);
+
+		document.querySelectorAll<HTMLElement>("[data-bag-count]").forEach((badge) => {
+			badge.textContent = String(items);
+			badge.hidden = items === 0;
+			if (lastCount >= 0 && items > lastCount) {
+				badge.classList.remove("is-bumped");
+				void badge.offsetWidth;
+				badge.classList.add("is-bumped");
+			}
+		});
+		document.querySelectorAll<HTMLElement>("[data-bag-open]").forEach((button) => {
+			button.setAttribute("aria-label", `Open bag, ${items} ${items === 1 ? "item" : "items"}`);
+		});
+		lastCount = items;
+
+		if (!drawer || !lines || !empty || !foot || !progress || !subtotalEl || !drawerCount) return;
+		lines.innerHTML = resolved.map((line) => lineHtml(line)).join("");
+		empty.hidden = resolved.length > 0;
+		foot.hidden = resolved.length === 0;
+		progress.hidden = resolved.length === 0;
+		progress.innerHTML = shippingProgressHtml(resolved, total);
+		subtotalEl.textContent = rupiah(total);
+		drawerCount.textContent = items ? `(${items})` : "";
+	}
+
+	drawer?.addEventListener("click", (event) => {
+		const target = (event.target as HTMLElement).closest<HTMLElement>("[data-qty], [data-remove], [data-bag-close]");
+		if (!target) return;
+		if (target.dataset.bagClose !== undefined) {
+			closeDialog(drawer);
+			return;
+		}
+		const label = target.getAttribute("aria-label") ?? "";
+		const key = target.dataset.key ?? target.dataset.remove ?? "";
+		if (target.dataset.remove) removeLine(target.dataset.remove);
+		else if (target.dataset.key) setQty(target.dataset.key, Number(target.dataset.qty));
+		const again = drawer.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"][aria-label="${label}"]:not([disabled])`);
+		(again ?? drawer.querySelector<HTMLElement>("[data-bag-close]"))?.focus();
+	});
+
+	const open = () => {
+		if (!drawer) return;
+		render();
+		openDialog(drawer);
+	};
+
+	document.querySelectorAll("[data-bag-open]").forEach((button) => button.addEventListener("click", open));
+	document.addEventListener("bag:open", open);
+	document.addEventListener("bag:change", render);
+	window.addEventListener("storage", render);
+	render();
+</script>

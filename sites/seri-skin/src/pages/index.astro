@@ -1,14 +1,928 @@
 ---
-import { webPageNode } from "@showcase/seo";
+import { formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { SITE } from "../data/site";
+import { ogImage as makeOg } from "../lib/og";
+import ArticleCard from "../components/ArticleCard.astro";
+import BundleCard from "../components/BundleCard.astro";
+import Icon from "../components/Icon.astro";
+import Newsletter from "../components/Newsletter.astro";
+import Photo from "../components/Photo.astro";
+import ProductCard from "../components/ProductCard.astro";
+import { ARTICLES } from "../data/journal";
+import { ingredientBySlug } from "../data/ingredients";
+import { CONCERNS, type Concern, PRODUCTS, productBySlug, productPath, ratingOf } from "../data/products";
+import { BUNDLES } from "../data/routines";
+import { FREE_SHIPPING_THRESHOLD, SITE } from "../data/site";
+import type { IconName } from "../lib/icons";
+import { QUESTIONS } from "../lib/quiz";
 
-const title = `${SITE.name}`;
-const description = SITE.description || "Replace this description.";
+const title = "Seri Skin | Clean skincare for humid Indonesian days";
+const description =
+	"Lightweight, fragrance-free skincare made in Jakarta with centella, rice water, turmeric and tamanu. Serums from Rp 99.000, free shipping from Rp 350.000.";
+
+const bestSellers = [...PRODUCTS].sort((a, b) => ratingOf(b).count - ratingOf(a).count).slice(0, 4);
+const totalReviews = PRODUCTS.reduce((sum, product) => sum + ratingOf(product).count, 0);
+const average =
+	Math.round((PRODUCTS.reduce((sum, product) => sum + ratingOf(product).value * ratingOf(product).count, 0) / totalReviews) * 10) / 10;
+const hero = productBySlug("payung-daily-sun-fluid");
+const fragranceFree = PRODUCTS.filter((product) => !/\bParfum\b/.test(product.inci)).length;
+
+const concernIcons: Record<Concern, IconName> = {
+	acne: "dots",
+	dullness: "sparkle",
+	dehydration: "droplet",
+	sun: "sun",
+	sensitivity: "feather",
+};
+const concernCounts = Object.fromEntries(CONCERNS.map((c) => [c.id, PRODUCTS.filter((p) => p.concerns.includes(c.id)).length]));
+
+const botanicals = [
+	{ slug: "centella", photo: "b-centella", alt: "Round centella leaves growing densely in Probolinggo" },
+	{ slug: "rice-water", photo: "b-rice", alt: "Uncooked white rice in a speckled bowl" },
+	{ slug: "turmeric", photo: "b-turmeric", alt: "Fresh turmeric roots on a wooden plate" },
+	{ slug: "tamanu", photo: "b-tamanu", alt: "Green tamanu fruit hanging from a nyamplung branch" },
+].map((item) => ({ ...item, ingredient: ingredientBySlug(item.slug) }));
+
+const featuredBundles = BUNDLES.slice(0, 3);
+const ogImage = await makeOg("m-hero", "top");
 ---
 
-<BaseLayout title={title} description={description} jsonLd={[webPageNode({ path: "/", name: title, description })]}>
+<BaseLayout
+	title={title}
+	description={description}
+	image={ogImage}
+	imageAlt="A young woman smoothing sunscreen onto her cheekbone against a blush backdrop"
+	jsonLd={[
+		webPageNode({ path: "/", name: title, description }),
+		itemListNode(
+			"/",
+			bestSellers.map((product) => ({ name: product.name, path: productPath(product) })),
+			"Seri Skin best sellers",
+		),
+	]}
+>
 	<main id="main">
-		<h1>{SITE.name}</h1>
+		<section class="hero">
+			<svg class="hero__wash" viewBox="0 0 800 700" aria-hidden="true">
+				<path d="M560 40c140 40 230 170 200 320S600 640 440 670 120 640 50 520 10 230 120 130 420 0 560 40Z" fill="#F6E3DD"></path>
+			</svg>
+			<div class="wrap hero__grid">
+				<div class="hero__copy">
+					<p class="eyebrow">Made in Jakarta for 32 degrees and 85% humidity</p>
+					<h1 class="hero__title">Skincare that keeps its <em>cool</em> in tropical heat</h1>
+					<p class="lede">
+						Lightweight, fragrance-free formulas built on centella, rice water, turmeric and tamanu grown across Indonesia. Textures
+						that sink in fast, sunscreen you will want to reapply, and nothing that feels heavy by noon.
+					</p>
+					<div class="hero__ctas">
+						<a class="btn" href={href("/shop/")}>Shop the range <Icon name="arrow-right" /></a>
+						<a class="btn btn--ghost" href={href("/skin-quiz/")}><Icon name="sparkle" /> Find my routine</a>
+					</div>
+					<ul class="hero__facts">
+						<li><strong>{average.toFixed(1)}</strong><span>average from {totalReviews.toLocaleString("en-US")} reviews</span></li>
+						<li><strong>{fragranceFree} of {PRODUCTS.length}</strong><span>formulas fragrance-free</span></li>
+						<li><strong>6</strong><span>Indonesian regions grow our botanicals</span></li>
+					</ul>
+				</div>
+
+				<div class="hero__art">
+					<div class="hero__arch">
+						<Photo
+							src="m-hero"
+							alt="A young Indonesian woman smoothing sunscreen onto her cheekbone against a blush backdrop"
+							ratio="4/5"
+							position="50% 22%"
+							sizes="(min-width: 1100px) 500px, (min-width: 700px) 50vw, 90vw"
+							widths={[400, 640, 900, 1200]}
+							eager
+						/>
+					</div>
+					<svg class="hero__ring" viewBox="0 0 120 120" aria-hidden="true">
+						<defs><path id="ring-path" d="M60 60m-46 0a46 46 0 1 1 92 0a46 46 0 1 1-92 0"></path></defs>
+						<circle cx="60" cy="60" r="59" fill="#9CB59A"></circle>
+						<text font-size="10.5" fill="#2B2024" font-family="Outfit Variable, sans-serif" font-weight="500">
+							<textPath href="#ring-path" textLength="286" lengthAdjust="spacing">MADE FOR HUMID DAYS • JAKARTA • </textPath>
+						</text>
+						<circle cx="60" cy="60" r="17" fill="#FCF9F5"></circle>
+						<circle cx="60" cy="60" r="5" fill="none" stroke="#2B2024" stroke-width="1.5"></circle>
+						<path d="M60 49v3M60 68v3M49 60h3M68 60h3M52.2 52.2l2.1 2.1M65.7 65.7l2.1 2.1M52.2 67.8l2.1-2.1M65.7 54.3l2.1-2.1" stroke="#2B2024" stroke-width="1.5" stroke-linecap="round"></path>
+					</svg>
+
+					<div class="climate" aria-label="A typical Jakarta afternoon">
+						<p class="climate__label">A typical Jakarta afternoon</p>
+						<ul class="climate__stats">
+							<li><Icon name="thermo" size={18} /><strong>32°C</strong><span>Air</span></li>
+							<li><Icon name="droplet" size={18} /><strong>84%</strong><span>Humidity</span></li>
+							<li><Icon name="sun" size={18} /><strong>UV 11</strong><span>Extreme</span></li>
+						</ul>
+						<p class="climate__tip"><Icon name="shield" size={16} /> Reapply SPF around 13.00</p>
+					</div>
+
+					<div class="hero__product">
+						<a href={href(productPath(hero))}>
+							<span class="hero__product-cat">Best seller</span>
+							<span class="hero__product-name">Payung Daily Sun Fluid SPF 50 PA++++</span>
+							<span class="hero__product-price">From {formatRupiah(hero.sizes[0].price)}</span>
+						</a>
+						<button class="icon-btn hero__product-add" type="button" data-quick-add data-slug={hero.slug} data-size={hero.sizes[0].label} aria-label={`Add ${hero.name}, ${hero.sizes[0].label}, to bag`}>
+							<Icon name="plus" size={20} />
+						</button>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section concerns" aria-labelledby="concerns-title">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Shop by concern</p>
+						<h2 id="concerns-title">What is your skin <em>asking</em> for?</h2>
+					</div>
+					<p>Every product is tagged by the concern it helps with and the skin types it suits, so you can shop for your skin rather than a category.</p>
+				</div>
+				<ul class="concerns__grid">
+					{
+						CONCERNS.map((concern, index) => (
+							<li data-reveal style={`transition-delay: ${index * 60}ms`}>
+								<a class:list={["concern", `concern--${index % 3}`]} href={href(`/shop/?concern=${concern.id}`)}>
+									<span class="concern__icon">
+										<Icon name={concernIcons[concern.id]} size={26} />
+									</span>
+									<span class="concern__name">{concern.label}</span>
+									<span class="concern__blurb">{concern.blurb}</span>
+									<span class="concern__count">
+										{concernCounts[concern.id]} products <Icon name="arrow-right" size={18} />
+									</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section bestsellers" aria-labelledby="best-title">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Best sellers</p>
+						<h2 id="best-title">The four people <em>reorder</em> most</h2>
+					</div>
+					<a class="link-arrow" href={href("/shop/")}><span>Shop all {PRODUCTS.length} products</span> <Icon name="arrow-right" /></a>
+				</div>
+				<div class="product-row">
+					{bestSellers.map((product) => <ProductCard product={product} />)}
+				</div>
+			</div>
+		</section>
+
+		<section class="section quiz-pitch" aria-labelledby="quiz-title">
+			<div class="wrap">
+				<div class="quiz-pitch__panel">
+					<div class="quiz-pitch__media">
+						<Photo src="m-serum" alt="A woman pressing a dropper of serum to her cheek against a pink backdrop" ratio="1/1" position="35% 40%" sizes="(min-width: 900px) 520px, 100vw" widths={[400, 700, 1000]} />
+						<div class="quiz-pitch__float">
+							<p class="quiz-pitch__float-label">Your routine</p>
+							<ol>
+								<li><span>AM</span> Cleanser, serum, gel cream, SPF</li>
+								<li><span>PM</span> Balm, cleanser, serum, mask</li>
+							</ol>
+						</div>
+					</div>
+					<div class="quiz-pitch__copy">
+						<p class="eyebrow">The skin quiz</p>
+						<h2 id="quiz-title">Five questions. One routine that <em>fits</em> your day.</h2>
+						<p class="lede">Tell us how your skin feels by midday, what you want to change and how many minutes you really have. We build a morning and evening routine in the right order, and you can add it to your bag in one tap.</p>
+						<ol class="quiz-pitch__steps">
+							{QUESTIONS.map((question, index) => <li><span>{index + 1}</span>{question.id === "skin" ? "Skin type" : question.id === "concerns" ? "Concerns" : question.id === "sensitivity" ? "Sensitivity" : question.id === "exposure" ? "Sun and humidity" : "Minutes per routine"}</li>)}
+						</ol>
+						<a class="btn" href={href("/skin-quiz/")}>Start the quiz <Icon name="arrow-right" /></a>
+						<p class="quiz-pitch__note"><Icon name="clock" size={16} /> Takes about a minute. No sign-up.</p>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section spotlight" aria-labelledby="spotlight-title">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Ingredient spotlight</p>
+						<h2 id="spotlight-title">Grown here, <em>not</em> flown here</h2>
+					</div>
+					<p>No kakadu plum, no imported superfruits. Our hero botanicals grow within a day's drive of our Jakarta lab, from farmers we visit every season.</p>
+				</div>
+				<ul class="spotlight__grid">
+					{
+						botanicals.map((item, index) => (
+							<li class="botanical" data-reveal style={`transition-delay: ${index * 80}ms`}>
+								<Photo src={item.photo} alt={item.alt} ratio="3/4" sizes="(min-width: 1100px) 300px, (min-width: 700px) 25vw, 70vw" widths={[360, 600, 900]} />
+								<div class="botanical__body">
+									<p class="botanical__origin"><Icon name="pin" size={16} /> {item.ingredient.local}</p>
+									<h3 class="botanical__name">{item.ingredient.name}</h3>
+									<p class="botanical__short">{item.ingredient.short}</p>
+								</div>
+							</li>
+						))
+					}
+				</ul>
+				<p class="spotlight__more">
+					<a class="link-arrow" href={href("/ingredients/")}><span>Read the A to Z ingredient glossary</span> <Icon name="arrow-right" /></a>
+				</p>
+			</div>
+		</section>
+
+		<section class="section routines" aria-labelledby="routines-title">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Routine bundles</p>
+						<h2 id="routines-title">Whole routines, <em>quietly</em> cheaper</h2>
+					</div>
+					<a class="link-arrow" href={href("/routines/")}><span>See all {BUNDLES.length} routines</span> <Icon name="arrow-right" /></a>
+				</div>
+				<div class="routines__grid">
+					{featuredBundles.map((bundle) => <BundleCard bundle={bundle} variant="compact" />)}
+				</div>
+			</div>
+		</section>
+
+		<section class="section journal" aria-labelledby="journal-title">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">From the journal</p>
+						<h2 id="journal-title">Skin advice for <em>real</em> weather</h2>
+					</div>
+					<a class="link-arrow" href={href("/journal/")}><span>Read the journal</span> <Icon name="arrow-right" /></a>
+				</div>
+				<div class="journal__grid">
+					{ARTICLES.map((article) => <ArticleCard article={article} />)}
+				</div>
+			</div>
+		</section>
+
+		<section class="section" aria-label="Newsletter">
+			<div class="wrap">
+				<Newsletter />
+				<ul class="promises">
+					<li><Icon name="truck" size={22} /><span><strong>Free shipping</strong> from {formatRupiah(FREE_SHIPPING_THRESHOLD)}, same-day dispatch before 14.00 WIB</span></li>
+					<li><Icon name="gift" size={22} /><span><strong>Two free samples</strong> with every order, you choose</span></li>
+					<li><Icon name="return" size={22} /><span><strong>30-day returns</strong> on unopened products, one exchange if a formula does not suit you</span></li>
+					<li><Icon name="chat" size={22} /><span><strong>Skin advice on WhatsApp</strong>, {SITE.customerCareHours}</span></li>
+				</ul>
+			</div>
+		</section>
 	</main>
 </BaseLayout>
+
+
+<style>
+	.hero {
+		position: relative;
+		overflow: hidden;
+		padding-block: var(--s-6) var(--s-8);
+	}
+
+	.hero__wash {
+		position: absolute;
+		right: -10%;
+		top: -6%;
+		width: min(980px, 110vw);
+		z-index: -1;
+	}
+
+	.hero__grid {
+		display: grid;
+		gap: var(--s-7);
+		align-items: center;
+	}
+
+	@media (min-width: 1000px) {
+		.hero__grid {
+			grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+			gap: var(--s-8);
+		}
+
+		.hero {
+			padding-block: var(--s-8) var(--s-9);
+		}
+	}
+
+	.hero__copy {
+		display: grid;
+		gap: var(--s-5);
+		justify-items: start;
+	}
+
+	.hero__title {
+		font-size: var(--step-6);
+		line-height: 0.98;
+		letter-spacing: -0.02em;
+		max-width: 12ch;
+	}
+
+	.hero__title em {
+		color: var(--sage-deep);
+	}
+
+	.hero__ctas {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	.hero__facts {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-4);
+		width: 100%;
+		max-width: 560px;
+		margin: var(--s-4) 0 0;
+		padding: var(--s-5) 0 0;
+		list-style: none;
+		border-top: 1px solid var(--line-strong);
+	}
+
+	.hero__facts li {
+		display: grid;
+		gap: 2px;
+	}
+
+	.hero__facts strong {
+		font-family: var(--font-display);
+		font-weight: 400;
+		font-size: var(--step-3);
+		line-height: 1;
+	}
+
+	.hero__facts span {
+		font-size: var(--step--1);
+		color: var(--muted);
+		line-height: 1.35;
+	}
+
+	.hero__art {
+		position: relative;
+		width: min(100%, 520px);
+		justify-self: center;
+		padding: var(--s-5) var(--s-4) var(--s-7);
+	}
+
+	.hero__arch {
+		border-radius: 999px 999px var(--r-xl) var(--r-xl);
+		overflow: hidden;
+		box-shadow: var(--shadow-3);
+	}
+
+	.hero__ring {
+		position: absolute;
+		top: 0;
+		left: -12px;
+		width: 116px;
+		height: 116px;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.hero__ring text {
+			transform-origin: 60px 60px;
+			animation: spin 24s linear infinite;
+		}
+	}
+
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	.climate {
+		position: absolute;
+		left: -8px;
+		bottom: 0;
+		width: min(290px, 78%);
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-lg);
+		background: rgb(255 255 255 / 0.92);
+		box-shadow: var(--shadow-2);
+	}
+
+	.climate__label {
+		font-size: 0.8rem;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--muted);
+		font-weight: 500;
+	}
+
+	.climate__stats {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-2);
+		margin: var(--s-3) 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.climate__stats li {
+		display: grid;
+		gap: 2px;
+	}
+
+	.climate__stats svg {
+		color: var(--sage-deep);
+	}
+
+	.climate__stats strong {
+		font-size: var(--step-1);
+		font-weight: 500;
+		line-height: 1.1;
+	}
+
+	.climate__stats span {
+		font-size: 0.78rem;
+		color: var(--muted);
+	}
+
+	.climate__tip {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--line);
+		font-size: var(--step--1);
+		font-weight: 500;
+	}
+
+	.hero__product {
+		position: absolute;
+		right: -8px;
+		top: 42%;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		max-width: 250px;
+		padding: var(--s-3) var(--s-3) var(--s-3) var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--cream);
+		box-shadow: var(--shadow-2);
+	}
+
+	.hero__product a {
+		display: grid;
+		text-decoration: none;
+		line-height: 1.3;
+	}
+
+	.hero__product a:hover .hero__product-name {
+		text-decoration: underline;
+	}
+
+	.hero__product-cat {
+		font-size: 0.75rem;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--sage-deep);
+		font-weight: 500;
+	}
+
+	.hero__product-name {
+		font-weight: 500;
+		font-size: var(--step--1);
+	}
+
+	.hero__product-price {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.hero__product-add {
+		background: var(--ink);
+		color: var(--cream);
+	}
+
+	.hero__product-add:hover {
+		background: var(--sage);
+		color: var(--ink);
+	}
+
+	@media (max-width: 560px) {
+		.hero__facts {
+			grid-template-columns: 1fr 1fr 1fr;
+			gap: var(--s-3);
+		}
+
+		.hero__product {
+			top: auto;
+			bottom: 34%;
+			right: -4px;
+			max-width: 200px;
+			padding-left: var(--s-4);
+		}
+
+		.hero__ring {
+			width: 92px;
+			height: 92px;
+			left: -4px;
+		}
+	}
+
+	/* concerns */
+	.concerns__grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+		gap: var(--s-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.concern {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		height: 100%;
+		min-height: 240px;
+		padding: var(--s-5);
+		border-radius: var(--r-xl);
+		background: var(--blush);
+		text-decoration: none;
+		transition:
+			transform var(--d-3) var(--ease-out),
+			box-shadow var(--d-3) var(--ease-out);
+	}
+
+	.concern--1 {
+		background: var(--sage-soft);
+	}
+
+	.concern--2 {
+		background: var(--sand);
+	}
+
+	.concern:hover {
+		transform: translateY(-4px);
+		box-shadow: var(--shadow-2);
+	}
+
+	.concern:active {
+		transform: translateY(-1px);
+	}
+
+	.concern__icon {
+		display: grid;
+		place-items: center;
+		width: 52px;
+		height: 52px;
+		margin-bottom: var(--s-4);
+		border-radius: 50%;
+		background: var(--cream);
+	}
+
+	.concern__name {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		line-height: 1;
+	}
+
+	.concern__blurb {
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+
+	.concern__count {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-top: auto;
+		padding-top: var(--s-3);
+		font-weight: 500;
+		font-size: var(--step--1);
+	}
+
+	.concern:hover .concern__count svg {
+		transform: translateX(4px);
+	}
+
+	.concern__count svg {
+		transition: transform var(--d-2) var(--ease-out);
+	}
+
+	@media (max-width: 699px) {
+		.concerns__grid {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.concerns__grid li:first-child {
+			grid-column: 1 / -1;
+		}
+
+		.concern {
+			min-height: 0;
+		}
+
+		.concerns__grid li:first-child .concern {
+			flex-direction: row;
+			flex-wrap: wrap;
+			align-items: center;
+			column-gap: var(--s-4);
+		}
+
+		.concerns__grid li:first-child .concern__icon {
+			margin-bottom: 0;
+		}
+
+		.concerns__grid li:first-child .concern__blurb,
+		.concerns__grid li:first-child .concern__count {
+			flex-basis: 100%;
+		}
+	}
+
+	/* products */
+	.product-row {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-6) var(--s-4);
+	}
+
+	@media (min-width: 1000px) {
+		.product-row {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: var(--s-6);
+		}
+	}
+
+	/* quiz pitch */
+	.quiz-pitch__panel {
+		display: grid;
+		gap: var(--s-6);
+		padding: var(--s-4);
+		border-radius: var(--r-xl);
+		background: var(--blush);
+		overflow: hidden;
+	}
+
+	@media (min-width: 900px) {
+		.quiz-pitch__panel {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			align-items: center;
+			gap: var(--s-8);
+			padding: var(--s-5);
+		}
+	}
+
+	.quiz-pitch__media {
+		position: relative;
+		border-radius: calc(var(--r-xl) - 8px);
+		overflow: hidden;
+	}
+
+	.quiz-pitch__float {
+		position: absolute;
+		left: var(--s-4);
+		right: var(--s-4);
+		bottom: var(--s-4);
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-lg);
+		background: rgb(252 249 245 / 0.94);
+	}
+
+	@media (min-width: 560px) {
+		.quiz-pitch__float {
+			right: auto;
+			max-width: 340px;
+		}
+	}
+
+	.quiz-pitch__float-label {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		margin-bottom: var(--s-2);
+	}
+
+	.quiz-pitch__float ol {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--step--1);
+	}
+
+	.quiz-pitch__float li {
+		display: flex;
+		gap: var(--s-2);
+		align-items: center;
+	}
+
+	.quiz-pitch__float li span {
+		padding: 0.1rem 0.55rem;
+		border-radius: var(--r-pill);
+		background: var(--sage);
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+
+	.quiz-pitch__float li:last-child span {
+		background: var(--ink);
+		color: var(--cream);
+	}
+
+	.quiz-pitch__copy {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+		padding: var(--s-2) var(--s-3) var(--s-5);
+	}
+
+	@media (min-width: 900px) {
+		.quiz-pitch__copy {
+			padding: var(--s-5) var(--s-6) var(--s-5) 0;
+		}
+	}
+
+	.quiz-pitch__copy h2 {
+		font-size: var(--step-4);
+	}
+
+	.quiz-pitch__steps {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: var(--s-2) 0 var(--s-3);
+		padding: 0;
+		list-style: none;
+	}
+
+	.quiz-pitch__steps li {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding: 0.35rem 0.85rem 0.35rem 0.4rem;
+		border-radius: var(--r-pill);
+		background: var(--cream);
+		font-size: var(--step--1);
+	}
+
+	.quiz-pitch__steps span {
+		display: grid;
+		place-items: center;
+		width: 24px;
+		height: 24px;
+		border-radius: 50%;
+		background: var(--sage);
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+
+	.quiz-pitch__note {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+
+	/* spotlight */
+	.spotlight__grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	@media (min-width: 1000px) {
+		.spotlight__grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: var(--s-5);
+		}
+
+		.botanical:nth-child(even) {
+			margin-top: var(--s-8);
+		}
+	}
+
+	.botanical {
+		position: relative;
+		border-radius: var(--r-xl);
+		overflow: hidden;
+		background: var(--ink);
+		color: var(--cream);
+	}
+
+	.botanical :global(.photo) {
+		aspect-ratio: 3/4;
+	}
+
+	.botanical :global(.photo)::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(180deg, rgb(43 32 36 / 0) 35%, rgb(43 32 36 / 0.85) 100%);
+	}
+
+	.botanical__body {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		padding: var(--s-5);
+		display: grid;
+		gap: var(--s-1);
+	}
+
+	.botanical__origin {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		font-size: 0.8rem;
+		color: #f3ede4;
+	}
+
+	.botanical__name {
+		font-family: var(--font-display);
+		font-weight: 400;
+		font-size: var(--step-3);
+		line-height: 1;
+	}
+
+	.botanical__short {
+		font-size: var(--step--1);
+		color: #f3ede4;
+	}
+
+	@media (max-width: 560px) {
+		.spotlight__grid {
+			grid-template-columns: 1fr;
+		}
+
+		.botanical :global(.photo) {
+			aspect-ratio: 4/3;
+		}
+	}
+
+	.spotlight__more {
+		margin-top: var(--s-6);
+	}
+
+	/* routines and journal */
+	.routines__grid,
+	.journal__grid {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 700px) {
+		.journal__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.routines__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.routines__grid,
+		.journal__grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 700px) and (max-width: 1099px) {
+		.routines__grid > :global(:last-child),
+		.journal__grid > :global(:last-child) {
+			grid-column: 1 / -1;
+		}
+	}
+
+	.promises {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+		gap: var(--s-5);
+		margin: var(--s-7) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.promises li {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.promises svg {
+		flex: none;
+		color: var(--sage-deep);
+	}
+
+	.promises strong {
+		color: var(--ink);
+		font-weight: 500;
+	}
+</style>

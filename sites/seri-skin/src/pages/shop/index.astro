@@ -1,0 +1,838 @@
+---
+import { breadcrumbNode, formatRupiah, href, itemListNode, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { ingredientBySlug } from "../../data/ingredients";
+import { CATEGORIES, CONCERNS, fromPrice, PRODUCTS, productPath, ratingOf, SKIN_TYPES } from "../../data/products";
+import { FREE_SHIPPING_THRESHOLD } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/shop/";
+const title = "Shop clean skincare for humid weather";
+const description = `All ${PRODUCTS.length} Seri Skin cleansers, toners, serums, moisturisers, sunscreens and masks. Filter by concern, skin type or ingredient. From ${formatRupiah(Math.min(...PRODUCTS.map(fromPrice)))}.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Shop", path },
+];
+
+const sorted = [...PRODUCTS].sort((a, b) => ratingOf(b).count - ratingOf(a).count);
+const keyIngredients = [...new Set(PRODUCTS.flatMap((product) => product.keyIngredients.map((item) => item.slug)))]
+	.map((slug) => ingredientBySlug(slug))
+	.sort((a, b) => a.name.localeCompare(b.name));
+const minPrice = Math.min(...PRODUCTS.map(fromPrice));
+
+const groups = [
+	{ id: "concern", label: "Concern", options: CONCERNS.map((item) => ({ value: item.id, label: item.label })) },
+	{ id: "skin", label: "Skin type", options: SKIN_TYPES.map((item) => ({ value: item.id, label: item.label })) },
+	{ id: "category", label: "Category", options: CATEGORIES.map((item) => ({ value: item.id, label: item.label })) },
+	{ id: "ingredient", label: "Key ingredient", options: keyIngredients.map((item) => ({ value: item.slug, label: item.name })) },
+];
+const counts: Record<string, Record<string, number>> = {
+	concern: Object.fromEntries(CONCERNS.map((c) => [c.id, PRODUCTS.filter((p) => p.concerns.includes(c.id)).length])),
+	skin: Object.fromEntries(SKIN_TYPES.map((s) => [s.id, PRODUCTS.filter((p) => p.skinTypes.includes(s.id)).length])),
+	category: Object.fromEntries(CATEGORIES.map((c) => [c.id, PRODUCTS.filter((p) => p.category === c.id).length])),
+	ingredient: Object.fromEntries(keyIngredients.map((i) => [i.slug, PRODUCTS.filter((p) => p.keyIngredients.some((k) => k.slug === i.slug)).length])),
+};
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId(path, "itemlist") }),
+		breadcrumbNode(path, crumbs),
+		itemListNode(
+			path,
+			sorted.map((product) => ({ name: product.name, path: productPath(product) })),
+			"All Seri Skin products",
+		),
+	]}
+>
+	<main id="main" class="shop">
+		<div class="wrap">
+			<header class="shop__head">
+				<Breadcrumbs crumbs={crumbs} />
+				<div class="shop__intro">
+					<h1>Shop <em>all</em> skincare</h1>
+					<p class="lede">
+						{PRODUCTS.length} formulas made for heat and humidity, from {formatRupiah(minPrice)}. Free shipping from {formatRupiah(FREE_SHIPPING_THRESHOLD)},
+						two free samples with every order.
+					</p>
+				</div>
+				<ul class="shop__cats" aria-label="Categories">
+					<li><button type="button" class="cat-pill" data-cat="" aria-pressed="true">All</button></li>
+					{CATEGORIES.map((category) => <li><button type="button" class="cat-pill" data-cat={category.id} aria-pressed="false">{category.plural}</button></li>)}
+				</ul>
+			</header>
+
+			<div class="shop__layout">
+				<div class="filters" id="filters" data-filters>
+					<div class="filters__scrim" data-filters-close></div>
+					<form class="filters__panel" data-filter-form aria-labelledby="filters-title">
+						<div class="filters__top">
+							<p class="filters__title" id="filters-title">Filter</p>
+							<button type="button" class="filters__clear" data-clear>Clear all</button>
+							<button type="button" class="icon-btn filters__x" aria-label="Close filters" data-filters-close data-autofocus>
+								<Icon name="close" size={22} />
+							</button>
+						</div>
+						<div class="filters__body">
+							{
+								groups.map((group) => (
+									<fieldset class="fgroup">
+										<legend class="fgroup__legend">{group.label}</legend>
+										<ul class:list={["fgroup__list", { "fgroup__list--pills": group.id !== "ingredient" }]}>
+											{group.options.map((option) => (
+												<li>
+													<label class="fopt">
+														<input type="checkbox" name={group.id} value={option.value} />
+														<span class="fopt__box" aria-hidden="true">
+															<Icon name="check" size={14} />
+														</span>
+														<span class="fopt__label">{option.label}</span>
+														<span class="fopt__count">{counts[group.id][option.value]}</span>
+													</label>
+												</li>
+											))}
+										</ul>
+									</fieldset>
+								))
+							}
+						</div>
+						<div class="filters__foot">
+							<button type="button" class="btn btn--block" data-filters-close>Show <span data-result-count>{PRODUCTS.length}</span> products</button>
+						</div>
+					</form>
+				</div>
+
+				<section class="results" aria-labelledby="results-title">
+					<h2 class="visually-hidden" id="results-title">Products</h2>
+					<div class="toolbar">
+						<button type="button" class="btn btn--ghost btn--sm toolbar__filter" aria-controls="filters" aria-expanded="false" data-filters-open>
+							<Icon name="filter" size={18} /> Filters <span class="toolbar__badge" data-active-count hidden></span>
+						</button>
+						<div class="toolbar__search">
+							<label class="visually-hidden" for="shop-q">Search products</label>
+							<Icon name="search" size={18} />
+							<input class="input" id="shop-q" type="search" name="q" placeholder="Search by name or ingredient" autocomplete="off" />
+						</div>
+						<div class="toolbar__sort">
+							<label for="shop-sort">Sort</label>
+							<select class="select" id="shop-sort" name="sort">
+								<option value="popular">Most loved</option>
+								<option value="rating">Highest rated</option>
+								<option value="price-asc">Price, low to high</option>
+								<option value="price-desc">Price, high to low</option>
+								<option value="new">Newest</option>
+							</select>
+						</div>
+					</div>
+					<div class="active" data-active hidden>
+						<p class="active__count" aria-live="polite" data-status></p>
+						<ul class="active__chips" data-chips></ul>
+					</div>
+					<p class="visually-hidden" aria-live="polite" data-status-quiet></p>
+
+					<div class="grid" data-grid>
+						{sorted.map((product, index) => <ProductCard product={product} filterable eager={index < 2} sizes="(min-width: 1100px) 290px, (min-width: 700px) 30vw, 46vw" />)}
+					</div>
+
+					<div class="empty" data-empty hidden>
+						<svg viewBox="0 0 200 140" aria-hidden="true">
+							<ellipse cx="100" cy="124" rx="70" ry="9" fill="#F3EDE4"></ellipse>
+							<rect x="70" y="40" width="44" height="80" rx="14" fill="#F6E3DD" stroke="#2B2024" stroke-width="1.6"></rect>
+							<rect x="80" y="26" width="24" height="16" rx="4" fill="#9CB59A" stroke="#2B2024" stroke-width="1.6"></rect>
+							<circle cx="142" cy="66" r="20" fill="none" stroke="#2B2024" stroke-width="1.6"></circle>
+							<path d="m156 80 14 14" stroke="#2B2024" stroke-width="1.6" stroke-linecap="round"></path>
+						</svg>
+						<p class="empty__title">Nothing matches all of that</p>
+						<p class="muted">Try removing a filter or two, or let the skin quiz narrow it down for you.</p>
+						<div class="empty__actions">
+							<button type="button" class="btn" data-clear>Clear filters</button>
+							<a class="btn btn--ghost" href={href("/skin-quiz/")}>Take the skin quiz</a>
+						</div>
+					</div>
+				</section>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.shop__head {
+		display: grid;
+		gap: var(--s-4);
+		padding-top: var(--s-5);
+	}
+
+	.shop__intro {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	@media (min-width: 900px) {
+		.shop__intro {
+			grid-template-columns: auto 1fr;
+			align-items: end;
+			gap: var(--s-8);
+		}
+	}
+
+	.shop__intro h1 {
+		font-size: var(--step-5);
+	}
+
+	.shop__cats {
+		display: flex;
+		gap: var(--s-2);
+		margin: var(--s-2) calc(var(--gutter) * -1) 0;
+		padding: 0 var(--gutter) var(--s-2);
+		list-style: none;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.shop__cats::-webkit-scrollbar {
+		display: none;
+	}
+
+	.cat-pill {
+		min-height: 44px;
+		padding: 0 var(--s-5);
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--r-pill);
+		background: transparent;
+		white-space: nowrap;
+		font-weight: 450;
+		transition:
+			background-color var(--d-2) var(--ease-out),
+			border-color var(--d-2) var(--ease-out),
+			transform var(--d-1) var(--ease-out);
+	}
+
+	.cat-pill:hover {
+		border-color: var(--ink);
+	}
+
+	.cat-pill:active {
+		transform: scale(0.96);
+	}
+
+	.cat-pill[aria-pressed="true"] {
+		background: var(--ink);
+		border-color: var(--ink);
+		color: var(--cream);
+	}
+
+	.shop__layout {
+		display: grid;
+		gap: var(--s-6);
+		margin-top: var(--s-5);
+	}
+
+	@media (min-width: 1100px) {
+		.shop__layout {
+			grid-template-columns: 260px minmax(0, 1fr);
+			gap: var(--s-7);
+			align-items: start;
+		}
+	}
+
+	/* filters: sidebar on laptops, full-width sheet below */
+	.filters__panel {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.filters__top {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding-bottom: var(--s-3);
+		border-bottom: 1px solid var(--line);
+	}
+
+	.filters__title {
+		flex: 1;
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+	}
+
+	.filters__clear {
+		min-height: 44px;
+		border: 0;
+		background: none;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.filters__clear:hover {
+		color: var(--ink);
+	}
+
+	.fgroup {
+		margin: 0;
+		padding: var(--s-5) 0;
+		border: 0;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.fgroup__legend {
+		padding: 0;
+		margin-bottom: var(--s-3);
+		font-weight: 600;
+		font-size: 0.8rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+
+	.fgroup__list {
+		display: grid;
+		gap: 2px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.fopt {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 40px;
+		cursor: pointer;
+		border-radius: var(--r-sm);
+	}
+
+	.fopt input {
+		position: absolute;
+		opacity: 0;
+		width: 1px;
+		height: 1px;
+	}
+
+	.fopt__box {
+		display: grid;
+		place-items: center;
+		width: 22px;
+		height: 22px;
+		flex: none;
+		border: 1.5px solid var(--line-strong);
+		border-radius: 7px;
+		background: var(--white);
+		color: transparent;
+		transition:
+			background-color var(--d-1) var(--ease-out),
+			border-color var(--d-1) var(--ease-out);
+	}
+
+	.fopt:hover .fopt__box {
+		border-color: var(--ink);
+	}
+
+	.fopt input:checked + .fopt__box {
+		background: var(--ink);
+		border-color: var(--ink);
+		color: var(--cream);
+	}
+
+	.fopt input:focus-visible + .fopt__box {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
+
+	.fopt__label {
+		flex: 1;
+	}
+
+	.fopt__count {
+		color: var(--muted);
+		font-size: var(--step--1);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.filters__foot {
+		display: none;
+	}
+
+	.filters__x {
+		display: none;
+	}
+
+	@media (max-width: 1099px) {
+		.filters {
+			position: fixed;
+			inset: 0;
+			z-index: 125;
+		}
+
+		.filters:not(.is-open):not(.is-closing) {
+			display: none;
+		}
+
+		.filters__scrim {
+			position: absolute;
+			inset: 0;
+			background: rgb(43 32 36 / 0.4);
+			opacity: 0;
+			transition: opacity var(--d-3) var(--ease-out);
+		}
+
+		.filters__panel {
+			position: absolute;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			max-height: 92dvh;
+			background: var(--cream);
+			border-radius: var(--r-xl) var(--r-xl) 0 0;
+			transform: translateY(100%);
+			transition: transform var(--d-3) var(--ease-out);
+		}
+
+		.filters.is-open .filters__scrim {
+			opacity: 1;
+		}
+
+		.filters.is-open .filters__panel {
+			transform: none;
+		}
+
+		.filters__top {
+			padding: var(--s-4) var(--s-4) var(--s-3) var(--s-5);
+		}
+
+		.filters__x {
+			display: inline-grid;
+		}
+
+		.filters__body {
+			flex: 1;
+			overflow-y: auto;
+			padding: 0 var(--s-5);
+			overscroll-behavior: contain;
+		}
+
+		.fgroup__list--pills {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--s-2);
+		}
+
+		.fgroup__list--pills .fopt {
+			min-height: 44px;
+			padding: 0 var(--s-4) 0 var(--s-3);
+			border: 1.5px solid var(--line-strong);
+			border-radius: var(--r-pill);
+			background: var(--white);
+			gap: var(--s-2);
+		}
+
+		.fgroup__list--pills .fopt:has(input:checked) {
+			border-color: var(--ink);
+			background: var(--blush);
+		}
+
+		.fgroup__list--pills .fopt__box {
+			width: 18px;
+			height: 18px;
+			border-radius: 50%;
+		}
+
+		.fgroup__list:not(.fgroup__list--pills) {
+			grid-template-columns: 1fr 1fr;
+			column-gap: var(--s-5);
+		}
+
+		.filters__foot {
+			display: block;
+			padding: var(--s-4) var(--s-5) calc(var(--s-4) + env(safe-area-inset-bottom));
+			border-top: 1px solid var(--line);
+			background: var(--white);
+		}
+	}
+
+	@media (min-width: 700px) and (max-width: 1099px) {
+		.filters__panel {
+			left: 50%;
+			right: auto;
+			bottom: 50%;
+			width: min(640px, calc(100% - 4rem));
+			border-radius: var(--r-xl);
+			transform: translate(-50%, 60%);
+			opacity: 0;
+			transition:
+				transform var(--d-3) var(--ease-out),
+				opacity var(--d-2) var(--ease-out);
+		}
+
+		.filters.is-open .filters__panel {
+			transform: translate(-50%, 50%);
+			opacity: 1;
+		}
+
+		.filters__foot {
+			border-radius: 0 0 var(--r-xl) var(--r-xl);
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.filters {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-4));
+			max-height: calc(100vh - var(--header-h) - var(--s-6));
+			overflow-y: auto;
+			padding-right: var(--s-2);
+			scrollbar-width: thin;
+		}
+
+		.filters__scrim {
+			display: none;
+		}
+	}
+
+	/* toolbar */
+	.toolbar {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-3);
+		align-items: center;
+	}
+
+	.toolbar__search {
+		position: relative;
+		grid-column: 1 / -1;
+		order: -1;
+	}
+
+	.toolbar__search > svg {
+		position: absolute;
+		left: 1.1rem;
+		top: 50%;
+		transform: translateY(-50%);
+		color: var(--muted);
+		pointer-events: none;
+	}
+
+	.toolbar__search .input {
+		padding-left: 2.9rem;
+	}
+
+	.toolbar__sort {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		justify-self: end;
+	}
+
+	.toolbar__sort label {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.toolbar__sort .select {
+		min-height: 44px;
+		width: auto;
+		font-size: var(--step--1);
+	}
+
+	.toolbar__badge {
+		display: inline-grid;
+		place-items: center;
+		min-width: 22px;
+		height: 22px;
+		border-radius: var(--r-pill);
+		background: var(--sage);
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+
+	@media (min-width: 700px) {
+		.toolbar {
+			grid-template-columns: auto minmax(0, 1fr) auto;
+		}
+
+		.toolbar__search {
+			grid-column: auto;
+			order: 0;
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.toolbar {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+
+		.toolbar__filter {
+			display: none;
+		}
+	}
+
+	.active {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3);
+		margin-top: var(--s-4);
+	}
+
+	.active[hidden] {
+		display: none;
+	}
+
+	.active__count {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.active__chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.active__chips :global(button) {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-height: 36px;
+		padding: 0 var(--s-3) 0 var(--s-4);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--blush);
+		font-size: var(--step--1);
+		transition: background-color var(--d-1) var(--ease-out);
+	}
+
+	.active__chips :global(button:hover) {
+		background: var(--blush-deep);
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-6) var(--s-4);
+		margin-top: var(--s-5);
+	}
+
+	@media (min-width: 700px) {
+		.grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--s-7) var(--s-5);
+		}
+	}
+
+	.grid :global(.pcard[hidden]) {
+		display: none;
+	}
+
+	.empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		padding: var(--s-8) var(--s-5);
+		margin-top: var(--s-5);
+		border-radius: var(--r-xl);
+		background: var(--sand);
+		text-align: center;
+	}
+
+	.empty[hidden] {
+		display: none;
+	}
+
+	.empty svg {
+		width: 200px;
+	}
+
+	.empty__title {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+	}
+
+	.empty__actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+		margin-top: var(--s-3);
+	}
+</style>
+
+<script>
+	import { iconSvg } from "../../lib/icons";
+	import { closeDialog, openDialog } from "../../lib/ui";
+
+	const GROUPS = ["concern", "skin", "category", "ingredient"] as const;
+	type Group = (typeof GROUPS)[number];
+	const DATA_KEY: Record<Group, string> = { concern: "concerns", skin: "skin", category: "category", ingredient: "ingredients" };
+
+	const form = document.querySelector<HTMLFormElement>("[data-filter-form]")!;
+	const filters = document.querySelector<HTMLElement>("[data-filters]")!;
+	const grid = document.querySelector<HTMLElement>("[data-grid]")!;
+	const cards = Array.from(grid.querySelectorAll<HTMLElement>("[data-product-card]"));
+	const search = document.querySelector<HTMLInputElement>("#shop-q")!;
+	const sort = document.querySelector<HTMLSelectElement>("#shop-sort")!;
+	const empty = document.querySelector<HTMLElement>("[data-empty]")!;
+	const active = document.querySelector<HTMLElement>("[data-active]")!;
+	const chips = document.querySelector<HTMLElement>("[data-chips]")!;
+	const status = document.querySelector<HTMLElement>("[data-status]")!;
+	const quiet = document.querySelector<HTMLElement>("[data-status-quiet]")!;
+	const openButton = document.querySelector<HTMLButtonElement>("[data-filters-open]")!;
+	const activeCount = document.querySelector<HTMLElement>("[data-active-count]")!;
+	const catPills = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-cat]"));
+	const isSheet = () => window.matchMedia("(max-width: 1099px)").matches;
+
+	const checked = (group: Group): string[] =>
+		Array.from(form.querySelectorAll<HTMLInputElement>(`input[name="${group}"]:checked`)).map((input) => input.value);
+
+	function labelFor(group: Group, value: string): string {
+		const input = form.querySelector<HTMLInputElement>(`input[name="${group}"][value="${value}"]`);
+		return input?.closest("label")?.querySelector(".fopt__label")?.textContent ?? value;
+	}
+
+	function readUrl(): void {
+		const params = new URLSearchParams(location.search);
+		for (const group of GROUPS) {
+			const values = (params.get(group) ?? "").split(",").filter(Boolean);
+			form.querySelectorAll<HTMLInputElement>(`input[name="${group}"]`).forEach((input) => {
+				input.checked = values.includes(input.value);
+			});
+		}
+		search.value = params.get("q") ?? "";
+		const sortValue = params.get("sort");
+		if (sortValue && Array.from(sort.options).some((option) => option.value === sortValue)) sort.value = sortValue;
+	}
+
+	function writeUrl(): void {
+		const params = new URLSearchParams();
+		for (const group of GROUPS) {
+			const values = checked(group);
+			if (values.length) params.set(group, values.join(","));
+		}
+		if (search.value.trim()) params.set("q", search.value.trim());
+		if (sort.value !== "popular") params.set("sort", sort.value);
+		const query = params.toString();
+		history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}`);
+	}
+
+	function apply(): void {
+		const selected = Object.fromEntries(GROUPS.map((group) => [group, checked(group)])) as Record<Group, string[]>;
+		const tokens = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+		let shown = 0;
+		for (const card of cards) {
+			const match =
+				GROUPS.every((group) => {
+					if (!selected[group].length) return true;
+					const values = (card.dataset[DATA_KEY[group]] ?? "").split(" ");
+					return selected[group].some((value) => values.includes(value));
+				}) && tokens.every((token) => (card.dataset.search ?? "").includes(token));
+			card.hidden = !match;
+			if (match) shown += 1;
+		}
+
+		const key = sort.value;
+		const value = (card: HTMLElement): number => {
+			if (key === "rating") return -Number(card.dataset.rating);
+			if (key === "price-asc") return Number(card.dataset.price);
+			if (key === "price-desc") return -Number(card.dataset.price);
+			if (key === "new") return -Date.parse(card.dataset.launched ?? "");
+			return -Number(card.dataset.popularity);
+		};
+		[...cards].sort((a, b) => value(a) - value(b)).forEach((card) => grid.append(card));
+
+		const chipData = GROUPS.flatMap((group) => selected[group].map((v) => ({ group, value: v, label: labelFor(group, v) })));
+		if (tokens.length) chipData.push({ group: "q" as Group, value: search.value.trim(), label: `"${search.value.trim()}"` });
+		chips.innerHTML = chipData
+			.map((chip) => `<li><button type="button" data-chip-group="${chip.group}" data-chip-value="${chip.value.replace(/"/g, "&quot;")}" aria-label="Remove filter ${chip.label.replace(/"/g, "")}">${chip.label.replace(/</g, "&lt;")} ${iconSvg("close", 14)}</button></li>`)
+			.join("");
+		const filterCount = chipData.length;
+		active.hidden = filterCount === 0;
+		activeCount.hidden = filterCount === 0;
+		activeCount.textContent = String(filterCount);
+		const message = `${shown} ${shown === 1 ? "product" : "products"}`;
+		status.textContent = filterCount ? `${message} for` : message;
+		quiet.textContent = `${message} shown`;
+		document.querySelectorAll("[data-result-count]").forEach((el) => (el.textContent = String(shown)));
+		empty.hidden = shown > 0;
+		grid.hidden = shown === 0;
+
+		const categories = selected.category;
+		catPills.forEach((pill) => {
+			const cat = pill.dataset.cat ?? "";
+			pill.setAttribute("aria-pressed", String(cat ? categories.length === 1 && categories[0] === cat : categories.length === 0));
+		});
+		writeUrl();
+	}
+
+	form.addEventListener("change", apply);
+	form.addEventListener("submit", (event) => event.preventDefault());
+	sort.addEventListener("change", apply);
+	let timer = 0;
+	search.addEventListener("input", () => {
+		window.clearTimeout(timer);
+		timer = window.setTimeout(apply, 150);
+	});
+
+	catPills.forEach((pill) =>
+		pill.addEventListener("click", () => {
+			const cat = pill.dataset.cat ?? "";
+			form.querySelectorAll<HTMLInputElement>('input[name="category"]').forEach((input) => (input.checked = input.value === cat));
+			apply();
+		}),
+	);
+
+	chips.addEventListener("click", (event) => {
+		const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-chip-group]");
+		if (!button) return;
+		const group = button.dataset.chipGroup;
+		if (group === "q") search.value = "";
+		else {
+			const input = form.querySelector<HTMLInputElement>(`input[name="${group}"][value="${button.dataset.chipValue}"]`);
+			if (input) input.checked = false;
+		}
+		apply();
+		(chips.querySelector("button") ?? search).focus();
+	});
+
+	document.querySelectorAll("[data-clear]").forEach((button) =>
+		button.addEventListener("click", () => {
+			form.querySelectorAll<HTMLInputElement>("input[type=checkbox]").forEach((input) => (input.checked = false));
+			search.value = "";
+			apply();
+		}),
+	);
+
+	openButton.addEventListener("click", () => {
+		filters.setAttribute("role", "dialog");
+		filters.setAttribute("aria-modal", "true");
+		filters.setAttribute("aria-label", "Filters");
+		openButton.setAttribute("aria-expanded", "true");
+		filters.classList.remove("is-closing");
+		openDialog(filters, () => {
+			openButton.setAttribute("aria-expanded", "false");
+			filters.classList.add("is-closing");
+			window.setTimeout(() => {
+				filters.classList.remove("is-closing");
+				filters.hidden = false;
+			}, 400);
+			filters.removeAttribute("role");
+			filters.removeAttribute("aria-modal");
+			filters.removeAttribute("aria-label");
+		});
+	});
+	filters.querySelectorAll("[data-filters-close]").forEach((el) =>
+		el.addEventListener("click", () => {
+			if (isSheet()) closeDialog(filters);
+		}),
+	);
+
+	readUrl();
+	apply();
+</script>

@@ -1,0 +1,932 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import { POLICY, SITE } from "../../../data/site";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const path = "/checkout/confirmation/";
+const title = "Order confirmed";
+const description =
+	"Your Nyala demo order confirmation: order number, payment steps for QRIS, virtual account, instalments or PayLater, delivery date and a link to track it.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Checkout", path: "/checkout/" },
+	{ name: "Order confirmed", path },
+];
+---
+
+<BaseLayout title={title} description={description} noindex jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}>
+	<main id="main">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+		</div>
+
+		<div class="conf container" data-conf data-track-url={href("/track/")} data-state="loading">
+			<div class="conf__loading" data-conf-loading aria-busy="true">
+				<span class="visually-hidden">Loading your order</span>
+				<span class="skeleton" style="width: 72px; height: 72px; border-radius: 22px" aria-hidden="true"></span>
+				<span class="skeleton" style="width: min(420px, 80%); height: 44px" aria-hidden="true"></span>
+				<span class="skeleton" style="width: min(300px, 60%); height: 20px" aria-hidden="true"></span>
+			</div>
+
+			<!-- no order on this device -->
+			<section class="conf__empty" data-conf-empty hidden aria-labelledby="conf-title">
+				<div class="state" data-empty-slot>
+					<span class="state__icon"><Icon name="box" /></span>
+					<p>Order confirmations stay in this browser only. Place an order at checkout and it shows up here, or look up an order number on the tracking page.</p>
+					<div class="state__actions">
+						<a class="btn btn--primary" href={href("/shop/")}>Shop all products <Icon name="arrowRight" /></a>
+						<a class="btn btn--ghost" href={href("/track/")}><Icon name="truck" /> Track an order</a>
+					</div>
+				</div>
+			</section>
+
+			<!-- order -->
+			<div class="conf__order" data-conf-order hidden>
+				<section class="hero" aria-labelledby="conf-title" data-hero-slot>
+					<div class="hero__glow" aria-hidden="true"></div>
+					<span class="hero__check" aria-hidden="true"><Icon name="check" size={36} /></span>
+					<p class="eyebrow">Order received</p>
+					<h1 id="conf-title" tabindex="-1">Your order is in</h1>
+					<p class="lede">We sent the details to <strong data-email></strong>. Courier updates follow by email and SMS once the parcel is packed.</p>
+					<div class="ordno">
+						<span class="ordno__label">Order number</span>
+						<strong class="ordno__num mono" data-order-number></strong>
+						<button class="btn btn--sm ordno__copy" type="button" data-copy>Copy<span class="visually-hidden"> order number</span></button>
+					</div>
+					<p class="ordno__placed mono muted" data-placed></p>
+				</section>
+
+				<p class="honest" role="note">
+					<span class="honest__icon"><Icon name="info" size={20} /></span>
+					<span>
+						<strong>This is a Weaveward demo: nothing was ordered, charged or shipped.</strong>
+						<span class="muted"> {SITE.name} is a fictional store. The order lives in this browser only and the payment details below are samples.</span>
+					</span>
+				</p>
+
+				<div class="grid">
+					<section class="card pay" aria-labelledby="pay-title">
+						<header class="card__head">
+							<span class="card__icon" data-pay-icon></span>
+							<div>
+								<h2 id="pay-title">Payment</h2>
+								<p class="muted" data-pay-label></p>
+							</div>
+							<span class="badge badge--warn" data-pay-badge>Awaiting payment</span>
+						</header>
+						<div class="pay__body" data-pay-body></div>
+					</section>
+
+					<section class="card" aria-labelledby="ship-title">
+						<header class="card__head">
+							<span class="card__icon"><Icon name="truck" size={22} /></span>
+							<div>
+								<h2 id="ship-title">Delivery</h2>
+								<p class="muted" data-courier></p>
+							</div>
+						</header>
+						<div class="eta">
+							<span class="eta__label mono">Estimated arrival</span>
+							<strong class="eta__date" data-eta></strong>
+						</div>
+						<dl class="kv">
+							<div>
+								<dt>Deliver to</dt>
+								<dd data-address></dd>
+							</div>
+							<div>
+								<dt>Contact</dt>
+								<dd data-contact></dd>
+							</div>
+							<div data-notes-row hidden>
+								<dt>Courier notes</dt>
+								<dd data-notes></dd>
+							</div>
+						</dl>
+						<ol class="next">
+							<li class="is-done"><span class="next__dot"></span> Order placed</li>
+							<li data-next-pay><span class="next__dot"></span> <span data-next-pay-text>Payment confirmed</span></li>
+							<li><span class="next__dot"></span> Packed in Cikarang, dispatch cut-off {POLICY.dispatchCutoff}</li>
+							<li><span class="next__dot"></span> On the way with <span data-next-courier></span></li>
+						</ol>
+					</section>
+
+					<section class="card items" aria-labelledby="items-title">
+						<header class="card__head">
+							<span class="card__icon"><Icon name="box" size={22} /></span>
+							<div>
+								<h2 id="items-title">Items</h2>
+								<p class="muted" data-item-count></p>
+							</div>
+						</header>
+						<ul class="items__list" data-items></ul>
+						<dl class="totals">
+							<div>
+								<dt>Subtotal</dt>
+								<dd class="price" data-subtotal></dd>
+							</div>
+							<div class="totals__save" data-discount-row hidden>
+								<dt>Promo NYALA50</dt>
+								<dd class="price" data-discount></dd>
+							</div>
+							<div>
+								<dt>Shipping</dt>
+								<dd data-shipping></dd>
+							</div>
+							<div class="totals__total">
+								<dt>Total</dt>
+								<dd class="price" data-total></dd>
+							</div>
+						</dl>
+						<p class="items__warranty muted"><Icon name="shield" size={16} /> Covered by a {POLICY.warrantyHouseMonths}-month warranty on Nyala gear and {POLICY.returnDays}-day returns from delivery.</p>
+					</section>
+				</div>
+
+				<div class="actions">
+					<a class="btn btn--primary" data-track-link href={href("/track/")}><Icon name="truck" /> Track this order</a>
+					<a class="btn btn--ghost" href={href("/shop/")}>Keep shopping <Icon name="arrowRight" /></a>
+				</div>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import { formatWib } from "../../../data/deals";
+	import { iconSvg, type IconName } from "../../../lib/icons";
+	import { type DemoOrder, getLastOrder, ORDERS_EVENT, toast } from "../../../lib/store";
+
+	const root = document.querySelector<HTMLElement>("[data-conf]")!;
+	const title = root.querySelector<HTMLElement>("#conf-title")!;
+	const heroSlot = root.querySelector<HTMLElement>("[data-hero-slot]")!;
+	const emptySlot = root.querySelector<HTMLElement>("[data-empty-slot]")!;
+	const TRACK_URL = root.dataset.trackUrl ?? "";
+	const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => root.querySelector<T>(selector)!;
+	let shownNumber = "";
+
+	function esc(value: string): string {
+		return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+	}
+
+	/** A small deterministic generator so the same order always draws the same sample pattern. */
+	function seeded(text: string): () => number {
+		let h = 2166136261;
+		for (const char of text) h = Math.imul(h ^ char.charCodeAt(0), 16777619);
+		return () => {
+			h = Math.imul(h ^ (h >>> 15), 2246822507);
+			h = Math.imul(h ^ (h >>> 13), 3266489909);
+			h ^= h >>> 16;
+			return (h >>> 0) / 4294967296;
+		};
+	}
+
+	/** A decorative QR-like grid. It encodes nothing and cannot be scanned. */
+	function qrSvg(seed: string): string {
+		const size = 25;
+		const rand = seeded(seed);
+		const finder = (x: number, y: number) =>
+			`<rect x="${x + 0.5}" y="${y + 0.5}" width="6" height="6" rx="1.2" fill="none" stroke="currentColor"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" rx="0.6"/>`;
+		const inFinder = (x: number, y: number) => (x < 8 && y < 8) || (x > size - 9 && y < 8) || (x < 8 && y > size - 9);
+		let cells = "";
+		for (let y = 0; y < size; y += 1) {
+			for (let x = 0; x < size; x += 1) {
+				if (inFinder(x, y)) continue;
+				if (x > 9 && x < 15 && y > 9 && y < 15) continue;
+				if (rand() > 0.52) cells += `<rect x="${x}" y="${y}" width="1" height="1" rx="0.2"/>`;
+			}
+		}
+		return `<svg class="qr__svg" viewBox="-1 -1 ${size + 2} ${size + 2}" fill="currentColor" role="img" aria-label="Decorative sample code, not a real payment code">
+			${cells}${finder(0, 0)}${finder(size - 7, 0)}${finder(0, size - 7)}
+			<rect x="10" y="10" width="5" height="5" rx="1.2" fill="#c6ff3d"/>
+		</svg>`;
+	}
+
+	function vaNumber(order: DemoOrder): string {
+		const rand = seeded(`${order.number}${order.contact.phone}`);
+		let digits = "8808";
+		while (digits.length < 16) digits += String(Math.floor(rand() * 10));
+		return digits;
+	}
+
+	function groupDigits(value: string): string {
+		return value.replace(/(\d{4})(?=\d)/g, "$1 ");
+	}
+
+	function paymentView(order: DemoOrder): { icon: IconName; label: string; badge: string; badgeTone: string; nextText: string; body: string } {
+		const deadline = new Date(Date.parse(order.placedAt) + 24 * 60 * 60 * 1000).toISOString();
+		const steps = (items: string[]) => `<ol class="pay__steps">${items.map((item) => `<li>${item}</li>`).join("")}</ol>`;
+		switch (order.payment) {
+			case "Bank virtual account": {
+				const bank = (order.paymentDetail ?? "BCA virtual account").replace(" virtual account", "");
+				const va = vaNumber(order);
+				return {
+					icon: "bank",
+					label: `${bank} virtual account`,
+					badge: "Awaiting payment",
+					badgeTone: "warn",
+					nextText: "Payment confirmed automatically once the transfer lands",
+					body: `<div class="va">
+						<span class="va__label mono">${esc(bank)} virtual account number</span>
+						<div class="va__row"><strong class="va__num mono" data-va>${groupDigits(va)}</strong>
+						<button class="btn btn--sm" type="button" data-copy-va="${va}">Copy<span class="visually-hidden"> virtual account number</span></button></div>
+						<p class="va__due">${iconSvg("clock", 16)} <span>Pay within 24 hours, before <strong class="mono">${esc(formatWib(deadline))}</strong></span></p>
+						<p class="va__amount">Amount <strong class="price">${formatRupiah(order.total)}</strong></p>
+					</div>
+					${steps([`Open your ${esc(bank)} mobile banking or ATM menu and choose virtual account transfer`, "Enter the 16-digit number above and check the name Nyala Elektronik", "Pay the exact amount; we confirm it automatically within minutes"])}
+					<p class="pay__demo">${iconSvg("info", 16)} Sample number for the demo. It is not connected to any bank.</p>`,
+				};
+			}
+			case "Card instalments":
+				return {
+					icon: "card",
+					label: "Nyala Plus Card instalments, 0%",
+					badge: "Approved",
+					badgeTone: "lime",
+					nextText: "Instalment plan approved",
+					body: `<div class="plan">
+						<div><span class="mono muted">Plan</span><strong>${esc((order.paymentDetail ?? "").split(",")[0] ?? "")}</strong></div>
+						<div><span class="mono muted">Monthly</span><strong class="price">${esc((order.paymentDetail ?? "").split(", ")[1]?.replace(" a month", "") ?? "")}</strong></div>
+						<div><span class="mono muted">Interest</span><strong class="price">0%</strong></div>
+					</div>
+					<p class="muted">${esc(order.paymentDetail ?? "")} on the Nyala Plus Card, no interest and no fees. The first instalment appears on your next statement, total ${formatRupiah(order.total)}.</p>
+					<p class="pay__demo">${iconSvg("info", 16)} No card was charged: this demo never asks for card details.</p>`,
+				};
+			case "PayLater":
+				return {
+					icon: "wallet",
+					label: "PayLater",
+					badge: "Approval pending",
+					badgeTone: "warn",
+					nextText: "PayLater approved in the app",
+					body: `${steps([
+						"Open your PayLater app; a request from Nyala is waiting for you",
+						`Approve ${formatRupiah(order.total)} and pick pay in 30 days or a monthly split`,
+						`Approve before <strong class="mono">${esc(formatWib(deadline))}</strong> or the order is cancelled`,
+					])}
+					<p class="pay__demo">${iconSvg("info", 16)} In this demo no request was sent to any app.</p>`,
+				};
+			default:
+				return {
+					icon: "qr",
+					label: "QRIS",
+					badge: "Awaiting payment",
+					badgeTone: "warn",
+					nextText: "Payment confirmed as soon as you scan and pay",
+					body: `<div class="qr">
+						<figure class="qr__frame">${qrSvg(order.number)}<figcaption class="qr__cap mono">Demo code, do not scan</figcaption></figure>
+						<div class="qr__info">
+							<p>Amount <strong class="price">${formatRupiah(order.total)}</strong></p>
+							${steps(["Open any banking or e-wallet app that supports QRIS", "Scan the code and check the merchant name Nyala Elektronik", "Confirm the payment; this page updates by itself"])}
+							<p class="va__due">${iconSvg("clock", 16)} <span>Code valid until <strong class="mono">${esc(formatWib(deadline))}</strong></span></p>
+						</div>
+					</div>`,
+				};
+		}
+	}
+
+	function render(): void {
+		const order = getLastOrder();
+		$("[data-conf-loading]").hidden = true;
+		$("[data-conf-empty]").hidden = Boolean(order);
+		$("[data-conf-order]").hidden = !order;
+		root.dataset.state = order ? "order" : "empty";
+		if (!order) {
+			shownNumber = "";
+			title.textContent = "No recent order on this device";
+			if (title.parentElement !== emptySlot) emptySlot.querySelector(".state__icon")!.after(title);
+			return;
+		}
+
+		const first = order.contact.name.split(/\s+/)[0] || order.contact.name;
+		title.textContent = `Thank you, ${first}. Your order is in.`;
+		if (title.parentElement !== heroSlot) heroSlot.querySelector(".eyebrow")!.after(title);
+		$("[data-email]").textContent = order.contact.email;
+		$("[data-order-number]").textContent = order.number;
+		$("[data-placed]").textContent = `Placed ${formatWib(order.placedAt)}`;
+
+		const pay = paymentView(order);
+		$("[data-pay-icon]").innerHTML = iconSvg(pay.icon, 22);
+		$("[data-pay-label]").textContent = pay.label;
+		const badge = $("[data-pay-badge]");
+		badge.textContent = pay.badge;
+		badge.className = `badge badge--${pay.badgeTone}`;
+		$("[data-pay-body]").innerHTML = pay.body;
+		$("[data-next-pay-text]").textContent = pay.nextText;
+		$("[data-next-pay]").classList.toggle("is-done", pay.badgeTone === "lime");
+
+		$("[data-courier]").textContent = order.courier;
+		$("[data-next-courier]").textContent = order.courier;
+		$("[data-eta]").textContent = order.eta || "Shown once the parcel is booked";
+		const a = order.address;
+		$("[data-address]").innerHTML = `<strong>${esc(order.contact.name)}</strong><br />${esc(a.street)}<br />${esc(a.district)}, ${esc(a.city)} <span class="mono">${esc(a.postalCode)}</span>`;
+		$("[data-contact]").innerHTML = `<span class="mono">${esc(order.contact.phone)}</span><br />${esc(order.contact.email)}`;
+		$("[data-notes-row]").hidden = !a.notes;
+		$("[data-notes]").textContent = a.notes ?? "";
+
+		const count = order.items.reduce((sum, item) => sum + item.qty, 0);
+		$("[data-item-count]").textContent = `${count} ${count === 1 ? "item" : "items"}`;
+		$("[data-items]").innerHTML = order.items
+			.map((item) => {
+				const variant = [item.colour, item.option].filter(Boolean).join(", ");
+				return `<li>
+					<img src="${esc(item.image)}" alt="" width="64" height="64" loading="lazy" />
+					<span class="items__info"><a href="${esc(item.path)}">${esc(item.name)}</a><span class="muted">${esc(variant)}, qty <span class="mono">${item.qty}</span></span></span>
+					<span class="price">${formatRupiah(item.unitPrice * item.qty)}</span>
+				</li>`;
+			})
+			.join("");
+		$("[data-subtotal]").textContent = formatRupiah(order.subtotal);
+		$("[data-discount-row]").hidden = order.discount === 0;
+		$("[data-discount]").textContent = `-${formatRupiah(order.discount)}`;
+		$("[data-shipping]").innerHTML = order.shipping === 0 ? '<span class="free">Free</span>' : `<span class="price">${formatRupiah(order.shipping)}</span>`;
+		$("[data-total]").textContent = formatRupiah(order.total);
+		$<HTMLAnchorElement>("[data-track-link]").href = `${TRACK_URL}?order=${encodeURIComponent(order.number)}`;
+
+		if (shownNumber !== order.number) {
+			shownNumber = order.number;
+			$("#conf-title").focus({ preventScroll: true });
+		}
+	}
+
+	async function copy(text: string, label: string): Promise<void> {
+		try {
+			await navigator.clipboard.writeText(text);
+			toast({ title: `${label} copied`, body: text });
+		} catch {
+			toast({ title: "Copy did not work", body: `Select and copy it by hand: ${text}`, tone: "error" });
+		}
+	}
+
+	root.addEventListener("click", (event) => {
+		const target = event.target as HTMLElement;
+		if (target.closest("[data-copy]")) {
+			const number = getLastOrder()?.number;
+			if (number) void copy(number, "Order number");
+			return;
+		}
+		const va = target.closest<HTMLElement>("[data-copy-va]");
+		if (va) void copy(va.dataset.copyVa ?? "", "Virtual account number");
+	});
+
+	window.addEventListener(ORDERS_EVENT, render);
+	window.addEventListener("storage", (event) => {
+		if (event.key === "nyala:orders" || event.key === "nyala:last-order") render();
+	});
+	render();
+</script>
+
+<style>
+	.conf {
+		padding-block: var(--s-5) var(--section);
+	}
+
+	.conf__loading {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		padding-block: var(--s-8);
+	}
+
+	.conf__loading .skeleton {
+		display: block;
+	}
+
+	.conf__empty {
+		padding-block: var(--s-6);
+	}
+
+	.conf__empty h1 {
+		font-size: var(--fs-2xl);
+	}
+
+	.state__actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+
+	/* ---------- hero ---------- */
+	.hero {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		padding: var(--s-7) var(--s-4) var(--s-6);
+		text-align: center;
+		isolation: isolate;
+	}
+
+	.hero__glow {
+		position: absolute;
+		inset: 0 10%;
+		z-index: -1;
+		background: radial-gradient(50% 60% at 50% 20%, rgb(198 255 61 / 0.12), transparent 70%);
+		pointer-events: none;
+	}
+
+	.hero__check {
+		display: grid;
+		place-items: center;
+		width: 80px;
+		height: 80px;
+		margin-bottom: var(--s-2);
+		border-radius: 26px;
+		background: var(--lime);
+		color: var(--on-lime);
+		box-shadow: 0 0 0 8px rgb(198 255 61 / 0.1), 0 0 60px rgb(198 255 61 / 0.35);
+		animation: pop 600ms var(--ease-spring) both;
+	}
+
+	.hero__check :global(svg) {
+		stroke-width: 2.5;
+	}
+
+	.hero h1 {
+		font-size: var(--fs-3xl);
+		line-height: var(--lh-tight);
+		max-width: 18ch;
+	}
+
+	.hero h1:focus {
+		outline: none;
+	}
+
+	.hero .lede {
+		margin-inline: auto;
+	}
+
+	.hero .lede strong {
+		color: var(--text);
+		word-break: break-all;
+	}
+
+	.ordno {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-2) var(--s-3);
+		margin-top: var(--s-3);
+		padding: var(--s-2) var(--s-2) var(--s-2) var(--s-5);
+		border-radius: var(--r-pill);
+		border: 1px solid var(--line-2);
+		background: var(--surface);
+	}
+
+	.ordno__label {
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.ordno__num {
+		font-size: var(--fs-lg);
+		letter-spacing: 0.02em;
+		color: var(--lime);
+	}
+
+	.ordno__copy {
+		min-height: 44px;
+	}
+
+	.ordno__placed {
+		font-size: var(--fs-sm);
+	}
+
+	/* ---------- honest notice ---------- */
+	.honest {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		max-width: 880px;
+		margin: 0 auto var(--s-6);
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-md);
+		border: 1px solid var(--cyan-line);
+		background: var(--cyan-soft);
+	}
+
+	.honest strong {
+		color: var(--text);
+	}
+
+	.honest__icon {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 10px;
+		background: var(--cyan);
+		color: var(--on-lime);
+	}
+
+	/* ---------- cards ---------- */
+	.grid {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.card {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--surface);
+		min-width: 0;
+	}
+
+	.card__head {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--s-3);
+	}
+
+	.card__head h2 {
+		font-size: var(--fs-lg);
+	}
+
+	.card__head p {
+		font-size: var(--fs-sm);
+	}
+
+	.card__icon {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 14px;
+		background: var(--surface-2);
+		border: 1px solid var(--line-2);
+		color: var(--lime);
+	}
+
+	/* payment bodies */
+	.pay__body {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.pay__body :global(.pay__steps) {
+		display: grid;
+		gap: var(--s-2);
+		padding-left: var(--s-5);
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.pay__body :global(.pay__steps li::marker) {
+		font-family: var(--font-mono);
+		color: var(--lime);
+	}
+
+	.pay__body :global(.pay__demo) {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+		font-size: var(--fs-sm);
+		color: var(--text-3);
+	}
+
+	.pay__body :global(.pay__demo svg),
+	.pay__body :global(.va__due svg) {
+		flex: none;
+		margin-top: 3px;
+	}
+
+	.pay__body :global(.qr) {
+		display: grid;
+		gap: var(--s-4);
+		align-items: start;
+	}
+
+	.pay__body :global(.qr__frame) {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-2);
+		width: min(220px, 100%);
+		margin: 0 auto;
+		padding: var(--s-4);
+		border-radius: var(--r-lg);
+		background: #f4f6f8;
+		color: #0a0b0d;
+	}
+
+	.pay__body :global(.qr__svg) {
+		width: 100%;
+		height: auto;
+	}
+
+	.pay__body :global(.qr__cap) {
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: #8a1f1f;
+	}
+
+	.pay__body :global(.qr__info) {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.pay__body :global(.va) {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--bg-raised);
+		border: 1px solid var(--line-2);
+	}
+
+	.pay__body :global(.va__label) {
+		font-size: var(--fs-xs);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--text-3);
+	}
+
+	.pay__body :global(.va__row) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2) var(--s-3);
+	}
+
+	.pay__body :global(.va__num) {
+		font-size: var(--fs-xl);
+		letter-spacing: 0.02em;
+		color: var(--lime);
+	}
+
+	.pay__body :global(.va__row .btn) {
+		min-height: 44px;
+	}
+
+	.pay__body :global(.va__due) {
+		display: flex;
+		gap: var(--s-2);
+		font-size: var(--fs-sm);
+		color: var(--warn);
+	}
+
+	.pay__body :global(.va__due strong) {
+		color: var(--text);
+	}
+
+	.pay__body :global(.plan) {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-2);
+	}
+
+	.pay__body :global(.plan > div) {
+		display: grid;
+		gap: 2px;
+		padding: var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--bg-raised);
+		border: 1px solid var(--line);
+	}
+
+	.pay__body :global(.plan span) {
+		font-size: var(--fs-xs);
+	}
+
+	.pay__body :global(.plan strong) {
+		font-size: var(--fs-md);
+	}
+
+	/* delivery */
+	.eta {
+		display: grid;
+		gap: 2px;
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		border: 1px solid var(--lime-line);
+		background: var(--lime-soft);
+	}
+
+	.eta__label {
+		font-size: var(--fs-xs);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--text-2);
+	}
+
+	.eta__date {
+		font-family: var(--font-display);
+		font-size: var(--fs-lg);
+		color: var(--lime);
+	}
+
+	.kv {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+	}
+
+	.kv dt {
+		font-size: var(--fs-xs);
+		font-family: var(--font-mono);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--text-3);
+	}
+
+	.kv dd {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.next {
+		list-style: none;
+		display: grid;
+		gap: var(--s-2);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.next li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+
+	.next__dot {
+		flex: none;
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		border: 2px solid var(--line-3);
+	}
+
+	.next li.is-done {
+		color: var(--text);
+	}
+
+	.next li.is-done .next__dot {
+		border-color: var(--lime);
+		background: var(--lime);
+	}
+
+	/* items */
+	.items__list {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.items__list :global(li) {
+		display: grid;
+		grid-template-columns: 56px minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--s-3);
+	}
+
+	.items__list :global(img) {
+		width: 56px;
+		height: 56px;
+		border-radius: var(--r-sm);
+		object-fit: cover;
+		background: var(--surface-2);
+		border: 1px solid var(--line);
+	}
+
+	.items__list :global(.items__info) {
+		display: grid;
+		min-width: 0;
+		font-size: var(--fs-sm);
+		line-height: 1.4;
+	}
+
+	.items__list :global(.items__info a) {
+		font-family: var(--font-display);
+		font-weight: 600;
+		font-size: 1rem;
+		text-decoration: none;
+	}
+
+	.items__list :global(.items__info a:hover) {
+		color: var(--lime);
+	}
+
+	.totals {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+	}
+
+	.totals div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+
+	.totals dt {
+		color: var(--text-2);
+	}
+
+	.totals dd {
+		margin: 0;
+	}
+
+	.totals__save,
+	.totals__save dt,
+	.totals :global(.free) {
+		color: var(--lime);
+	}
+
+	.totals :global(.free) {
+		font-family: var(--font-mono);
+		font-weight: 600;
+	}
+
+	.totals__total {
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--line);
+		font-family: var(--font-display);
+		font-weight: 600;
+		font-size: var(--fs-lg);
+	}
+
+	.totals__total dt {
+		color: var(--text) !important;
+	}
+
+	.items__warranty {
+		display: flex;
+		gap: var(--s-2);
+		font-size: var(--fs-sm);
+	}
+
+	.items__warranty :global(svg) {
+		flex: none;
+		margin-top: 3px;
+		color: var(--lime);
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+		margin-top: var(--s-6);
+	}
+
+	@media (max-width: 559px) {
+		.actions .btn {
+			width: 100%;
+		}
+		.ordno {
+			padding: var(--s-3) var(--s-4);
+			border-radius: var(--r-lg);
+		}
+		.card {
+			padding: var(--s-4);
+		}
+		.card__head {
+			grid-template-columns: auto minmax(0, 1fr);
+		}
+		.card__head .badge {
+			grid-column: 1 / -1;
+			justify-self: start;
+		}
+	}
+
+	@media (min-width: 720px) {
+		.grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.items {
+			grid-column: 1 / -1;
+		}
+		.pay__body :global(.qr) {
+			grid-template-columns: 200px minmax(0, 1fr);
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.grid {
+			grid-template-columns: 1.15fr 1fr 1fr;
+		}
+		.items {
+			grid-column: auto;
+		}
+		.pay__body :global(.qr) {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

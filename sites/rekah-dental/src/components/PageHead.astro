@@ -1,0 +1,66 @@
+---
+import type { Crumb } from "@showcase/seo";
+import Breadcrumbs from "./Breadcrumbs.astro";
+
+interface Props {
+	crumbs: readonly Crumb[];
+	eyebrow?: string;
+	title: string;
+	lede?: string;
+}
+
+const { crumbs, eyebrow, title, lede } = Astro.props;
+const hasAside = Astro.slots.has("aside");
+---
+
+<section class="page-head">
+	<svg class="page-head-arc" viewBox="0 0 600 600" aria-hidden="true" focusable="false">
+		<circle cx="300" cy="300" r="220" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+		<circle cx="300" cy="300" r="290" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 10"></circle>
+	</svg>
+	<div class="container">
+		<Breadcrumbs crumbs={crumbs} />
+		<div class:list={["page-head__inner", { "has-aside": hasAside }]}>
+			<div class="page-head__text">
+				{eyebrow && <p class="eyebrow">{eyebrow}</p>}
+				<h1>{title}</h1>
+				{lede && <p class="lede">{lede}</p>}
+				<slot />
+			</div>
+			{hasAside && <div class="page-head__aside"><slot name="aside" /></div>}
+		</div>
+	</div>
+</section>
+
+<style>
+	.page-head-arc {
+		position: absolute;
+		right: -12rem;
+		top: -14rem;
+		width: 38rem;
+		color: var(--teal-200);
+		pointer-events: none;
+	}
+
+	.page-head .container {
+		position: relative;
+	}
+
+	.page-head__inner {
+		margin-top: var(--space-5);
+		align-items: end;
+	}
+
+	.page-head__text {
+		display: grid;
+		gap: var(--space-4);
+		justify-items: start;
+	}
+
+	@media (min-width: 64em) {
+		.page-head__inner.has-aside {
+			grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+			gap: var(--space-8);
+		}
+	}
+</style>

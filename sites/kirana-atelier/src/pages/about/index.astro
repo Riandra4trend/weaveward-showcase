@@ -1,0 +1,374 @@
+---
+import { breadcrumbNode, href, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Ornament from "../../components/Ornament.astro";
+import Photo from "../../components/Photo.astro";
+import { ARTISANS, STORY } from "../../data/atelier";
+import { photo } from "../../data/photos";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const title = "Our atelier and artisans";
+const description = "Kirana Atelier makes natural-dye batik in Yogyakarta with 14 pembatik and 6 tailors. Meet the people, the workshop and the principles behind every cloth.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "About", path: "/about/" },
+];
+const jsonLd = [
+	webPageNode({ type: "AboutPage", path: "/about/", name: `${title} | Kirana Atelier`, description, image: photo("atelier-studio").src, hasBreadcrumb: true, mainEntity: nodeId("/", "organization") }),
+	breadcrumbNode("/about/", crumbs),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={photo("atelier-studio").src}>
+	<main id="main" class="about">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="about__head">
+				<p class="eyebrow">The atelier</p>
+				<h1 class="display">Between two cities, <em>one slow cloth</em></h1>
+			</header>
+		</div>
+
+		<section class="wrap about__intro" aria-label="Our story">
+			<div class="about__media">
+				<Photo src="artisan-yogya" alt="A pembatik drawing a large cloth at the Prawirotaman workshop in Yogyakarta" ratio="4/5" position="40% 50%" sizes="(min-width: 64rem) 40vw, 100vw" eager />
+				<Photo src="making-wax" alt="" ratio="1/1" position="40% 50%" sizes="(min-width: 64rem) 16vw, 40vw" class="about__media-inset" />
+			</div>
+			<div class="about__text">
+				<p class="about__lead">{STORY.intro}</p>
+				{STORY.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+				<a class="link-arrow" href={href("/stores/")}><span>Visit the workshop</span><Icon name="arrow-right" size={18} /></a>
+			</div>
+		</section>
+
+		<section class="numbers" aria-label="The atelier in numbers">
+			<Ornament kind="parang-field" class="numbers__pattern" scale={1.4} />
+			<ul class="wrap">
+				{
+					STORY.numbers.map((item, index) => (
+						<li data-reveal style={`--reveal-delay:${index * 80}ms`}>
+							<span class="numbers__value">{item.value}</span>
+							<span class="numbers__label">{item.label}</span>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="wrap section artisans" aria-labelledby="artisans-title">
+			<div class="section-head">
+				<div>
+					<span class="eyebrow">The artisans</span>
+					<h2 id="artisans-title">The hands behind <em>every line</em></h2>
+				</div>
+				<p class="artisans__note">Every tulis kain is signed on the selvedge by the pembatik who drew it.</p>
+			</div>
+			<div class="artisans__grid">
+				{
+					ARTISANS.map((artisan, index) => (
+						<article class="artisan" data-reveal style={`--reveal-delay:${index * 80}ms`}>
+							<Photo src={artisan.image} alt={artisan.alt} ratio="4/5" position={artisan.position} sizes="(min-width: 64rem) 22vw, (min-width: 48rem) 45vw, 100vw" />
+							<h3>{artisan.name}</h3>
+							<p class="artisan__role">{artisan.role}</p>
+							<blockquote>
+								<p>“{artisan.quote}”</p>
+							</blockquote>
+							<p class="artisan__since">{artisan.since}</p>
+						</article>
+					))
+				}
+			</div>
+		</section>
+
+		<section class="principles" aria-labelledby="principles-title">
+			<div class="wrap principles__grid">
+				<div class="principles__head">
+					<span class="eyebrow">What we hold to</span>
+					<h2 id="principles-title" class="display">Four promises, <em>kept in writing</em></h2>
+					<Photo src="atelier-design" alt="Pattern pieces pinned on the wall above the cutting tables in the atelier" ratio="3/2" position="50% 50%" sizes="(min-width: 64rem) 36vw, 100vw" reveal />
+				</div>
+				<ol class="principles__list">
+					{
+						STORY.principles.map((principle, index) => (
+							<li data-reveal style={`--reveal-delay:${index * 60}ms`}>
+								<span class="principles__num">{String(index + 1).padStart(2, "0")}</span>
+								<div>
+									<h3>{principle.title}</h3>
+									<p>{principle.text}</p>
+								</div>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="wrap about__cta" aria-labelledby="cta-title">
+			<Ornament kind="kawung-rule" />
+			<h2 id="cta-title" class="display">Wear the work</h2>
+			<p class="lede">Shirts, dresses and kain from the Yogyakarta workshop, in natural indigo and soga.</p>
+			<div class="about__actions">
+				<a class="btn" href={href("/shop/")}>Shop the collection</a>
+				<a class="btn btn--ghost" href={href("/journal/natural-indigo/")}>Read: natural indigo</a>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.about__head {
+		padding-block: var(--s-6) var(--s-8);
+	}
+
+	.about__head h1 {
+		margin-top: var(--s-4);
+		font-size: var(--step-6);
+		max-width: 12ch;
+	}
+
+	.about__head h1 em,
+	.section-head h2 em,
+	.principles__head h2 em {
+		color: var(--indigo);
+	}
+
+	.about__intro {
+		display: grid;
+		gap: var(--s-8);
+	}
+
+	.about__media {
+		position: relative;
+		margin-right: var(--s-8);
+	}
+
+	.about__media :global(.about__media-inset) {
+		position: absolute;
+		right: calc(var(--s-8) * -1);
+		bottom: calc(var(--s-7) * -1);
+		width: 45%;
+		border: var(--s-2) solid var(--paper);
+	}
+
+	.about__text {
+		display: grid;
+		gap: var(--s-5);
+		align-content: start;
+		justify-items: start;
+	}
+
+	.about__text p {
+		color: var(--ink-soft);
+		max-width: 36rem;
+	}
+
+	.about__text .about__lead {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1.35;
+		color: var(--ink);
+	}
+
+	@media (min-width: 64rem) {
+		.about__intro {
+			grid-template-columns: 5fr 1fr 6fr;
+			align-items: center;
+		}
+
+		.about__text {
+			grid-column: 3;
+		}
+	}
+
+	.numbers {
+		position: relative;
+		overflow: hidden;
+		margin-top: var(--section);
+		padding-block: var(--s-8);
+		background: var(--indigo);
+		color: var(--paper);
+	}
+
+	.numbers :global(.numbers__pattern) {
+		color: var(--paper);
+		opacity: 0.06;
+	}
+
+	.numbers ul {
+		position: relative;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-7) var(--s-5);
+		margin: 0 auto;
+		list-style: none;
+	}
+
+	@media (min-width: 64rem) {
+		.numbers ul {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+
+		.numbers li + li {
+			border-left: 1px solid rgb(245 240 230 / 0.2);
+			padding-left: var(--s-6);
+		}
+	}
+
+	.numbers li {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.numbers__value {
+		font-family: var(--font-display);
+		font-size: var(--step-6);
+		line-height: 0.9;
+		color: #d9c3a8;
+	}
+
+	.numbers__label {
+		max-width: 16ch;
+		font-size: var(--step--1);
+		color: rgb(245 240 230 / 0.86);
+	}
+
+	.artisans__note {
+		max-width: 22rem;
+		color: var(--ink-soft);
+	}
+
+	.artisans__grid {
+		display: grid;
+		gap: var(--s-8) var(--s-5);
+	}
+
+	@media (min-width: 48rem) {
+		.artisans__grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.artisans__grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+
+		.artisan:nth-child(even) {
+			margin-top: var(--s-9);
+		}
+	}
+
+	.artisan h3 {
+		margin-top: var(--s-4);
+		font-size: var(--step-3);
+	}
+
+	.artisan__role {
+		margin-top: var(--s-1);
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--soga-text);
+	}
+
+	.artisan blockquote {
+		margin: var(--s-4) 0 0;
+	}
+
+	.artisan blockquote p {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		font-style: italic;
+		line-height: 1.4;
+	}
+
+	.artisan__since {
+		margin-top: var(--s-3);
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.principles {
+		--reveal-bg: var(--paper-deep);
+		padding-block: var(--section);
+		background: var(--paper-deep);
+	}
+
+	.principles__grid {
+		display: grid;
+		gap: var(--s-7);
+	}
+
+	.principles__head h2 {
+		margin-block: var(--s-4) var(--s-6);
+		font-size: var(--step-5);
+	}
+
+	@media (min-width: 64rem) {
+		.principles__grid {
+			grid-template-columns: 5fr 1fr 6fr;
+		}
+
+		.principles__list {
+			grid-column: 3;
+		}
+	}
+
+	.principles__list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--rule-strong);
+	}
+
+	.principles__list li {
+		display: grid;
+		grid-template-columns: 3.5rem 1fr;
+		gap: var(--s-4);
+		padding-block: var(--s-6);
+		border-bottom: 1px solid var(--rule-strong);
+	}
+
+	.principles__num {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		line-height: 1;
+		color: var(--soga);
+	}
+
+	.principles__list h3 {
+		font-size: var(--step-3);
+	}
+
+	.principles__list p {
+		margin-top: var(--s-2);
+		color: var(--ink-soft);
+	}
+
+	.about__cta {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		padding-top: var(--section);
+		text-align: center;
+	}
+
+	.about__cta :global(.orn-rule) {
+		width: min(100%, 24rem);
+		margin-bottom: var(--s-4);
+	}
+
+	.about__cta h2 {
+		font-size: var(--step-5);
+	}
+
+	.about__actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+</style>

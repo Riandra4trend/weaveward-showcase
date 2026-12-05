@@ -1,0 +1,196 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { CLOSED_NOTE, HOURS, NAV, SITE } from "../data/site";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+---
+
+<footer class="site-footer">
+	<div class="wrap">
+		<div class="site-footer__cta">
+			<p class="site-footer__line">The coals are lit from <em>17:30</em>.</p>
+			<a class="btn btn--ember" href={href("/reserve/")}>Book a table <Icon name="arrow" /></a>
+		</div>
+		<hr class="rule" />
+		<div class="site-footer__grid">
+			<div class="site-footer__brand">
+				<Logo />
+				<p class="muted">A charcoal-grill dining room on Jalan Senopati, cooking Indonesian food over coconut-shell coals since 2019.</p>
+			</div>
+			<div>
+				<h2 class="site-footer__title">Find us</h2>
+				<address>
+					{SITE.address.streetAddress}<br />
+					{SITE.address.addressLocality} {SITE.address.postalCode}
+				</address>
+				<a class="site-footer__link" href={href("/visit/")}>Parking and directions</a>
+			</div>
+			<div>
+				<h2 class="site-footer__title">Hours</h2>
+				<ul class="site-footer__hours">
+					{
+						HOURS.map((period) => (
+							<li>
+								<span>{period.label}</span>
+								<span>
+									{period.opens} to {period.closes === "24:00" ? "00:00" : period.closes}
+								</span>
+							</li>
+						))
+					}
+					<li><span>Monday</span><span>Closed</span></li>
+				</ul>
+				<span class="sr-only">{CLOSED_NOTE}</span>
+			</div>
+			<div>
+				<h2 class="site-footer__title">Talk to us</h2>
+				<ul class="site-footer__contact">
+					<li><Icon name="phone" size={18} /><a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a></li>
+					<li><Icon name="mail" size={18} /><a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
+					<li><Icon name="users" size={18} /><a href={`mailto:${SITE.eventsEmail}`}>{SITE.eventsEmail}</a></li>
+				</ul>
+			</div>
+		</div>
+		<nav class="site-footer__nav" aria-label="Footer">
+			<a href={href("/reserve/")}>Reserve</a>
+			{NAV.map((link) => <a href={href(link.path)}>{link.label}</a>)}
+		</nav>
+		<div class="site-footer__legal">
+			<p>{DEMO_NOTICE}</p>
+			<p>Photography from Pexels. Prices in rupiah, excluding 10% service and 10% PB1 tax. &copy; 2026 {SITE.name}.</p>
+		</div>
+	</div>
+</footer>
+
+<style>
+	.site-footer {
+		position: relative;
+		padding-block: var(--space-9) calc(var(--space-7) + 72px);
+		background: radial-gradient(120% 80% at 50% 0%, rgb(226 104 60 / 0.09), transparent 60%), var(--char-900);
+		border-top: var(--rule);
+	}
+
+	@media (min-width: 720px) {
+		.site-footer {
+			padding-bottom: var(--space-7);
+		}
+	}
+
+	.site-footer__cta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-5);
+		padding-bottom: var(--space-7);
+	}
+
+	.site-footer__line {
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		line-height: 1.05;
+	}
+
+	.site-footer__line em {
+		color: var(--ember);
+	}
+
+	.site-footer__grid {
+		display: grid;
+		gap: var(--space-6);
+		padding-block: var(--space-7);
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+	}
+
+	.site-footer__brand {
+		display: grid;
+		gap: var(--space-4);
+		align-content: start;
+		max-width: 34ch;
+	}
+
+	.site-footer__title {
+		margin-bottom: var(--space-3);
+		font-family: var(--font-body);
+		font-size: var(--step--1);
+		font-weight: 500;
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+		color: var(--brass);
+	}
+
+	address {
+		font-style: normal;
+		color: var(--cream-dim);
+	}
+
+	.site-footer__link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--brass);
+	}
+
+	.site-footer__hours,
+	.site-footer__contact {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		color: var(--cream-dim);
+	}
+
+	.site-footer__hours li {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-4);
+		border-bottom: 1px dotted rgb(201 164 106 / 0.3);
+		padding-bottom: var(--space-1);
+	}
+
+	.site-footer__hours li span:last-child {
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.site-footer__contact li {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		color: var(--brass);
+	}
+
+	.site-footer__contact a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--cream-dim);
+		overflow-wrap: anywhere;
+	}
+
+	.site-footer__nav {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-5);
+		padding-block: var(--space-4);
+		border-top: var(--rule-soft);
+		border-bottom: var(--rule-soft);
+	}
+
+	.site-footer__nav a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		text-decoration: none;
+		color: var(--cream-dim);
+	}
+
+	.site-footer__legal {
+		display: grid;
+		gap: var(--space-2);
+		padding-top: var(--space-5);
+		font-size: var(--step--1);
+		color: var(--smoke-400);
+	}
+</style>

@@ -1,0 +1,2089 @@
+---
+import { absoluteUrl, breadcrumbNode, faqNode, formatRupiah, href, nodeId, productNode, webPageNode } from "@showcase/seo";
+import { getImage, Image } from "astro:assets";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Faq from "../../components/Faq.astro";
+import Icon from "../../components/Icon.astro";
+import RouteMap from "../../components/RouteMap.astro";
+import TripCard from "../../components/TripCard.astro";
+import { destination } from "../../data/destinations";
+import { categoryName, childAges, DIFFICULTY_LABEL, EXPERIENCES, type Experience, pickupIncluded, tripFaq } from "../../data/experiences";
+import { operator } from "../../data/operators";
+import { alt, photo } from "../../data/photos";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { formatDate } from "../../lib/availability";
+import { clientTrips } from "../../lib/catalog";
+
+export function getStaticPaths() {
+	return EXPERIENCES.map((item) => ({ params: { slug: item.slug }, props: { item } }));
+}
+
+interface Props {
+	item: Experience;
+}
+
+const { item } = Astro.props;
+const place = destination(item.destination);
+const team = operator(item.operator);
+const path = `/experiences/${item.slug}/`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Experiences", path: "/experiences/" },
+	{ name: place.name, path: `/destinations/${place.slug}/` },
+	{ name: item.title, path },
+];
+const pageTitle = item.title.length > 46 ? item.title.split(/,| with | from | by /)[0]!.trim() : item.title;
+const description = `${item.summary}. ${item.durationLabel}, from ${formatRupiah(item.price.adult)} per adult with every fee included.`.slice(0, 158);
+const pickupNames = item.pickup.map((area) => area.area).join(", ");
+const faq = tripFaq(item, pickupNames);
+const thisTrip = (await clientTrips()).find((trip) => trip.slug === item.slug)!;
+const shareImages = await Promise.all(item.images.map((name) => getImage({ src: photo(name), width: 1200, format: "jpg" })));
+const related = EXPERIENCES.filter((other) => other.slug !== item.slug && (other.destination === item.destination || other.categories.some((id) => item.categories.includes(id)))).slice(0, 3);
+const stars = (value: number) => Array.from({ length: 5 }, (_, index) => index < Math.round(value));
+
+/* Rating distribution of all reviews, from the published average. */
+const share5 = Math.min(0.96, Math.max(0.5, (item.rating - 3.95) * 0.92));
+const rest = 1 - share5;
+const histogram = [
+	{ stars: 5, count: Math.round(item.reviewCount * share5) },
+	{ stars: 4, count: Math.round(item.reviewCount * rest * 0.72) },
+	{ stars: 3, count: Math.round(item.reviewCount * rest * 0.18) },
+	{ stars: 2, count: Math.round(item.reviewCount * rest * 0.06) },
+];
+histogram.push({ stars: 1, count: Math.max(0, item.reviewCount - histogram.reduce((sum, row) => sum + row.count, 0)) });
+
+const days = Array.from(new Set(item.itinerary.map((stop) => stop.day)));
+const kindIcon = { pickup: "van", travel: "navigation", sight: "camera", meal: "food", activity: "compass", end: "flag" } as const;
+
+const offer = (name: string, price: number, ages: string) => ({
+	"@type": "Offer",
+	name,
+	description: ages,
+	price: price.toFixed(0),
+	priceCurrency: "IDR",
+	availability: "https://schema.org/InStock",
+	url: absoluteUrl(path),
+	validFrom: "2026-11-01",
+	priceValidUntil: "2027-12-31",
+	seller: { "@id": nodeId("/", "organization") },
+	priceSpecification: {
+		"@type": "UnitPriceSpecification",
+		price: price.toFixed(0),
+		priceCurrency: "IDR",
+		referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitText: "person" },
+	},
+});
+const offers = [offer("Adult", item.price.adult, "Ages 12 and over")];
+if (item.price.child !== null) offers.push(offer("Child", item.price.child, `Ages ${childAges(item)}`));
+if (item.price.infant !== null) offers.push(offer("Infant", item.price.infant, "Ages 0 to 3"));
+
+const sights = item.itinerary.filter((stop) => stop.kind === "sight" || stop.kind === "activity");
+const tripNode = productNode({
+	path,
+	name: item.title,
+	description: item.description,
+	images: shareImages.map((image) => image.src),
+	sku: `JLJ-${item.slug}`,
+	brand: team.name,
+	category: item.categories.map(categoryName).join(", "),
+	price: item.price.adult,
+	priceValidUntil: "2027-12-31",
+	rating: { value: item.rating, count: item.reviewCount },
+	reviews: item.reviews.map((review) => ({ author: review.author, rating: review.rating, body: review.body, datePublished: review.date, title: review.title })),
+	extra: {
+		"@type": ["TouristTrip", "Product"],
+		touristType: item.categories.map(categoryName),
+		inLanguage: item.languages,
+		provider: { "@type": "LocalBusiness", name: team.name, url: absoluteUrl(`/operators/${team.slug}/`), address: { "@type": "PostalAddress", addressLocality: team.base, addressCountry: "ID" } },
+		itinerary: {
+			"@type": "ItemList",
+			numberOfItems: sights.length,
+			itemListElement: sights.map((stop, index) => ({
+				"@type": "ListItem",
+				position: index + 1,
+				item: {
+					"@type": "TouristAttraction",
+					name: stop.title,
+					description: stop.detail,
+					geo: { "@type": "GeoCoordinates", latitude: stop.lat, longitude: stop.lng },
+				},
+			})),
+		},
+		offers,
+	},
+});
+
+const jsonLd = [
+	webPageNode({ type: "ItemPage", path, name: `${pageTitle} | Jelajah Trips`, description, image: shareImages[0]!.src, mainEntity: nodeId(path, "product"), hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	tripNode,
+	faqNode(path, faq),
+];
+const sections = [
+	["overview", "Overview"],
+	["itinerary", "Itinerary"],
+	["included", "Included"],
+	["pickup", "Pickup"],
+	["availability", "Dates"],
+	["good-to-know", "Good to know"],
+	["reviews", "Reviews"],
+	["faq", "FAQ"],
+];
+---
+
+<BaseLayout title={pageTitle} description={description} jsonLd={jsonLd} image={shareImages[0]!.src} imageAlt={alt(item.images[0]!)} type="product" bodyClass="has-bookbar">
+	<main id="main">
+		<div class="wrap top">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="trip-head">
+				<div>
+					<p class="eyebrow">{place.name}, {place.province}</p>
+					<h1>{item.title}</h1>
+					<p class="head-meta">
+						<a class="rating" href="#reviews"><Icon name="star" />{item.rating} <small>({item.reviewCount.toLocaleString("en-US")} reviews)</small></a>
+						<span><Icon name="clock" />{item.durationLabel}</span>
+						<span><Icon name="globe" />{item.languages.slice(0, 2).join(", ")}{item.languages.length > 2 ? ` +${item.languages.length - 2}` : ""}</span>
+						<a href={href(`/operators/${team.slug}/`)}><Icon name="badge" />Run by {team.name}</a>
+					</p>
+				</div>
+				<div class="head-actions">
+					<button class="btn btn--ghost btn--sm save-btn" type="button" data-save={item.slug} data-title={item.title} aria-pressed="false"><Icon name="heart" /><span data-save-label>Save</span></button>
+					<button class="btn btn--ghost btn--sm" type="button" data-share><Icon name="share" />Share</button>
+				</div>
+			</header>
+
+			<div class:list={["gallery", `gallery--${item.images.length}`]} data-gallery>
+				{
+					item.images.map((name, index) => (
+						<figure class="shot">
+							<Image
+								src={photo(name)}
+								alt={alt(name)}
+								widths={index === 0 ? [640, 960, 1320] : [400, 640, 800]}
+								sizes={index === 0 ? "(min-width: 1024px) 64vw, 92vw" : "(min-width: 1024px) 32vw, 92vw"}
+								loading={index === 0 ? "eager" : "lazy"}
+								fetchpriority={index === 0 ? "high" : undefined}
+							/>
+						</figure>
+					))
+				}
+				<div class="g-stickers" aria-hidden="true">
+					{item.freeCancelHours && <span class="sticker sticker--sun" style="--tilt:-3deg"><Icon name="shield" />Free cancellation</span>}
+					<span class="sticker" style="--tilt:2deg"><Icon name="group" />{item.group === "private" ? `Private, up to ${item.maxGroup}` : `Small group, max ${item.maxGroup}`}</span>
+					{pickupIncluded(item) && <span class="sticker sticker--sand" style="--tilt:-1deg"><Icon name="van" />Pickup included</span>}
+				</div>
+				<p class="g-count" aria-hidden="true">{item.images.length} photos</p>
+			</div>
+		</div>
+
+		<nav class="section-nav" aria-label="On this page">
+			<ul class="wrap">
+				{sections.map(([id, label]) => <li><a href={`#${id}`}>{label}</a></li>)}
+			</ul>
+		</nav>
+
+		<div class="wrap trip-layout">
+			<div class="trip-main">
+				<section id="overview" class="block">
+					<h2 class="sr-only">Overview</h2>
+					<p class="answer">
+						<strong>{formatRupiah(item.price.adult)} per adult</strong>
+						{item.price.child !== null && <>, {formatRupiah(item.price.child)} per child aged {childAges(item)}</>}
+						{item.price.infant !== null && <>, {item.price.infant === 0 ? "infants under 4 free" : `${formatRupiah(item.price.infant)} per infant`}</>}.
+						Every fee and tax is included. {item.durationLabel}, starting at {item.slots.join(" or ")} {place.tz}.
+						{item.freeCancelHours && <> Free cancellation up to {item.freeCancelHours} hours before the start.</>}
+					</p>
+					<ul class="facts">
+						<li><Icon name="clock" /><span><small>Duration</small>{item.durationLabel}</span></li>
+						<li><Icon name="sunrise" /><span><small>Starts</small>{item.slots.join(", ")} {place.tz}</span></li>
+						<li><Icon name="group" /><span><small>Group</small>{item.group === "private" ? `Private, up to ${item.maxGroup}` : `Max ${item.maxGroup} guests`}</span></li>
+						<li><Icon name="globe" /><span><small>Guide speaks</small>{item.languages.join(", ")}</span></li>
+						<li><Icon name="gauge" /><span><small>Difficulty</small>{DIFFICULTY_LABEL[item.difficulty]}</span></li>
+						<li><Icon name="van" /><span><small>Pickup</small>{item.pickup.length ? (pickupIncluded(item) ? "Included in listed areas" : "Available for a fee") : "Meeting point only"}</span></li>
+					</ul>
+					<p class="desc">{item.description}</p>
+					<h3 class="h-sm">Highlights</h3>
+					<ul class="highlights">
+						{item.highlights.map((line) => <li><Icon name="sparkle" />{line}</li>)}
+					</ul>
+				</section>
+
+				<section id="itinerary" class="block">
+					<div class="block-head">
+						<h2>Itinerary</h2>
+						<p class="muted">Times are local ({place.tz}) and can shift by 30 minutes with tides, traffic and weather.</p>
+					</div>
+					<div class="itin">
+						<div class="itin-list">
+							{
+								days.map((day) => (
+									<div class="day-block">
+										{days.length > 1 && <h3 class="day-h">Day {day}</h3>}
+										<ol class="tl">
+											{item.itinerary
+												.filter((stop) => stop.day === day)
+												.map((stop) => (
+													<li class:list={["tl-item", `tl-${stop.kind}`]}>
+														<span class="tl-time">{stop.time}</span>
+														<span class="tl-icon">
+															<Icon name={kindIcon[stop.kind]} />
+														</span>
+														<div class="tl-body">
+															<h4>{stop.title}</h4>
+															<p>{stop.detail}</p>
+														</div>
+													</li>
+												))}
+										</ol>
+									</div>
+								))
+							}
+						</div>
+						<RouteMap stops={item.itinerary} title={item.title} />
+					</div>
+				</section>
+
+				<section id="included" class="block">
+					<h2>What's included</h2>
+					<div class="inc-grid">
+						<div class="inc inc--yes">
+							<h3><Icon name="check-circle" />Included in the price</h3>
+							<ul>{item.included.map((line) => <li><Icon name="check" />{line}</li>)}</ul>
+						</div>
+						<div class="inc inc--no">
+							<h3><Icon name="x-circle" />Not included</h3>
+							<ul>{item.excluded.map((line) => <li><Icon name="x" />{line}</li>)}</ul>
+						</div>
+					</div>
+				</section>
+
+				<section id="pickup" class="block">
+					<h2>Meeting point and pickup</h2>
+					<div class="pickup-grid">
+						<div class="meet">
+							<span class="meet-pin"><Icon name="pin" size={24} /></span>
+							<div>
+								<h3>{item.meetingPoint.name}</h3>
+								<p>{item.meetingPoint.address}</p>
+								<p class="muted">{item.meetingPoint.note}</p>
+								<a class="link" href={`https://www.openstreetmap.org/?mlat=${item.meetingPoint.lat}&mlon=${item.meetingPoint.lng}#map=17/${item.meetingPoint.lat}/${item.meetingPoint.lng}`} target="_blank" rel="noopener">Open in OpenStreetMap</a>
+							</div>
+						</div>
+						{
+							item.pickup.length > 0 ? (
+								<div class="checker" data-checker>
+									<h3>Does pickup reach your hotel?</h3>
+									<form class="check-form" data-checker-form>
+										<label class="sr-only" for="pickup-q">Hotel name or area</label>
+										<input class="input" id="pickup-q" list="pickup-list" placeholder="Type your hotel or area" autocomplete="off" />
+										<datalist id="pickup-list">
+											{item.pickup.flatMap((area) => [area.area, ...area.hotels]).map((name) => <option value={name} />)}
+										</datalist>
+										<button class="btn btn--sun" type="submit">Check</button>
+									</form>
+									<div class="check-result" data-checker-result aria-live="polite" />
+									<table class="areas">
+										<caption class="sr-only">Pickup areas, times and fees</caption>
+										<thead><tr><th scope="col">Area</th><th scope="col">Pickup</th><th scope="col">Fee</th></tr></thead>
+										<tbody>
+											{item.pickup.map((area) => (
+												<tr data-area={area.area}>
+													<th scope="row">{area.area}</th>
+													<td>{area.time}</td>
+													<td>{area.fee ? `${formatRupiah(area.fee)} per booking` : "Included"}</td>
+												</tr>
+											))}
+										</tbody>
+									</table>
+								</div>
+							) : (
+								<div class="checker">
+									<h3>No hotel pickup on this trip</h3>
+									<p class="muted">The trip starts at the meeting point, which is easy to reach by public transport. {item.meetingPoint.note}</p>
+								</div>
+							)
+						}
+					</div>
+				</section>
+
+				<section id="availability" class="block">
+					<div class="block-head">
+						<h2>Dates and prices</h2>
+						<p class="muted">Seats left come straight from {team.name}'s departure list. Prices are per person for that date, with every fee included.</p>
+					</div>
+					<div class="avail" data-booking>
+						<div class="cal" data-cal>
+							<div class="cal-head">
+								<button type="button" class="icon-btn" data-cal-prev aria-label="Previous month"><Icon name="chevron-left" /></button>
+								<h3 class="cal-title" data-cal-title aria-live="polite">Loading dates</h3>
+								<button type="button" class="icon-btn" data-cal-next aria-label="Next month"><Icon name="chevron-right" /></button>
+							</div>
+							<div class="cal-week" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+							<div class="cal-grid" data-cal-grid role="group" aria-label="Choose a date">
+								{Array.from({ length: 35 }, () => <span class="skeleton cal-skel" />)}
+							</div>
+							<ul class="cal-legend">
+								<li><span class="lg lg-open" />Available</li>
+								<li><span class="lg lg-few" />3 seats or fewer</li>
+								<li><span class="lg lg-out" />Sold out or not running</li>
+								<li><span class="lg lg-peak" />Weekend or peak price</li>
+							</ul>
+						</div>
+						<div class="picker">
+							<div class="pick-block">
+								<h3 class="pick-h">Time <span data-picked-date class="muted" /></h3>
+								<div class="slots" data-slots role="group" aria-label="Choose a start time"><p class="muted">Pick a date to see start times.</p></div>
+							</div>
+							<div class="pick-block">
+								<h3 class="pick-h">Travellers</h3>
+								<div class="party" data-party>
+									<div class="row" data-type="adult">
+										<span><strong>Adult</strong><small>12 and over · <span data-unit="adult" /></small></span>
+										<span class="stepper"><button type="button" data-step="-1" aria-label="One adult fewer"><Icon name="minus" /></button><output aria-live="polite" data-out="adult">2</output><button type="button" data-step="1" aria-label="One adult more"><Icon name="plus" /></button></span>
+									</div>
+									{item.price.child !== null && (
+										<div class="row" data-type="child">
+											<span><strong>Child</strong><small>{childAges(item)} · <span data-unit="child" /></small></span>
+											<span class="stepper"><button type="button" data-step="-1" aria-label="One child fewer"><Icon name="minus" /></button><output aria-live="polite" data-out="child">0</output><button type="button" data-step="1" aria-label="One child more"><Icon name="plus" /></button></span>
+										</div>
+									)}
+									{item.price.infant !== null && (
+										<div class="row" data-type="infant">
+											<span><strong>Infant</strong><small>0 to 3, on a lap · <span data-unit="infant" /></small></span>
+											<span class="stepper"><button type="button" data-step="-1" aria-label="One infant fewer"><Icon name="minus" /></button><output aria-live="polite" data-out="infant">0</output><button type="button" data-step="1" aria-label="One infant more"><Icon name="plus" /></button></span>
+										</div>
+									)}
+									<p class="hint" data-party-hint />
+								</div>
+							</div>
+							{item.pickup.length > 0 && (
+								<div class="pick-block">
+									<label class="pick-h" for="pickup-area">Pickup area</label>
+									<select class="select" id="pickup-area" data-pickup-select>
+										<option value="">Choose your hotel area</option>
+										{item.pickup.map((area) => <option value={area.area}>{area.area}, {area.time}{area.fee ? `, + ${formatRupiah(area.fee)}` : ", included"}</option>)}
+										<option value="self">I'll go to the meeting point myself</option>
+									</select>
+								</div>
+							)}
+							{item.addOns.length > 0 && (
+								<fieldset class="pick-block addons">
+									<legend class="pick-h">Add-ons</legend>
+									{item.addOns.map((addOn) => (
+										<label class="addon">
+											<input type="checkbox" value={addOn.id} data-addon />
+											<span class="addon-body">
+												<strong>{addOn.name}</strong>
+												<small>{addOn.detail}</small>
+											</span>
+											<span class="addon-price">+ {formatRupiah(addOn.price)}<small>{addOn.per === "person" ? "per person" : "per booking"}</small></span>
+										</label>
+									))}
+								</fieldset>
+							)}
+						</div>
+					</div>
+				</section>
+
+				<section id="cancellation" class="block">
+					<h2>Cancellation</h2>
+					<ol class="cancel" data-cancel>
+						{
+							item.freeCancelHours ? (
+								<>
+									<li class="c-full"><span class="c-bar" /><strong>Full refund</strong><span data-cancel-full>Up to {item.freeCancelHours} hours before the start</span></li>
+									{item.halfRefundHours && <li class="c-half"><span class="c-bar" /><strong>50% refund</strong><span data-cancel-half>{item.freeCancelHours} to {item.halfRefundHours} hours before</span></li>}
+									<li class="c-none"><span class="c-bar" /><strong>No refund</strong><span data-cancel-none>Less than {item.halfRefundHours ?? item.freeCancelHours} hours before</span></li>
+								</>
+							) : (
+								<li class="c-none"><span class="c-bar" /><strong>No refund</strong><span>Once booked</span></li>
+							)
+						}
+						<li class="c-start"><span class="c-bar" /><strong>Trip starts</strong><span data-cancel-start>{item.slots[0]} {place.tz}</span></li>
+					</ol>
+					<p class="muted small">If {team.name} cancels for weather, sea state or a volcanic alert, you choose a new date or a full refund.</p>
+				</section>
+
+				<section id="good-to-know" class="block">
+					<h2>Good to know</h2>
+					<div class="gtk">
+						<div class="gtk-card">
+							<h3><Icon name="gauge" />Difficulty</h3>
+							<div class="meter" role="img" aria-label={`Difficulty ${item.difficulty} of 3: ${DIFFICULTY_LABEL[item.difficulty]}`}>
+								{[1, 2, 3].map((level) => <span class:list={{ on: level <= item.difficulty }} />)}
+							</div>
+							<p><strong>{DIFFICULTY_LABEL[item.difficulty]}.</strong> {item.difficultyNote.replace(/^\w+: /, "")}</p>
+						</div>
+						<div class="gtk-card">
+							<h3><Icon name="access" />Accessibility</h3>
+							<ul>{item.accessibility.map((line) => <li>{line}</li>)}</ul>
+						</div>
+						<div class="gtk-card">
+							<h3><Icon name="backpack" />What to bring</h3>
+							<ul>{item.bring.map((line) => <li>{line}</li>)}</ul>
+						</div>
+					</div>
+				</section>
+
+				<section id="operator" class="block">
+					<h2>Your local operator</h2>
+					<div class="op">
+						<span class="op-mono" style={`background:${team.color}`}>{team.monogram}</span>
+						<div class="op-body">
+							<h3><a href={href(`/operators/${team.slug}/`)}>{team.name}</a></h3>
+							<p class="muted">{team.base} · since {team.founded} · {team.guides} guides · replies {team.responseTime}</p>
+							<p>{team.bio.split(". ").slice(0, 2).join(". ")}.</p>
+							<a class="link" href={href(`/operators/${team.slug}/`)}>Meet the team</a>
+						</div>
+					</div>
+				</section>
+
+				<section id="reviews" class="block">
+					<h2>Reviews</h2>
+					<div class="rev-summary">
+						<div class="rev-score">
+							<span class="big">{item.rating}</span>
+							<span class="stars">{stars(item.rating).map((on) => <Icon name="star" class={on ? "on" : ""} />)}</span>
+							<span class="muted">{item.reviewCount.toLocaleString("en-US")} reviews</span>
+						</div>
+						<ul class="histo">
+							{histogram.map((row) => (
+								<li>
+									<span>{row.stars} star</span>
+									<span class="bar"><span style={`width:${(row.count / item.reviewCount) * 100}%`} /></span>
+									<span class="n">{row.count.toLocaleString("en-US")}</span>
+								</li>
+							))}
+						</ul>
+					</div>
+					<ul class="rev-list">
+						{
+							item.reviews.map((review) => (
+								<li class="rev">
+									<div class="rev-top">
+										<span class="avatar" aria-hidden="true">{review.author.split(" ").map((part) => part[0]).join("").slice(0, 2)}</span>
+										<div>
+											<strong>{review.author}</strong>
+											<span class="muted">{review.from} · {review.party} · {formatDate(review.date)}</span>
+										</div>
+										<span class="stars small" aria-label={`${review.rating} out of 5`}>{stars(review.rating).map((on) => <Icon name="star" class={on ? "on" : ""} />)}</span>
+									</div>
+									<h3>{review.title}</h3>
+									<p>{review.body}</p>
+								</li>
+							))
+						}
+					</ul>
+				</section>
+
+				<section id="faq" class="block">
+					<h2>Questions about this trip</h2>
+					<Faq items={faq} id="trip-faq" />
+				</section>
+			</div>
+
+			<aside class="trip-aside" aria-label="Booking summary">
+				<div class="book-card" data-summary>
+					<p class="bc-from"><span class="muted">From</span> <span class="price">{formatRupiah(item.price.adult)}</span> <span class="muted">per adult</span></p>
+					<p class="bc-incl"><Icon name="receipt" />Fees and tax included</p>
+					<dl class="bc-sel">
+						<div><dt>Date</dt><dd data-sum-date>Choose a date</dd></div>
+						<div><dt>Time</dt><dd data-sum-slot>Choose a time</dd></div>
+						<div><dt>Travellers</dt><dd data-sum-party>2 adults</dd></div>
+						{item.pickup.length > 0 && <div><dt>Pickup</dt><dd data-sum-pickup>Choose an area</dd></div>}
+					</dl>
+					<ul class="bc-lines" data-sum-lines />
+					<p class="bc-total"><span>Total</span><strong data-sum-total>Choose a date</strong></p>
+					<p class="error-text" data-book-error role="alert" />
+					<button class="btn btn--sun btn--block" type="button" data-book>Book now<Icon name="arrow-right" /></button>
+					<p class="bc-note" data-sum-cancel>{item.freeCancelHours ? `Free cancellation up to ${item.freeCancelHours} hours before` : "Non-refundable once booked"}</p>
+				</div>
+				<a class="btn btn--ghost btn--block" href={href("/planner/")} data-add-plan data-slug={item.slug}><Icon name="calendar-plus" />Add to trip planner</a>
+			</aside>
+		</div>
+
+		{
+			related.length > 0 && (
+				<section class="wrap more" aria-labelledby="more-title">
+					<div class="section-head">
+						<div>
+							<p class="eyebrow">Keep exploring</p>
+							<h2 id="more-title">More like this</h2>
+						</div>
+						<a class="btn btn--ghost" href={href(`/destinations/${place.slug}/`)}>{place.name} guide<Icon name="arrow-right" /></a>
+					</div>
+					<ul class="more-grid">
+						{related.map((other) => (
+							<li>
+								<TripCard item={other} />
+							</li>
+						))}
+					</ul>
+				</section>
+			)
+		}
+
+		<div class="bookbar" data-bookbar>
+			<div>
+				<p class="bb-price" data-bar-total>{formatRupiah(item.price.adult)}</p>
+				<p class="bb-sub" data-bar-sub>per adult, fees included</p>
+			</div>
+			<button class="btn btn--sun" type="button" data-bar-book>Check dates</button>
+		</div>
+	</main>
+	<script type="application/json" id="trip-data" set:html={JSON.stringify([thisTrip])} />
+</BaseLayout>
+
+<script>
+	import "../../scripts/booking";
+</script>
+
+<style>
+	.top {
+		padding-top: var(--s-5);
+	}
+
+	.trip-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--s-4) var(--s-6);
+		margin: var(--s-4) 0 var(--s-5);
+	}
+
+	.trip-head h1 {
+		max-width: 22ch;
+		font-size: clamp(2.25rem, 1.6rem + 2.8vw, 4.25rem);
+	}
+
+	.head-meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-5);
+		margin-top: var(--s-4);
+		color: var(--muted);
+		font-weight: 550;
+	}
+
+	.head-meta > * {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 32px;
+	}
+
+	.head-meta a {
+		color: var(--jungle);
+		text-decoration: none;
+	}
+
+	.head-meta a:hover {
+		text-decoration: underline;
+	}
+
+	.head-meta :global(svg) {
+		width: 18px;
+		height: 18px;
+	}
+
+	.head-meta > span :global(svg),
+	.head-meta > a:last-child :global(svg) {
+		color: var(--sunrise-ink);
+	}
+
+	.head-actions {
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.save-btn[aria-pressed="true"] {
+		--btn-bg: var(--sunrise);
+		--btn-bd: var(--sunrise);
+		--btn-fg: var(--jungle-900);
+	}
+
+	.save-btn[aria-pressed="true"] :global(svg) {
+		fill: currentColor;
+	}
+
+	/* gallery */
+	.gallery {
+		position: relative;
+		display: grid;
+		grid-template-columns: 2fr 1fr;
+		grid-template-rows: 1fr 1fr;
+		gap: 10px;
+		height: clamp(360px, 46vw, 600px);
+	}
+
+	.shot {
+		margin: 0;
+		overflow: hidden;
+		border-radius: var(--r-md);
+		background: var(--sand-200);
+	}
+
+	.shot:first-child {
+		grid-row: 1 / -1;
+		border-radius: var(--r-xl) var(--r-md) var(--r-md) 120px;
+	}
+
+	.gallery--2 .shot:nth-child(2) {
+		grid-row: 1 / -1;
+		border-radius: var(--r-md) 999px var(--r-md) var(--r-md);
+	}
+
+	.gallery--3 .shot:nth-child(2) {
+		border-top-right-radius: var(--r-xl);
+	}
+
+	.gallery--3 .shot:nth-child(3) {
+		border-bottom-right-radius: var(--r-xl);
+	}
+
+	.shot :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 800ms var(--ease-out);
+	}
+
+	.shot:hover :global(img) {
+		transform: scale(1.03);
+	}
+
+	.g-stickers {
+		position: absolute;
+		left: 28px;
+		top: 24px;
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 10px;
+	}
+
+	.g-count {
+		display: none;
+	}
+
+	/* section nav */
+	.section-nav {
+		position: sticky;
+		top: var(--header-h);
+		z-index: 20;
+		margin-top: var(--s-6);
+		background: rgb(245 239 228 / 0.94);
+		backdrop-filter: blur(10px);
+		border-bottom: 1px solid var(--line);
+	}
+
+	.section-nav ul {
+		display: flex;
+		gap: var(--s-1);
+		margin: 0 auto;
+		padding: 0;
+		list-style: none;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.section-nav a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 52px;
+		padding: 0 var(--s-3);
+		white-space: nowrap;
+		font-weight: 600;
+		color: var(--jungle-900);
+		text-decoration: none;
+		border-bottom: 3px solid transparent;
+		transition: border-color var(--fast) var(--ease-out);
+	}
+
+	.section-nav a:hover,
+	.section-nav a.is-current {
+		border-bottom-color: var(--sunrise);
+	}
+
+	/* layout */
+	.trip-layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 360px;
+		gap: clamp(2rem, 4vw, 4rem);
+		align-items: start;
+	}
+
+	.block {
+		padding-block: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+		border-bottom: 1.5px dashed var(--line);
+	}
+
+	.block:last-child {
+		border-bottom: 0;
+	}
+
+	.block > h2,
+	.block-head h2 {
+		font-size: var(--step-3);
+		margin-bottom: var(--s-5);
+	}
+
+	.block-head {
+		margin-bottom: var(--s-5);
+	}
+
+	.block-head h2 {
+		margin-bottom: var(--s-2);
+	}
+
+	.h-sm {
+		margin: var(--s-6) 0 var(--s-3);
+		font-size: var(--step-1);
+	}
+
+	.small {
+		font-size: 0.9375rem;
+	}
+
+	/* overview */
+	.answer {
+		font-size: var(--step-1);
+		line-height: 1.5;
+		color: var(--jungle-900);
+	}
+
+	.facts {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-3);
+		margin: var(--s-5) 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.facts li {
+		display: flex;
+		gap: var(--s-3);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sand-50);
+		border: 1px solid var(--line);
+		font-weight: 600;
+		font-size: 0.9375rem;
+		line-height: 1.35;
+	}
+
+	.facts :global(svg) {
+		flex: none;
+		width: 22px;
+		height: 22px;
+		margin-top: 2px;
+		color: var(--sunrise-ink);
+	}
+
+	.facts small {
+		display: block;
+		color: var(--muted);
+		font-weight: 500;
+		font-size: 0.8125rem;
+	}
+
+	.desc {
+		max-width: 46rem;
+	}
+
+	.highlights {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.highlights li {
+		display: flex;
+		gap: var(--s-3);
+	}
+
+	.highlights :global(svg) {
+		flex: none;
+		width: 20px;
+		height: 20px;
+		margin-top: 3px;
+		color: var(--sunrise-ink);
+	}
+
+	/* itinerary */
+	.itin {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-6);
+		align-items: start;
+	}
+
+	.itin :global(.route-map) {
+		position: sticky;
+		top: calc(var(--header-h) + 72px);
+	}
+
+	.day-h {
+		margin: var(--s-2) 0 var(--s-4);
+		font-size: var(--step-1);
+		display: inline-block;
+		padding: 4px 14px;
+		border-radius: var(--r-pill);
+		background: var(--jungle);
+		color: var(--sand);
+	}
+
+	.day-block + .day-block {
+		margin-top: var(--s-5);
+	}
+
+	.tl {
+		position: relative;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.tl::before {
+		content: "";
+		position: absolute;
+		left: 75px;
+		top: 18px;
+		bottom: 18px;
+		border-left: 2px dashed var(--sunrise);
+	}
+
+	.tl-item {
+		position: relative;
+		display: grid;
+		grid-template-columns: 52px 46px 1fr;
+		gap: var(--s-2);
+		padding-bottom: var(--s-4);
+	}
+
+	.tl-time {
+		padding-top: 9px;
+		font-family: var(--font-display);
+		font-weight: 750;
+		font-variant-numeric: tabular-nums;
+		color: var(--jungle-900);
+	}
+
+	.tl-icon {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		background: var(--sand-50);
+		border: 2px solid var(--jungle);
+		color: var(--jungle);
+	}
+
+	.tl-icon :global(svg) {
+		width: 18px;
+		height: 18px;
+	}
+
+	.tl-pickup .tl-icon,
+	.tl-end .tl-icon {
+		background: var(--sunrise);
+		border-color: var(--jungle-900);
+		color: var(--jungle-900);
+	}
+
+	.tl-body h4 {
+		padding-top: 8px;
+		font-size: var(--step-0);
+		font-family: var(--font-body);
+		font-weight: 700;
+		letter-spacing: -0.01em;
+		font-variation-settings: normal;
+	}
+
+	.tl-body p {
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	/* included */
+	.inc-grid {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-4);
+	}
+
+	.inc {
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+	}
+
+	.inc--yes {
+		background: var(--success-bg);
+	}
+
+	.inc--no {
+		background: var(--sand-200);
+	}
+
+	.inc h3 {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-bottom: var(--s-4);
+		font-size: var(--step-1);
+	}
+
+	.inc h3 :global(svg) {
+		width: 24px;
+		height: 24px;
+	}
+
+	.inc--yes h3 {
+		color: var(--success);
+	}
+
+	.inc ul {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.inc li {
+		display: flex;
+		gap: var(--s-3);
+		font-size: 0.9375rem;
+	}
+
+	.inc li :global(svg) {
+		flex: none;
+		width: 18px;
+		height: 18px;
+		margin-top: 3px;
+	}
+
+	.inc--yes li :global(svg) {
+		color: var(--success);
+	}
+
+	.inc--no li :global(svg) {
+		color: var(--danger);
+	}
+
+	/* pickup */
+	.pickup-grid {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.meet {
+		display: flex;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--sky);
+	}
+
+	.meet h3 {
+		font-size: var(--step-1);
+		margin-bottom: 4px;
+	}
+
+	.meet p {
+		margin-bottom: var(--s-2);
+	}
+
+	.meet .muted {
+		color: #2d4a5c;
+	}
+
+	.meet-pin {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 48px;
+		height: 48px;
+		border-radius: 50% 50% 50% 8px;
+		background: var(--jungle);
+		color: var(--sunrise-soft);
+	}
+
+	.checker {
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--sand-50);
+		border: 1px solid var(--line);
+	}
+
+	.checker h3 {
+		font-size: var(--step-1);
+		margin-bottom: var(--s-3);
+	}
+
+	.check-form {
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.check-result:not(:empty) {
+		margin-top: var(--s-3);
+	}
+
+	.check-result :global(.res) {
+		display: flex;
+		gap: var(--s-3);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		font-weight: 550;
+		animation: res-in var(--base) var(--ease-out);
+	}
+
+	@keyframes res-in {
+		from {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
+	}
+
+	.check-result :global(.res svg) {
+		flex: none;
+		width: 22px;
+		height: 22px;
+		margin-top: 1px;
+	}
+
+	.check-result :global(.res-ok) {
+		background: var(--success-bg);
+		color: var(--success);
+	}
+
+	.check-result :global(.res-fee) {
+		background: var(--warn-bg);
+		color: var(--warn-ink);
+	}
+
+	.check-result :global(.res-no) {
+		background: var(--danger-bg);
+		color: var(--danger);
+	}
+
+	.check-result :global(.res button) {
+		margin-top: 6px;
+		min-height: 36px;
+		padding: 0 12px;
+		border: 1.5px solid currentColor;
+		border-radius: var(--r-pill);
+		background: transparent;
+		color: inherit;
+		font-weight: 650;
+	}
+
+	.areas {
+		width: 100%;
+		margin-top: var(--s-4);
+		border-collapse: collapse;
+		font-size: 0.9375rem;
+	}
+
+	.areas th,
+	.areas td {
+		padding: 10px 8px;
+		text-align: left;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.areas thead th {
+		font-size: 0.8125rem;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--muted);
+	}
+
+	.areas tbody th {
+		font-weight: 600;
+	}
+
+	.areas tr.is-match {
+		background: var(--sunrise-100);
+	}
+
+	/* availability */
+	.avail {
+		display: grid;
+		grid-template-columns: 1.15fr 1fr;
+		gap: var(--s-5);
+		align-items: start;
+	}
+
+	.cal {
+		padding: var(--s-4);
+		border-radius: var(--r-lg);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+
+	.cal-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: var(--s-3);
+	}
+
+	.cal-title {
+		font-size: var(--step-1);
+	}
+
+	.cal-week,
+	.cal-grid {
+		display: grid;
+		grid-template-columns: repeat(7, 1fr);
+		gap: 4px;
+	}
+
+	.cal-week span {
+		text-align: center;
+		font-size: 0.75rem;
+		font-weight: 650;
+		text-transform: uppercase;
+		color: var(--muted);
+		padding-bottom: 4px;
+	}
+
+	.cal-skel {
+		aspect-ratio: 1 / 1.05;
+	}
+
+	.cal-grid :global(.d) {
+		position: relative;
+		display: grid;
+		align-content: center;
+		justify-items: center;
+		gap: 0;
+		min-height: 52px;
+		aspect-ratio: 1 / 1.05;
+		padding: 2px;
+		border: 1.5px solid transparent;
+		border-radius: var(--r-sm);
+		background: var(--jungle-100);
+		color: var(--jungle-900);
+		font-weight: 700;
+		line-height: 1.15;
+		transition:
+			background-color var(--fast) var(--ease-out),
+			border-color var(--fast) var(--ease-out),
+			transform var(--fast) var(--ease-out);
+	}
+
+	.cal-grid :global(.d small) {
+		font-size: 0.6875rem;
+		font-weight: 600;
+		color: var(--jungle-500);
+	}
+
+	.cal-grid :global(.d:hover:not(:disabled)) {
+		border-color: var(--jungle);
+	}
+
+	.cal-grid :global(.d:active:not(:disabled)) {
+		transform: scale(0.95);
+	}
+
+	.cal-grid :global(.d.few) {
+		background: var(--sunrise-100);
+	}
+
+	.cal-grid :global(.d.few small) {
+		color: var(--sunrise-ink);
+	}
+
+	.cal-grid :global(.d.peak::after) {
+		content: "";
+		position: absolute;
+		top: 5px;
+		right: 5px;
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: var(--sky-ink);
+	}
+
+	.cal-grid :global(.d:disabled) {
+		background: transparent;
+		color: #8b928d;
+		font-weight: 500;
+		cursor: not-allowed;
+	}
+
+	.cal-grid :global(.d.out:disabled) {
+		text-decoration: line-through;
+		text-decoration-color: var(--danger);
+	}
+
+	.cal-grid :global(.d[aria-pressed="true"]) {
+		background: var(--jungle);
+		color: var(--sand);
+		border-color: var(--jungle);
+	}
+
+	.cal-grid :global(.d[aria-pressed="true"] small) {
+		color: var(--sunrise-soft);
+	}
+
+	.cal-grid :global(.pad) {
+		min-height: 52px;
+	}
+
+	.cal-legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-4);
+		margin: var(--s-4) 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.8125rem;
+		color: var(--muted);
+	}
+
+	.cal-legend li {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.lg {
+		width: 12px;
+		height: 12px;
+		border-radius: 3px;
+	}
+
+	.lg-open {
+		background: var(--jungle-100);
+	}
+
+	.lg-few {
+		background: var(--sunrise-100);
+	}
+
+	.lg-out {
+		border: 1.5px solid #8b928d;
+	}
+
+	.lg-peak {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--sky-ink);
+	}
+
+	.picker {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.pick-h {
+		display: block;
+		margin-bottom: var(--s-3);
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		font-weight: 700;
+	}
+
+	.pick-h .muted {
+		font-family: var(--font-body);
+		font-size: 0.9375rem;
+		font-weight: 500;
+	}
+
+	.slots {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.slots :global(.slot) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		min-height: 56px;
+		padding: 8px 16px;
+		border: 1.5px solid var(--line);
+		border-radius: var(--r-md);
+		background: var(--white);
+		text-align: left;
+		transition:
+			border-color var(--fast) var(--ease-out),
+			background-color var(--fast) var(--ease-out);
+	}
+
+	.slots :global(.slot:hover:not(:disabled)) {
+		border-color: var(--jungle);
+	}
+
+	.slots :global(.slot[aria-pressed="true"]) {
+		border-color: var(--jungle);
+		background: var(--jungle-100);
+		box-shadow: inset 0 0 0 1px var(--jungle);
+	}
+
+	.slots :global(.slot strong) {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+	}
+
+	.slots :global(.slot .seats) {
+		font-size: 0.875rem;
+		font-weight: 650;
+		color: var(--success);
+	}
+
+	.slots :global(.slot .seats.few) {
+		color: var(--sunrise-ink);
+	}
+
+	.slots :global(.slot:disabled) {
+		opacity: 0.6;
+		cursor: not-allowed;
+	}
+
+	.slots :global(.slot:disabled .seats) {
+		color: var(--danger);
+	}
+
+	.party {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		padding: 8px 0;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.row small {
+		display: block;
+		color: var(--muted);
+		font-size: 0.875rem;
+	}
+
+	.stepper {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.stepper button {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border: 1.5px solid var(--sand-300);
+		border-radius: 50%;
+		background: var(--white);
+		color: var(--jungle);
+		transition:
+			border-color var(--fast) var(--ease-out),
+			transform var(--fast) var(--ease-out);
+	}
+
+	.stepper button:hover:not(:disabled) {
+		border-color: var(--jungle);
+	}
+
+	.stepper button:active:not(:disabled) {
+		transform: scale(0.92);
+	}
+
+	.stepper button:disabled {
+		opacity: 0.35;
+		cursor: not-allowed;
+	}
+
+	.stepper :global(svg) {
+		width: 18px;
+		height: 18px;
+	}
+
+	.stepper output {
+		min-width: 32px;
+		text-align: center;
+		font-weight: 700;
+		font-size: var(--step-1);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.addons {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.addons legend {
+		float: left;
+		width: 100%;
+	}
+
+	.addon {
+		clear: both;
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		gap: var(--s-3);
+		align-items: center;
+		padding: var(--s-3) var(--s-4);
+		border: 1.5px solid var(--line);
+		border-radius: var(--r-md);
+		background: var(--white);
+		cursor: pointer;
+		transition: border-color var(--fast) var(--ease-out);
+	}
+
+	.addon:hover {
+		border-color: var(--jungle-500);
+	}
+
+	.addon:has(input:checked) {
+		border-color: var(--jungle);
+		background: var(--jungle-100);
+	}
+
+	.addon input {
+		width: 20px;
+		height: 20px;
+		accent-color: var(--jungle);
+	}
+
+	.addon-body small,
+	.addon-price small {
+		display: block;
+		color: var(--muted);
+		font-size: 0.8125rem;
+		font-weight: 500;
+	}
+
+	.addon-price {
+		text-align: right;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+
+	/* cancellation */
+	.cancel {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+		gap: 0;
+		margin: 0 0 var(--s-4);
+		padding: 0;
+		list-style: none;
+	}
+
+	.cancel li {
+		display: grid;
+		gap: 2px;
+		padding-right: var(--s-3);
+		font-size: 0.9375rem;
+	}
+
+	.c-bar {
+		display: block;
+		height: 12px;
+		margin-bottom: var(--s-3);
+	}
+
+	.c-full .c-bar {
+		background: var(--success);
+		border-radius: 999px 0 0 999px;
+	}
+
+	.c-half .c-bar {
+		background: var(--sunrise);
+	}
+
+	.c-none .c-bar {
+		background: var(--danger);
+	}
+
+	.c-start .c-bar {
+		width: 12px;
+		border-radius: 50%;
+		background: var(--jungle-900);
+		box-shadow: 0 0 0 4px var(--sand-300);
+	}
+
+	.cancel li > span:not(.c-bar) {
+		color: var(--muted);
+	}
+
+	/* good to know */
+	.gtk {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-4);
+	}
+
+	.gtk-card {
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--sand-50);
+		border: 1px solid var(--line);
+		font-size: 0.9375rem;
+	}
+
+	.gtk-card h3 {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-bottom: var(--s-3);
+		font-size: var(--step-1);
+	}
+
+	.gtk-card h3 :global(svg) {
+		width: 22px;
+		height: 22px;
+		color: var(--sunrise-ink);
+	}
+
+	.gtk-card ul {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding-left: 1.1em;
+	}
+
+	.gtk-card li::marker {
+		color: var(--sunrise);
+	}
+
+	.meter {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 4px;
+		margin-bottom: var(--s-3);
+	}
+
+	.meter span {
+		height: 10px;
+		border-radius: 999px;
+		background: var(--sand-300);
+	}
+
+	.meter span.on {
+		background: var(--sunrise);
+	}
+
+	/* operator */
+	.op {
+		display: flex;
+		gap: var(--s-5);
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--jungle);
+		color: var(--sand);
+	}
+
+	.op-mono {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 72px;
+		height: 72px;
+		border-radius: 50% 50% 50% 14px;
+		border: 3px solid var(--sand);
+		font-family: var(--font-display);
+		font-size: 1.5rem;
+		font-weight: 800;
+		color: #fff;
+	}
+
+	.op h3 {
+		font-size: var(--step-2);
+	}
+
+	.op h3 a {
+		color: var(--sand);
+		text-decoration: none;
+	}
+
+	.op h3 a:hover {
+		text-decoration: underline;
+		text-decoration-color: var(--sunrise);
+	}
+
+	.op .muted {
+		color: #d8d2c4;
+		margin: 4px 0 var(--s-3);
+		font-size: 0.9375rem;
+	}
+
+	.op .link {
+		display: inline-flex;
+		margin-top: var(--s-3);
+		color: var(--sunrise-soft);
+	}
+
+	/* reviews */
+	.rev-summary {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-6);
+		align-items: center;
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--sand-50);
+		border: 1px solid var(--line);
+	}
+
+	.rev-score {
+		display: grid;
+		justify-items: center;
+		gap: 4px;
+	}
+
+	.big {
+		font-family: var(--font-display);
+		font-size: var(--step-5);
+		font-weight: 800;
+		line-height: 1;
+		color: var(--jungle-900);
+	}
+
+	.stars {
+		display: inline-flex;
+		gap: 2px;
+	}
+
+	.stars :global(svg) {
+		width: 20px;
+		height: 20px;
+		color: var(--sand-300);
+		fill: currentColor;
+	}
+
+	.stars :global(svg.on) {
+		color: var(--sunrise);
+	}
+
+	.stars.small :global(svg) {
+		width: 16px;
+		height: 16px;
+	}
+
+	.histo {
+		display: grid;
+		gap: 6px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.875rem;
+	}
+
+	.histo li {
+		display: grid;
+		grid-template-columns: 52px 1fr 52px;
+		gap: var(--s-3);
+		align-items: center;
+	}
+
+	.bar {
+		height: 8px;
+		border-radius: 999px;
+		background: var(--sand-200);
+		overflow: hidden;
+	}
+
+	.bar span {
+		display: block;
+		height: 100%;
+		background: var(--sunrise);
+		border-radius: 999px;
+	}
+
+	.histo .n {
+		text-align: right;
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.rev-list {
+		display: grid;
+		gap: var(--s-4);
+		margin: var(--s-5) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.rev {
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--white);
+	}
+
+	.rev-top {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		margin-bottom: var(--s-3);
+	}
+
+	.rev-top > div {
+		display: grid;
+		font-size: 0.9375rem;
+	}
+
+	.rev-top .stars {
+		margin-left: auto;
+	}
+
+	.avatar {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		background: var(--sky);
+		color: var(--jungle-900);
+		font-weight: 750;
+	}
+
+	.rev h3 {
+		font-size: var(--step-1);
+		margin-bottom: 4px;
+	}
+
+	/* aside */
+	.trip-aside {
+		position: sticky;
+		top: calc(var(--header-h) + 72px);
+		display: grid;
+		gap: var(--s-3);
+		padding-top: clamp(2rem, 1.5rem + 2vw, 3.25rem);
+	}
+
+	.book-card {
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--white);
+		border: 1px solid var(--line);
+		box-shadow: var(--shadow-2);
+	}
+
+	.bc-from .price {
+		font-size: var(--step-2);
+	}
+
+	.bc-incl {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin: 4px 0 var(--s-4);
+		color: var(--success);
+		font-weight: 600;
+		font-size: 0.9375rem;
+	}
+
+	.bc-incl :global(svg) {
+		width: 18px;
+		height: 18px;
+	}
+
+	.bc-sel {
+		display: grid;
+		gap: 6px;
+		margin: 0 0 var(--s-3);
+		padding: var(--s-3) 0;
+		border-top: 1.5px dashed var(--line);
+		border-bottom: 1.5px dashed var(--line);
+		font-size: 0.9375rem;
+	}
+
+	.bc-sel div,
+	.bc-lines :global(li) {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+
+	.bc-sel dt {
+		color: var(--muted);
+	}
+
+	.bc-sel dd {
+		margin: 0;
+		text-align: right;
+		font-weight: 600;
+	}
+
+	.bc-lines {
+		display: grid;
+		gap: 4px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.9375rem;
+		color: var(--muted);
+	}
+
+	.bc-total {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		margin: var(--s-3) 0;
+		font-weight: 650;
+	}
+
+	.bc-total strong {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		color: var(--jungle-900);
+	}
+
+	.bc-note {
+		margin-top: var(--s-3);
+		text-align: center;
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	.book-card .error-text {
+		margin-bottom: var(--s-3);
+	}
+
+	/* more */
+	.more {
+		padding-top: var(--section);
+	}
+
+	.more-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	/* book bar */
+	.bookbar {
+		display: none;
+	}
+
+	@media (max-width: 1279px) {
+		.trip-layout {
+			grid-template-columns: minmax(0, 1fr) 320px;
+		}
+
+		.itin,
+		.avail {
+			grid-template-columns: 1fr;
+		}
+
+		.itin :global(.route-map) {
+			position: static;
+		}
+
+		.gtk {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.gtk-card:first-child {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (max-width: 1023px) {
+		.trip-layout {
+			grid-template-columns: 1fr;
+		}
+
+		.trip-aside {
+			display: none;
+		}
+
+		.facts {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.avail {
+			grid-template-columns: 1.1fr 1fr;
+		}
+
+		.more-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.more-grid li:nth-child(3) {
+			display: none;
+		}
+
+		.bookbar {
+			position: fixed;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			z-index: 40;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: var(--s-4);
+			padding: var(--s-3) var(--gutter) calc(var(--s-3) + env(safe-area-inset-bottom));
+			background: var(--white);
+			border-top: 1px solid var(--line);
+			box-shadow: 0 -10px 30px -12px rgb(11 42 31 / 0.25);
+		}
+
+		.bb-price {
+			font-family: var(--font-display);
+			font-size: var(--step-2);
+			font-weight: 750;
+			line-height: 1.1;
+			color: var(--jungle-900);
+		}
+
+		.bb-sub {
+			font-size: 0.875rem;
+			color: var(--muted);
+		}
+
+		.bookbar .btn {
+			min-width: 150px;
+		}
+	}
+
+	@media (max-width: 743px) {
+		.trip-head {
+			margin-bottom: var(--s-4);
+		}
+
+		.head-actions {
+			width: 100%;
+		}
+
+		.head-actions .btn {
+			flex: 1;
+		}
+
+		.gallery {
+			display: flex;
+			gap: 8px;
+			height: 300px;
+			margin-inline: calc(-1 * var(--gutter));
+			padding-inline: var(--gutter);
+			overflow-x: auto;
+			scroll-snap-type: x mandatory;
+			scroll-padding-inline: var(--gutter);
+			scrollbar-width: none;
+		}
+
+		.shot {
+			flex: 0 0 86%;
+			scroll-snap-align: start;
+		}
+
+		.shot:first-child,
+		.gallery--2 .shot:nth-child(2),
+		.gallery--3 .shot:nth-child(2),
+		.gallery--3 .shot:nth-child(3) {
+			border-radius: var(--r-lg);
+		}
+
+		.shot:first-child {
+			border-bottom-left-radius: 72px;
+		}
+
+		.g-stickers {
+			position: static;
+			display: none;
+		}
+
+		.g-count {
+			display: block;
+			position: sticky;
+			right: 0;
+			align-self: flex-end;
+			flex: none;
+			margin: 0 0 12px -110px;
+			padding: 4px 10px;
+			border-radius: var(--r-pill);
+			background: rgb(11 42 31 / 0.8);
+			color: var(--sand);
+			font-size: 0.8125rem;
+			font-weight: 600;
+		}
+
+		.facts {
+			grid-template-columns: 1fr;
+		}
+
+		.inc-grid,
+		.gtk {
+			grid-template-columns: 1fr;
+		}
+
+		.avail {
+			grid-template-columns: 1fr;
+		}
+
+		.check-form {
+			flex-direction: column;
+		}
+
+		.rev-summary {
+			grid-template-columns: 1fr;
+			gap: var(--s-4);
+		}
+
+		.op {
+			flex-direction: column;
+		}
+
+		.cancel {
+			grid-template-columns: 1fr;
+			gap: var(--s-3);
+		}
+
+		.cancel li {
+			grid-template-columns: 12px 1fr;
+			column-gap: var(--s-3);
+		}
+
+		.c-bar {
+			grid-row: span 2;
+			width: 12px;
+			height: auto;
+			min-height: 40px;
+			margin: 0;
+			border-radius: 999px !important;
+		}
+
+		.c-start .c-bar {
+			min-height: 12px;
+			height: 12px;
+		}
+
+		.more-grid {
+			grid-template-columns: 1fr;
+		}
+
+		.more-grid li:nth-child(3) {
+			display: block;
+		}
+
+		.tl::before {
+			left: 69px;
+		}
+
+		.tl-item {
+			grid-template-columns: 46px 46px 1fr;
+		}
+	}
+</style>

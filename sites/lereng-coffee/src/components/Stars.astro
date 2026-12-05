@@ -1,0 +1,48 @@
+---
+interface Props {
+	value: number;
+	count?: number;
+	size?: number;
+	showValue?: boolean;
+}
+const { value, count, size = 16, showValue = true } = Astro.props;
+const pct = Math.round((value / 5) * 100);
+---
+
+<span class="stars" aria-label={`Rated ${value} out of 5${count ? ` from ${count} reviews` : ""}`} role="img">
+	<span class="stars-track" style={`--pct:${pct}%; --size:${size}px`} aria-hidden="true">
+		{
+			[0, 1, 2, 3, 4].map(() => (
+				<svg viewBox="0 0 24 24" width={size} height={size}>
+					<path d="m12 2.8 2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9L12 2.8Z" />
+				</svg>
+			))
+		}
+	</span>
+	{showValue && <span class="stars-value" aria-hidden="true">{value.toFixed(1)}</span>}
+	{count !== undefined && <span class="stars-count" aria-hidden="true">({count})</span>}
+</span>
+
+<style>
+	.stars {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: var(--step--1);
+	}
+	.stars-track {
+		display: inline-flex;
+		gap: 1px;
+		-webkit-mask: linear-gradient(90deg, #000 var(--pct), rgb(0 0 0 / 0.25) var(--pct));
+		mask: linear-gradient(90deg, #000 var(--pct), rgb(0 0 0 / 0.25) var(--pct));
+	}
+	.stars-track svg {
+		fill: #b7791f;
+	}
+	.stars-value {
+		font-weight: 700;
+	}
+	.stars-count {
+		color: var(--muted);
+	}
+</style>

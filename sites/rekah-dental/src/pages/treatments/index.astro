@@ -1,0 +1,274 @@
+---
+import { formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import CtaBand from "../../components/CtaBand.astro";
+import Icon from "../../components/Icon.astro";
+import Illustration from "../../components/Illustration.astro";
+import PageHead from "../../components/PageHead.astro";
+import TreatmentCard from "../../components/TreatmentCard.astro";
+import { CONSULTATION, TREATMENTS, type TreatmentSlug } from "../../data/treatments";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/treatments/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Treatments", path },
+];
+const title = "Dental treatments and prices";
+const description =
+	"Eight treatments at Rekah Dental Kemang and Dago, from check-ups at Rp 350.000 to braces, implants and emergency care, with steps, durations and prices.";
+
+const CATEGORIES: { id: string; label: string; slugs: TreatmentSlug[] }[] = [
+	{ id: "everyday", label: "Everyday care", slugs: ["checkup-scaling", "fillings", "childrens-dentistry"] },
+	{ id: "specialist", label: "Specialist", slugs: ["root-canal", "orthodontics", "implants"] },
+	{ id: "cosmetic", label: "Cosmetic", slugs: ["whitening", "orthodontics"] },
+	{ id: "urgent", label: "Urgent", slugs: ["emergency", "root-canal"] },
+];
+const categoriesOf = (slug: TreatmentSlug) => CATEGORIES.filter((category) => category.slugs.includes(slug)).map((category) => category.id);
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	path={path}
+	crumbs={crumbs}
+	jsonLd={[
+		webPageNode({ type: ["MedicalWebPage", "CollectionPage"], path, name: title, description, hasBreadcrumb: true }),
+		itemListNode(
+			path,
+			TREATMENTS.map((treatment) => ({ name: treatment.name, path: `/treatments/${treatment.slug}/` })),
+			"Treatments at Rekah Dental",
+		),
+	]}
+>
+	<main id="main">
+		<PageHead
+			crumbs={crumbs}
+			eyebrow="Treatments"
+			title="Treatments, explained before they happen"
+			lede="Every page tells you what a treatment involves, who it suits, how long it takes and the price range in rupiah. Your dentist confirms the exact price in writing before starting."
+		>
+			<div slot="aside" class="head-art"><Illustration name="shield" /></div>
+		</PageHead>
+
+		<section class="section" aria-labelledby="list-title">
+			<div class="container">
+				<div class="list-head">
+					<h2 id="list-title" class="visually-hidden">All treatments</h2>
+					<div class="filters" role="group" aria-label="Filter treatments">
+						<button type="button" class="chip" aria-pressed="true" data-filter="all">All <span>{TREATMENTS.length}</span></button>
+						{
+							CATEGORIES.map((category) => (
+								<button type="button" class="chip" aria-pressed="false" data-filter={category.id}>
+									{category.label} <span>{category.slugs.length}</span>
+								</button>
+							))
+						}
+					</div>
+					<p class="result-count" aria-live="polite" data-count>Showing all {TREATMENTS.length} treatments</p>
+				</div>
+
+				<ul role="list" class="grid">
+					{
+						TREATMENTS.map((treatment) => (
+							<li data-categories={categoriesOf(treatment.slug).join(" ")}>
+								<TreatmentCard treatment={treatment} variant="photo" />
+							</li>
+						))
+					}
+					<li class="unsure" data-categories="everyday specialist cosmetic urgent">
+						<div class="unsure-card">
+							<span class="icon-tile"><Icon name="chat" /></span>
+							<h3>Not sure what you need?</h3>
+							<p>
+								Book a 30 minute general consultation for {formatRupiah(CONSULTATION.priceFrom)}. A general dentist will examine, explain your options and
+								price them.
+							</p>
+							<a class="btn" href={href("/book/?reason=consultation")}>Book a consultation<Icon name="arrow-right" /></a>
+						</div>
+					</li>
+				</ul>
+			</div>
+		</section>
+
+		<CtaBand title="Know what you need?" illustration="brush" />
+	</main>
+</BaseLayout>
+
+<script>
+	const buttons = document.querySelectorAll<HTMLButtonElement>("[data-filter]");
+	const items = document.querySelectorAll<HTMLElement>("[data-categories]");
+	const count = document.querySelector<HTMLElement>("[data-count]");
+	buttons.forEach((button) =>
+		button.addEventListener("click", () => {
+			const filter = button.dataset.filter ?? "all";
+			buttons.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+			let shown = 0;
+			items.forEach((item) => {
+				const visible = filter === "all" || (item.dataset.categories ?? "").split(" ").includes(filter);
+				item.hidden = !visible;
+				if (visible && !item.classList.contains("unsure")) shown += 1;
+			});
+			if (count) count.textContent = filter === "all" ? `Showing all ${shown} treatments` : `Showing ${shown} of ${items.length - 1} treatments`;
+		}),
+	);
+</script>
+
+<style>
+	.head-art {
+		max-width: 20rem;
+		justify-self: end;
+		width: 100%;
+	}
+
+	@media (max-width: 63.99em) {
+		.head-art {
+			display: none;
+		}
+	}
+
+	.list-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+		margin-bottom: var(--space-6);
+	}
+
+	.filters {
+		display: flex;
+		gap: var(--space-2);
+		overflow-x: auto;
+		margin-inline: calc(-1 * var(--gutter));
+		padding: 0.375rem var(--gutter);
+		scrollbar-width: none;
+	}
+
+	@media (min-width: 46em) {
+		.filters {
+			flex-wrap: wrap;
+			margin: 0;
+			padding: 0.375rem 0;
+		}
+	}
+
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		flex: none;
+		min-height: 2.75rem;
+		padding: 0.5rem 1.125rem;
+		border: 1.5px solid var(--line);
+		border-radius: var(--radius-pill);
+		background: var(--white);
+		color: var(--navy);
+		font-size: var(--step--1);
+		font-weight: 450;
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			border-color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+
+	.chip span {
+		display: grid;
+		place-items: center;
+		min-width: 1.5rem;
+		height: 1.5rem;
+		padding-inline: 0.375rem;
+		border-radius: var(--radius-pill);
+		background: var(--sky);
+		color: var(--teal-800);
+		font-size: 0.8125rem;
+	}
+
+	.chip:hover {
+		border-color: var(--teal-500);
+	}
+
+	.chip:active {
+		transform: scale(0.97);
+	}
+
+	.chip[aria-pressed="true"] {
+		background: var(--teal-600);
+		border-color: var(--teal-600);
+		color: var(--white);
+	}
+
+	.chip[aria-pressed="true"] span {
+		background: rgba(255, 255, 255, 0.2);
+		color: var(--white);
+	}
+
+	.result-count {
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+
+	.grid {
+		display: grid;
+		gap: var(--space-5);
+		margin: 0;
+	}
+
+	@media (min-width: 46em) {
+		.grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 72em) {
+		.grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.grid > li {
+		animation: card-in var(--dur-3) var(--ease-out);
+	}
+
+	@keyframes card-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
+
+	.unsure-card {
+		display: grid;
+		gap: var(--space-4);
+		align-content: center;
+		justify-items: start;
+		height: 100%;
+		padding: var(--space-6);
+		border-radius: var(--radius-lg);
+		background: var(--teal-800);
+		color: var(--white);
+	}
+
+	.unsure-card p {
+		color: #d5ecea;
+	}
+
+	.unsure-card .icon-tile {
+		background: rgba(255, 255, 255, 0.12);
+		color: var(--white);
+	}
+
+	.unsure-card h3 {
+		font-size: var(--step-2);
+	}
+
+	.unsure-card .btn {
+		--btn-bg: var(--white);
+		--btn-fg: var(--teal-900);
+		--btn-border: var(--white);
+	}
+
+	.unsure-card .btn:hover {
+		--btn-bg: var(--coral-100);
+		--btn-border: var(--coral-100);
+	}
+</style>

@@ -1,0 +1,1404 @@
+---
+import { DEMO_NOTICE, formatRupiah, href, webPageNode } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { CLINICS, hoursSummary } from "../../data/clinics";
+import { DENTISTS, dentistClinics } from "../../data/dentists";
+import { SITE, telHref } from "../../data/site";
+import { TREATMENTS } from "../../data/treatments";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { REASONS } from "../../lib/booking";
+import type { IconName } from "../../lib/icons";
+import { photo } from "../../lib/photos";
+import { ORG_ID } from "../../lib/schema";
+
+const path = "/book/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Book an appointment", path },
+];
+const title = "Book a dental appointment online";
+const description =
+	"Book a dental appointment at Rekah Dental Kemang or Dago in about two minutes: choose a treatment, clinic, dentist and a real free time slot.";
+
+const STEPS = [
+	{ id: "reason", label: "Reason" },
+	{ id: "clinic", label: "Clinic" },
+	{ id: "dentist", label: "Dentist" },
+	{ id: "time", label: "Date and time" },
+	{ id: "details", label: "Your details" },
+	{ id: "review", label: "Review" },
+];
+const iconFor = (slug: string): IconName => TREATMENTS.find((treatment) => treatment.slug === slug)?.icon ?? "chat";
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	path={path}
+	crumbs={crumbs}
+	mobileBar={false}
+	jsonLd={[
+		webPageNode({
+			path,
+			name: title,
+			description,
+			hasBreadcrumb: true,
+			extra: {
+				potentialAction: {
+					"@type": "ReserveAction",
+					name: "Book a dental appointment",
+					target: { "@type": "EntryPoint", urlTemplate: new URL(href(path), Astro.site).href },
+					object: { "@id": ORG_ID },
+				},
+			},
+		}),
+	]}
+>
+	<main id="main" class="book-main">
+		<div class="container book-head">
+			<Breadcrumbs crumbs={crumbs} />
+			<div class="book-title">
+				<h1>Book an appointment</h1>
+				<p class="lede">About two minutes. Nothing is charged online; you pay at the clinic after your visit.</p>
+			</div>
+			<ol class="stepper" role="list" aria-label="Booking steps" data-stepper>
+				{
+					STEPS.map((step, index) => (
+						<li data-step-item={step.id}>
+							<button type="button" data-goto={step.id} disabled={index > 0}>
+								<span class="stepper-dot" aria-hidden="true">
+									<span class="num">{index + 1}</span>
+									<Icon name="check" size={16} strokeWidth={2.5} class="tick" />
+								</span>
+								<span class="stepper-label">{step.label}</span>
+							</button>
+						</li>
+					))
+				}
+			</ol>
+		</div>
+
+		<div class="container book-layout">
+			<form class="wizard" novalidate data-wizard>
+				<p class="visually-hidden" aria-live="polite" data-announce></p>
+
+				<!-- 1 Reason -->
+				<section class="step" data-step="reason" aria-labelledby="step-reason-title">
+					<header class="step-head">
+						<p class="step-count">Step 1 of 6</p>
+						<h2 id="step-reason-title" tabindex="-1">What would you like to book?</h2>
+						<p class="muted">Not sure? Choose a general consultation and the dentist will advise.</p>
+					</header>
+					<fieldset>
+						<legend class="visually-hidden">Reason for your visit</legend>
+						<div class="options options--reasons">
+							{
+								REASONS.map((reason) => (
+									<label class="option-card">
+										<input type="radio" name="reason" value={reason.slug} />
+										<span class="option-icon">
+											<Icon name={iconFor(reason.slug)} />
+										</span>
+										<span class="option-text">
+											<strong>{reason.slug === "consultation" ? "General consultation" : reason.short}</strong>
+											<span>
+												{reason.minutes} min · from {formatRupiah(reason.priceFrom)}
+											</span>
+										</span>
+										<span class="option-check" aria-hidden="true">
+											<Icon name="check" size={16} strokeWidth={2.5} />
+										</span>
+									</label>
+								))
+							}
+						</div>
+					</fieldset>
+					<p class="field-error step-error" data-error="reason"></p>
+				</section>
+
+				<!-- 2 Clinic -->
+				<section class="step" data-step="clinic" aria-labelledby="step-clinic-title" hidden>
+					<header class="step-head">
+						<p class="step-count">Step 2 of 6</p>
+						<h2 id="step-clinic-title" tabindex="-1">Which clinic suits you?</h2>
+						<p class="muted">Prices are the same at both clinics.</p>
+					</header>
+					<fieldset>
+						<legend class="visually-hidden">Clinic</legend>
+						<div class="options options--clinics">
+							{
+								CLINICS.map((clinic) => (
+									<label class="option-card option-card--clinic">
+										<input type="radio" name="clinic" value={clinic.slug} />
+										<span class="clinic-thumb">
+											<Picture src={photo(clinic.photo)} alt="" widths={[200, 320]} sizes="96px" formats={["avif", "webp"]} loading="lazy" />
+										</span>
+										<span class="option-text">
+											<strong>{clinic.name}</strong>
+											<span>
+												{clinic.address.streetAddress}, {clinic.city}
+											</span>
+											<span class="small">{hoursSummary(clinic).split("; ").slice(0, 2).join("; ")}</span>
+											<span class="option-tag" data-clinic-count={clinic.slug} />
+										</span>
+										<span class="option-check" aria-hidden="true">
+											<Icon name="check" size={16} strokeWidth={2.5} />
+										</span>
+									</label>
+								))
+							}
+						</div>
+					</fieldset>
+					<p class="field-error step-error" data-error="clinic"></p>
+				</section>
+
+				<!-- 3 Dentist -->
+				<section class="step" data-step="dentist" aria-labelledby="step-dentist-title" hidden>
+					<header class="step-head">
+						<p class="step-count">Step 3 of 6</p>
+						<h2 id="step-dentist-title" tabindex="-1">Who would you like to see?</h2>
+						<p class="muted" data-dentist-intro>Only dentists who provide this treatment at this clinic are shown.</p>
+					</header>
+					<fieldset>
+						<legend class="visually-hidden">Dentist</legend>
+						<div class="options options--dentists">
+							<label class="option-card option-card--any">
+								<input type="radio" name="dentist" value="any" />
+								<span class="option-icon option-icon--any"><Icon name="sparkle" /></span>
+								<span class="option-text">
+									<strong>First available</strong>
+									<span>The earliest time with any suitable dentist</span>
+									<span class="option-tag option-tag--coral" data-next="any"></span>
+								</span>
+								<span class="option-check" aria-hidden="true"><Icon name="check" size={16} strokeWidth={2.5} /></span>
+							</label>
+							{
+								DENTISTS.map((dentist) => (
+									<label class="option-card option-card--dentist" data-dentist-option={dentist.slug} data-dentist-clinics={dentistClinics(dentist).join(" ")}>
+										<input type="radio" name="dentist" value={dentist.slug} />
+										<span class="dentist-thumb">
+											<Picture
+												src={photo(dentist.photo)}
+												alt=""
+												widths={[120, 200]}
+												sizes="64px"
+												formats={["avif", "webp"]}
+												loading="lazy"
+												style={`object-position: ${dentist.focus}`}
+											/>
+										</span>
+										<span class="option-text">
+											<strong>{dentist.name}</strong>
+											<span>
+												{dentist.role} · {dentist.languages.join(", ")}
+											</span>
+											<span class="option-tag" data-next={dentist.slug} />
+										</span>
+										<span class="option-check" aria-hidden="true">
+											<Icon name="check" size={16} strokeWidth={2.5} />
+										</span>
+									</label>
+								))
+							}
+						</div>
+					</fieldset>
+					<p class="field-error step-error" data-error="dentist"></p>
+				</section>
+
+				<!-- 4 Date and time -->
+				<section class="step" data-step="time" aria-labelledby="step-time-title" hidden>
+					<header class="step-head">
+						<p class="step-count">Step 4 of 6</p>
+						<h2 id="step-time-title" tabindex="-1">Pick a date and time</h2>
+						<p class="muted" data-time-intro>Only genuinely free times are shown, computed from each dentist's schedule and existing bookings.</p>
+					</header>
+					<div class="alert" role="alert" hidden data-conflict>
+						<Icon name="alert" size={22} />
+						<p data-conflict-text>That time was just taken. Please choose another.</p>
+					</div>
+					<div class="time-grid">
+						<div class="calendar" data-calendar>
+							<div class="cal-head">
+								<button type="button" class="cal-nav" data-cal-prev><Icon name="chevron-left" /><span class="visually-hidden">Previous month</span></button>
+								<p class="cal-month" data-cal-month aria-live="polite"></p>
+								<button type="button" class="cal-nav" data-cal-next><Icon name="chevron-right" /><span class="visually-hidden">Next month</span></button>
+							</div>
+							<table class="cal-table">
+								<caption class="visually-hidden">Choose a date. Dates with free times are buttons.</caption>
+								<thead>
+									<tr>
+										{["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => <th scope="col" abbr={day}>{day.slice(0, 2)}</th>)}
+									</tr>
+								</thead>
+								<tbody data-cal-body></tbody>
+							</table>
+							<ul role="list" class="cal-legend">
+								<li><span class="legend-dot legend-dot--free"></span>Free times</li>
+								<li><span class="legend-dot legend-dot--few"></span>Few left</li>
+								<li><span class="legend-dot legend-dot--none"></span>Full or closed</li>
+							</ul>
+						</div>
+						<div class="slots" data-slots aria-live="polite">
+							<div class="slots-empty">
+								<Icon name="calendar" size={32} />
+								<p>Choose a date to see free times.</p>
+							</div>
+						</div>
+					</div>
+					<p class="field-error step-error" data-error="time"></p>
+				</section>
+
+				<!-- 5 Details -->
+				<section class="step" data-step="details" aria-labelledby="step-details-title" hidden>
+					<header class="step-head">
+						<p class="step-count">Step 5 of 6</p>
+						<h2 id="step-details-title" tabindex="-1">Patient details</h2>
+						<p class="muted">Booking for your child or someone else? Enter the patient's details here.</p>
+					</header>
+					<div class="alert" role="alert" hidden data-details-alert>
+						<Icon name="alert" size={22} />
+						<p>Please fix the highlighted fields.</p>
+					</div>
+					<fieldset class="field">
+						<legend>Have you visited Rekah before?</legend>
+						<div class="kind-toggle">
+							<label class="kind"><input type="radio" name="kind" value="new" checked /><span><Icon name="sparkle" size={20} />New patient</span></label>
+							<label class="kind"><input type="radio" name="kind" value="returning" /><span><Icon name="user" size={20} />Returning patient</span></label>
+						</div>
+					</fieldset>
+					<div class="fields">
+						<div class="field">
+							<label for="b-name">Full name</label>
+							<input id="b-name" name="name" autocomplete="name" aria-describedby="b-name-error" />
+							<p class="field-error" id="b-name-error"></p>
+						</div>
+						<div class="field">
+							<label for="b-phone">Mobile number</label>
+							<input id="b-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" aria-describedby="b-phone-hint b-phone-error" />
+							<p class="hint" id="b-phone-hint">We confirm and send reminders to this number.</p>
+							<p class="field-error" id="b-phone-error"></p>
+						</div>
+						<div class="field">
+							<label for="b-dob">Date of birth</label>
+							<input id="b-dob" name="dob" type="date" autocomplete="bday" aria-describedby="b-dob-error" />
+							<p class="field-error" id="b-dob-error"></p>
+						</div>
+						<div class="field">
+							<label for="b-email">Email <span class="optional">optional</span></label>
+							<input id="b-email" name="email" type="email" autocomplete="email" aria-describedby="b-email-error" />
+							<p class="field-error" id="b-email-error"></p>
+						</div>
+						<div class="field" data-returning-only hidden>
+							<label for="b-number">Patient number <span class="optional">optional</span></label>
+							<input id="b-number" name="patientNumber" autocomplete="off" placeholder="For example KMG-20418" aria-describedby="b-number-hint" />
+							<p class="hint" id="b-number-hint">It is on your Rekah card or past receipts. Leave empty if you do not have it.</p>
+						</div>
+						<div class="field field--wide">
+							<label for="b-notes">Anything we should know? <span class="optional">optional</span></label>
+							<textarea id="b-notes" name="notes" rows="3" maxlength="500" placeholder="For example: pain in a lower back tooth since Monday, nervous about injections" aria-describedby="b-notes-hint"></textarea>
+							<p class="hint" id="b-notes-hint">Symptoms, allergies, access needs or anything that worries you. Up to 500 characters.</p>
+						</div>
+					</div>
+					<label class="check">
+						<input type="checkbox" name="reminder" checked />
+						<span>Send me a WhatsApp reminder the day before</span>
+					</label>
+				</section>
+
+				<!-- 6 Review -->
+				<section class="step" data-step="review" aria-labelledby="step-review-title" hidden>
+					<header class="step-head">
+						<p class="step-count">Step 6 of 6</p>
+						<h2 id="step-review-title" tabindex="-1">Check and confirm</h2>
+						<p class="muted">Use Change to edit any part. Your answers are kept as you go.</p>
+					</header>
+					<dl class="review" data-review></dl>
+					<div class="alert" role="alert" hidden data-review-alert>
+						<Icon name="alert" size={22} />
+						<p data-review-alert-text></p>
+					</div>
+					<div class="notice">
+						<Icon name="info" />
+						<p><strong>Demo booking.</strong> {DEMO_NOTICE} Confirming saves the booking on this device only, so the slot disappears from the calendar here.</p>
+					</div>
+				</section>
+
+				<div class="wizard-nav" data-wizard-nav>
+					<button type="button" class="btn btn--secondary" data-back hidden><Icon name="arrow-left" />Back</button>
+					<button type="submit" class="btn btn--lg wizard-next" data-next-btn>
+						<span class="btn-label" data-next-label>Continue</span>
+						<Icon name="arrow-right" class="next-icon" />
+						<span class="spinner" hidden data-spinner></span>
+					</button>
+				</div>
+			</form>
+
+			<aside class="summary" aria-label="Your booking so far">
+				<details class="summary-card" data-summary open>
+					<summary>
+						<span class="summary-title">Your booking</span>
+						<span class="summary-progress" data-summary-progress>Step 1 of 6</span>
+						<Icon name="chevron-down" size={20} class="summary-chevron" />
+					</summary>
+					<dl class="summary-list" data-summary-list>
+						<div><dt><Icon name="tooth" size={18} />Reason</dt><dd data-sum="reason">Not chosen yet</dd></div>
+						<div><dt><Icon name="pin" size={18} />Clinic</dt><dd data-sum="clinic">Not chosen yet</dd></div>
+						<div><dt><Icon name="user" size={18} />Dentist</dt><dd data-sum="dentist">Not chosen yet</dd></div>
+						<div><dt><Icon name="calendar" size={18} />Date and time</dt><dd data-sum="time">Not chosen yet</dd></div>
+						<div><dt><Icon name="receipt" size={18} />Price</dt><dd data-sum="price">Depends on treatment</dd></div>
+					</dl>
+					<button type="button" class="btn btn--ghost btn--sm summary-reset" data-reset>Start again</button>
+				</details>
+				<div class="help-card">
+					<Icon name="phone" size={22} />
+					<p>Prefer to talk? Call <a href={telHref(SITE.telephone)}>{SITE.telephone}</a>. In pain now? <a href={telHref(SITE.emergencyPhone)}>{SITE.emergencyPhone}</a></p>
+				</div>
+			</aside>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import "../../scripts/booking-wizard";
+</script>
+
+<style>
+	.book-main {
+		background: linear-gradient(180deg, var(--sky) 0, var(--sky-50) 22rem, var(--white) 40rem);
+		padding-bottom: var(--section);
+	}
+
+	.book-head {
+		display: grid;
+		gap: var(--space-4);
+		padding-top: var(--space-4);
+	}
+
+	.book-title {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.book-title h1 {
+		font-size: var(--step-4);
+	}
+
+	.book-title .lede {
+		font-size: var(--step-0);
+	}
+
+	/* Stepper */
+	.stepper {
+		display: grid;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		gap: var(--space-2);
+		margin: var(--space-3) 0 var(--space-6);
+		counter-reset: step;
+	}
+
+	.stepper li {
+		position: relative;
+	}
+
+	.stepper li::after {
+		content: "";
+		position: absolute;
+		top: 1.375rem;
+		left: calc(50% + 1.5rem);
+		right: calc(-50% + 1.5rem);
+		height: 2px;
+		border-radius: 2px;
+		background: var(--line);
+		transition: background-color var(--dur-3) var(--ease-out);
+	}
+
+	.stepper li:last-child::after {
+		display: none;
+	}
+
+	.stepper li:global(.is-done)::after {
+		background: var(--teal-500);
+	}
+
+	.stepper button {
+		display: grid;
+		justify-items: center;
+		gap: 0.375rem;
+		width: 100%;
+		min-height: 2.75rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--muted);
+		font-size: 0.875rem;
+		line-height: 1.25;
+		text-align: center;
+	}
+
+	.stepper button:disabled {
+		cursor: default;
+	}
+
+	.stepper button:not(:disabled):hover .stepper-dot {
+		border-color: var(--teal-600);
+	}
+
+	.stepper-dot {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		border: 2px solid var(--line-strong);
+		background: var(--white);
+		color: var(--navy-700);
+		font-weight: 550;
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			border-color var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+
+	.stepper-dot :global(.tick) {
+		display: none;
+	}
+
+	.stepper li:global(.is-done) .stepper-dot {
+		background: var(--teal-100);
+		border-color: var(--teal-500);
+		color: var(--teal-800);
+	}
+
+	.stepper li:global(.is-done) .num {
+		display: none;
+	}
+
+	.stepper li:global(.is-done) .stepper-dot :global(.tick) {
+		display: block;
+	}
+
+	.stepper li:global(.is-current) .stepper-dot {
+		background: var(--teal-600);
+		border-color: var(--teal-600);
+		color: var(--white);
+		transform: scale(1.06);
+		box-shadow: 0 0 0 6px var(--teal-100);
+	}
+
+	.stepper li:global(.is-current) button {
+		color: var(--navy);
+		font-weight: 550;
+	}
+
+	@media (max-width: 45.99em) {
+		.stepper-label {
+			position: absolute !important;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0, 0, 0, 0);
+		}
+
+		.stepper li::after {
+			top: 1.375rem;
+			left: calc(50% + 1.5rem);
+			right: calc(-50% + 1.5rem);
+		}
+	}
+
+	/* Layout */
+	.book-layout {
+		display: grid;
+		gap: var(--space-5);
+		align-items: start;
+	}
+
+	@media (min-width: 64em) {
+		.book-layout {
+			grid-template-columns: minmax(0, 1fr) 22rem;
+			gap: var(--space-7);
+		}
+	}
+
+	.summary {
+		display: grid;
+		gap: var(--space-4);
+	}
+
+	@media (min-width: 64em) {
+		.summary {
+			position: sticky;
+			top: calc(var(--header-h) + 1.5rem);
+		}
+	}
+
+	@media (max-width: 63.99em) {
+		.summary {
+			order: -1;
+		}
+
+		.help-card {
+			display: none !important;
+		}
+	}
+
+	.wizard {
+		display: grid;
+		gap: var(--space-5);
+		padding: clamp(1.25rem, 0.8rem + 2vw, 2.5rem);
+		border-radius: var(--radius-xl);
+		background: var(--white);
+		border: 1px solid var(--line);
+		box-shadow: var(--shadow-2);
+		min-width: 0;
+	}
+
+	.step {
+		display: grid;
+		gap: var(--space-5);
+		animation: step-in var(--dur-3) var(--ease-out);
+	}
+
+	.step[hidden] {
+		display: none;
+	}
+
+	@keyframes step-in {
+		from {
+			opacity: 0;
+			transform: translateX(12px);
+		}
+	}
+
+	.step-head {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.step-head h2 {
+		font-size: var(--step-3);
+	}
+
+	.step-head h2:focus-visible {
+		box-shadow: none;
+		outline: none;
+	}
+
+	.step-count {
+		font-size: var(--step--1);
+		font-weight: 500;
+		color: var(--teal-700);
+	}
+
+	fieldset {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-width: 0;
+	}
+
+	/* Option cards */
+	.options {
+		display: grid;
+		gap: var(--space-3);
+	}
+
+	@media (min-width: 40em) {
+		.options--reasons,
+		.options--dentists {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	.option-card {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		min-height: 4.5rem;
+		padding: var(--space-3) var(--space-4);
+		border: 1.5px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--white);
+		cursor: pointer;
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			background-color var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+
+	.option-card[hidden] {
+		display: none;
+	}
+
+	.option-card:hover {
+		border-color: var(--teal-300);
+		box-shadow: var(--shadow-1);
+	}
+
+	.option-card:active {
+		transform: scale(0.99);
+	}
+
+	.option-card input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.option-card:has(input:focus-visible) {
+		box-shadow: var(--focus);
+	}
+
+	.option-card:has(input:checked) {
+		border-color: var(--teal-600);
+		background: var(--sky-50);
+		box-shadow: inset 0 0 0 1px var(--teal-600);
+	}
+
+	.option-icon {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 0.875rem;
+		background: var(--sky);
+		color: var(--teal-700);
+	}
+
+	.option-icon--any {
+		background: var(--coral-100);
+		color: var(--coral-700);
+	}
+
+	.option-text {
+		display: grid;
+		gap: 0.125rem;
+		flex: 1;
+		min-width: 0;
+		line-height: 1.35;
+	}
+
+	.option-text strong {
+		font-weight: 550;
+	}
+
+	.option-text > span {
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+
+	.option-text .small {
+		font-size: 0.875rem;
+	}
+
+	.option-tag:empty {
+		display: none;
+	}
+
+	.option-tag {
+		justify-self: start;
+		margin-top: 0.25rem;
+		padding: 0.125rem 0.625rem;
+		border-radius: var(--radius-pill);
+		background: var(--teal-100);
+		color: var(--teal-900) !important;
+		font-size: 0.8125rem !important;
+		font-weight: 500;
+	}
+
+	.option-tag--coral {
+		background: var(--coral-100);
+		color: var(--coral-700) !important;
+	}
+
+	.option-check {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 1.5rem;
+		height: 1.5rem;
+		border-radius: 50%;
+		border: 1.5px solid var(--line-strong);
+		color: transparent;
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			border-color var(--dur-1) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+
+	.option-card:has(input:checked) .option-check {
+		background: var(--teal-600);
+		border-color: var(--teal-600);
+		color: var(--white);
+		transform: scale(1.08);
+	}
+
+	.option-card--clinic {
+		align-items: flex-start;
+		padding: var(--space-4);
+	}
+
+	.clinic-thumb,
+	.dentist-thumb {
+		flex: none;
+		overflow: hidden;
+		background: var(--teal-100);
+	}
+
+	.clinic-thumb {
+		width: 6rem;
+		height: 6rem;
+		border-radius: var(--radius);
+	}
+
+	.dentist-thumb {
+		width: 4rem;
+		height: 4rem;
+		border-radius: 50%;
+	}
+
+	.clinic-thumb :global(img),
+	.dentist-thumb :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	@media (max-width: 29.99em) {
+		.clinic-thumb {
+			width: 4.5rem;
+			height: 4.5rem;
+		}
+	}
+
+	@media (min-width: 46em) {
+		.options--clinics {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.option-card--any {
+		grid-column: 1 / -1;
+		background: linear-gradient(90deg, var(--coral-100) 0%, var(--white) 55%);
+	}
+
+	/* Calendar */
+	.time-grid {
+		display: grid;
+		gap: var(--space-5);
+	}
+
+	@media (min-width: 46em) {
+		.time-grid {
+			grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+			align-items: start;
+		}
+	}
+
+	.calendar {
+		padding: var(--space-4);
+		border-radius: var(--radius-lg);
+		border: 1px solid var(--line);
+		background: var(--sky-50);
+	}
+
+	.cal-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: var(--space-3);
+	}
+
+	.cal-month {
+		font-weight: 550;
+		font-size: var(--step-1);
+	}
+
+	.cal-nav {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		border: 1.5px solid var(--line);
+		background: var(--white);
+		color: var(--navy);
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+
+	.cal-nav:hover:not(:disabled) {
+		background: var(--sky);
+	}
+
+	.cal-nav:active:not(:disabled) {
+		transform: scale(0.94);
+	}
+
+	.cal-nav:disabled {
+		opacity: 0.35;
+		cursor: not-allowed;
+	}
+
+	.cal-table {
+		width: 100%;
+		border-collapse: separate;
+		border-spacing: 0.25rem;
+		table-layout: fixed;
+	}
+
+	.cal-table th {
+		font-size: 0.8125rem;
+		font-weight: 500;
+		color: var(--muted);
+		padding-bottom: 0.25rem;
+	}
+
+	.cal-table td {
+		padding: 0;
+		text-align: center;
+	}
+
+	.cal-table :global(.day) {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 100%;
+		aspect-ratio: 1;
+		min-height: 2.75rem;
+		max-height: 3.25rem;
+		margin-inline: auto;
+		border: 1.5px solid transparent;
+		border-radius: 0.875rem;
+		background: var(--white);
+		color: var(--navy);
+		font-size: 0.9375rem;
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			border-color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+
+	.cal-table :global(.day::after) {
+		content: "";
+		position: absolute;
+		bottom: 0.3rem;
+		left: 50%;
+		width: 0.3rem;
+		height: 0.3rem;
+		border-radius: 50%;
+		background: var(--teal-500);
+		transform: translateX(-50%);
+	}
+
+	.cal-table :global(.day.is-few::after) {
+		background: var(--coral);
+	}
+
+	.cal-table :global(.day:hover:not(:disabled)) {
+		border-color: var(--teal-500);
+	}
+
+	.cal-table :global(.day:active:not(:disabled)) {
+		transform: scale(0.94);
+	}
+
+	.cal-table :global(.day:disabled) {
+		background: transparent;
+		color: #8a9aa8;
+		cursor: not-allowed;
+		text-decoration: line-through;
+		text-decoration-color: rgba(138, 154, 168, 0.5);
+	}
+
+	.cal-table :global(.day:disabled::after) {
+		display: none;
+	}
+
+	.cal-table :global(.day[aria-pressed="true"]) {
+		background: var(--teal-600);
+		border-color: var(--teal-600);
+		color: var(--white);
+	}
+
+	.cal-table :global(.day[aria-pressed="true"]::after) {
+		background: var(--white);
+	}
+
+	.cal-table :global(.day.is-today) {
+		border-color: var(--coral);
+	}
+
+	.cal-table :global(.day-empty) {
+		display: block;
+		aspect-ratio: 1;
+	}
+
+	.cal-legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-4);
+		margin: var(--space-3) 0 0;
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	.cal-legend li {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+	}
+
+	.legend-dot {
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 50%;
+	}
+
+	.legend-dot--free {
+		background: var(--teal-500);
+	}
+
+	.legend-dot--few {
+		background: var(--coral);
+	}
+
+	.legend-dot--none {
+		background: transparent;
+		border: 1.5px solid #8a9aa8;
+	}
+
+	/* Slots */
+	.slots {
+		display: grid;
+		gap: var(--space-4);
+		align-content: start;
+		min-height: 12rem;
+	}
+
+	.slots :global(.slots-empty) {
+		display: grid;
+		place-items: center;
+		gap: var(--space-3);
+		height: 100%;
+		min-height: 12rem;
+		padding: var(--space-5);
+		border: 1.5px dashed var(--line-strong);
+		border-radius: var(--radius-lg);
+		color: var(--muted);
+		text-align: center;
+	}
+
+	.slots :global(.slots-empty svg) {
+		color: var(--teal-500);
+	}
+
+	.slots :global(.slots-date) {
+		font-weight: 550;
+		font-size: var(--step-1);
+	}
+
+	.slots :global(.slot-group) {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.slots :global(.slot-group h3) {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		font-size: var(--step--1);
+		font-weight: 500;
+		color: var(--muted);
+	}
+
+	.slots :global(.slot-list) {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.slots :global(.slot) {
+		display: grid;
+		gap: 0;
+		width: 100%;
+		min-height: 3rem;
+		padding: 0.375rem 0.5rem;
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--radius-sm);
+		background: var(--white);
+		color: var(--navy);
+		font-weight: 550;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.2;
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			border-color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+
+	.slots :global(.slot small) {
+		font-weight: 400;
+		font-size: 0.75rem;
+		color: var(--muted);
+	}
+
+	.slots :global(.slot:hover) {
+		border-color: var(--teal-600);
+		background: var(--sky-50);
+	}
+
+	.slots :global(.slot:active) {
+		transform: scale(0.96);
+	}
+
+	.slots :global(.slot[aria-pressed="true"]) {
+		background: var(--teal-600);
+		border-color: var(--teal-600);
+		color: var(--white);
+	}
+
+	.slots :global(.slot[aria-pressed="true"] small) {
+		color: var(--teal-100);
+	}
+
+	/* Details */
+	.kind-toggle {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-2);
+		padding: 0.3rem;
+		border-radius: var(--radius);
+		background: var(--sky);
+	}
+
+	.kind {
+		position: relative;
+		cursor: pointer;
+	}
+
+	.kind input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.kind span {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		min-height: 3rem;
+		border-radius: 0.75rem;
+		font-weight: 500;
+		color: var(--navy-700);
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-1) var(--ease-out);
+	}
+
+	.kind input:checked + span {
+		background: var(--white);
+		color: var(--teal-800);
+		box-shadow: var(--shadow-1);
+	}
+
+	.kind input:focus-visible + span {
+		box-shadow: var(--focus);
+	}
+
+	.fields {
+		display: grid;
+		gap: var(--space-5);
+	}
+
+	@media (min-width: 40em) {
+		.fields {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.field--wide {
+			grid-column: 1 / -1;
+		}
+	}
+
+	.field[hidden] {
+		display: none;
+	}
+
+	.optional {
+		font-weight: 400;
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+
+	/* Review */
+	.review {
+		display: grid;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
+		overflow: hidden;
+	}
+
+	.review :global(.review-row) {
+		display: grid;
+		grid-template-columns: 2.75rem 1fr auto;
+		gap: var(--space-3);
+		align-items: center;
+		padding: var(--space-4);
+		border-top: 1px solid var(--line);
+	}
+
+	.review :global(.review-row:first-child) {
+		border-top: 0;
+	}
+
+	.review :global(.review-row .icon-tile) {
+		width: 2.75rem;
+		height: 2.75rem;
+	}
+
+	.review :global(dt) {
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	.review :global(dd) {
+		margin: 0;
+		font-weight: 500;
+		line-height: 1.4;
+	}
+
+	.review :global(dd span) {
+		display: block;
+		font-weight: 400;
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+
+	.review :global(.change) {
+		min-height: 2.75rem;
+		padding: 0.5rem 0.875rem;
+		border: 0;
+		border-radius: var(--radius-pill);
+		background: var(--sky);
+		color: var(--teal-800);
+		font-size: var(--step--1);
+		font-weight: 500;
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+
+	.review :global(.change:hover) {
+		background: var(--teal-100);
+	}
+
+	.alert {
+		display: flex;
+		gap: var(--space-3);
+		align-items: flex-start;
+		padding: var(--space-4);
+		border-radius: var(--radius);
+		background: var(--danger-bg);
+		color: var(--danger);
+		font-weight: 450;
+		animation: shake 360ms var(--ease-out);
+	}
+
+	.alert[hidden] {
+		display: none;
+	}
+
+	.alert :global(svg) {
+		flex: none;
+	}
+
+	@keyframes shake {
+		25% {
+			transform: translateX(-4px);
+		}
+		75% {
+			transform: translateX(4px);
+		}
+	}
+
+	.step-error:empty {
+		display: none;
+	}
+
+	/* Wizard nav */
+	.wizard-nav {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding-top: var(--space-5);
+		border-top: 1px solid var(--line);
+	}
+
+	.wizard-next {
+		margin-left: auto;
+	}
+
+	.wizard-next[data-loading] .next-icon {
+		display: none;
+	}
+
+	@media (max-width: 45.99em) {
+		.wizard {
+			padding-bottom: 6.5rem;
+		}
+
+		.wizard-nav {
+			position: fixed;
+			inset: auto 0 0 0;
+			z-index: 30;
+			padding: 0.75rem var(--gutter) calc(0.75rem + env(safe-area-inset-bottom));
+			background: rgba(255, 255, 255, 0.97);
+			backdrop-filter: blur(12px);
+			border-top: 1px solid var(--line);
+			box-shadow: 0 -8px 24px -12px rgba(18, 38, 58, 0.2);
+		}
+
+		.wizard-next {
+			flex: 1;
+		}
+	}
+
+	/* Summary */
+	.summary-card {
+		border-radius: var(--radius-lg);
+		border: 1px solid var(--line);
+		background: var(--white);
+		box-shadow: var(--shadow-1);
+	}
+
+	.summary-card summary {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		min-height: 3.5rem;
+		padding: var(--space-3) var(--space-5);
+		cursor: pointer;
+		list-style: none;
+		border-radius: var(--radius-lg);
+	}
+
+	.summary-card summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.summary-title {
+		font-weight: 550;
+		font-size: var(--step-1);
+	}
+
+	.summary-progress {
+		margin-left: auto;
+		padding: 0.125rem 0.625rem;
+		border-radius: var(--radius-pill);
+		background: var(--sky);
+		color: var(--teal-800);
+		font-size: 0.875rem;
+		font-weight: 500;
+	}
+
+	.summary-card :global(.summary-chevron) {
+		color: var(--teal-700);
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+
+	.summary-card[open] :global(.summary-chevron) {
+		transform: rotate(180deg);
+	}
+
+	@media (min-width: 64em) {
+		.summary-card summary {
+			cursor: default;
+			pointer-events: none;
+		}
+
+		.summary-card :global(.summary-chevron) {
+			display: none;
+		}
+	}
+
+	.summary-list {
+		display: grid;
+		gap: 0;
+		margin: 0;
+		padding: 0 var(--space-5);
+	}
+
+	.summary-list > div {
+		display: grid;
+		gap: 0.125rem;
+		padding: var(--space-3) 0;
+		border-top: 1px dashed var(--line);
+	}
+
+	.summary-list dt {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	.summary-list dt :global(svg) {
+		color: var(--teal-600);
+	}
+
+	.summary-list dd {
+		margin: 0;
+		font-weight: 500;
+		line-height: 1.4;
+	}
+
+	.summary-list dd:global(.is-empty) {
+		color: var(--muted);
+		font-weight: 350;
+		font-style: italic;
+	}
+
+	.summary-reset {
+		margin: 0 var(--space-4) var(--space-4);
+	}
+
+	.help-card {
+		display: flex;
+		gap: var(--space-3);
+		align-items: flex-start;
+		padding: var(--space-4) var(--space-5);
+		border-radius: var(--radius-lg);
+		background: var(--sky);
+		font-size: var(--step--1);
+	}
+
+	.help-card a {
+		white-space: nowrap;
+	}
+
+	.help-card :global(svg) {
+		flex: none;
+		color: var(--teal-700);
+	}
+</style>

@@ -1,14 +1,954 @@
 ---
-import { webPageNode } from "@showcase/seo";
-import BaseLayout from "../layouts/BaseLayout.astro";
+import { faqNode, href, webPageNode } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import ArticleCard from "../components/ArticleCard.astro";
+import ClinicCard from "../components/ClinicCard.astro";
+import DentistCard from "../components/DentistCard.astro";
+import EmergencyStrip from "../components/EmergencyStrip.astro";
+import Faq from "../components/Faq.astro";
+import Icon from "../components/Icon.astro";
+import TreatmentCard from "../components/TreatmentCard.astro";
+import { ARTICLES } from "../data/articles";
+import { CLINICS } from "../data/clinics";
+import { DENTISTS } from "../data/dentists";
+import { HOME_FAQ } from "../data/faq";
 import { SITE } from "../data/site";
+import { STORIES } from "../data/stories";
+import { TREATMENTS } from "../data/treatments";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { photo } from "../lib/photos";
+import { allClinicNodes } from "../lib/schema";
 
-const title = `${SITE.name}`;
-const description = SITE.description || "Replace this description.";
+const title = "Rekah Dental | Dentists in Kemang, Jakarta and Dago, Bandung";
+const description =
+	"Calm, honest dental care in Kemang, Jakarta and Dago, Bandung. Check-ups from Rp 350.000, braces, implants and children's dentistry. Book online in minutes.";
+
+const hero = photo("patient-mirror");
+const why = [
+	{
+		icon: "receipt",
+		title: "The price, in writing, first",
+		text: "Every treatment beyond the visit you booked is written down and priced before we start. Our full price list is public.",
+	},
+	{
+		icon: "clock",
+		title: "Time to talk",
+		text: "First check-ups are booked for 60 minutes, so there is time for questions and nobody is rushed out of the chair.",
+	},
+	{
+		icon: "users",
+		title: "Specialists in house",
+		text: "An orthodontist, an oral surgeon, an endodontist and a paediatric dentist work alongside our general dentists.",
+	},
+	{
+		icon: "shield",
+		title: "Sterilisation you can see",
+		text: "Instruments are sterilised and logged after every patient, and sealed pouches are opened in front of you.",
+	},
+] as const;
 ---
 
-<BaseLayout title={title} description={description} jsonLd={[webPageNode({ path: "/", name: title, description })]}>
+<BaseLayout
+	title={title}
+	fullTitle
+	description={description}
+	image={hero.src}
+	imageAlt="Smiling patient in a dental chair at Rekah Dental"
+	jsonLd={[webPageNode({ path: "/", name: title, description }), ...allClinicNodes(), faqNode("/", HOME_FAQ)]}
+>
 	<main id="main">
-		<h1>{SITE.name}</h1>
+		<!-- Hero -->
+		<section class="hero">
+			<div class="container hero-grid">
+				<div class="hero-text">
+					<p class="eyebrow">Dental clinics in Kemang, Jakarta and Dago, Bandung</p>
+					<h1>Dentistry that feels <em>calm</em> from the first hello.</h1>
+					<p class="lede">
+						Check-ups, fillings, braces, implants and children's care from six dentists who explain before they treat, with the price written
+						down before anything starts.
+					</p>
+					<div class="hero-actions">
+						<a class="btn btn--lg" href={href("/book/")}><Icon name="calendar" />Book an appointment</a>
+						<a class="btn btn--secondary btn--lg" href={href("/treatments/")}>Explore treatments</a>
+					</div>
+
+					<div class="next-slot" data-next-slot>
+						<div class="next-slot-head">
+							<p class="next-slot-label"><Icon name="clock" size={18} />Next free check-up</p>
+							<div class="segmented" role="group" aria-label="Clinic">
+								<button type="button" aria-pressed="true" data-clinic="all">Both</button>
+								<button type="button" aria-pressed="false" data-clinic="kemang">Kemang</button>
+								<button type="button" aria-pressed="false" data-clinic="dago">Dago</button>
+							</div>
+						</div>
+						<div class="next-slot-body" aria-live="polite">
+							<div class="next-slot-when">
+								<p class="next-slot-value" data-slot-value><span class="skeleton" style="width: 14rem; height: 1.6rem"></span></p>
+								<p class="next-slot-meta" data-slot-meta>Checking both clinics' diaries</p>
+							</div>
+							<a class="btn btn--sm" data-slot-link href={href("/book/?reason=checkup-scaling")}>Book this slot<Icon name="arrow-right" /></a>
+						</div>
+					</div>
+				</div>
+
+				<div class="hero-art">
+					<svg class="hero-rings" viewBox="0 0 600 600" aria-hidden="true" focusable="false">
+						<circle cx="300" cy="300" r="250" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+						<circle cx="300" cy="300" r="292" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 9"></circle>
+					</svg>
+					<div class="hero-photo">
+						<Picture
+							src={hero}
+							alt="Smiling patient holding a hand mirror in a dental chair at Rekah Dental"
+							widths={[420, 640, 900, 1200]}
+							sizes="(min-width: 64em) 34rem, (min-width: 46em) 60vw, 88vw"
+							formats={["avif", "webp"]}
+							loading="eager"
+							fetchpriority="high"
+						/>
+					</div>
+					<div class="float-card float-card--price">
+						<span class="icon-tile"><Icon name="receipt" /></span>
+						<p><strong>Written quote</strong><span>before any treatment</span></p>
+					</div>
+					<div class="float-card float-card--hours">
+						<Icon name="sun-low" size={22} />
+						<p><strong>Open 7 days</strong><span>Sundays at Kemang</span></p>
+					</div>
+					<svg class="hero-spark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 1.5l2.6 7.9 7.9 2.6-7.9 2.6L12 22.5l-2.6-7.9L1.5 12l7.9-2.6z" fill="currentColor"></path></svg>
+				</div>
+			</div>
+
+			<div class="container">
+				<dl class="facts">
+					<div><dt>Clinics</dt><dd><strong>2</strong><span>Kemang and Dago</span></dd></div>
+					<div><dt>Dentists</dt><dd><strong>6</strong><span>4 of them specialists</span></dd></div>
+					<div><dt>Check-up</dt><dd><strong>Rp 350rb</strong><span>Rp 650.000 with scaling</span></dd></div>
+					<div><dt>Emergency line</dt><dd><strong>07 to 22</strong><span>Answered every day</span></dd></div>
+				</dl>
+			</div>
+		</section>
+
+		<!-- Treatments -->
+		<section class="section" aria-labelledby="treatments-title">
+			<div class="container">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="eyebrow">Treatments</p>
+						<h2 id="treatments-title">Everything your teeth need, under two roofs</h2>
+					</div>
+					<div class="stack">
+						<p class="lede">From six-monthly check-ups to implants, each treatment page tells you what happens, how long it takes and what it costs.</p>
+						<a class="text-link" href={href("/treatments/")}>All treatments and prices<Icon name="arrow-right" /></a>
+					</div>
+				</div>
+				<ul role="list" class="treatment-grid">
+					{
+						TREATMENTS.map((treatment) => (
+							<li class="reveal">
+								<TreatmentCard treatment={treatment} />
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<!-- Why Rekah -->
+		<section class="section section--tint why" aria-labelledby="why-title">
+			<div class="container why-grid">
+				<div class="why-photos">
+					<div class="photo why-photo-a">
+						<Picture
+							src={photo("consult")}
+							alt="Dentist talking a patient through her check-up while an assistant prepares"
+							widths={[480, 720, 960]}
+							sizes="(min-width: 64em) 30rem, 90vw"
+							formats={["avif", "webp"]}
+							loading="lazy"
+						/>
+					</div>
+					<div class="photo why-photo-b">
+						<Picture
+							src={photo("brushing-demo")}
+							alt="Dentist showing a patient how to brush using a dental model"
+							widths={[360, 560]}
+							sizes="(min-width: 64em) 16rem, 45vw"
+							formats={["avif", "webp"]}
+							loading="lazy"
+						/>
+					</div>
+				</div>
+				<div class="why-text">
+					<p class="eyebrow">Why Rekah</p>
+					<h2 id="why-title">No awards to show you. Just how we work.</h2>
+					<p class="lede">We would rather earn your trust in the chair than with badges. Here is what you can expect at every visit.</p>
+					<ul role="list" class="why-list">
+						{
+							why.map((item) => (
+								<li class="reveal">
+									<span class="icon-tile">
+										<Icon name={item.icon} />
+									</span>
+									<div>
+										<h3>{item.title}</h3>
+										<p>{item.text}</p>
+									</div>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<!-- Dentists -->
+		<section class="section" aria-labelledby="dentists-title">
+			<div class="container">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="eyebrow">Our dentists</p>
+						<h2 id="dentists-title">Six dentists, one way of working</h2>
+					</div>
+					<div class="stack">
+						<p class="lede">Choose a dentist when you book, or take the first available. Every profile shows when and where they practise.</p>
+						<a class="text-link" href={href("/dentists/")}>Meet the whole team<Icon name="arrow-right" /></a>
+					</div>
+				</div>
+				<ul role="list" class="dentist-rail" aria-label="Dentists">
+					{
+						DENTISTS.map((dentist) => (
+							<li>
+								<DentistCard dentist={dentist} />
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<!-- Clinics -->
+		<section class="section section--soft" aria-labelledby="clinics-title">
+			<div class="container">
+				<div class="section-head">
+					<p class="eyebrow">Clinics</p>
+					<h2 id="clinics-title">Kemang and Dago, open seven days between them</h2>
+				</div>
+				<ul role="list" class="clinic-grid">
+					{
+						CLINICS.map((clinic) => (
+							<li class="reveal">
+								<ClinicCard clinic={clinic} />
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<!-- Stories -->
+		<section class="section stories" aria-labelledby="stories-title">
+			<div class="container">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="eyebrow">Patient stories</p>
+						<h2 id="stories-title">What patients tell us after the visit</h2>
+					</div>
+					<p class="muted story-note">
+						<Icon name="info" size={18} />Illustrative stories written for this concept site; the people and quotes are fictional.
+					</p>
+				</div>
+				<ul role="list" class="story-grid">
+					{
+						STORIES.map((story, index) => (
+							<li class:list={["story reveal", { "story--feature": index === 0 }]}>
+								<figure>
+									<svg class="story-quote" viewBox="0 0 40 32" aria-hidden="true" focusable="false">
+										<path d="M0 32V18C0 8 6 1.5 16 0l2 5c-6 2-9 6-9 11h7v16zm22 0V18C22 8 28 1.5 38 0l2 5c-6 2-9 6-9 11h7v16z" fill="currentColor" />
+									</svg>
+									<blockquote>
+										<p>{story.quote}</p>
+									</blockquote>
+									<figcaption>
+										<Picture
+											src={photo(story.photo)}
+											alt={story.photoAlt}
+											widths={[96, 160]}
+											sizes="56px"
+											formats={["avif", "webp"]}
+											loading="lazy"
+											class="story-avatar"
+										/>
+										<span>
+											<strong>{story.name}</strong>
+											<span>
+												{story.treatment} · {story.detail}
+											</span>
+										</span>
+									</figcaption>
+								</figure>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<!-- Resources -->
+		<section class="section section--tint" aria-labelledby="resources-title">
+			<div class="container">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="eyebrow">Patient guides</p>
+						<h2 id="resources-title">Straight answers, written by our dentists</h2>
+					</div>
+					<div class="stack">
+						<p class="lede">Practical guides for the moments patients ask about most. General information, not a diagnosis.</p>
+						<a class="text-link" href={href("/resources/")}>All patient guides<Icon name="arrow-right" /></a>
+					</div>
+				</div>
+				<ul role="list" class="article-grid">
+					{
+						ARTICLES.map((article) => (
+							<li class="reveal">
+								<ArticleCard article={article} />
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<!-- FAQ -->
+		<section class="section" aria-labelledby="faq-title">
+			<div class="container faq-grid">
+				<div class="stack faq-intro">
+					<p class="eyebrow">Questions</p>
+					<h2 id="faq-title">Before you book</h2>
+					<p class="lede">The questions new patients ask us most. Still unsure? Call {SITE.telephone} or send us a message.</p>
+					<div class="faq-links">
+						<a class="btn btn--secondary" href={href("/faq/")}>All questions</a>
+						<a class="btn btn--ghost" href={href("/contact/")}>Contact us</a>
+					</div>
+				</div>
+				<Faq items={HOME_FAQ} id="home-faq" />
+			</div>
+		</section>
+
+		<EmergencyStrip />
 	</main>
 </BaseLayout>
+
+<script>
+	import { CLINICS } from "../data/clinics";
+	import { DENTISTS } from "../data/dentists";
+	import { addDays, formatShortDate, jakartaNow, nextAvailable } from "../lib/booking";
+	import type { ClinicSlug } from "../data/clinics";
+
+	const root = document.querySelector<HTMLElement>("[data-next-slot]");
+	if (root) {
+		const value = root.querySelector<HTMLElement>("[data-slot-value]")!;
+		const meta = root.querySelector<HTMLElement>("[data-slot-meta]")!;
+		const link = root.querySelector<HTMLAnchorElement>("[data-slot-link]")!;
+		const base = link.getAttribute("href")!.split("?")[0];
+		const buttons = root.querySelectorAll<HTMLButtonElement>("[data-clinic]");
+
+		const render = (choice: string) => {
+			const clinics: ClinicSlug[] = choice === "all" ? ["kemang", "dago"] : [choice as ClinicSlug];
+			const slot = nextAvailable("checkup-scaling", clinics);
+			if (!slot) {
+				value.textContent = "Fully booked online";
+				meta.textContent = "Call us and we will find you a time";
+				link.href = `${base}?reason=checkup-scaling`;
+				return;
+			}
+			const today = jakartaNow().date;
+			const day = slot.date === today ? "Today" : slot.date === addDays(today, 1) ? "Tomorrow" : formatShortDate(slot.date);
+			const clinic = CLINICS.find((entry) => entry.slug === slot.clinic);
+			const dentist = DENTISTS.find((entry) => entry.slug === slot.dentist);
+			value.textContent = `${day}, ${slot.time}`;
+			meta.textContent = `${clinic?.area ?? ""} with ${dentist?.shortName ?? "a general dentist"}`;
+			const params = new URLSearchParams({
+				reason: "checkup-scaling",
+				clinic: slot.clinic,
+				dentist: slot.dentist,
+				date: slot.date,
+				time: slot.time,
+			});
+			link.href = `${base}?${params}`;
+		};
+
+		buttons.forEach((button) =>
+			button.addEventListener("click", () => {
+				buttons.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+				render(button.dataset.clinic ?? "all");
+			}),
+		);
+		render("all");
+	}
+</script>
+
+<style>
+	.stack {
+		display: grid;
+		gap: var(--space-4);
+		justify-items: start;
+	}
+
+	/* Hero */
+	.hero {
+		position: relative;
+		padding-block: clamp(2rem, 1rem + 4vw, 4.5rem) var(--space-7);
+		background: linear-gradient(180deg, var(--sky-50) 0%, var(--white) 100%);
+		overflow: hidden;
+	}
+
+	.hero-grid {
+		display: grid;
+		gap: var(--space-7);
+		align-items: center;
+	}
+
+	@media (min-width: 46em) {
+		.hero-grid {
+			grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+			gap: var(--space-6);
+		}
+	}
+
+	@media (min-width: 64em) {
+		.hero-grid {
+			grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+			gap: var(--space-8);
+		}
+	}
+
+	.hero-text {
+		display: grid;
+		gap: var(--space-5);
+		justify-items: start;
+	}
+
+	.hero h1 {
+		max-width: 13ch;
+	}
+
+	.hero h1 em {
+		font-style: normal;
+		color: var(--teal-600);
+		background: linear-gradient(transparent 68%, var(--coral-100) 68%);
+		padding-inline: 0.05em;
+	}
+
+	.hero .lede {
+		max-width: 34rem;
+	}
+
+	.hero-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+	}
+
+	@media (max-width: 29.99em) {
+		.hero-actions .btn {
+			width: 100%;
+		}
+	}
+
+	/* Next available slot */
+	.next-slot {
+		width: 100%;
+		max-width: 34rem;
+		margin-top: var(--space-2);
+		padding: var(--space-4) var(--space-5) var(--space-5);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
+		background: var(--white);
+		box-shadow: var(--shadow-2);
+	}
+
+	.next-slot-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding-bottom: var(--space-3);
+		border-bottom: 1px dashed var(--line);
+	}
+
+	.next-slot-label {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: var(--step--1);
+		font-weight: 500;
+		color: var(--teal-700);
+	}
+
+	.segmented {
+		display: inline-flex;
+		padding: 0.25rem;
+		border-radius: var(--radius-pill);
+		background: var(--sky);
+	}
+
+	.segmented button {
+		min-height: 2.75rem;
+		padding: 0.25rem 0.875rem;
+		border: 0;
+		border-radius: var(--radius-pill);
+		background: transparent;
+		color: var(--navy-700);
+		font-size: 0.9375rem;
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			color var(--dur-1) var(--ease-out);
+	}
+
+	.segmented button:hover {
+		color: var(--teal-800);
+	}
+
+	.segmented button[aria-pressed="true"] {
+		background: var(--white);
+		color: var(--teal-800);
+		font-weight: 550;
+		box-shadow: var(--shadow-1);
+	}
+
+	.next-slot-body {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3) var(--space-4);
+		padding-top: var(--space-4);
+	}
+
+	.next-slot-value {
+		font-size: var(--step-2);
+		font-weight: 550;
+		letter-spacing: -0.02em;
+		line-height: 1.2;
+	}
+
+	.next-slot-meta {
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+
+	/* Hero art */
+	.hero-art {
+		position: relative;
+		width: min(100%, 34rem);
+		justify-self: center;
+		padding: var(--space-6) var(--space-5) var(--space-5);
+	}
+
+	.hero-rings {
+		position: absolute;
+		inset: -8% -14%;
+		width: 128%;
+		height: auto;
+		color: var(--teal-200);
+	}
+
+	.hero-photo {
+		position: relative;
+		aspect-ratio: 4 / 5;
+		border-radius: 999px 999px var(--radius-xl) var(--radius-xl);
+		overflow: hidden;
+		background: var(--teal-100);
+		box-shadow: var(--shadow-3);
+	}
+
+	.hero-photo :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: 50% 30%;
+	}
+
+	.float-card {
+		position: absolute;
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius);
+		background: var(--white);
+		box-shadow: var(--shadow-3);
+		font-size: var(--step--1);
+		line-height: 1.3;
+		animation: float-in 700ms var(--ease-out) both;
+	}
+
+	.float-card p {
+		display: grid;
+	}
+
+	.float-card span {
+		color: var(--muted);
+	}
+
+	.float-card--price {
+		left: -0.5rem;
+		bottom: 14%;
+		animation-delay: 200ms;
+	}
+
+	.float-card--hours {
+		right: -0.25rem;
+		top: 16%;
+		animation-delay: 380ms;
+	}
+
+	.float-card--hours :global(svg) {
+		color: var(--coral-700);
+	}
+
+	@keyframes float-in {
+		from {
+			opacity: 0;
+			transform: translateY(14px);
+		}
+	}
+
+	.hero-spark {
+		position: absolute;
+		width: 2.25rem;
+		height: 2.25rem;
+		left: 8%;
+		top: 6%;
+		color: var(--coral);
+	}
+
+	/* Facts */
+	.facts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-3);
+		margin-top: var(--space-7);
+	}
+
+	@media (min-width: 46em) {
+		.facts {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	.facts > div {
+		display: grid;
+		gap: 0.125rem;
+		padding: var(--space-4) var(--space-5);
+		border-radius: var(--radius);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+
+	.facts dt {
+		font-size: var(--step--1);
+		font-weight: 500;
+		color: var(--navy-700);
+	}
+
+	.facts dd {
+		display: grid;
+		margin: 0;
+	}
+
+	.facts dd strong {
+		font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.5rem);
+		font-weight: 550;
+		letter-spacing: -0.03em;
+		color: var(--teal-700);
+		line-height: 1.15;
+	}
+
+	.facts dd span {
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	/* Treatments */
+	.treatment-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+		gap: var(--space-3) var(--space-4);
+		margin: 0;
+	}
+
+	/* Why */
+	.why-grid {
+		display: grid;
+		gap: var(--space-7);
+		align-items: center;
+	}
+
+	@media (min-width: 64em) {
+		.why-grid {
+			grid-template-columns: 1fr 1.1fr;
+			gap: var(--space-8);
+		}
+	}
+
+	.why-photos {
+		position: relative;
+		padding-bottom: 18%;
+		padding-right: 12%;
+	}
+
+	.why-photo-a {
+		aspect-ratio: 4 / 4.4;
+		border-radius: var(--radius-xl);
+	}
+
+	.why-photo-a :global(img) {
+		object-position: 45% 50%;
+	}
+
+	.why-photo-b {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		width: 48%;
+		aspect-ratio: 1;
+		border: 6px solid var(--sky);
+		border-radius: 50%;
+	}
+
+	.why-text {
+		display: grid;
+		gap: var(--space-5);
+		justify-items: start;
+	}
+
+	.why-list {
+		display: grid;
+		gap: var(--space-5);
+		margin: var(--space-3) 0 0;
+	}
+
+	@media (min-width: 46em) {
+		.why-list {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--space-6) var(--space-5);
+		}
+	}
+
+	.why-list li {
+		display: grid;
+		gap: var(--space-3);
+		align-content: start;
+	}
+
+	.why-list .icon-tile {
+		background: var(--white);
+	}
+
+	.why-list p {
+		margin-top: var(--space-2);
+		color: var(--navy-700);
+		font-size: var(--step--1);
+	}
+
+	/* Dentists */
+	.dentist-rail {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(16.5rem, 78%);
+		gap: var(--space-4);
+		margin: 0 calc(-1 * var(--gutter));
+		padding: var(--space-2) var(--gutter) var(--space-4);
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		scroll-padding-inline: var(--gutter);
+		overscroll-behavior-x: contain;
+		scrollbar-width: thin;
+	}
+
+	.dentist-rail > li {
+		scroll-snap-align: start;
+	}
+
+	@media (min-width: 46em) {
+		.dentist-rail {
+			grid-auto-flow: row;
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			grid-auto-columns: auto;
+			margin: 0;
+			padding: 0;
+			overflow: visible;
+		}
+	}
+
+	@media (min-width: 46em) and (max-width: 63.99em) {
+		.dentist-rail {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	/* Clinics */
+	.clinic-grid {
+		display: grid;
+		gap: var(--space-5);
+		margin: 0;
+	}
+
+	@media (min-width: 46em) {
+		.clinic-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	/* Stories */
+	.story-note {
+		display: flex;
+		gap: 0.5rem;
+		align-items: flex-start;
+		font-size: var(--step--1);
+		max-width: 26rem;
+	}
+
+	.story-note :global(svg) {
+		flex: none;
+		margin-top: 0.2rem;
+		color: var(--teal-600);
+	}
+
+	.story-grid {
+		display: grid;
+		gap: var(--space-4);
+		margin: 0;
+	}
+
+	@media (min-width: 46em) {
+		.story-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	@media (min-width: 72em) {
+		.story-grid {
+			grid-template-columns: 1.3fr 1fr 1fr;
+		}
+
+		.story--feature {
+			grid-row: span 2;
+		}
+
+		.story:last-child {
+			grid-column: span 2;
+		}
+	}
+
+	.story figure {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4);
+		height: 100%;
+		padding: var(--space-5) var(--space-5) var(--space-5);
+		border-radius: var(--radius-lg);
+		background: var(--sky-50);
+		border: 1px solid var(--line);
+	}
+
+	.story--feature figure {
+		background: var(--teal-800);
+		border-color: var(--teal-800);
+		color: var(--white);
+		padding: var(--space-6);
+	}
+
+	.story-quote {
+		width: 2.25rem;
+		color: var(--coral);
+	}
+
+	.story blockquote p {
+		font-size: var(--step-0);
+		line-height: 1.6;
+	}
+
+	.story--feature blockquote p {
+		font-size: var(--step-2);
+		line-height: 1.4;
+		font-weight: 300;
+		letter-spacing: -0.01em;
+	}
+
+	.story figcaption {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		margin-top: auto;
+		font-size: var(--step--1);
+		line-height: 1.35;
+	}
+
+	.story figcaption > span {
+		display: grid;
+	}
+
+	.story figcaption span span {
+		color: var(--muted);
+	}
+
+	.story--feature figcaption span span {
+		color: var(--teal-200);
+	}
+
+	.story :global(.story-avatar) {
+		width: 3.5rem;
+		height: 3.5rem;
+		border-radius: 50%;
+		object-fit: cover;
+		flex: none;
+	}
+
+	/* Articles */
+	.article-grid {
+		display: grid;
+		gap: var(--space-4);
+		margin: 0;
+	}
+
+	@media (min-width: 46em) {
+		.article-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 64em) {
+		.article-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	/* FAQ */
+	.faq-grid {
+		display: grid;
+		gap: var(--space-6);
+	}
+
+	@media (min-width: 64em) {
+		.faq-grid {
+			grid-template-columns: 0.8fr 1.2fr;
+			gap: var(--space-8);
+			align-items: start;
+		}
+
+		.faq-intro {
+			position: sticky;
+			top: calc(var(--header-h) + 2rem);
+		}
+	}
+
+	.faq-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+	}
+</style>

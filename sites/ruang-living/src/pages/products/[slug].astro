@@ -1,0 +1,1024 @@
+---
+import { absoluteUrl, formatRupiah, href, nodeId, productNode, webPageNode } from "@showcase/seo";
+import type { GetStaticPaths } from "astro";
+import { Image } from "astro:assets";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import ProductViewer from "../../components/ProductViewer.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { MODEL_CREDITS } from "../../data/models";
+import { categoryLabel, MATERIAL_LABELS, PRODUCTS, type Product, productPath, ROOMS } from "../../data/products";
+import { POLICY } from "../../data/site";
+import { photo, productImage, webpUrl } from "../../lib/media";
+
+export const getStaticPaths = (() => PRODUCTS.map((product) => ({ params: { slug: product.slug }, props: { product } }))) satisfies GetStaticPaths;
+
+interface Props {
+	product: Product;
+}
+
+const { product } = Astro.props;
+const path = productPath(product);
+const category = categoryLabel(product.category);
+const title = product.name;
+const description = `${product.summary} ${formatRupiah(product.price)}${product.model ? ", viewable in 3D and AR" : ""}.`.slice(0, 160);
+const mainImage = await webpUrl(productImage(product), 1200);
+const thumb = await webpUrl(productImage(product), 160);
+const credit = product.model ? MODEL_CREDITS.find((entry) => entry.id === product.model) : undefined;
+const related = PRODUCTS.filter((candidate) => candidate.slug !== product.slug && (candidate.category === product.category || candidate.rooms.some((room) => product.rooms.includes(room))))
+	.sort((a, b) => Number(b.category === product.category) - Number(a.category === product.category))
+	.slice(0, 4);
+const roomLabels = product.rooms.map((key) => ROOMS.find((room) => room.key === key)?.label ?? key);
+const whiteGlove = product.delivery === "white-glove";
+const deliveryFee = whiteGlove ? POLICY.whiteGloveFee : POLICY.courierFee;
+const freeFrom = whiteGlove ? POLICY.freeWhiteGloveFrom : POLICY.freeCourierFrom;
+const breakdown = [5, 4, 3, 2, 1].map((stars) => {
+	const share = stars === 5 ? Math.round((product.rating - 4) * 100) : stars === 4 ? Math.round((5 - product.rating) * 80) : stars === 3 ? Math.round((5 - product.rating) * 15) : stars === 2 ? Math.round((5 - product.rating) * 5) : 0;
+	return { stars, share: Math.max(0, Math.min(100, share)) };
+});
+
+const images = [mainImage, ...(await Promise.all(product.photos.slice(1).map((name) => webpUrl(photo(name), 1200))))];
+const productJson = productNode({
+	path,
+	name: product.name,
+	description: product.description.join(" "),
+	images,
+	sku: product.sku,
+	brand: "Ruang Living",
+	category,
+	price: product.price,
+	priceValidUntil: "2027-12-31",
+	rating: { value: product.rating, count: product.ratingCount },
+	reviews: product.reviews.map((review) => ({ author: review.author, rating: review.rating, body: review.body, datePublished: review.date, title: review.title })),
+	extra: {
+		material: product.materials.map((key) => MATERIAL_LABELS[key]).join(", "),
+		width: { "@type": "QuantitativeValue", value: product.size.w, unitCode: "CMT" },
+		depth: { "@type": "QuantitativeValue", value: product.size.d, unitCode: "CMT" },
+		height: { "@type": "QuantitativeValue", value: product.size.h, unitCode: "CMT" },
+		...(product.model
+			? {
+					subjectOf: {
+						"@type": "3DModel",
+						"@id": nodeId(path, "3d-model"),
+						name: `${product.name} 3D model`,
+						isResizable: false,
+						creditText: credit ? `${credit.title} by ${credit.author}, ${credit.license}` : undefined,
+						license: credit?.licenseUrl,
+						encoding: {
+							"@type": "MediaObject",
+							contentUrl: absoluteUrl(`/models/${product.model}.glb`),
+							encodingFormat: "model/gltf-binary",
+						},
+					},
+				}
+			: {}),
+	},
+	offerExtra: {
+		shippingDetails: {
+			"@type": "OfferShippingDetails",
+			shippingRate: { "@type": "MonetaryAmount", value: deliveryFee, currency: "IDR" },
+			shippingDestination: { "@type": "DefinedRegion", addressCountry: "ID" },
+		},
+		hasMerchantReturnPolicy: {
+			"@type": "MerchantReturnPolicy",
+			applicableCountry: "ID",
+			returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+			merchantReturnDays: POLICY.returnDays,
+		},
+	},
+});
+const jsonLd = [
+	webPageNode({ type: "ItemPage", path, name: title, description, image: mainImage, mainEntity: nodeId(path, "product"), hasBreadcrumb: true }),
+	productJson,
+];
+const crumbs = [
+	{ name: "Shop", path: "/shop/" },
+	{ name: category, path: `/shop/${product.category}/` },
+	{ name: product.name, path },
+];
+const hasModel = (candidate: Product): candidate is Product & { model: string } => Boolean(candidate.model);
+---
+
+<BaseLayout title={title} description={description} path={path} breadcrumbs={crumbs} jsonLd={jsonLd} image={mainImage} imageAlt={product.name} type="product">
+	<article class="container pdp" data-pdp data-slug={product.slug} data-name={product.name} data-thumb={thumb}>
+		<div class="pdp__stage" style={`view-transition-name: stage-${product.slug}`}>
+			{
+				hasModel(product) ? (
+					<ProductViewer product={product} />
+				) : (
+					<div class="pdp__photos">
+						{product.photos.map((name, index) => (
+							<div class="photo-frame pdp__photo">
+								<Image
+									src={photo(name)}
+									alt={product.photoAlts[index] ?? product.name}
+									widths={[600, 900, 1400]}
+									sizes="(min-width: 1100px) 58vw, 100vw"
+									loading={index === 0 ? "eager" : "lazy"}
+									fetchpriority={index === 0 ? "high" : undefined}
+								/>
+							</div>
+						))}
+						<p class="pdp__photo-note">
+							<Icon name="info" />
+							Each {product.name.split(" ")[0]} is finished by hand, so grain and weave vary from the photograph.
+						</p>
+					</div>
+				)
+			}
+		</div>
+
+		<div class="pdp__buy">
+			<div class="pdp__sticky">
+				<p class="pdp__kicker">
+					<a href={href(`/shop/${product.category}/`)}>{category}</a>
+					{product.badge && <span class="badge badge--clay">{product.badge}</span>}
+					{product.model && <span class="badge badge--olive"><Icon name="cube" />3D and AR</span>}
+				</p>
+				<h1>{product.name}</h1>
+				<a class="pdp__rating" href="#reviews">
+					<span class="stars" aria-hidden="true">
+						{Array.from({ length: 5 }, (_, i) => <Icon name="star" class={i < Math.round(product.rating) ? "" : "star-off"} />)}
+					</span>
+					<span>{product.rating.toFixed(1)} from {product.ratingCount} reviews</span>
+				</a>
+				<p class="pdp__price">{formatRupiah(product.price)}</p>
+				<p class="pdp__installment">or {formatRupiah(Math.round(product.price / 12))} a month over 12 months at 0% with a credit card</p>
+				<p class="pdp__summary">{product.summary}</p>
+
+				{
+					product.variants && (
+						<fieldset class="swatches">
+							<legend>
+								Colour: <strong data-variant-label>{product.variants[0]?.label}</strong>
+							</legend>
+							<div class="swatches__row">
+								{product.variants.map((variant, index) => (
+									<label class="swatch" title={variant.label}>
+										<input type="radio" name="variant" value={variant.name} data-label={variant.label} data-variant-input checked={index === 0} />
+										<span class="swatch__dot" style={`background:${variant.swatch}`} />
+										<span class="visually-hidden">{variant.label}</span>
+									</label>
+								))}
+							</div>
+						</fieldset>
+					)
+				}
+
+				<div class="buy-row">
+					<div class="qty" role="group" aria-label="Quantity">
+						<button class="qty__btn" type="button" data-qty-step="-1" aria-label="Decrease quantity"><Icon name="minus" /></button>
+						<input class="qty__input" type="number" inputmode="numeric" min="1" max="10" value="1" data-qty aria-label="Quantity" />
+						<button class="qty__btn" type="button" data-qty-step="1" aria-label="Increase quantity"><Icon name="plus" /></button>
+					</div>
+					<button class="btn btn--accent add" type="button" data-add-to-bag>
+						<Icon name="bag" class="add__icon" />
+						<Icon name="check" class="add__check" />
+						<span data-add-label>Add to bag</span>
+					</button>
+				</div>
+
+				{
+					product.model && (
+						<p class="ar-hint" data-ar-hint>
+							<Icon name="ar" />
+							<span>Open this page on a phone or tablet with ARCore or ARKit to place the {product.name.split(" ")[0]} in your room at true scale.</span>
+						</p>
+					)
+				}
+
+				<ul class="assure">
+					<li>
+						<Icon name="truck" />
+						<span>
+							<strong>{whiteGlove ? "White-glove delivery" : `Courier delivery by ${POLICY.couriers.join(", ")}`}</strong>
+							{product.leadTime}. {formatRupiah(deliveryFee)}, free over {formatRupiah(freeFrom)}.
+						</span>
+					</li>
+					<li>
+						<Icon name="wrench" />
+						<span>
+							<strong>{product.assembly.needed ? `Assembly, about ${product.assembly.minutes} minutes` : "No assembly needed"}</strong>
+							{product.assembly.note}.{product.assembly.needed && ` Add our crew at checkout for ${formatRupiah(POLICY.assemblyFee)}.`}
+						</span>
+					</li>
+					<li>
+						<Icon name="returns" />
+						<span>
+							<strong>{POLICY.returnDays}-day returns</strong>
+							{product.materials.includes("teak") ? `${POLICY.warrantyYears}-year warranty on the teak frame.` : "Free collection in white-glove cities."}
+						</span>
+					</li>
+				</ul>
+			</div>
+		</div>
+	</article>
+
+	<div class="container details">
+		<section class="details__about" aria-labelledby="about-title">
+			<h2 id="about-title">About the {product.name.split(" ")[0]}</h2>
+			{product.description.map((paragraph) => <p>{paragraph}</p>)}
+			<p class="details__rooms">Made for: {roomLabels.join(", ")}</p>
+		</section>
+
+		<div class="details__specs">
+			<section class="dims" aria-labelledby="dims-title">
+				<h2 id="dims-title">Dimensions</h2>
+				<div class="dims__figure">
+					<svg viewBox="0 0 260 150" aria-hidden="true">
+						<path d="M60 40h140l30 22v60H90L60 100Z" fill="#efe9e0" stroke="#232120" stroke-width="1.5" />
+						<path d="M60 40l30 22h140M90 62v60" fill="none" stroke="#232120" stroke-width="1.5" />
+						<path d="M90 136h140" stroke="#a24e30" stroke-width="1.5" stroke-dasharray="4 3" />
+						<path d="M244 62v60" stroke="#a24e30" stroke-width="1.5" stroke-dasharray="4 3" />
+						<path d="M48 104 74 124" stroke="#a24e30" stroke-width="1.5" stroke-dasharray="4 3" />
+					</svg>
+					<span class="dims__w">W {product.size.w} cm</span>
+					<span class="dims__h">H {product.size.h} cm</span>
+					<span class="dims__d">D {product.size.d} cm</span>
+				</div>
+				<dl class="spec-list">
+					<div><dt>Width</dt><dd>{product.size.w} cm</dd></div>
+					<div><dt>Depth</dt><dd>{product.size.d} cm</dd></div>
+					<div><dt>Height</dt><dd>{product.size.h} cm</dd></div>
+					{product.specs.map(([label, value]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}
+					<div><dt>SKU</dt><dd>{product.sku}</dd></div>
+				</dl>
+				{product.planner && (
+					<a class="link-arrow" href={href(`/room-planner/?add=${product.slug}`)}>Try it in the room planner <Icon name="arrow-right" /></a>
+				)}
+			</section>
+
+			<div class="accordion">
+				{
+					[
+						{ id: "materials", title: "Materials", items: product.materialNotes },
+						{ id: "care", title: "Care", items: product.care },
+						{
+							id: "delivery",
+							title: "Delivery and assembly",
+							items: [
+								product.leadTime,
+								whiteGlove
+									? `White-glove delivery to ${POLICY.whiteGloveCities.join(", ")}: ${formatRupiah(POLICY.whiteGloveFee)}, or ${formatRupiah(POLICY.whiteGloveFeeOutside)} to other Indonesian cities by freight; free on orders over ${formatRupiah(POLICY.freeWhiteGloveFrom)}`
+									: `Sent by ${POLICY.couriers.join(", ")} anywhere in Indonesia: ${formatRupiah(POLICY.courierFee)}, free on orders over ${formatRupiah(POLICY.freeCourierFrom)}`,
+								product.assembly.needed ? `${product.assembly.note}; our crew can do it for ${formatRupiah(POLICY.assemblyFee)} per order` : product.assembly.note,
+								"We call the day before with a two-hour window and take all packaging away",
+							],
+						},
+					].map((section, index) => (
+						<div class="acc">
+							<h3>
+								<button type="button" data-accordion-trigger aria-expanded={index === 0 ? "true" : "false"} aria-controls={`acc-${section.id}`}>
+									{section.title}
+									<Icon name="chevron-down" />
+								</button>
+							</h3>
+							<ul id={`acc-${section.id}`} class="acc__panel" hidden={index !== 0}>
+								{section.items.map((item) => <li>{item}</li>)}
+							</ul>
+						</div>
+					))
+				}
+			</div>
+			{
+				credit && (
+					<p class="model-credit">
+						3D model: <a href={credit.source}>{credit.title}</a> by {credit.author}, licensed {credit.license}. <a href={href("/credits/")}>All credits</a>
+					</p>
+				)
+			}
+		</div>
+	</div>
+
+	<section class="container reviews" id="reviews" aria-labelledby="reviews-title">
+		<div class="reviews__summary">
+			<h2 id="reviews-title">Reviews</h2>
+			<p class="reviews__score">{product.rating.toFixed(1)}<span>out of 5</span></p>
+			<span class="stars" aria-label={`${product.rating} out of 5 stars`}>
+				{Array.from({ length: 5 }, (_, i) => <Icon name="star" class={i < Math.round(product.rating) ? "" : "star-off"} />)}
+			</span>
+			<p class="muted">Based on {product.ratingCount} reviews from verified buyers</p>
+			<ul class="bars" aria-label="Rating breakdown">
+				{
+					breakdown.map((row) => (
+						<li>
+							<span>{row.stars} star</span>
+							<span class="bar"><span style={`width:${row.share}%`} /></span>
+							<span>{row.share}%</span>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+		<ul class="reviews__list">
+			{
+				product.reviews.map((review) => (
+					<li class="review">
+						<span class="stars" aria-label={`${review.rating} out of 5 stars`}>
+							{Array.from({ length: 5 }, (_, i) => <Icon name="star" class={i < review.rating ? "" : "star-off"} />)}
+						</span>
+						<h3>{review.title}</h3>
+						<p>{review.body}</p>
+						<p class="review__by">
+							<strong>{review.author}</strong>, {review.city} ·{" "}
+							<time datetime={review.date}>{new Date(review.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</time>
+						</p>
+					</li>
+				))
+			}
+		</ul>
+	</section>
+
+	<section class="container related" aria-labelledby="related-title">
+		<div class="section-head">
+			<h2 id="related-title">Pairs well with</h2>
+			<a class="link-arrow" href={href(`/shop/${product.category}/`)}>More {category.toLowerCase()} <Icon name="arrow-right" /></a>
+		</div>
+		<div class="related__grid">
+			{related.map((item) => <ProductCard product={item} />)}
+		</div>
+	</section>
+
+	<div class="sticky-buy" data-sticky-buy aria-hidden="true">
+		<div>
+			<p class="sticky-buy__name">{product.name}</p>
+			<p class="sticky-buy__price">{formatRupiah(product.price)}</p>
+		</div>
+		<button class="btn btn--accent" type="button" data-sticky-add tabindex="-1">
+			<Icon name="bag" />
+			Add to bag
+		</button>
+	</div>
+</BaseLayout>
+
+<script>
+	import "../../scripts/product-page";
+	import "../../scripts/card-viewers";
+</script>
+
+<style>
+	.pdp {
+		display: grid;
+		grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+		gap: var(--space-7);
+		padding-top: var(--space-5);
+		align-items: start;
+	}
+
+	.pdp__stage {
+		position: sticky;
+		top: calc(var(--header-h) + var(--space-4));
+		height: min(calc(100svh - var(--header-h) - var(--space-7)), 760px);
+		min-height: 520px;
+	}
+
+	.pdp__photos {
+		display: grid;
+		gap: var(--space-3);
+		height: 100%;
+		grid-template-rows: 1fr auto;
+	}
+
+	.pdp__photo {
+		height: 100%;
+		border-radius: var(--r-xl);
+	}
+
+	.pdp__photo-note {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		font-size: 0.9375rem;
+		color: var(--ink-2);
+	}
+
+	.pdp__photo-note :global(svg) {
+		width: 18px;
+		height: 18px;
+		flex: none;
+	}
+
+	.pdp__kicker {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		font-size: 0.9375rem;
+		font-weight: 600;
+	}
+
+	.pdp__kicker a {
+		margin-right: var(--space-2);
+		color: var(--olive-deep);
+		text-decoration: none;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		font-size: 0.875rem;
+	}
+
+	.pdp__kicker a:hover {
+		text-decoration: underline;
+	}
+
+	.pdp h1 {
+		margin-top: var(--space-3);
+		font-size: var(--step-4);
+		line-height: 1.02;
+	}
+
+	.pdp__rating {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: 44px;
+		margin-top: var(--space-2);
+		font-size: 0.9375rem;
+		color: var(--ink);
+		text-decoration: none;
+	}
+
+	.pdp__rating:hover span:last-child {
+		text-decoration: underline;
+	}
+
+	.pdp__price {
+		margin-top: var(--space-2);
+		font-size: var(--step-2);
+		font-weight: 600;
+		letter-spacing: -0.01em;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.pdp__installment {
+		font-size: 0.9375rem;
+		color: var(--ink-2);
+	}
+
+	.pdp__summary {
+		margin-top: var(--space-4);
+		font-size: var(--step-0);
+		color: var(--ink-2);
+	}
+
+	.swatches {
+		margin: var(--space-5) 0 0;
+		padding: 0;
+		border: 0;
+	}
+
+	.swatches legend {
+		margin-bottom: var(--space-3);
+		font-size: 0.9375rem;
+	}
+
+	.swatches__row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+
+	.swatch {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border-radius: 50%;
+		cursor: pointer;
+	}
+
+	.swatch input {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		margin: 0;
+		cursor: pointer;
+	}
+
+	.swatch__dot {
+		width: 36px;
+		height: 36px;
+		border-radius: 50%;
+		box-shadow:
+			inset 0 0 0 1px rgb(0 0 0 / 0.12),
+			0 0 0 2px var(--paper),
+			0 0 0 3px transparent;
+		transition:
+			box-shadow var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-spring);
+		pointer-events: none;
+	}
+
+	.swatch:hover .swatch__dot {
+		transform: scale(1.06);
+	}
+
+	.swatch input:checked + .swatch__dot {
+		box-shadow:
+			inset 0 0 0 1px rgb(0 0 0 / 0.12),
+			0 0 0 3px var(--paper),
+			0 0 0 5px var(--ink);
+	}
+
+	.swatch input:focus-visible + .swatch__dot {
+		outline: 2px solid var(--clay-deep);
+		outline-offset: 6px;
+	}
+
+	.buy-row {
+		display: flex;
+		gap: var(--space-3);
+		margin-top: var(--space-5);
+	}
+
+	.qty {
+		display: flex;
+		align-items: center;
+		border: 1px solid var(--line);
+		border-radius: var(--r-pill);
+		background: var(--linen);
+	}
+
+	.qty__btn {
+		display: grid;
+		place-items: center;
+		width: 46px;
+		height: 50px;
+		border: 0;
+		background: transparent;
+		border-radius: var(--r-pill);
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+
+	.qty__btn:hover {
+		background: rgb(35 33 32 / 0.06);
+	}
+
+	.qty__btn:active {
+		background: rgb(35 33 32 / 0.12);
+	}
+
+	.qty__btn :global(svg) {
+		width: 18px;
+		height: 18px;
+	}
+
+	.qty__input {
+		width: 36px;
+		border: 0;
+		background: transparent;
+		text-align: center;
+		font-weight: 600;
+		-moz-appearance: textfield;
+		appearance: textfield;
+	}
+
+	.qty__input::-webkit-inner-spin-button,
+	.qty__input::-webkit-outer-spin-button {
+		-webkit-appearance: none;
+		margin: 0;
+	}
+
+	.add {
+		flex: 1;
+		min-height: 52px;
+	}
+
+	.add :global(.add__check) {
+		display: none;
+	}
+
+	.add:global(.is-added) {
+		--btn-bg: var(--olive-deep);
+		--btn-bg-hover: var(--olive-deep);
+	}
+
+	.add:global(.is-added) :global(.add__icon) {
+		display: none;
+	}
+
+	.add:global(.is-added) :global(.add__check) {
+		display: block;
+		animation: tick var(--dur-3) var(--ease-spring);
+	}
+
+	@keyframes tick {
+		from {
+			transform: scale(0.3);
+		}
+	}
+
+	.ar-hint {
+		display: flex;
+		gap: var(--space-3);
+		align-items: flex-start;
+		margin-top: var(--space-4);
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--r-md);
+		background: var(--olive-soft);
+		font-size: 0.9375rem;
+		line-height: 1.45;
+	}
+
+	.ar-hint :global(svg) {
+		width: 22px;
+		height: 22px;
+		flex: none;
+		color: var(--olive-deep);
+	}
+
+	.assure {
+		display: grid;
+		gap: var(--space-4);
+		margin: var(--space-6) 0 0;
+		padding: var(--space-5) 0 0;
+		border-top: 1px solid var(--line);
+		list-style: none;
+		font-size: 0.9375rem;
+		line-height: 1.5;
+		color: var(--ink-2);
+	}
+
+	.assure li {
+		display: flex;
+		gap: var(--space-3);
+	}
+
+	.assure strong {
+		display: block;
+		color: var(--ink);
+	}
+
+	.assure :global(svg) {
+		width: 22px;
+		height: 22px;
+		flex: none;
+		color: var(--clay-deep);
+	}
+
+	/* Details */
+
+	.details {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--space-9);
+		padding-block: var(--section) 0;
+	}
+
+	.details h2,
+	.reviews h2,
+	.related h2 {
+		font-size: var(--step-3);
+	}
+
+	.details__about {
+		display: grid;
+		align-content: start;
+		gap: var(--space-4);
+	}
+
+	.details__about p {
+		max-width: 62ch;
+		color: #45413c;
+	}
+
+	.details__about p:first-of-type {
+		font-size: var(--step-1);
+		line-height: 1.5;
+		color: var(--ink);
+	}
+
+	.details__rooms {
+		font-weight: 600;
+	}
+
+	.details__specs {
+		display: grid;
+		gap: var(--space-6);
+		align-content: start;
+	}
+
+	.dims {
+		display: grid;
+		gap: var(--space-4);
+		padding: var(--space-6);
+		border-radius: var(--r-lg);
+		background: var(--linen);
+		border: 1px solid var(--line-soft);
+	}
+
+	.dims__figure {
+		position: relative;
+		max-width: 340px;
+	}
+
+	.dims__figure span {
+		position: absolute;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--clay-press);
+	}
+
+	.dims__w {
+		left: 48%;
+		bottom: -4px;
+	}
+
+	.dims__h {
+		right: -8px;
+		top: 34%;
+	}
+
+	.dims__d {
+		left: 0;
+		bottom: 2px;
+	}
+
+	.spec-list {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0 var(--space-5);
+		margin: 0;
+	}
+
+	.spec-list div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding-block: var(--space-2);
+		border-bottom: 1px solid var(--line-soft);
+		font-size: 0.9375rem;
+	}
+
+	.spec-list dt {
+		color: var(--ink-2);
+	}
+
+	.spec-list dd {
+		margin: 0;
+		font-weight: 600;
+		text-align: right;
+	}
+
+	.acc {
+		border-bottom: 1px solid var(--line);
+	}
+
+	.acc:first-child {
+		border-top: 1px solid var(--line);
+	}
+
+	.acc h3 {
+		font-size: 1.0625rem;
+	}
+
+	.acc button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		width: 100%;
+		min-height: 60px;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		font-weight: 600;
+		text-align: left;
+	}
+
+	.acc button :global(svg) {
+		width: 20px;
+		height: 20px;
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+
+	.acc button[aria-expanded="true"] :global(svg) {
+		transform: rotate(180deg);
+	}
+
+	.acc__panel {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0 0 var(--space-5);
+		padding-left: 1.2em;
+		color: #45413c;
+	}
+
+	.model-credit {
+		font-size: 0.875rem;
+		color: var(--ink-2);
+	}
+
+	/* Reviews */
+
+	.reviews {
+		display: grid;
+		grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+		gap: var(--space-8);
+		padding-top: var(--section);
+	}
+
+	.reviews__summary {
+		display: grid;
+		align-content: start;
+		gap: var(--space-2);
+	}
+
+	.reviews__score {
+		margin-top: var(--space-3);
+		font-family: var(--font-display);
+		font-size: var(--step-5);
+		line-height: 1;
+	}
+
+	.reviews__score span {
+		margin-left: var(--space-2);
+		font-family: var(--font-body);
+		font-size: 1rem;
+		color: var(--ink-2);
+	}
+
+	.bars {
+		display: grid;
+		gap: var(--space-2);
+		margin: var(--space-4) 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.875rem;
+	}
+
+	.bars li {
+		display: grid;
+		grid-template-columns: 4.5em 1fr 3em;
+		gap: var(--space-3);
+		align-items: center;
+	}
+
+	.bar {
+		height: 6px;
+		border-radius: 3px;
+		background: var(--sand);
+		overflow: hidden;
+	}
+
+	.bar span {
+		display: block;
+		height: 100%;
+		background: var(--clay);
+	}
+
+	.reviews__list {
+		display: grid;
+		gap: var(--space-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.review {
+		display: grid;
+		gap: var(--space-2);
+		padding: var(--space-5) var(--space-6);
+		border-radius: var(--r-lg);
+		background: var(--linen);
+		border: 1px solid var(--line-soft);
+	}
+
+	.review h3 {
+		font-size: 1.0625rem;
+	}
+
+	.review p {
+		color: #45413c;
+	}
+
+	.review__by {
+		font-size: 0.875rem;
+	}
+
+	.stars :global(.star-off) {
+		color: var(--line);
+	}
+
+	.related {
+		padding-top: var(--section);
+	}
+
+	.related .section-head {
+		margin-bottom: var(--space-6);
+	}
+
+	.related__grid {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--space-5);
+	}
+
+	/* Sticky mobile bar */
+
+	.sticky-buy {
+		position: fixed;
+		z-index: 40;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		display: none;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding: var(--space-3) var(--gutter) calc(var(--space-3) + env(safe-area-inset-bottom));
+		background: rgb(251 249 245 / 0.94);
+		backdrop-filter: blur(12px);
+		border-top: 1px solid var(--line);
+		transform: translateY(110%);
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+
+	.sticky-buy:global(.is-visible) {
+		transform: none;
+	}
+
+	.sticky-buy > div {
+		min-width: 0;
+	}
+
+	.sticky-buy__name {
+		overflow: hidden;
+		font-size: 0.9375rem;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.sticky-buy__price {
+		font-weight: 700;
+	}
+
+	@media (max-width: 1099px) {
+		.pdp {
+			grid-template-columns: 1fr;
+			gap: var(--space-6);
+		}
+
+		.pdp__stage {
+			position: relative;
+			top: 0;
+			height: clamp(420px, 62vw, 640px);
+			min-height: 0;
+		}
+
+		.details {
+			grid-template-columns: 1fr;
+			gap: var(--space-7);
+		}
+
+		.reviews {
+			grid-template-columns: 1fr;
+			gap: var(--space-6);
+		}
+
+		.related__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.sticky-buy {
+			display: flex;
+		}
+
+		:global(body:has(.sticky-buy.is-visible)) :global(.toast-region) {
+			bottom: calc(88px + env(safe-area-inset-bottom));
+		}
+	}
+
+	@media (min-width: 700px) and (max-width: 1099px) {
+		.pdp__buy {
+			max-width: 640px;
+		}
+	}
+
+	@media (max-width: 760px) {
+		.pdp {
+			padding-top: var(--space-3);
+		}
+
+		.pdp__stage {
+			height: 112vw;
+			max-height: 520px;
+			margin-inline: calc(-1 * var(--gutter) + 8px);
+		}
+
+		.spec-list {
+			grid-template-columns: 1fr;
+		}
+
+		.dims {
+			padding: var(--space-5);
+		}
+
+		.review {
+			padding: var(--space-5);
+		}
+
+		.related__grid {
+			gap: var(--space-6) var(--space-3);
+		}
+	}
+</style>

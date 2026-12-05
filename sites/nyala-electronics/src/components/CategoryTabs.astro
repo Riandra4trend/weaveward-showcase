@@ -1,0 +1,58 @@
+---
+import { href } from "@showcase/seo";
+import { CATEGORIES, type CategoryKey, PRODUCTS, productsIn } from "../data/products";
+
+interface Props {
+	current?: CategoryKey;
+}
+
+const { current } = Astro.props;
+---
+
+<nav class="cat-tabs" aria-label="Categories">
+	<ul>
+		<li>
+			<a class="chip" href={href("/shop/")} aria-current={current ? undefined : "page"}>All <span class="mono">{PRODUCTS.length}</span></a>
+		</li>
+		{
+			CATEGORIES.map((category) => (
+				<li>
+					<a class="chip" href={href(category.path)} aria-current={current === category.key ? "page" : undefined}>
+						{category.name} <span class="mono">{productsIn(category.key).length}</span>
+					</a>
+				</li>
+			))
+		}
+	</ul>
+</nav>
+
+<style>
+	.cat-tabs ul {
+		list-style: none;
+		display: flex;
+		gap: var(--s-2);
+		overflow-x: auto;
+		scrollbar-width: none;
+		padding: 2px;
+		margin: -2px;
+	}
+
+	.cat-tabs .chip {
+		white-space: nowrap;
+	}
+
+	.cat-tabs .chip .mono {
+		font-size: 0.75rem;
+		color: var(--text-2);
+	}
+
+	.cat-tabs .chip[aria-current="page"] {
+		border-color: var(--lime);
+		background: var(--lime);
+		color: var(--on-lime);
+	}
+
+	.cat-tabs .chip[aria-current="page"] .mono {
+		color: var(--on-lime);
+	}
+</style>

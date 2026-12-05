@@ -1,14 +1,1105 @@
 ---
-import { webPageNode } from "@showcase/seo";
+import { formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import Icon from "../components/Icon.astro";
+import Newsletter from "../components/Newsletter.astro";
+import Ornament from "../components/Ornament.astro";
+import Photo from "../components/Photo.astro";
+import ProductCard from "../components/ProductCard.astro";
+import { ARTICLES } from "../data/journal";
+import { LOOKBOOK_INTRO, LOOKS } from "../data/lookbook";
+import { photo } from "../data/photos";
+import { CATEGORIES, NEW_ARRIVALS, PRODUCTS } from "../data/products";
+import { BOUTIQUES, POLICY, SITE } from "../data/site";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { SITE } from "../data/site";
+import { productPath } from "../lib/catalog";
 
-const title = `${SITE.name}`;
-const description = SITE.description || "Replace this description.";
+const title = "Kirana Atelier | Natural-dye batik ready-to-wear";
+const description =
+	"Modern ready-to-wear in hand-drawn tulis and stamped cap batik, dyed with natural indigo and soga. Free shipping over Rp 2.000.000 and 14-day returns.";
+
+const rail = NEW_ARRIVALS.slice(0, 8);
+const countIn = (id: string) => PRODUCTS.filter((product) => product.category === id).length;
+const [tileA, tileB, tileC, tileD] = [CATEGORIES[1], CATEGORIES[0], CATEGORIES[2], CATEGORIES[3]];
+
+const making = [
+	{
+		number: "01",
+		title: "Wax",
+		local: "Nyanting",
+		text: "Hot malam wax, a blend of beeswax, pine resin and paraffin, is drawn onto the cloth with a copper canting, or stamped with a cap block. Every waxed line will stay ivory.",
+		image: "making-wax",
+		alt: "A hand drawing hot wax onto white cotton with a bamboo canting",
+		position: "40% 50%",
+		icon: "pen" as const,
+	},
+	{
+		number: "02",
+		title: "Dye",
+		local: "Celup",
+		text: "The cloth is dipped in a living indigo vat or simmered soga bark, then aired between dips. Three dips give sky blue; eleven give the near-black of our Laras dress.",
+		image: "making-dye",
+		alt: "Squares of cloth freshly dyed in natural indigo laid out to dry",
+		position: "50% 50%",
+		icon: "drop" as const,
+	},
+	{
+		number: "03",
+		title: "Lorot",
+		local: "Nglorot",
+		text: "Boiling water lifts the wax away and the drawing appears. The cloth then dries in the shade for three days before our tailors in Yogyakarta cut it.",
+		image: "making-dry",
+		alt: "Long lengths of indigo batik drying on tall bamboo racks",
+		position: "50% 50%",
+		icon: "flame" as const,
+	},
+];
+
+const heroLook = LOOKS[1];
+const lookTeaser = LOOKS.slice(0, 4);
+
+const jsonLd = [
+	webPageNode({ path: "/", name: title, description, image: photo("parang-kain-1").src }),
+	itemListNode(
+		"/",
+		rail.map((product) => ({ name: product.name, path: productPath(product) })),
+		"New this season at Kirana Atelier",
+	),
+];
 ---
 
-<BaseLayout title={title} description={description} jsonLd={[webPageNode({ path: "/", name: title, description })]}>
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
 	<main id="main">
-		<h1>{SITE.name}</h1>
+		<section class="hero" aria-labelledby="hero-title">
+			<div class="hero__text">
+				<Ornament kind="kawung-field" class="hero__pattern" scale={1.4} />
+				<p class="eyebrow hero__eyebrow" data-reveal>{LOOKBOOK_INTRO.season}</p>
+				<h1 id="hero-title" class="display hero__title" data-reveal style="--reveal-delay:80ms">
+					Drawn by hand, <em>dyed by nature</em>
+				</h1>
+				<p class="hero__lede" data-reveal style="--reveal-delay:160ms">
+					Office wear and occasion pieces in tulis and cap batik, coloured with natural indigo and soga brown in our Yogyakarta workshop. From {formatRupiah(690_000)}.
+				</p>
+				<div class="hero__actions" data-reveal style="--reveal-delay:240ms">
+					<a class="btn" href={href("/shop/")}>Shop the collection</a>
+					<a class="link-arrow" href="#making"><span>See how it is made</span><Icon name="arrow-right" size={18} /></a>
+				</div>
+				<dl class="hero__facts" data-reveal style="--reveal-delay:320ms">
+					<div><dt>Dye</dt><dd>Natural indigo and soga</dd></div>
+					<div><dt>Made in</dt><dd>Yogyakarta, since {SITE.founded}</dd></div>
+					<div><dt>Boutiques</dt><dd>Senopati and Prawirotaman</dd></div>
+				</dl>
+			</div>
+			<div class="hero__media">
+				<Photo
+					src="parang-kain-1"
+					alt="Model in a black velvet kebaya and a hand-drawn Parang Rusak kain panjang, standing at a carved teak door"
+					ratio="4/5"
+					position="50% 32%"
+					sizes="(min-width: 64rem) 56vw, 100vw"
+					widths={[640, 960, 1400, 1800]}
+					eager
+					class="hero__photo"
+				/>
+				<a class="hero__caption" href={href(`/lookbook/#${heroLook.id}`)}>
+					<span class="eyebrow">Look {heroLook.number}</span>
+					<span>{heroLook.title}</span>
+					<Icon name="arrow-up-right" size={18} />
+				</a>
+				<div class="hero__inset" aria-hidden="true">
+					<Photo src="barong-kain-1" alt="" ratio="1/1" position="50% 50%" sizes="14rem" widths={[320, 480]} />
+				</div>
+			</div>
+		</section>
+
+		<section class="facts wrap" aria-label="Shopping with Kirana">
+			<ul>
+				<li><Icon name="truck" size={22} /><span><strong>Free shipping</strong> over {formatRupiah(POLICY.freeShippingThreshold)}</span></li>
+				<li><Icon name="return" size={22} /><span><strong>{POLICY.returnDays}-day returns</strong> and free exchanges</span></li>
+				<li><Icon name="clock" size={22} /><span><strong>Same day</strong> GoSend in Jakarta</span></li>
+				<li><Icon name="ruler" size={22} /><span><strong>Size helper</strong> on every piece</span></li>
+			</ul>
+		</section>
+
+		<section class="section rail" aria-labelledby="rail-title">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<span class="eyebrow">New this season</span>
+						<h2 id="rail-title">Tide and Bark, <em>in the atelier now</em></h2>
+					</div>
+					<div class="rail__controls">
+						<a class="link-arrow" href={href("/shop/?sort=newest")}><span>All new pieces</span><Icon name="arrow-right" size={18} /></a>
+						<div class="rail__arrows">
+							<button class="icon-btn rail__arrow" type="button" aria-label="Scroll new pieces back" data-rail-prev><Icon name="chevron-left" size={22} /></button>
+							<button class="icon-btn rail__arrow" type="button" aria-label="Scroll new pieces forward" data-rail-next><Icon name="chevron-right" size={22} /></button>
+						</div>
+					</div>
+				</div>
+			</div>
+			<div class="rail__track" data-rail tabindex="0" role="region" aria-label="New pieces, scroll sideways">
+				{
+					rail.map((product, index) => (
+						<div class="rail__item">
+							<ProductCard product={product} sizes="(min-width: 64rem) 22vw, (min-width: 48rem) 34vw, 68vw" delay={Math.min(index, 4) * 60} />
+						</div>
+					))
+				}
+			</div>
+		</section>
+
+		<section class="section cats" aria-labelledby="cats-title">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<span class="eyebrow">Shop by category</span>
+						<h2 id="cats-title">For the office, the <em>kondangan</em> and everything between</h2>
+					</div>
+				</div>
+				<div class="cats__grid">
+					{
+						[tileA, tileB, tileC, tileD].map((category, index) => (
+							<a class:list={["cat", `cat--${index + 1}`]} href={href(`/shop/?category=${category.id}`)}>
+								<Photo
+									src={category.image}
+									alt=""
+									ratio={index === 0 ? "4/5" : index === 3 ? "4/5" : "1/1"}
+									position={category.position}
+									sizes={index === 0 ? "(min-width: 64rem) 40vw, 100vw" : "(min-width: 64rem) 28vw, 50vw"}
+									reveal
+								/>
+								<span class="cat__label">
+									<span class="cat__count">{String(countIn(category.id)).padStart(2, "0")} pieces</span>
+									<span class="cat__name">{category.label}</span>
+									<span class="cat__blurb">{category.blurb}</span>
+								</span>
+							</a>
+						))
+					}
+				</div>
+			</div>
+		</section>
+
+		<section class="making" id="making" aria-labelledby="making-title">
+			<Ornament kind="parang-field" class="making__pattern" scale={1.6} />
+			<div class="wrap making__inner">
+				<div class="making__head">
+					<span class="eyebrow">The making</span>
+					<h2 id="making-title" class="display">Three steps, <em>repeated for weeks</em></h2>
+					<p>
+						A tulis kain takes our pembatik four to six weeks; a cap shirt, about five days. Each colour is a new round of wax, dye and lorot, so a two-colour sogan cloth passes through every step twice.
+					</p>
+				</div>
+				<ol class="making__steps">
+					{
+						making.map((step, index) => (
+							<li class="step" data-reveal style={`--reveal-delay:${index * 100}ms`}>
+								<Photo src={step.image} alt={step.alt} ratio="4/5" position={step.position} sizes="(min-width: 64rem) 26vw, (min-width: 48rem) 30vw, 80vw" />
+								<div class="step__text">
+									<span class="step__number">{step.number}</span>
+									<h3>
+										{step.title} <span class="step__local">{step.local}</span>
+									</h3>
+									<p>{step.text}</p>
+								</div>
+							</li>
+						))
+					}
+				</ol>
+				<a class="btn btn--light" href={href("/about/")}>Meet the artisans</a>
+			</div>
+		</section>
+
+		<section class="section look" aria-labelledby="look-title">
+			<div class="wrap look__grid">
+				<div class="look__media">
+					<Photo src="mega-2" alt="Model in the red Mega Secang Column Dress leaning against a window grille in Kota Tua" ratio="4/5" position="50% 22%" sizes="(min-width: 64rem) 44vw, 100vw" reveal />
+					<span class="look__stamp" aria-hidden="true">03</span>
+				</div>
+				<div class="look__text">
+					<span class="eyebrow">Lookbook</span>
+					<h2 id="look-title" class="display">{LOOKBOOK_INTRO.title}</h2>
+					<p class="lede">{LOOKBOOK_INTRO.text}</p>
+					<ol class="look__list">
+						{
+							lookTeaser.map((look) => (
+								<li>
+									<a href={href(`/lookbook/#${look.id}`)}>
+										<span class="look__num">{look.number}</span>
+										<span class="look__name">{look.title}</span>
+										<span class="look__place">{look.place}</span>
+									</a>
+								</li>
+							))
+						}
+					</ol>
+					<a class="btn btn--ghost" href={href("/lookbook/")}>Open the lookbook</a>
+				</div>
+			</div>
+		</section>
+
+		<section class="section journal-teaser" aria-labelledby="journal-title">
+			<div class="wrap">
+				<Ornament kind="kawung-rule" class="journal-teaser__rule" />
+				<div class="section-head">
+					<div>
+						<span class="eyebrow">Journal</span>
+						<h2 id="journal-title">Notes from the <em>workshop</em></h2>
+					</div>
+					<a class="link-arrow" href={href("/journal/")}><span>All stories</span><Icon name="arrow-right" size={18} /></a>
+				</div>
+				<div class="journal-teaser__grid">
+					{
+						ARTICLES.map((article, index) => (
+							<article class:list={["story", { "story--lead": index === 0 }]} data-reveal style={`--reveal-delay:${index * 80}ms`}>
+								<a href={href(`/journal/${article.slug}/`)} class="story__link">
+									<Photo src={article.image} alt="" ratio={index === 0 ? "3/2" : "4/5"} position={article.position} sizes="(min-width: 64rem) 30vw, 100vw" />
+									<span class="eyebrow">
+										{article.category} · {article.readMinutes} min read
+									</span>
+									<h3>{article.title}</h3>
+									<p>{article.dek}</p>
+								</a>
+							</article>
+						))
+					}
+				</div>
+			</div>
+		</section>
+
+		<section class="section stores-teaser" aria-labelledby="stores-title">
+			<div class="wrap stores-teaser__grid">
+				<div class="stores-teaser__head">
+					<span class="eyebrow">Visit us</span>
+					<h2 id="stores-title" class="display">Two houses, <em>one cloth</em></h2>
+					<p class="lede">Try every piece, book a private fitting or watch the canting at work in Yogyakarta on Saturday mornings.</p>
+					<a class="link-arrow" href={href("/stores/")}><span>Boutiques and hours</span><Icon name="arrow-right" size={18} /></a>
+				</div>
+				{
+					BOUTIQUES.map((store, index) => (
+						<article class="store-card" data-reveal style={`--reveal-delay:${index * 100}ms`}>
+							<Photo src={index === 0 ? "store-senopati" : "artisan-yogya"} alt={index === 0 ? "Racks of batik garments under warm light in the Senopati boutique" : "A pembatik at work in the Prawirotaman workshop in Yogyakarta"} ratio="4/5" position="50% 50%" sizes="(min-width: 64rem) 26vw, (min-width: 48rem) 45vw, 100vw" />
+							<h3>
+								<a href={href(`/stores/#${store.slug}`)}>{store.city}</a>
+							</h3>
+							<p class="store-card__area">{store.area}</p>
+							<p class="store-card__address">{store.streetAddress}</p>
+							<ul class="store-card__hours">
+								{store.hours.map((hours) => (
+									<li>
+										<span>{hours.label}</span>
+										<span>
+											{hours.opens.replace(":", ".")} to {hours.closes.replace(":", ".")}
+										</span>
+									</li>
+								))}
+							</ul>
+						</article>
+					))
+				}
+			</div>
+		</section>
+
+		<Newsletter />
 	</main>
 </BaseLayout>
+
+<script>
+	const track = document.querySelector<HTMLElement>("[data-rail]");
+	const prev = document.querySelector<HTMLButtonElement>("[data-rail-prev]");
+	const next = document.querySelector<HTMLButtonElement>("[data-rail-next]");
+	if (track && prev && next) {
+		const step = () => (track.querySelector<HTMLElement>(".rail__item")?.offsetWidth ?? 300) + 24;
+		const sync = () => {
+			prev.disabled = track.scrollLeft < 8;
+			next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 8;
+		};
+		prev.addEventListener("click", () => track.scrollBy({ left: -step(), behavior: "smooth" }));
+		next.addEventListener("click", () => track.scrollBy({ left: step(), behavior: "smooth" }));
+		track.addEventListener("scroll", sync, { passive: true });
+		sync();
+	}
+</script>
+
+<style>
+	/* Hero */
+	.hero {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1fr;
+	}
+
+	.hero__text {
+		position: relative;
+		order: 2;
+		padding: var(--s-7) var(--gutter) var(--s-8);
+		overflow: hidden;
+	}
+
+	.hero__text :global(.hero__pattern) {
+		color: var(--soga);
+		opacity: 0.12;
+		mask-image: linear-gradient(120deg, transparent 30%, black 100%);
+	}
+
+	.hero__eyebrow,
+	.hero__title,
+	.hero__lede,
+	.hero__actions,
+	.hero__facts {
+		position: relative;
+	}
+
+	.hero__title {
+		margin-top: var(--s-4);
+		font-size: clamp(3.25rem, 1.5rem + 5.2vw, 6.5rem);
+		max-width: 11ch;
+	}
+
+	.hero__title em {
+		display: block;
+		color: var(--indigo);
+	}
+
+	.hero__lede {
+		margin-top: var(--s-5);
+		max-width: 30rem;
+		font-size: var(--step-1);
+		line-height: 1.55;
+		color: var(--ink-soft);
+	}
+
+	.hero__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-4) var(--s-6);
+		margin-top: var(--s-6);
+	}
+
+	.hero__facts {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-4);
+		margin: var(--s-7) 0 0;
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--rule);
+	}
+
+	.hero__facts dt {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--soga-text);
+	}
+
+	.hero__facts dd {
+		margin: var(--s-1) 0 0;
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.hero__media {
+		position: relative;
+		order: 1;
+	}
+
+	.hero__media :global(.hero__photo) {
+		aspect-ratio: 4 / 5;
+		max-height: 66svh;
+		width: 100%;
+	}
+
+	.hero__caption {
+		position: absolute;
+		left: var(--gutter);
+		bottom: var(--s-5);
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 2.75rem;
+		padding: var(--s-2) var(--s-4);
+		background: rgb(245 240 230 / 0.92);
+		backdrop-filter: blur(6px);
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		text-decoration: none;
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+
+	.hero__caption:hover {
+		background: var(--paper);
+	}
+
+	.hero__caption .eyebrow {
+		font-family: var(--font-ui);
+	}
+
+	.hero__inset {
+		display: none;
+	}
+
+	@media (min-width: 48rem) {
+		.hero__facts dd {
+			font-size: var(--step-0);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.hero {
+			grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
+			min-height: calc(100svh - var(--header-h) - 2.25rem);
+		}
+
+		.hero__text {
+			order: 1;
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			padding: var(--s-7) var(--s-8) var(--s-7) max(var(--gutter), calc((100vw - var(--max)) / 2 + var(--gutter)));
+		}
+
+		.hero__media {
+			order: 2;
+		}
+
+		.hero__media :global(.hero__photo) {
+			position: absolute;
+			inset: 0;
+			aspect-ratio: auto;
+			max-height: none;
+			height: 100%;
+		}
+
+		.hero__caption {
+			left: auto;
+			right: var(--s-6);
+			bottom: var(--s-6);
+		}
+
+		.hero__inset {
+			display: block;
+			position: absolute;
+			left: calc(var(--s-6) * -1);
+			top: var(--s-7);
+			width: clamp(9rem, 12vw, 13rem);
+			padding: var(--s-2);
+			background: var(--paper);
+			box-shadow: var(--e-2);
+		}
+	}
+
+	/* Facts row */
+	.facts ul {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-block: 1px solid var(--rule);
+	}
+
+	.facts li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-4) var(--s-3);
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.facts li :global(.icon) {
+		flex: none;
+		color: var(--soga);
+	}
+
+	.facts strong {
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	@media (max-width: 47.99rem) {
+		.facts li:nth-child(odd) {
+			border-right: 1px solid var(--rule);
+		}
+
+		.facts li:nth-child(-n + 2) {
+			border-bottom: 1px solid var(--rule);
+		}
+	}
+
+	@media (min-width: 48rem) {
+		.facts ul {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+
+		.facts li {
+			justify-content: center;
+			padding: var(--s-5) var(--s-3);
+		}
+
+		.facts li + li {
+			border-left: 1px solid var(--rule);
+		}
+	}
+
+	/* Rail */
+	.section-head h2 em,
+	.display em {
+		color: var(--indigo);
+	}
+
+	.rail__controls {
+		display: flex;
+		align-items: center;
+		gap: var(--s-5);
+	}
+
+	.rail__arrows {
+		display: none;
+		gap: var(--s-2);
+	}
+
+	.rail__arrow {
+		border: 1px solid var(--rule-strong);
+	}
+
+	.rail__arrow:disabled {
+		opacity: 0.35;
+		cursor: default;
+	}
+
+	@media (min-width: 64rem) {
+		.rail__arrows {
+			display: flex;
+		}
+	}
+
+	.rail__track {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: 68vw;
+		gap: var(--s-5);
+		overflow-x: auto;
+		overscroll-behavior-x: contain;
+		scroll-snap-type: x mandatory;
+		scroll-padding-inline: var(--gutter);
+		padding: 0 var(--gutter) var(--s-4);
+		scrollbar-width: thin;
+		scrollbar-color: var(--rule-strong) transparent;
+	}
+
+	.rail__track:focus-visible {
+		outline-offset: -2px;
+	}
+
+	.rail__item {
+		scroll-snap-align: start;
+	}
+
+	@media (min-width: 48rem) {
+		.rail__track {
+			grid-auto-columns: calc((100vw - 2 * var(--gutter) - 2 * var(--s-5)) / 2.6);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.rail__track {
+			grid-auto-columns: calc((min(100vw, var(--max)) - 2 * var(--gutter) - 3 * var(--s-5)) / 4);
+			padding-inline: max(var(--gutter), calc((100vw - var(--max)) / 2 + var(--gutter)));
+			scroll-padding-inline: max(var(--gutter), calc((100vw - var(--max)) / 2 + var(--gutter)));
+		}
+	}
+
+	/* Categories */
+	.cats {
+		padding-top: 0;
+	}
+
+	.cats__grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-3);
+	}
+
+	.cat {
+		position: relative;
+		display: block;
+		overflow: hidden;
+		color: var(--paper);
+		text-decoration: none;
+	}
+
+	.cat--1 {
+		grid-column: 1 / -1;
+	}
+
+	.cat :global(.photo) {
+		height: 100%;
+	}
+
+	.cat :global(.photo img) {
+		transition: transform 400ms var(--ease-out);
+	}
+
+	.cat:hover :global(.photo img) {
+		transform: scale(1.04);
+	}
+
+	.cat::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(180deg, transparent 45%, rgb(28 26 23 / 0.72) 100%);
+		pointer-events: none;
+	}
+
+	.cat__label {
+		position: absolute;
+		inset: auto 0 0 0;
+		z-index: 1;
+		display: grid;
+		gap: var(--s-1);
+		padding: var(--s-4);
+	}
+
+	.cat__count {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+	}
+
+	.cat__name {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		line-height: 1;
+		letter-spacing: -0.02em;
+	}
+
+	.cat__blurb {
+		display: none;
+		font-size: var(--step--1);
+		max-width: 26ch;
+		color: rgb(245 240 230 / 0.88);
+	}
+
+	@media (min-width: 48rem) {
+		.cats__grid {
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+			gap: var(--s-4);
+		}
+
+		.cat--1 {
+			grid-column: 1 / 4;
+			grid-row: span 2;
+		}
+
+		.cat--2,
+		.cat--3 {
+			grid-column: span 3;
+		}
+
+		.cat--4 {
+			grid-column: 1 / -1;
+		}
+
+		.cat--4 :global(.photo) {
+			aspect-ratio: 21 / 9 !important;
+		}
+
+		.cat__label {
+			padding: var(--s-5);
+		}
+
+		.cat__blurb {
+			display: block;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.cats__grid {
+			grid-template-columns: repeat(12, minmax(0, 1fr));
+		}
+
+		.cat--1 {
+			grid-column: 1 / 6;
+			grid-row: 1 / 3;
+		}
+
+		.cat--2 {
+			grid-column: 6 / 9;
+		}
+
+		.cat--3 {
+			grid-column: 9 / 13;
+		}
+
+		.cat--4 {
+			grid-column: 6 / 13;
+		}
+
+		.cat--4 :global(.photo) {
+			aspect-ratio: 7 / 4 !important;
+		}
+
+		.cat--2 :global(.photo),
+		.cat--3 :global(.photo) {
+			aspect-ratio: auto !important;
+			height: 100%;
+		}
+	}
+
+	/* Making */
+	.making {
+		position: relative;
+		overflow: hidden;
+		padding-block: var(--section);
+		background: var(--indigo);
+		color: var(--paper);
+	}
+
+	.making :global(.making__pattern) {
+		color: var(--paper);
+		opacity: 0.06;
+	}
+
+	.making__inner {
+		position: relative;
+	}
+
+	.making__head {
+		display: grid;
+		gap: var(--s-4);
+		max-width: 44rem;
+	}
+
+	.making .eyebrow {
+		color: #d9c3a8;
+	}
+
+	.making__head h2 {
+		font-size: var(--step-5);
+	}
+
+	.making__head h2 em {
+		color: #d9c3a8;
+	}
+
+	.making__head p {
+		font-size: var(--step-1);
+		color: rgb(245 240 230 / 0.86);
+		max-width: 36rem;
+	}
+
+	.making__steps {
+		display: grid;
+		gap: var(--s-7);
+		margin: var(--s-8) 0 var(--s-7);
+		padding: 0;
+		list-style: none;
+	}
+
+	.step__text {
+		margin-top: var(--s-4);
+	}
+
+	.step__number {
+		display: block;
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		line-height: 1;
+		color: #d9c3a8;
+	}
+
+	.step h3 {
+		margin-top: var(--s-2);
+		font-size: var(--step-3);
+	}
+
+	.step__local {
+		font-style: italic;
+		color: rgb(245 240 230 / 0.7);
+		font-size: 0.7em;
+	}
+
+	.step p {
+		margin-top: var(--s-3);
+		color: rgb(245 240 230 / 0.86);
+	}
+
+	@media (min-width: 48rem) {
+		.making__steps {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--s-5);
+		}
+
+		.step:nth-child(2) {
+			margin-top: var(--s-8);
+		}
+
+		.step:nth-child(3) {
+			margin-top: var(--s-5);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.making__steps {
+			gap: var(--s-7);
+		}
+	}
+
+	/* Lookbook teaser */
+	.look__grid {
+		display: grid;
+		gap: var(--s-7);
+		align-items: center;
+	}
+
+	.look__media {
+		position: relative;
+	}
+
+	.look__stamp {
+		position: absolute;
+		right: calc(var(--s-4) * -1);
+		top: var(--s-5);
+		font-family: var(--font-display);
+		font-size: var(--step-6);
+		line-height: 1;
+		color: var(--paper);
+		mix-blend-mode: difference;
+		opacity: 0.85;
+	}
+
+	.look__text h2 {
+		margin-top: var(--s-4);
+		font-size: var(--step-5);
+	}
+
+	.look__text .lede {
+		margin-top: var(--s-5);
+	}
+
+	.look__list {
+		margin: var(--s-6) 0 var(--s-6);
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--rule);
+	}
+
+	.look__list a {
+		display: grid;
+		grid-template-columns: 2.5rem 1fr auto;
+		align-items: baseline;
+		gap: var(--s-3);
+		min-height: 3.5rem;
+		padding: var(--s-3) 0;
+		border-bottom: 1px solid var(--rule);
+		text-decoration: none;
+		transition:
+			padding var(--dur-2) var(--ease-out),
+			color var(--dur-2) var(--ease-out);
+	}
+
+	.look__list a:hover {
+		padding-left: var(--s-2);
+		color: var(--indigo);
+	}
+
+	.look__num {
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--soga-text);
+	}
+
+	.look__name {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1.1;
+	}
+
+	.look__place {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	@media (min-width: 48rem) {
+		.look__grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: var(--s-7);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.look__grid {
+			grid-template-columns: minmax(0, 5fr) minmax(0, 1fr) minmax(0, 5fr);
+		}
+
+		.look__text {
+			grid-column: 3;
+		}
+	}
+
+	/* Journal */
+	.journal-teaser {
+		padding-top: 0;
+	}
+
+	.journal-teaser :global(.journal-teaser__rule) {
+		margin-bottom: var(--s-8);
+	}
+
+	.journal-teaser__grid {
+		display: grid;
+		gap: var(--s-7);
+	}
+
+	.story__link {
+		display: grid;
+		gap: var(--s-3);
+		text-decoration: none;
+	}
+
+	.story__link :global(.photo img) {
+		transition: transform 400ms var(--ease-out);
+	}
+
+	.story__link:hover :global(.photo img) {
+		transform: scale(1.03);
+	}
+
+	.story__link .eyebrow {
+		margin-top: var(--s-2);
+	}
+
+	.story h3 {
+		font-size: var(--step-3);
+	}
+
+	.story__link:hover h3 {
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.15em;
+	}
+
+	.story p {
+		color: var(--ink-soft);
+	}
+
+	@media (min-width: 48rem) {
+		.journal-teaser__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-7) var(--s-5);
+		}
+
+		.story--lead {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.journal-teaser__grid {
+			grid-template-columns: 2fr 1fr 1fr;
+			gap: var(--s-6);
+		}
+
+		.story--lead {
+			grid-column: auto;
+		}
+
+		.story--lead h3 {
+			font-size: var(--step-4);
+		}
+	}
+
+	/* Stores */
+	.stores-teaser {
+		background: var(--paper-deep);
+	}
+
+	.stores-teaser__grid {
+		display: grid;
+		gap: var(--s-7);
+	}
+
+	.stores-teaser__head h2 {
+		margin-top: var(--s-4);
+		font-size: var(--step-5);
+	}
+
+	.stores-teaser__head .lede {
+		margin-block: var(--s-5);
+	}
+
+	.store-card h3 {
+		margin-top: var(--s-4);
+		font-size: var(--step-3);
+	}
+
+	.store-card h3 a {
+		text-decoration: none;
+	}
+
+	.store-card h3 a:hover {
+		text-decoration: underline;
+	}
+
+	.store-card__area {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--soga-text);
+		margin-top: var(--s-1);
+	}
+
+	.store-card__address {
+		margin-top: var(--s-3);
+	}
+
+	.store-card__hours {
+		margin: var(--s-3) 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--step--1);
+	}
+
+	.store-card__hours li {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+		padding: var(--s-2) 0;
+		border-top: 1px solid var(--rule);
+	}
+
+	@media (min-width: 48rem) {
+		.stores-teaser__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-7) var(--s-5);
+		}
+
+		.stores-teaser__head {
+			grid-column: 1 / -1;
+			max-width: 40rem;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.stores-teaser__grid {
+			grid-template-columns: 4fr 3fr 3fr;
+			gap: var(--s-7);
+			align-items: start;
+		}
+
+		.stores-teaser__head {
+			grid-column: auto;
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-6));
+		}
+
+		.store-card:nth-of-type(2) {
+			margin-top: var(--s-9);
+		}
+	}
+</style>

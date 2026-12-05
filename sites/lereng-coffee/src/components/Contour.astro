@@ -1,0 +1,26 @@
+---
+/** Decorative topographic contour lines: lereng means slope. */
+import { type ContourOptions, contourPaths } from "../lib/contour";
+
+interface Props extends Partial<ContourOptions> {
+	class?: string;
+	color?: string;
+	opacity?: number;
+	strokeWidth?: number;
+}
+
+const { class: className, color = "currentColor", opacity = 0.18, strokeWidth = 1.2, width = 1200, height = 800, ...rest } = Astro.props;
+const paths = contourPaths({ width, height, ...rest });
+---
+
+<svg
+	class:list={["contour", className]}
+	viewBox={`0 0 ${width} ${height}`}
+	preserveAspectRatio="xMidYMid slice"
+	aria-hidden="true"
+	focusable="false"
+>
+	<g fill="none" stroke={color} stroke-width={strokeWidth} opacity={opacity} vector-effect="non-scaling-stroke">
+		{paths.map((d, index) => <path d={d} stroke-width={index % 5 === 4 ? strokeWidth * 1.8 : strokeWidth} />)}
+	</g>
+</svg>

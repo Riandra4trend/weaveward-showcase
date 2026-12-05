@@ -3,19 +3,119 @@
   "name": "Jelajah Trips",
   "kind": "site",
   "category": "Travel",
-  "tagline": "",
-  "summary": "",
+  "tagline": "Small-group trips across Indonesia, run by the people who live there.",
+  "summary": "Jelajah Trips is an Indonesian tours and activities marketplace for 20 experiences from nine local operators, from Komodo boats and the Bromo sunrise to Raja Ampat diving and a Jakarta food walk. Travellers filter and compare trips, check pickup for their hotel, pick a date from a live seats-left calendar, plan saved trips into days and book through to a QR voucher.",
+  "highlights": [
+    "Per-person prices that already include park fees, tax and service, with a plain included and not-included list on every trip",
+    "Availability calendar with seats left per departure and per-date prices for adult, child and infant",
+    "Pickup checker that matches a hotel or area to its pickup time and fee before you book",
+    "Trip planner that arranges saved trips into days, warns about overlaps and travel time between islands, totals the cost and exports .ics",
+    "Itinerary timelines with a schematic route map, difficulty, accessibility and what to bring on every trip",
+    "Checkout with card, bank virtual account, QRIS and e-wallet, field validation and an SVG QR voucher"
+  ],
+  "palette": [
+    { "name": "Jungle", "hex": "#123D2E", "role": "Primary brand, headers, buttons and dark bands" },
+    { "name": "Sunrise", "hex": "#F26B1D", "role": "Accent, stickers, route lines and primary calls to action" },
+    { "name": "Sand", "hex": "#F5EFE4", "role": "Page background" },
+    { "name": "Sky", "hex": "#CFE8F5", "role": "Small accents: stickers, meeting point and notices" },
+    { "name": "Ink", "hex": "#14201B", "role": "Body text" },
+    { "name": "Muted", "hex": "#4E5A53", "role": "Secondary text, 6.3:1 on sand" },
+    { "name": "Sunrise ink", "hex": "#A8430B", "role": "Eyebrows and icons on light backgrounds" }
+  ],
+  "typography": { "display": "Bricolage Grotesque", "body": "Inter" },
+  "stack": ["Astro 7", "TypeScript", "CSS custom properties", "astro:assets (AVIF and WebP)", "qrcode-generator", "Lucide icons as inline SVG", "localStorage"],
   "pages": [
     {
       "key": "home",
       "name": "Home",
       "path": "/",
-      "summary": "",
-      "jsonLd": [
-        "Organization",
-        "WebSite",
-        "WebPage"
-      ]
+      "summary": "Immersive Padar hero with destination, date and travellers search, categories, a route map of nine destinations, trips of the season, a Bromo timeline and why Jelajah.",
+      "jsonLd": ["TravelAgency", "WebSite", "SearchAction", "WebPage", "ItemList"]
+    },
+    {
+      "key": "destinations",
+      "name": "Destinations",
+      "path": "/destinations/",
+      "summary": "Every destination on an Indonesia route map and as cards with trip counts, starting prices and an in-season sticker.",
+      "jsonLd": ["TravelAgency", "WebSite", "CollectionPage", "BreadcrumbList", "ItemList"]
+    },
+    {
+      "key": "destination",
+      "name": "Destination guide",
+      "path": "/destinations/labuan-bajo/",
+      "summary": "A destination guide with quick facts, a month-by-month best season bar, getting there, top experiences, local operators and an FAQ.",
+      "jsonLd": ["TravelAgency", "WebPage", "BreadcrumbList", "TouristDestination", "TouristAttraction", "ItemList", "FAQPage"]
+    },
+    {
+      "key": "experiences",
+      "name": "Experiences",
+      "path": "/experiences/",
+      "summary": "All trips with search, sort and filters for date and seats, destination, category, duration, price, rating, language, group type, free cancellation and pickup, in a sheet on mobile.",
+      "jsonLd": ["TravelAgency", "CollectionPage", "SearchResultsPage", "BreadcrumbList", "ItemList"]
+    },
+    {
+      "key": "experience",
+      "name": "Experience detail",
+      "path": "/experiences/komodo-padar-speedboat-day/",
+      "summary": "Gallery, itinerary timeline with route map, included and excluded, pickup checker, availability calendar with time slots and per-date prices, participants, add-ons, cancellation timeline, reviews, FAQ and a sticky Book bar on mobile.",
+      "jsonLd": ["TravelAgency", "ItemPage", "BreadcrumbList", "TouristTrip", "Product", "Offer", "TouristAttraction", "AggregateRating", "Review", "FAQPage"]
+    },
+    {
+      "key": "operator",
+      "name": "Operator profile",
+      "path": "/operators/tengger-trails/",
+      "summary": "A local operator's story, numbers, working standards and the trips they run.",
+      "jsonLd": ["TravelAgency", "AboutPage", "BreadcrumbList", "LocalBusiness", "AggregateRating", "ItemList"]
+    },
+    {
+      "key": "operators",
+      "name": "Operators",
+      "path": "/operators/",
+      "summary": "All nine local operators with where they are based, their first standard and how many trips they run.",
+      "jsonLd": ["TravelAgency", "CollectionPage", "BreadcrumbList", "ItemList"]
+    },
+    {
+      "key": "planner",
+      "name": "Trip planner",
+      "path": "/planner/",
+      "summary": "Saved trips arranged day by day on hour strips, with overlap, travel-time, seats and short-night warnings, a group total and .ics export.",
+      "jsonLd": ["TravelAgency", "WebPage", "BreadcrumbList"],
+      "setup": "document.querySelector('[data-sample]')?.click()",
+      "settleMs": 900
+    },
+    {
+      "key": "wishlist",
+      "name": "Saved trips",
+      "path": "/wishlist/",
+      "summary": "Trips saved on this device with next open dates, seats left and prices, and a hand-off to the planner.",
+      "jsonLd": ["TravelAgency", "WebPage", "BreadcrumbList"],
+      "setup": "localStorage.setItem('jelajah:saved', JSON.stringify(['komodo-phinisi-overnight','nusa-penida-manta-snorkel','raja-ampat-two-dive-day'])); window.dispatchEvent(new CustomEvent('jelajah:change', { detail: { key: 'jelajah:saved' } }))",
+      "settleMs": 900
+    },
+    {
+      "key": "checkout",
+      "name": "Checkout",
+      "path": "/checkout/",
+      "summary": "Lead traveller, traveller names, pickup hotel, requests and payment by card, virtual account, QRIS or e-wallet, with inline validation and an error summary.",
+      "jsonLd": ["TravelAgency", "CheckoutPage", "BreadcrumbList"],
+      "setup": "document.querySelector('[data-sample-draft]')?.click()",
+      "settleMs": 900
+    },
+    {
+      "key": "confirmation",
+      "name": "Confirmation",
+      "path": "/checkout/confirmation/",
+      "summary": "The voucher with an SVG QR code, meeting and pickup details, payment status, what to bring, cancellation deadline, calendar export and the demo notice.",
+      "jsonLd": ["TravelAgency", "WebPage", "BreadcrumbList"],
+      "setup": "document.querySelector('[data-sample-booking]')?.click()",
+      "settleMs": 1200
+    },
+    {
+      "key": "help",
+      "name": "Help and FAQ",
+      "path": "/help/",
+      "summary": "Grouped answers on prices, pickup, cancellation, payment and the day itself, with contact details.",
+      "jsonLd": ["TravelAgency", "FAQPage", "BreadcrumbList"]
     }
   ]
 }

@@ -1,0 +1,946 @@
+---
+import { absoluteUrl, href, nodeId, webPageNode } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Contour from "../../components/Contour.astro";
+import GearCard from "../../components/GearCard.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { type BrewGuide, GUIDES } from "../../data/brew";
+import { coffeeBySlug } from "../../data/coffees";
+import { gearBySlug } from "../../data/gear";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { photo } from "../../lib/photos";
+
+export function getStaticPaths() {
+	return GUIDES.map((guide) => ({ params: { slug: guide.slug }, props: { guide } }));
+}
+
+interface Props {
+	guide: BrewGuide;
+}
+
+const { guide } = Astro.props;
+const path = `/brew/${guide.slug}/`;
+const image = photo(guide.photo);
+const water = guide.dose * guide.ratio;
+const title = `${guide.name} Recipe and Ratio Calculator`;
+const description = `${guide.title}: ${guide.dose} g coffee to ${water} g water (1:${guide.ratio}), ${guide.grind.toLowerCase()}, ${guide.temp}. Step timer and ratio calculator.`.slice(0, 160);
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Brew guides", path: "/brew/" },
+	{ name: guide.name, path },
+];
+const fmt = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+let elapsed = 0;
+const timeline = guide.steps.map((step) => {
+	const start = elapsed;
+	elapsed += step.seconds;
+	return { ...step, start };
+});
+const coffees = guide.coffees.map((slug) => coffeeBySlug[slug]!);
+const gear = guide.gear.map((slug) => gearBySlug[slug]!);
+const others = GUIDES.filter((other) => other.slug !== guide.slug);
+
+const howTo = {
+	"@type": "HowTo",
+	"@id": nodeId(path, "howto"),
+	name: guide.title,
+	description: guide.intro,
+	image: absoluteUrl(image.src),
+	totalTime: guide.totalTimeIso,
+	yield: guide.yields,
+	estimatedCost: { "@type": "MonetaryAmount", currency: "IDR", value: Math.round((guide.dose / 200) * 110000) },
+	tool: guide.tools.map((name) => ({ "@type": "HowToTool", name })),
+	supply: guide.supplies.map((name) => ({ "@type": "HowToSupply", name })),
+	step: guide.steps.map((step, index) => ({
+		"@type": "HowToStep",
+		position: index + 1,
+		name: step.title,
+		text: step.text,
+		url: `${absoluteUrl(path)}#step-${index + 1}`,
+	})),
+};
+const jsonLd = [webPageNode({ path, name: guide.title, description, image: image.src, hasBreadcrumb: true, mainEntity: nodeId(path, "howto") }), howTo];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} crumbs={crumbs} image={image.src} imageAlt={guide.photoAlt} type="article">
+	<main id="main" data-guide={JSON.stringify({ dose: guide.dose, ratio: guide.ratio, steps: guide.steps })}>
+		<section class="guide-hero">
+			<div class="container">
+				<Breadcrumbs crumbs={crumbs} />
+			</div>
+			<div class="container guide-hero-grid">
+				<div class="gh-copy">
+					<p class="eyebrow gh-eyebrow">Brew guide · {guide.difficulty}</p>
+					<h1>{guide.title}</h1>
+					<p class="lede">{guide.intro}</p>
+					<dl class="gh-stats">
+						<div><dt><Icon name="scale" size={18} /> Ratio</dt><dd>1:{guide.ratio}</dd></div>
+						<div><dt><Icon name="bean" size={18} /> Coffee</dt><dd>{guide.dose} g</dd></div>
+						<div><dt><Icon name="drop" size={18} /> Water</dt><dd>{water} g</dd></div>
+						<div><dt><Icon name="thermo" size={18} /> Temperature</dt><dd>{guide.temp.split(",")[0]}</dd></div>
+						<div><dt><Icon name="grind" size={18} /> Grind</dt><dd>{guide.grind}</dd></div>
+						<div><dt><Icon name="timer" size={18} /> Time</dt><dd>{guide.totalTime}</dd></div>
+					</dl>
+				</div>
+				<div class="gh-photo">
+					<Picture src={image} alt={guide.photoAlt} widths={[420, 640, 900]} sizes="(max-width: 900px) 92vw, 40vw" formats={["avif", "webp"]} loading="eager" fetchpriority="high" />
+				</div>
+			</div>
+		</section>
+
+		<section class="section tools-sec" aria-labelledby="calc-title">
+			<div class="container tools-grid">
+				<div class="calc card" data-calc>
+					<div class="contour-bg"><Contour seed={guide.slug.length * 5} color="#c2552d" opacity={0.12} width={600} height={500} hills={[{ x: 0.9, y: 0.1, rings: 14, step: 20 }]} /></div>
+					<div class="calc-inner">
+						<h2 id="calc-title">Ratio calculator</h2>
+						<p class="muted">Set your coffee dose and slide the ratio. Step targets below update to match.</p>
+						<div class="calc-dose">
+							<label for="calc-dose">Coffee</label>
+							<div class="stepper">
+								<button type="button" class="icon-btn" data-dose-step="-1" aria-label="One gram less coffee"><Icon name="minus" size={18} /></button>
+								<div class="dose-field">
+									<input id="calc-dose" type="number" min="5" max="100" step="1" value={guide.dose} inputmode="numeric" data-dose />
+									<span>g</span>
+								</div>
+								<button type="button" class="icon-btn" data-dose-step="1" aria-label="One gram more coffee"><Icon name="plus" size={18} /></button>
+							</div>
+						</div>
+						<div class="calc-ratio">
+							<div class="calc-ratio-head">
+								<label for="calc-ratio">Ratio</label>
+								<output for="calc-ratio" data-ratio-out>1:{guide.ratio}</output>
+							</div>
+							<input id="calc-ratio" type="range" min={guide.ratioRange[0]} max={guide.ratioRange[1]} step="0.5" value={guide.ratio} data-ratio aria-valuetext={`1 to ${guide.ratio}`} />
+							<div class="calc-scale" aria-hidden="true">
+								<span>Stronger 1:{guide.ratioRange[0]}</span>
+								<span>Lighter 1:{guide.ratioRange[1]}</span>
+							</div>
+						</div>
+						<div class="calc-result" aria-live="polite">
+							<div>
+								<p class="cr-label">Water</p>
+								<p class="cr-value"><span data-water>{water}</span> g</p>
+							</div>
+							<div>
+								<p class="cr-label">In the cup</p>
+								<p class="cr-value"><span data-yield>{water - guide.dose * 2}</span> ml</p>
+							</div>
+							<div>
+								<p class="cr-label">Cups</p>
+								<p class="cr-value" data-cups>1</p>
+							</div>
+						</div>
+						<p class="hint" data-calc-hint>Grounds hold about twice their weight in water, so the cup is a little less than what you pour.</p>
+					</div>
+				</div>
+
+				<div class="timer card" data-timer>
+					<h2 id="timer-title">Step timer</h2>
+					<div class="timer-face">
+						<svg viewBox="0 0 120 120" class="ring" aria-hidden="true">
+							<circle cx="60" cy="60" r="52" class="ring-bg" />
+							<circle cx="60" cy="60" r="52" class="ring-fg" data-ring pathLength="100" />
+						</svg>
+						<div class="timer-read">
+							<p class="t-step" data-t-step>Ready when you are</p>
+							<p class="t-time" data-t-time role="timer" aria-live="off">{fmt(elapsed)}</p>
+							<p class="t-sub" data-t-sub>Total brew {fmt(elapsed)}</p>
+						</div>
+					</div>
+					<p class="sr-only" aria-live="assertive" data-t-announce></p>
+					<div class="timer-controls">
+						<button class="btn btn-clay" type="button" data-t-start><Icon name="play" size={18} /> <span data-t-start-label>Start brewing</span></button>
+						<button class="icon-btn" type="button" data-t-skip aria-label="Skip to next step" disabled><Icon name="chevronRight" size={20} /></button>
+						<button class="icon-btn" type="button" data-t-reset aria-label="Reset timer" disabled><Icon name="reset" size={20} /></button>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section steps-sec" aria-labelledby="steps-title">
+			<div class="container steps-grid">
+				<div class="steps-side">
+					<h2 id="steps-title">Step by step</h2>
+					<h3>You will need</h3>
+					<ul class="need">
+						{guide.tools.map((tool) => <li><Icon name="check" size={16} /> {tool}</li>)}
+						{guide.supplies.map((supply) => <li><Icon name="check" size={16} /> {supply}</li>)}
+					</ul>
+					<h3>Yield</h3>
+					<p>{guide.yields}</p>
+				</div>
+				<ol class="steps" data-steps>
+					{
+						timeline.map((step, index) => (
+							<li class="step" id={`step-${index + 1}`} data-step-index={index}>
+								<span class="step-num">{index + 1}</span>
+								<div class="step-body">
+									<div class="step-head">
+										<h3>{step.title}</h3>
+										{step.seconds > 0 && (
+											<span class="step-time">
+												<Icon name="timer" size={16} /> {fmt(step.start)} to {fmt(step.start + step.seconds)}
+											</span>
+										)}
+									</div>
+									<p>{step.text}</p>
+									{step.waterShare && step.waterShare < 1 && (
+										<p class="step-target">
+											Scale target: <strong data-target={step.waterShare}>{Math.round(water * step.waterShare)} g</strong>
+										</p>
+									)}
+									{step.waterShare === 1 && index === timeline.findIndex((candidate) => candidate.waterShare === 1) && (
+										<p class="step-target">
+											Scale target: <strong data-target="1">{water} g</strong>
+										</p>
+									)}
+								</div>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="section tips-sec" aria-labelledby="tips-title">
+			<div class="container">
+				<div class="tips card on-dark">
+					<h2 id="tips-title">Dial it in</h2>
+					<ul>
+						{guide.tips.map((tip) => <li><Icon name="sparkle" size={18} /> {tip}</li>)}
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<section class="section recs" aria-labelledby="recs-title">
+			<div class="container">
+				<div class="section-head">
+					<h2 id="recs-title">Best coffees for {guide.slug === "v60" ? "V60 pour-over" : guide.name.toLowerCase()}</h2>
+					<a class="arrow-link" href={href("/shop/")}>Shop all coffee <Icon name="arrowRight" size={18} /></a>
+				</div>
+				<div class="rec-grid">
+					{coffees.map((coffee) => <ProductCard coffee={coffee} />)}
+				</div>
+				<h2 class="gear-title">Gear for this method</h2>
+				<div class="rec-grid">
+					{gear.map((item) => <GearCard gear={item} />)}
+				</div>
+				<nav class="other-guides" aria-label="Other brew guides">
+					{
+						others.map((other) => (
+							<a href={href(`/brew/${other.slug}/`)}>
+								<span>Next guide</span>
+								<strong>{other.name}</strong>
+								<Icon name="arrowRight" size={20} />
+							</a>
+						))
+					}
+				</nav>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.guide-hero {
+		padding-block: var(--space-5) var(--space-7);
+		background: var(--paper);
+	}
+	.guide-hero-grid {
+		display: grid;
+		grid-template-columns: 1.3fr 1fr;
+		gap: clamp(var(--space-6), 5vw, var(--space-9));
+		align-items: center;
+	}
+	.gh-eyebrow {
+		margin-top: var(--space-5);
+	}
+	.guide-hero h1 {
+		font-size: var(--step-5);
+		margin-bottom: var(--space-4);
+	}
+	.gh-stats {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--space-3);
+		margin: var(--space-6) 0 0;
+	}
+	.gh-stats div {
+		padding: var(--space-4);
+		border-radius: var(--r-md);
+		background: var(--cream);
+	}
+	.gh-stats dt {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 0.8125rem;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--clay-ink);
+	}
+	.gh-stats dd {
+		margin: 4px 0 0;
+		font-weight: 600;
+		line-height: 1.35;
+	}
+	.gh-photo {
+		border-radius: 999px 999px var(--r-xl) var(--r-xl);
+		overflow: hidden;
+		aspect-ratio: 4 / 5;
+		box-shadow: var(--shadow-3);
+	}
+	.gh-photo :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.tools-grid {
+		display: grid;
+		grid-template-columns: 1.2fr 1fr;
+		gap: var(--space-5);
+	}
+	.card {
+		position: relative;
+		overflow: hidden;
+		padding: clamp(var(--space-5), 3vw, var(--space-7));
+		border-radius: var(--r-xl);
+		background: var(--paper);
+		border: 1px solid var(--line);
+	}
+	.calc-inner {
+		position: relative;
+		display: grid;
+		gap: var(--space-5);
+	}
+	.calc h2,
+	.timer h2 {
+		font-size: var(--step-3);
+	}
+	.calc-dose label,
+	.calc-ratio label {
+		font-weight: 700;
+	}
+	.calc-dose {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+	}
+	.stepper {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.dose-field {
+		display: flex;
+		align-items: baseline;
+		gap: 4px;
+		padding: 4px 14px;
+		border-radius: var(--r-md);
+		border: 1.5px solid var(--line-strong);
+		background: #fff;
+	}
+	.dose-field:focus-within {
+		border-color: var(--brown);
+		box-shadow: 0 0 0 3px rgb(194 85 45 / 0.3);
+	}
+	.dose-field input {
+		width: 3.2ch;
+		min-height: 44px;
+		border: 0;
+		background: transparent;
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		font-weight: 600;
+		text-align: right;
+		appearance: textfield;
+		-moz-appearance: textfield;
+	}
+	.dose-field input:focus-visible {
+		outline: none;
+	}
+	.dose-field input::-webkit-inner-spin-button,
+	.dose-field input::-webkit-outer-spin-button {
+		-webkit-appearance: none;
+		margin: 0;
+	}
+	.calc-ratio-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		margin-bottom: var(--space-2);
+	}
+	.calc-ratio output {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 1;
+		font-size: var(--step-3);
+		font-weight: 600;
+		color: var(--clay-ink);
+	}
+	input[type="range"] {
+		width: 100%;
+		height: 44px;
+		appearance: none;
+		background: transparent;
+		cursor: pointer;
+	}
+	input[type="range"]::-webkit-slider-runnable-track {
+		height: 8px;
+		border-radius: 4px;
+		background: linear-gradient(90deg, var(--brown-3), var(--honey));
+	}
+	input[type="range"]::-moz-range-track {
+		height: 8px;
+		border-radius: 4px;
+		background: linear-gradient(90deg, var(--brown-3), var(--honey));
+	}
+	input[type="range"]::-webkit-slider-thumb {
+		appearance: none;
+		width: 28px;
+		height: 28px;
+		margin-top: -10px;
+		border-radius: 50%;
+		background: var(--paper);
+		border: 3px solid var(--brown);
+		box-shadow: var(--shadow-2);
+		transition: transform var(--dur-1) var(--ease-out);
+	}
+	input[type="range"]::-moz-range-thumb {
+		width: 22px;
+		height: 22px;
+		border-radius: 50%;
+		background: var(--paper);
+		border: 3px solid var(--brown);
+	}
+	input[type="range"]:active::-webkit-slider-thumb {
+		transform: scale(1.15);
+	}
+	input[type="range"]:focus-visible {
+		outline: 3px solid var(--clay);
+		outline-offset: 2px;
+		border-radius: 8px;
+	}
+	.calc-scale {
+		display: flex;
+		justify-content: space-between;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.calc-result {
+		display: grid;
+		grid-template-columns: 1.3fr 1fr 0.8fr;
+		gap: var(--space-3);
+	}
+	.calc-result > div {
+		padding: var(--space-4);
+		border-radius: var(--r-md);
+		background: var(--brown);
+		color: var(--on-dark);
+	}
+	.cr-label {
+		font-size: 0.8125rem;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--on-dark-muted);
+	}
+	.cr-value {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 1;
+		font-size: var(--step-3);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* Timer */
+	.timer {
+		display: grid;
+		gap: var(--space-5);
+		align-content: start;
+		background: var(--cream-2);
+	}
+	.timer-face {
+		position: relative;
+		width: min(100%, 280px);
+		aspect-ratio: 1;
+		margin-inline: auto;
+	}
+	.ring {
+		width: 100%;
+		height: 100%;
+		transform: rotate(-90deg);
+	}
+	.ring-bg {
+		fill: var(--paper);
+		stroke: var(--line);
+		stroke-width: 8;
+	}
+	.ring-fg {
+		fill: none;
+		stroke: var(--clay);
+		stroke-width: 8;
+		stroke-linecap: round;
+		stroke-dasharray: 100;
+		stroke-dashoffset: 100;
+		transition: stroke-dashoffset 1s linear;
+	}
+	.timer-read {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-content: center;
+		text-align: center;
+		padding: 18%;
+	}
+	.t-step {
+		font-weight: 700;
+		line-height: 1.25;
+	}
+	.t-time {
+		font-family: var(--font-display);
+		font-size: var(--step-5);
+		font-weight: 600;
+		line-height: 1.05;
+		font-variant-numeric: tabular-nums;
+	}
+	.t-sub {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.timer-controls {
+		display: flex;
+		justify-content: center;
+		gap: var(--space-3);
+	}
+	.timer-controls .icon-btn {
+		width: 48px;
+		height: 48px;
+	}
+	.timer-controls .icon-btn:disabled {
+		opacity: 0.4;
+		cursor: not-allowed;
+	}
+	.timer.is-done .ring-fg {
+		stroke: var(--leaf);
+	}
+
+	/* Steps */
+	.steps-sec {
+		padding-top: 0;
+	}
+	.steps-grid {
+		display: grid;
+		grid-template-columns: 1fr 2fr;
+		gap: var(--space-7);
+		align-items: start;
+	}
+	.steps-side {
+		position: sticky;
+		top: 100px;
+	}
+	.steps-side h2 {
+		margin-bottom: var(--space-5);
+	}
+	.steps-side h3 {
+		font-size: var(--step-1);
+		margin: var(--space-5) 0 var(--space-3);
+	}
+	.need {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--space-2);
+	}
+	.need li {
+		display: flex;
+		gap: var(--space-2);
+		align-items: baseline;
+	}
+	.need :global(svg) {
+		flex: none;
+		color: var(--leaf);
+		position: relative;
+		top: 2px;
+	}
+	.steps {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--space-3);
+	}
+	.step {
+		display: flex;
+		gap: var(--space-4);
+		padding: var(--space-5);
+		border-radius: var(--r-lg);
+		background: var(--paper);
+		border: 1.5px solid var(--line);
+		transition: border-color var(--dur-3) var(--ease-out), background-color var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out);
+	}
+	.step-num {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		background: var(--cream-2);
+		font-family: var(--font-display);
+		font-weight: 600;
+		transition: background-color var(--dur-3) var(--ease-out), color var(--dur-3) var(--ease-out);
+	}
+	.step-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2);
+		margin-bottom: var(--space-2);
+	}
+	.step-time {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 4px 10px;
+		border-radius: var(--r-pill);
+		background: var(--cream);
+		font-size: var(--step--1);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+	.step-body p {
+		color: var(--muted);
+	}
+	.step-target {
+		margin-top: var(--space-2);
+	}
+	.step-target strong {
+		color: var(--brown);
+	}
+	.step.is-current {
+		border-color: var(--clay);
+		background: #fff;
+		transform: translateX(6px);
+	}
+	.step.is-current .step-num {
+		background: var(--clay-ink);
+		color: #fff;
+	}
+	.step.is-done .step-num {
+		background: var(--leaf);
+		color: #fff;
+	}
+
+	.tips-sec {
+		padding-top: 0;
+	}
+	.tips {
+		background: var(--brown);
+		color: var(--on-dark);
+		border: 0;
+		display: grid;
+		grid-template-columns: 1fr 2fr;
+		gap: var(--space-6);
+	}
+	.tips h2 {
+		color: var(--cream);
+	}
+	.tips ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--space-3);
+	}
+	.tips li {
+		display: flex;
+		gap: var(--space-3);
+		font-size: var(--step-1);
+	}
+	.tips :global(svg) {
+		flex: none;
+		color: var(--honey);
+		margin-top: 4px;
+	}
+	.recs {
+		background: var(--paper);
+	}
+	.rec-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--space-5);
+	}
+	.gear-title {
+		font-size: var(--step-3);
+		margin-block: var(--space-8) var(--space-5);
+	}
+	.other-guides {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-4);
+		margin-top: var(--space-8);
+	}
+	.other-guides a {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		padding: var(--space-5) var(--space-6);
+		border-radius: var(--r-lg);
+		background: var(--cream);
+		border: 1.5px solid var(--line);
+		text-decoration: none;
+		transition: border-color var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+	}
+	.other-guides a:hover {
+		border-color: var(--brown);
+		transform: translateY(-2px);
+	}
+	.other-guides span {
+		grid-column: 1;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.other-guides strong {
+		grid-column: 1;
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 1;
+		font-size: var(--step-2);
+		font-weight: 560;
+	}
+	.other-guides a :global(svg) {
+		grid-column: 2;
+		grid-row: 1 / span 2;
+	}
+
+	@media (max-width: 1100px) {
+		.tools-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+		.calc-result {
+			grid-template-columns: 1fr 1fr;
+		}
+		.calc-result > div:last-child {
+			grid-column: 1 / -1;
+		}
+		.rec-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+		.rec-grid > :global(:nth-child(3)) {
+			display: none;
+		}
+	}
+	@media (max-width: 900px) {
+		.guide-hero-grid,
+		.tools-grid,
+		.steps-grid,
+		.tips {
+			grid-template-columns: 1fr;
+		}
+		.gh-photo {
+			aspect-ratio: 16 / 10;
+			border-radius: var(--r-xl);
+			order: -1;
+		}
+		.steps-side {
+			position: static;
+		}
+		.calc-result {
+			grid-template-columns: 1.3fr 1fr 0.8fr;
+		}
+		.calc-result > div:last-child {
+			grid-column: auto;
+		}
+	}
+	@media (max-width: 600px) {
+		.gh-stats {
+			grid-template-columns: 1fr 1fr;
+		}
+		.calc-result {
+			grid-template-columns: 1fr 1fr;
+		}
+		.calc-result > div:last-child {
+			grid-column: 1 / -1;
+		}
+		.rec-grid,
+		.other-guides {
+			grid-template-columns: 1fr;
+		}
+		.rec-grid > :global(:nth-child(3)) {
+			display: flex;
+		}
+		.step {
+			padding: var(--space-4);
+		}
+		.step.is-current {
+			transform: none;
+		}
+	}
+</style>
+
+<script>
+	import type { BrewStep } from "../../data/brew";
+
+	const main = document.querySelector<HTMLElement>("[data-guide]")!;
+	const guide = JSON.parse(main.dataset.guide ?? "{}") as { dose: number; ratio: number; steps: BrewStep[] };
+
+	/* Ratio calculator */
+	const doseInput = document.querySelector<HTMLInputElement>("[data-dose]")!;
+	const ratioInput = document.querySelector<HTMLInputElement>("[data-ratio]")!;
+	const ratioOut = document.querySelector<HTMLOutputElement>("[data-ratio-out]")!;
+	const waterOut = document.querySelector<HTMLElement>("[data-water]")!;
+	const yieldOut = document.querySelector<HTMLElement>("[data-yield]")!;
+	const cupsOut = document.querySelector<HTMLElement>("[data-cups]")!;
+	const hint = document.querySelector<HTMLElement>("[data-calc-hint]")!;
+	const defaultHint = hint.textContent ?? "";
+	const clampDose = (value: number) => Math.max(5, Math.min(100, Math.round(value) || 0));
+
+	function calc() {
+		const raw = Number(doseInput.value);
+		const dose = clampDose(raw);
+		const ratio = Number(ratioInput.value);
+		const water = Math.round(dose * ratio);
+		const inCup = Math.max(0, water - dose * 2);
+		const ratioText = Number.isInteger(ratio) ? String(ratio) : ratio.toFixed(1);
+		ratioOut.textContent = `1:${ratioText}`;
+		ratioInput.setAttribute("aria-valuetext", `1 to ${ratioText}`);
+		waterOut.textContent = String(water);
+		yieldOut.textContent = String(inCup);
+		cupsOut.textContent = String(Math.max(1, Math.round(inCup / 180)));
+		hint.textContent = raw && (raw < 5 || raw > 100) ? "Use between 5 and 100 g of coffee; we calculated with the nearest value." : defaultHint;
+		document.querySelectorAll<HTMLElement>("[data-target]").forEach((target) => {
+			target.textContent = `${Math.round(water * Number(target.dataset.target))} g`;
+		});
+	}
+	doseInput.addEventListener("input", calc);
+	doseInput.addEventListener("blur", () => {
+		doseInput.value = String(clampDose(Number(doseInput.value)));
+		calc();
+	});
+	ratioInput.addEventListener("input", calc);
+	document.querySelectorAll<HTMLButtonElement>("[data-dose-step]").forEach((button) =>
+		button.addEventListener("click", () => {
+			doseInput.value = String(clampDose(Number(doseInput.value) + Number(button.dataset.doseStep)));
+			calc();
+		}),
+	);
+	calc();
+
+	/* Step timer: runs through the timed steps, highlights each one and announces changes. */
+	const timer = document.querySelector<HTMLElement>("[data-timer]")!;
+	const startBtn = timer.querySelector<HTMLButtonElement>("[data-t-start]")!;
+	const startLabel = timer.querySelector<HTMLElement>("[data-t-start-label]")!;
+	const skipBtn = timer.querySelector<HTMLButtonElement>("[data-t-skip]")!;
+	const resetBtn = timer.querySelector<HTMLButtonElement>("[data-t-reset]")!;
+	const stepLabel = timer.querySelector<HTMLElement>("[data-t-step]")!;
+	const timeLabel = timer.querySelector<HTMLElement>("[data-t-time]")!;
+	const subLabel = timer.querySelector<HTMLElement>("[data-t-sub]")!;
+	const ring = timer.querySelector<SVGCircleElement>("[data-ring]")!;
+	const announce = timer.querySelector<HTMLElement>("[data-t-announce]")!;
+	const stepEls = Array.from(document.querySelectorAll<HTMLElement>("[data-step-index]"));
+	const timed = guide.steps.map((step, index) => ({ ...step, index })).filter((step) => step.seconds > 0);
+	const total = timed.reduce((sum, step) => sum + step.seconds, 0);
+	const fmt = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.max(0, seconds) % 60).padStart(2, "0")}`;
+
+	let current = 0;
+	let remaining = timed[0]?.seconds ?? 0;
+	let elapsedTotal = 0;
+	let interval = 0;
+	let running = false;
+
+	function paint() {
+		const step = timed[current];
+		stepEls.forEach((el) => {
+			const index = Number(el.dataset.stepIndex);
+			el.classList.toggle("is-current", running || elapsedTotal > 0 ? step?.index === index : false);
+			el.classList.toggle("is-done", step ? index < step.index && elapsedTotal > 0 : true);
+		});
+		if (!step) return;
+		timeLabel.textContent = fmt(remaining);
+		stepLabel.textContent = `${current + 1}. ${step.title}`;
+		subLabel.textContent = `Total ${fmt(elapsedTotal)} of ${fmt(total)}`;
+		ring.style.strokeDashoffset = String(100 - (elapsedTotal / total) * 100);
+	}
+
+	function tick() {
+		remaining -= 1;
+		elapsedTotal += 1;
+		if (remaining <= 0) {
+			if (current < timed.length - 1) {
+				current += 1;
+				remaining = timed[current]!.seconds;
+				announce.textContent = `Next: ${timed[current]!.title}`;
+				navigator.vibrate?.(120);
+			} else {
+				finish();
+				return;
+			}
+		}
+		paint();
+	}
+
+	function finish() {
+		clearInterval(interval);
+		running = false;
+		timer.classList.add("is-done");
+		stepLabel.textContent = "Done. Enjoy your cup";
+		timeLabel.textContent = fmt(total);
+		subLabel.textContent = "Swirl, pour and sip";
+		ring.style.strokeDashoffset = "0";
+		startBtn.disabled = true;
+		skipBtn.disabled = true;
+		announce.textContent = "Brew finished";
+		stepEls.forEach((el) => {
+			el.classList.remove("is-current");
+			el.classList.add("is-done");
+		});
+	}
+
+	function setRunning(next: boolean) {
+		running = next;
+		startLabel.textContent = running ? "Pause" : elapsedTotal > 0 ? "Resume" : "Start brewing";
+		startBtn.querySelector("svg")!.innerHTML = running ? '<path d="M8.5 5.5v13M15.5 5.5v13"/>' : '<path d="M8 5.5v13l10.5-6.5L8 5.5Z"/>';
+		skipBtn.disabled = !running && elapsedTotal === 0;
+		resetBtn.disabled = elapsedTotal === 0 && !running;
+		clearInterval(interval);
+		if (running) interval = window.setInterval(tick, 1000);
+	}
+
+	startBtn.addEventListener("click", () => {
+		if (!running && elapsedTotal === 0) announce.textContent = `Start: ${timed[0]?.title ?? ""}`;
+		setRunning(!running);
+		paint();
+	});
+	skipBtn.addEventListener("click", () => {
+		elapsedTotal += remaining;
+		remaining = 0;
+		if (current < timed.length - 1) {
+			current += 1;
+			remaining = timed[current]!.seconds;
+			announce.textContent = `Next: ${timed[current]!.title}`;
+			paint();
+		} else finish();
+	});
+	resetBtn.addEventListener("click", () => {
+		clearInterval(interval);
+		current = 0;
+		remaining = timed[0]?.seconds ?? 0;
+		elapsedTotal = 0;
+		timer.classList.remove("is-done");
+		startBtn.disabled = false;
+		setRunning(false);
+		stepLabel.textContent = "Ready when you are";
+		timeLabel.textContent = fmt(total);
+		subLabel.textContent = `Total brew ${fmt(total)}`;
+		ring.style.strokeDashoffset = "100";
+		stepEls.forEach((el) => el.classList.remove("is-current", "is-done"));
+	});
+</script>

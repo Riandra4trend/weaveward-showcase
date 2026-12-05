@@ -1,0 +1,576 @@
+---
+import { absoluteUrl, DEMO_NOTICE, formatRupiah, href, nodeId } from "@showcase/seo";
+import Icon from "../../components/Icon.astro";
+import Logo from "../../components/Logo.astro";
+import PageHero from "../../components/PageHero.astro";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Gift cards", path: "/gift-cards/" },
+];
+const description =
+	"Arang gift cards from Rp 250.000 to Rp 10.000.000, sent by email on the date you choose and valid for 12 months on dinner, brunch, drinks and events.";
+
+const AMOUNTS = [500000, 1000000, 2000000, 3500000];
+const MIN = 250000;
+const MAX = 10000000;
+const DESIGNS = [
+	{ id: "ember", label: "Ember" },
+	{ id: "brass", label: "Brass" },
+	{ id: "smoke", label: "Smoke" },
+];
+const PAYMENTS = ["QRIS", "BCA virtual account", "Mandiri virtual account", "GoPay", "OVO", "Credit or debit card"];
+
+const product = {
+	"@type": "Product",
+	"@id": nodeId("/gift-cards/", "product"),
+	name: `${SITE.name} gift card`,
+	description: "A digital gift card for dinner, Sunday brunch, drinks and events at Arang, valid for 12 months.",
+	category: "Gift card",
+	brand: { "@type": "Brand", name: SITE.name },
+	image: absoluteUrl("/favicon.svg"),
+	offers: {
+		"@type": "AggregateOffer",
+		priceCurrency: "IDR",
+		lowPrice: String(MIN),
+		highPrice: String(MAX),
+		offerCount: AMOUNTS.length + 1,
+		availability: "https://schema.org/InStock",
+		seller: { "@id": nodeId("/", "organization") },
+	},
+};
+---
+
+<BaseLayout title="Gift Cards" description={description} pageType="WebPage" crumbs={crumbs} jsonLd={[product]} mainEntity={nodeId("/gift-cards/", "product")} image="table-wine" imageAlt="A dark restaurant table set for dinner">
+	<PageHero
+		crumbs={crumbs}
+		eyebrow="Gift cards"
+		title="Give a night"
+		accent="by the fire"
+		lead={`Digital gift cards from ${formatRupiah(MIN)} to ${formatRupiah(MAX)}, delivered by email on the day you choose. Valid for 12 months on dinner, Sunday brunch, drinks and events; the balance carries over between visits.`}
+		compact
+	/>
+
+	<section class="gift wrap" aria-label="Buy a gift card">
+		<div class="gift__preview" aria-hidden="true">
+			<div class="gcard" data-design="ember" data-card>
+				<div class="gcard__top">
+					<Logo />
+					<span class="gcard__label">Gift card</span>
+				</div>
+				<p class="gcard__amount" data-p-amount>{formatRupiah(1000000)}</p>
+				<p class="gcard__to">For <span data-p-to>someone special</span></p>
+				<p class="gcard__msg" data-p-msg>Dinner is on me. Order the iga.</p>
+				<div class="gcard__foot">
+					<span data-p-from>From you</span>
+					<span class="gcard__code" data-p-code>ARG-GC ···· ····</span>
+				</div>
+			</div>
+			<ul class="gift__facts">
+				<li><Icon name="clock" size={18} />Valid 12 months from the delivery date</li>
+				<li><Icon name="mail" size={18} />Sent by email with a printable PDF</li>
+				<li><Icon name="glass" size={18} />Use it on food, drinks and event seats</li>
+			</ul>
+		</div>
+
+		<div>
+			<form class="gift__form" novalidate data-gift>
+				<div class="form-alert" role="alert" tabindex="-1" data-error-summary hidden>
+					<p><strong>Please check a few details.</strong></p>
+					<ul></ul>
+				</div>
+
+				<fieldset class="step" aria-describedby="gc-amount-error">
+					<legend class="step__legend"><span class="step__num">1</span>Amount</legend>
+					<div class="amounts">
+						{
+							AMOUNTS.map((a, i) => (
+								<label class="choice">
+									<input type="radio" name="amount" value={a} checked={i === 1} />
+									<span class="choice__card amount">
+										<span class="choice__title">{formatRupiah(a)}</span>
+										<span class="choice__meta">{["Dinner for two", "A long dinner for two", "Tasting menu for two", "A table of six"][i]}</span>
+									</span>
+								</label>
+							))
+						}
+						<label class="choice">
+							<input type="radio" name="amount" value="custom" />
+							<span class="choice__card amount">
+								<span class="choice__title">Other amount</span>
+								<span class="choice__meta">Rp 250.000 to 10.000.000</span>
+							</span>
+						</label>
+					</div>
+					<div class="field custom" data-custom hidden>
+						<label for="gc-custom">Your amount in rupiah</label>
+						<input class="input" id="gc-custom" name="custom" inputmode="numeric" placeholder="750.000" aria-describedby="gc-custom-hint gc-amount-error" />
+						<p class="hint" id="gc-custom-hint">In steps of Rp 50.000.</p>
+					</div>
+					<p class="error" id="gc-amount-error"></p>
+				</fieldset>
+
+				<fieldset class="step">
+					<legend class="step__legend"><span class="step__num">2</span>Design and message</legend>
+					<div class="pills">
+						{
+							DESIGNS.map((d, i) => (
+								<label class="pill">
+									<input type="radio" name="design" value={d.id} checked={i === 0} />
+									<span><i class:list={["swatch", `swatch--${d.id}`]} aria-hidden="true" />{d.label}</span>
+								</label>
+							))
+						}
+					</div>
+					<div class="form-grid">
+						<div class="field">
+							<label for="gc-to">Recipient's name</label>
+							<input class="input" id="gc-to" name="to" required aria-describedby="gc-to-error" />
+							<p class="error" id="gc-to-error"></p>
+						</div>
+						<div class="field">
+							<label for="gc-from">Your name</label>
+							<input class="input" id="gc-from" name="from" autocomplete="name" required aria-describedby="gc-from-error" />
+							<p class="error" id="gc-from-error"></p>
+						</div>
+						<div class="field field--wide">
+							<label for="gc-msg">Message</label>
+							<textarea class="input" id="gc-msg" name="message" maxlength="160" rows="3" aria-describedby="gc-msg-hint">Dinner is on me. Order the iga.</textarea>
+							<p class="hint" id="gc-msg-hint"><span data-msg-count>31</span> of 160 characters</p>
+						</div>
+					</div>
+				</fieldset>
+
+				<fieldset class="step">
+					<legend class="step__legend"><span class="step__num">3</span>Delivery</legend>
+					<div class="form-grid">
+						<div class="field">
+							<label for="gc-email">Recipient's email</label>
+							<input class="input" id="gc-email" name="toEmail" type="email" required aria-describedby="gc-email-error" />
+							<p class="error" id="gc-email-error"></p>
+						</div>
+						<div class="field">
+							<label for="gc-date">Send on</label>
+							<input class="input" id="gc-date" name="sendOn" type="date" required aria-describedby="gc-date-hint gc-date-error" />
+							<p class="hint" id="gc-date-hint">Today or any day in the next 90 days, at 08:00.</p>
+							<p class="error" id="gc-date-error"></p>
+						</div>
+						<div class="field field--wide">
+							<label for="gc-buyer">Your email for the receipt</label>
+							<input class="input" id="gc-buyer" name="buyerEmail" type="email" autocomplete="email" required aria-describedby="gc-buyer-error" />
+							<p class="error" id="gc-buyer-error"></p>
+						</div>
+					</div>
+				</fieldset>
+
+				<fieldset class="step">
+					<legend class="step__legend"><span class="step__num">4</span>Payment method</legend>
+					<div class="pills">
+						{
+							PAYMENTS.map((p, i) => (
+								<label class="pill">
+									<input type="radio" name="payment" value={p} checked={i === 0} />
+									<span>{p}</span>
+								</label>
+							))
+						}
+					</div>
+					<p class="hint">Demo only: no payment page opens and nothing is charged.</p>
+				</fieldset>
+
+				<div class="total">
+					<div>
+						<p class="label">Total</p>
+						<p class="total__num" data-total>{formatRupiah(1000000)}</p>
+						<p class="hint">No service charge or tax on gift cards.</p>
+					</div>
+					<button class="btn btn--ember" type="submit">Buy gift card <Icon name="gift" /></button>
+				</div>
+			</form>
+
+			<div class="success" tabindex="-1" data-success hidden>
+				<span class="success__icon"><Icon name="checkCircle" size={28} /></span>
+				<h2 class="success__title">Gift card ready</h2>
+				<p class="muted">Code <strong class="code" data-s="code"></strong>. In a live shop, <span data-s="to"></span> would receive it at <span data-s="email"></span> on <span data-s="date"></span>, and your receipt would go to <span data-s="buyer"></span>.</p>
+				<dl class="success__list">
+					<div><dt>Amount</dt><dd data-s="amount"></dd></div>
+					<div><dt>Design</dt><dd data-s="design"></dd></div>
+					<div><dt>Payment method</dt><dd data-s="payment"></dd></div>
+					<div><dt>Valid until</dt><dd data-s="valid"></dd></div>
+				</dl>
+				<div class="demo-note" role="note"><Icon name="info" /><p>{DEMO_NOTICE} No gift card was issued and no payment was taken.</p></div>
+				<div class="row">
+					<button class="btn btn--brass" type="button" data-again>Buy another</button>
+					<a class="text-link" href={href("/reserve/")}>Book a table <Icon name="arrow" /></a>
+				</div>
+			</div>
+		</div>
+	</section>
+</BaseLayout>
+
+<style>
+	.gift {
+		display: grid;
+		gap: var(--space-7);
+		padding-block: var(--space-6) var(--section);
+	}
+
+	@media (min-width: 1000px) {
+		.gift {
+			grid-template-columns: 0.9fr 1.2fr;
+			align-items: start;
+		}
+
+		.gift__preview {
+			position: sticky;
+			top: calc(var(--header-h) + var(--space-5));
+		}
+	}
+
+	.gift__preview {
+		display: grid;
+		gap: var(--space-5);
+	}
+
+	.gcard {
+		--bg: radial-gradient(120% 90% at 100% 0%, rgb(226 104 60 / 0.65), transparent 55%), linear-gradient(160deg, #2a1d17, #121010 70%);
+		position: relative;
+		display: grid;
+		gap: var(--space-3);
+		aspect-ratio: 1.6;
+		max-width: 520px;
+		padding: clamp(1.25rem, 3vw, 2rem);
+		border: 1px solid rgb(201 164 106 / 0.5);
+		border-radius: 18px;
+		background: var(--bg);
+		box-shadow: 0 30px 60px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.08);
+		overflow: hidden;
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+
+	.gcard::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: repeating-linear-gradient(115deg, transparent 0 22px, rgb(201 164 106 / 0.05) 22px 23px);
+		pointer-events: none;
+	}
+
+	.gcard:hover {
+		transform: rotate(-1deg) translateY(-4px);
+	}
+
+	.gcard[data-design="brass"] {
+		--bg: radial-gradient(120% 90% at 0% 0%, rgb(232 200 140 / 0.55), transparent 60%), linear-gradient(160deg, #6b5330, #241c12 75%);
+	}
+
+	.gcard[data-design="smoke"] {
+		--bg: radial-gradient(120% 90% at 100% 100%, rgb(160 150 140 / 0.35), transparent 60%), linear-gradient(160deg, #3a3532, #151312 75%);
+	}
+
+	.gcard.is-bumped {
+		animation: card-bump var(--dur-3) var(--ease-out);
+	}
+
+	@keyframes card-bump {
+		40% {
+			transform: scale(1.02);
+		}
+	}
+
+	.gcard__top {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+	}
+
+	.gcard__label {
+		font-size: 0.75rem;
+		letter-spacing: 0.24em;
+		text-transform: uppercase;
+		color: var(--brass);
+	}
+
+	.gcard__amount {
+		align-self: end;
+		font-family: var(--font-display);
+		font-size: clamp(1.8rem, 1.2rem + 2.4vw, 2.8rem);
+		line-height: 1;
+	}
+
+	.gcard__to {
+		color: var(--cream-dim);
+	}
+
+	.gcard__msg {
+		font-family: var(--font-display);
+		font-style: italic;
+		color: var(--cream-dim);
+		overflow: hidden;
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+	}
+
+	.gcard__foot {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-3);
+		font-size: 0.8125rem;
+		letter-spacing: 0.08em;
+		color: var(--smoke-300);
+	}
+
+	.gcard__code {
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.14em;
+		color: var(--brass);
+	}
+
+	@media (max-width: 520px) {
+		.gcard__msg {
+			display: none;
+		}
+	}
+
+	.gift__facts {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		color: var(--cream-dim);
+	}
+
+	.gift__facts li {
+		display: flex;
+		gap: var(--space-3);
+		align-items: center;
+	}
+
+	.gift__facts :global(svg) {
+		color: var(--brass);
+		flex: none;
+	}
+
+	.gift__form {
+		display: grid;
+		gap: var(--space-5);
+	}
+
+	.gift__form[hidden] {
+		display: none;
+	}
+
+	.amounts {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+		gap: var(--space-3);
+	}
+
+	.amount .choice__title {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+	}
+
+	.custom[hidden] {
+		display: none;
+	}
+
+	.swatch {
+		display: inline-block;
+		width: 16px;
+		height: 16px;
+		margin-right: var(--space-2);
+		border-radius: 50%;
+		border: 1px solid rgb(242 233 220 / 0.3);
+	}
+
+	.swatch--ember {
+		background: linear-gradient(135deg, #e2683c, #2a1d17);
+	}
+
+	.swatch--brass {
+		background: linear-gradient(135deg, #e8c88c, #6b5330);
+	}
+
+	.swatch--smoke {
+		background: linear-gradient(135deg, #a0968c, #3a3532);
+	}
+
+	.total {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+		padding: var(--space-5);
+		border: var(--rule);
+		border-radius: var(--radius-3);
+		background: var(--char-900);
+	}
+
+	.total__num {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		color: var(--brass);
+	}
+
+	@media (max-width: 520px) {
+		.total .btn {
+			width: 100%;
+		}
+	}
+
+	.code {
+		color: var(--brass);
+		letter-spacing: 0.1em;
+	}
+
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3) var(--space-5);
+	}
+</style>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import { EMAIL_PATTERN, isoDate, parseIso } from "../../lib/reservations";
+	import { setFieldError } from "../../lib/ui";
+
+	const MIN = 250000;
+	const MAX = 10000000;
+	const form = document.querySelector<HTMLFormElement>("[data-gift]")!;
+	const success = document.querySelector<HTMLElement>("[data-success]")!;
+	const card = document.querySelector<HTMLElement>("[data-card]")!;
+	const summary = form.querySelector<HTMLElement>("[data-error-summary]")!;
+	const q = <T extends HTMLElement>(sel: string) => form.querySelector<T>(sel)!;
+	const custom = q<HTMLInputElement>("#gc-custom");
+	const customWrap = q<HTMLElement>("[data-custom]");
+	const amountSet = q<HTMLElement>("fieldset[aria-describedby='gc-amount-error']");
+	const to = q<HTMLInputElement>("#gc-to");
+	const from = q<HTMLInputElement>("#gc-from");
+	const msg = q<HTMLTextAreaElement>("#gc-msg");
+	const toEmail = q<HTMLInputElement>("#gc-email");
+	const sendOn = q<HTMLInputElement>("#gc-date");
+	const buyer = q<HTMLInputElement>("#gc-buyer");
+
+	const today = new Date();
+	const last = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 90);
+	sendOn.min = isoDate(today);
+	sendOn.max = isoDate(last);
+	sendOn.value = isoDate(today);
+
+	function amount(): number {
+		const choice = form.querySelector<HTMLInputElement>('input[name="amount"]:checked')?.value;
+		if (choice !== "custom") return Number(choice);
+		return Number(custom.value.replace(/\D/g, ""));
+	}
+
+	function preview() {
+		const value = amount();
+		const isCustom = form.querySelector<HTMLInputElement>('input[name="amount"]:checked')?.value === "custom";
+		customWrap.hidden = !isCustom;
+		const shown = value >= MIN && value <= MAX ? formatRupiah(value) : "Rp ···";
+		const amountEl = document.querySelector<HTMLElement>("[data-p-amount]")!;
+		if (amountEl.textContent !== shown) {
+			card.classList.remove("is-bumped");
+			void card.offsetWidth;
+			card.classList.add("is-bumped");
+		}
+		amountEl.textContent = shown;
+		document.querySelector<HTMLElement>("[data-total]")!.textContent = shown;
+		document.querySelector<HTMLElement>("[data-p-to]")!.textContent = to.value.trim() || "someone special";
+		document.querySelector<HTMLElement>("[data-p-from]")!.textContent = from.value.trim() ? `From ${from.value.trim()}` : "From you";
+		document.querySelector<HTMLElement>("[data-p-msg]")!.textContent = msg.value.trim() || "\u00a0";
+		document.querySelector<HTMLElement>("[data-msg-count]")!.textContent = String(msg.value.length);
+		card.dataset.design = form.querySelector<HTMLInputElement>('input[name="design"]:checked')?.value ?? "ember";
+	}
+
+	form.addEventListener("input", preview);
+	form.addEventListener("change", (e) => {
+		preview();
+		if ((e.target as HTMLInputElement).value === "custom") custom.focus();
+	});
+	custom.addEventListener("blur", () => {
+		const n = Number(custom.value.replace(/\D/g, ""));
+		if (n) custom.value = new Intl.NumberFormat("id-ID").format(n);
+	});
+	preview();
+
+	function validate() {
+		const errors: { el: HTMLElement; focus: HTMLElement; message: string }[] = [];
+		const value = amount();
+		if (!(value >= MIN && value <= MAX)) errors.push({ el: amountSet, focus: custom, message: "Enter an amount between Rp 250.000 and Rp 10.000.000" });
+		else if (value % 50000 !== 0) errors.push({ el: amountSet, focus: custom, message: "Use steps of Rp 50.000, for example Rp 750.000" });
+		if (to.value.trim().length < 2) errors.push({ el: to, focus: to, message: "Enter the recipient's name" });
+		if (from.value.trim().length < 2) errors.push({ el: from, focus: from, message: "Enter your name as it should appear on the card" });
+		if (!EMAIL_PATTERN.test(toEmail.value.trim())) errors.push({ el: toEmail, focus: toEmail, message: "Enter the recipient's email address" });
+		const d = sendOn.value ? parseIso(sendOn.value) : null;
+		const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+		if (!d || d < start || d > last) errors.push({ el: sendOn, focus: sendOn, message: "Choose today or a date in the next 90 days" });
+		if (!EMAIL_PATTERN.test(buyer.value.trim())) errors.push({ el: buyer, focus: buyer, message: "Enter your email for the receipt" });
+		return errors;
+	}
+
+	form.addEventListener("submit", (e) => {
+		e.preventDefault();
+		for (const el of [amountSet, to, from, toEmail, sendOn, buyer]) setFieldError(el, "");
+		const errors = validate();
+		if (errors.length) {
+			for (const error of errors) setFieldError(error.el, error.message);
+			summary.querySelector("ul")!.replaceChildren(
+				...errors.map((error) => {
+					const li = document.createElement("li");
+					const a = Object.assign(document.createElement("a"), { href: "#", textContent: error.message });
+					a.addEventListener("click", (ev) => {
+						ev.preventDefault();
+						error.focus.focus();
+					});
+					li.append(a);
+					return li;
+				}),
+			);
+			summary.hidden = false;
+			summary.focus();
+			return;
+		}
+		summary.hidden = true;
+		const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+		const bytes = crypto.getRandomValues(new Uint8Array(8));
+		const chars = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+		const code = `ARG-GC ${chars.slice(0, 4)} ${chars.slice(4)}`;
+		const date = parseIso(sendOn.value);
+		const valid = new Date(date.getFullYear() + 1, date.getMonth(), date.getDate());
+		const fmt = (d: Date) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(d);
+		const set = (key: string, value: string) => (success.querySelector<HTMLElement>(`[data-s="${key}"]`)!.textContent = value);
+		set("code", code);
+		set("to", to.value.trim());
+		set("email", toEmail.value.trim());
+		set("date", fmt(date));
+		set("buyer", buyer.value.trim());
+		set("amount", formatRupiah(amount()));
+		set("design", form.querySelector<HTMLInputElement>('input[name="design"]:checked')!.closest("label")!.textContent!.trim());
+		set("payment", form.querySelector<HTMLInputElement>('input[name="payment"]:checked')!.value);
+		set("valid", fmt(valid));
+		document.querySelector<HTMLElement>("[data-p-code]")!.textContent = code;
+		form.hidden = true;
+		success.hidden = false;
+		success.focus();
+		success.scrollIntoView({ block: "start" });
+	});
+
+	success.querySelector("[data-again]")!.addEventListener("click", () => {
+		form.reset();
+		sendOn.value = isoDate(today);
+		document.querySelector<HTMLElement>("[data-p-code]")!.textContent = "ARG-GC ···· ····";
+		preview();
+		success.hidden = true;
+		form.hidden = false;
+		form.querySelector<HTMLInputElement>('input[name="amount"]')!.focus();
+	});
+</script>

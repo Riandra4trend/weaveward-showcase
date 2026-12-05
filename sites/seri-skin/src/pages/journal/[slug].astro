@@ -1,0 +1,375 @@
+---
+import { absoluteUrl, breadcrumbNode, href, nodeId, webPageNode } from "@showcase/seo";
+import type { GetStaticPaths } from "astro";
+import ArticleCard from "../../components/ArticleCard.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { type Article, ARTICLES, articlePath } from "../../data/journal";
+import { productBySlug } from "../../data/products";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { ogImage as makeOg } from "../../lib/og";
+
+export const getStaticPaths = (() => ARTICLES.map((article) => ({ params: { slug: article.slug }, props: { article } }))) satisfies GetStaticPaths;
+
+interface Props {
+	article: Article;
+}
+
+const { article } = Astro.props;
+const path = articlePath(article);
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Journal", path: "/journal/" },
+	{ name: article.title, path },
+];
+const og = await makeOg(article.photo);
+const products = article.products.map((slug) => productBySlug(slug));
+const others = ARTICLES.filter((other) => other.slug !== article.slug);
+const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const toc = article.body.filter((block): block is Extract<Article["body"][number], { type: "h2" }> => block.type === "h2");
+const words = article.body
+	.map((block) => (block.type === "list" ? block.items.join(" ") : block.type === "tip" ? `${block.title} ${block.text}` : block.text))
+	.join(" ")
+	.split(/\s+/).length;
+const title = article.title.length > 54 ? article.title.replace(/ (without|you will).*$/, "") : article.title;
+---
+
+<BaseLayout
+	title={title}
+	description={article.description}
+	type="article"
+	image={og}
+	imageAlt={article.photoAlt}
+	jsonLd={[
+		webPageNode({ path, name: article.title, description: article.description, hasBreadcrumb: true, mainEntity: nodeId(path, "article"), image: og }),
+		breadcrumbNode(path, crumbs),
+		{
+			"@type": "Article",
+			"@id": nodeId(path, "article"),
+			headline: article.title,
+			description: article.description,
+			image: [absoluteUrl(og)],
+			datePublished: article.published,
+			dateModified: article.updated,
+			wordCount: words,
+			articleSection: article.category,
+			inLanguage: "en-ID",
+			author: { "@type": "Person", name: article.author.name, jobTitle: article.author.role, worksFor: { "@id": nodeId("/", "organization") } },
+			publisher: { "@id": nodeId("/", "organization") },
+			mainEntityOfPage: { "@id": nodeId(path, "webpage") },
+			mentions: products.map((product) => ({ "@id": nodeId(`/products/${product.slug}/`, "product") })),
+		},
+	]}
+>
+	<main id="main" class="article">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="article__head">
+				<p class="article__meta"><span class="chip chip--blush">{article.category}</span> <span>{article.readMinutes} min read</span></p>
+				<h1>{article.title}</h1>
+				<p class="article__dek">{article.dek}</p>
+				<div class="article__byline">
+					<span class="article__avatar" aria-hidden="true">{article.author.name.split(" ").map((part) => part[0]).join("")}</span>
+					<p>
+						<strong>{article.author.name}</strong>, {article.author.role}<br />
+						<span class="muted">Published <time datetime={article.published}>{fmt(article.published)}</time>, updated <time datetime={article.updated}>{fmt(article.updated)}</time></span>
+					</p>
+				</div>
+			</header>
+
+			<div class="article__hero">
+				<Photo src={article.photo} alt={article.photoAlt} ratio="16/9" position={article.photoPos} sizes="(min-width: 1320px) 1240px, 100vw" widths={[600, 1000, 1400, 1800]} eager />
+			</div>
+
+			<div class="article__layout">
+				<aside class="toc">
+					<nav aria-labelledby="toc-title">
+						<p class="toc__title" id="toc-title">In this article</p>
+						<ol>
+							{toc.map((item) => <li><a href={`#${item.id}`}>{item.text}</a></li>)}
+						</ol>
+					</nav>
+				</aside>
+
+				<div class="prose">
+					{
+						article.body.map((block) => {
+							if (block.type === "p") return <p>{block.text}</p>;
+							if (block.type === "h2") return <h2 id={block.id}>{block.text}</h2>;
+							if (block.type === "tip")
+								return (
+									<aside class="tip">
+										<Icon name="sparkle" size={22} />
+										<div>
+											<p class="tip__title">{block.title}</p>
+											<p>{block.text}</p>
+										</div>
+									</aside>
+								);
+							return block.ordered ? (
+								<ol>
+									{block.items.map((item) => (
+										<li>{item}</li>
+									))}
+								</ol>
+							) : (
+								<ul>
+									{block.items.map((item) => (
+										<li>{item}</li>
+									))}
+								</ul>
+							);
+						})
+					}
+					<p class="prose__note">
+						This article gives general, cosmetic advice. If you have a skin condition or a reaction that does not settle, please see a doctor or dermatologist.
+						Questions about our products? Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+					</p>
+				</div>
+			</div>
+
+			<section class="article__products" aria-labelledby="mentioned-title">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Mentioned in this article</p>
+						<h2 id="mentioned-title">The products we <em>reach</em> for</h2>
+					</div>
+					<a class="link-arrow" href={href("/skin-quiz/")}><span>Or build your routine with the quiz</span> <Icon name="arrow-right" /></a>
+				</div>
+				<div class="article__grid">
+					{products.map((product) => <ProductCard product={product} />)}
+				</div>
+			</section>
+
+			<section class="article__more" aria-labelledby="more-title">
+				<h2 id="more-title">Keep <em>reading</em></h2>
+				<div class="article__more-grid">
+					{others.map((other) => <ArticleCard article={other} sizes="(min-width: 700px) 45vw, 100vw" />)}
+				</div>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.article {
+		padding-top: var(--s-5);
+	}
+
+	.article__head {
+		display: grid;
+		gap: var(--s-4);
+		max-width: 880px;
+		margin: var(--s-6) auto 0;
+		text-align: left;
+	}
+
+	.article__meta {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.article__head h1 {
+		font-size: var(--step-5);
+		line-height: 1.02;
+	}
+
+	.article__dek {
+		font-size: var(--step-1);
+		color: var(--muted);
+		max-width: 60ch;
+	}
+
+	.article__byline {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		font-size: var(--step--1);
+	}
+
+	.article__byline strong {
+		font-weight: 500;
+	}
+
+	.article__avatar {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		flex: none;
+		border-radius: 50%;
+		background: var(--sage);
+		font-family: var(--font-display);
+		font-size: 1.15rem;
+	}
+
+	.article__hero {
+		margin-top: var(--s-6);
+		border-radius: var(--r-xl);
+		overflow: hidden;
+	}
+
+	.article__layout {
+		display: grid;
+		gap: var(--s-6);
+		max-width: 1080px;
+		margin: var(--s-7) auto 0;
+	}
+
+	@media (min-width: 1000px) {
+		.article__layout {
+			grid-template-columns: 240px minmax(0, 1fr);
+			gap: var(--s-8);
+		}
+	}
+
+	.toc nav {
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--sand);
+	}
+
+	@media (min-width: 1000px) {
+		.toc nav {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-5));
+		}
+	}
+
+	.toc__title {
+		font-weight: 600;
+		font-size: 0.8rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		margin-bottom: var(--s-2);
+	}
+
+	.toc ol {
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		counter-reset: toc;
+	}
+
+	.toc li {
+		counter-increment: toc;
+	}
+
+	.toc a {
+		display: flex;
+		gap: var(--s-2);
+		min-height: 40px;
+		align-items: center;
+		font-size: var(--step--1);
+		text-decoration: none;
+	}
+
+	.toc a::before {
+		content: counter(toc, decimal-leading-zero);
+		color: var(--sage-deep);
+		font-variant-numeric: tabular-nums;
+		font-size: 0.8rem;
+	}
+
+	.toc a:hover {
+		text-decoration: underline;
+	}
+
+	.prose {
+		max-width: var(--max-text);
+		font-size: var(--step-1);
+		line-height: 1.7;
+	}
+
+	.prose > * + * {
+		margin-top: var(--s-5);
+	}
+
+	.prose h2 {
+		margin-top: var(--s-7);
+		font-size: var(--step-3);
+		scroll-margin-top: calc(var(--header-h) + var(--s-5));
+	}
+
+	.prose ul,
+	.prose ol {
+		padding-left: 1.3em;
+	}
+
+	.prose li + li {
+		margin-top: var(--s-2);
+	}
+
+	.prose li::marker {
+		color: var(--sage-deep);
+	}
+
+	.tip {
+		display: flex;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--blush);
+		font-size: var(--step-0);
+		line-height: 1.6;
+	}
+
+	.tip svg {
+		flex: none;
+		color: var(--rose);
+		margin-top: 2px;
+	}
+
+	.tip__title {
+		font-weight: 600;
+		margin-bottom: var(--s-1);
+	}
+
+	.prose__note {
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--line);
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.article__products,
+	.article__more {
+		margin-top: var(--section);
+	}
+
+	.article__grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-6) var(--s-4);
+	}
+
+	@media (min-width: 700px) {
+		.article__grid {
+			grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+			gap: var(--s-5);
+		}
+	}
+
+	.article__more h2 {
+		font-size: var(--step-4);
+		margin-bottom: var(--s-5);
+	}
+
+	.article__more-grid {
+		display: grid;
+		gap: var(--s-6) var(--s-5);
+	}
+
+	@media (min-width: 700px) {
+		.article__more-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+</style>

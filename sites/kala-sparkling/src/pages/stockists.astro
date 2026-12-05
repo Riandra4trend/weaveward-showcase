@@ -1,0 +1,749 @@
+---
+import { Image } from "astro:assets";
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import { FLAVORS, flavorBySlug } from "../data/flavors";
+import { CITIES, STOCKISTS } from "../data/stockists";
+import { SITE } from "../data/site";
+import cafeCounter from "../assets/photos/cafe-counter.jpg";
+import cafeDrinks from "../assets/photos/cafe-drinks.jpg";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const path = "/stockists/";
+const title = "Stockists: Cafes and Stores by City | Kala Sparkling";
+const description = `Find Kala Sparkling in ${STOCKISTS.length} cafes, restaurants and grocers across Jakarta, Bandung, Surabaya, Yogyakarta, Bali, Medan and Makassar.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Stockists", path },
+];
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		STOCKISTS.map((stockist) => ({ name: `${stockist.name}, ${stockist.city}`, path: `/stockists/#${stockist.id}` })),
+		"Kala Sparkling stockists",
+	),
+];
+const counts = Object.fromEntries(CITIES.map((city) => [city, STOCKISTS.filter((stockist) => stockist.city === city).length]));
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<header class="page-hero stockists-hero">
+			<div class="container stockists-hero__grid">
+				<div>
+					<Breadcrumbs crumbs={crumbs} />
+					<h1>Find a cold one</h1>
+					<p class="lede">
+						Kala pours in {STOCKISTS.length} cafes, restaurants and grocers across {CITIES.length} cities. Most keep it in a chilled fridge;
+						the tap room at {SITE.address.streetAddress}, Bandung, has all four flavours every day it is open.
+					</p>
+				</div>
+				<div class="stockists-hero__photos" aria-hidden="true">
+					<Image src={cafeDrinks} alt="" widths={[320, 480, 640]} sizes="(max-width: 1023px) 40vw, 260px" class="stockists-hero__a" loading="eager" />
+					<Image src={cafeCounter} alt="" widths={[320, 480, 640]} sizes="(max-width: 1023px) 40vw, 240px" class="stockists-hero__b" loading="eager" />
+				</div>
+			</div>
+		</header>
+
+		<div class="container finder" data-finder>
+			<div class="finder__bar">
+				<div class="cities" role="group" aria-label="Filter by city">
+					<button class="chip" type="button" data-city="" aria-pressed="true">All cities <span>{STOCKISTS.length}</span></button>
+					{
+						CITIES.map((city) => (
+							<button class="chip" type="button" data-city={city} aria-pressed="false">
+								{city} <span>{counts[city]}</span>
+							</button>
+						))
+					}
+				</div>
+				<div class="finder__row">
+					<div class="search">
+						<label for="stockist-search" class="visually-hidden">Search stockists by name or area</label>
+						<Icon name="search" size={20} />
+						<input id="stockist-search" type="search" placeholder="Search by name or area, for example Kemang" autocomplete="off" data-search />
+					</div>
+					<button class="btn btn--sm finder__more" type="button" aria-expanded="false" aria-controls="more-filters" data-more>
+						<Icon name="filter" size={18} /> Filters <span class="finder__badge" data-more-count hidden></span>
+					</button>
+					<div class="more" id="more-filters" role="group" aria-labelledby="more-title" data-sheet>
+						<div class="more__head">
+							<h2 id="more-title">Filters</h2>
+							<button class="icon-btn" type="button" aria-label="Close filters" data-sheet-close><Icon name="close" /></button>
+						</div>
+						<div class="field more__field">
+							<label for="stockist-type">Type of venue</label>
+							<select id="stockist-type" data-type>
+								<option value="">All types</option>
+								<option value="Cafe">Cafes</option>
+								<option value="Restaurant">Restaurants</option>
+								<option value="Grocer">Grocers</option>
+							</select>
+						</div>
+						<div class="field more__field">
+							<label for="stockist-flavor">Flavour in stock</label>
+							<select id="stockist-flavor" data-flavor>
+								<option value="">Any flavour</option>
+								{FLAVORS.map((flavor) => <option value={flavor.slug}>{flavor.name}</option>)}
+							</select>
+						</div>
+						<label class="toggle">
+							<input type="checkbox" data-chilled />
+							<span class="toggle__track" aria-hidden="true"><span></span></span>
+							Chilled fridge only
+						</label>
+						<button class="btn btn--primary btn--block more__apply" type="button" data-sheet-close>Show <span data-apply-count>{STOCKISTS.length}</span> stockists</button>
+					</div>
+				</div>
+				<p class="finder__count" aria-live="polite" data-count>Showing all {STOCKISTS.length} stockists</p>
+			</div>
+			<div class="sheet-backdrop" data-sheet-backdrop hidden></div>
+
+			<ul class="stockists" data-list>
+				{
+					STOCKISTS.map((stockist) => (
+						<li
+							class="stockist"
+							id={stockist.id}
+							data-stockist
+							data-city={stockist.city}
+							data-type={stockist.type}
+							data-chilled={String(stockist.chilled)}
+							data-flavors={stockist.flavors.join(" ")}
+							data-text={`${stockist.name} ${stockist.area} ${stockist.city} ${stockist.address}`.toLowerCase()}
+						>
+							<div class="stockist__top">
+								<span class="tag">{stockist.type}</span>
+								<span class="stockist__city">{stockist.city}</span>
+							</div>
+							<h3>{stockist.name}</h3>
+							<p class="stockist__line"><Icon name="pin" size={16} /> {stockist.address}</p>
+							<p class="stockist__line"><Icon name="clock" size={16} /> {stockist.hours}</p>
+							<div class="stockist__foot">
+								<ul class="stockist__flavors" aria-label="Flavours in stock">
+									{stockist.flavors.map((slug) => (
+										<li style={`--c:${flavorBySlug(slug).color}`}>
+											<span class="swatch" />
+											{flavorBySlug(slug).name}
+										</li>
+									))}
+								</ul>
+								{stockist.chilled && (
+									<span class="stockist__cold">
+										<Icon name="snow" size={16} /> Chilled
+									</span>
+								)}
+							</div>
+						</li>
+					))
+				}
+			</ul>
+
+			<div class="state finder__empty" data-empty hidden>
+				<span class="state__icon"><Icon name="search" size={30} /></span>
+				<h2>No stockists match</h2>
+				<p>Try another city or fewer filters. Not near a stockist yet? We ship anywhere in Indonesia.</p>
+				<div class="finder__empty-actions">
+					<button class="btn btn--primary" type="button" data-clear>Clear filters</button>
+					<a class="btn" href={href("/shop/")}>Order online</a>
+				</div>
+			</div>
+
+			<aside class="wholesale-note">
+				<h2>Want Kala in your fridge?</h2>
+				<p>Cafes, restaurants and grocers can order from five cases of 24 cans. Write to <a href={`mailto:${SITE.wholesaleEmail}`}>{SITE.wholesaleEmail}</a>.</p>
+			</aside>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	const finder = document.querySelector<HTMLElement>("[data-finder]");
+	const cards = [...document.querySelectorAll<HTMLElement>("[data-stockist]")];
+	const cityButtons = [...document.querySelectorAll<HTMLButtonElement>("[data-city]")].filter((node) => node.tagName === "BUTTON");
+	const search = document.querySelector<HTMLInputElement>("[data-search]");
+	const type = document.querySelector<HTMLSelectElement>("[data-type]");
+	const flavor = document.querySelector<HTMLSelectElement>("[data-flavor]");
+	const chilled = document.querySelector<HTMLInputElement>("[data-chilled]");
+	const count = document.querySelector<HTMLElement>("[data-count]");
+	const empty = document.querySelector<HTMLElement>("[data-empty]");
+	const applyCount = document.querySelector<HTMLElement>("[data-apply-count]");
+	const moreCount = document.querySelector<HTMLElement>("[data-more-count]");
+	let city = "";
+
+	function apply() {
+		const query = (search?.value ?? "").trim().toLowerCase();
+		let shown = 0;
+		const cities = new Set<string>();
+		for (const card of cards) {
+			const match =
+				(!city || card.dataset.city === city) &&
+				(!query || (card.dataset.text ?? "").includes(query)) &&
+				(!type?.value || card.dataset.type === type.value) &&
+				(!flavor?.value || (card.dataset.flavors ?? "").split(" ").includes(flavor.value)) &&
+				(!chilled?.checked || card.dataset.chilled === "true");
+			card.hidden = !match;
+			if (match) {
+				shown += 1;
+				cities.add(card.dataset.city ?? "");
+			}
+		}
+		if (count) {
+			count.textContent = shown
+				? `Showing ${shown} stockist${shown === 1 ? "" : "s"}${city ? ` in ${city}` : ` in ${cities.size} cit${cities.size === 1 ? "y" : "ies"}`}`
+				: "No stockists match these filters";
+		}
+		if (empty) empty.hidden = shown > 0;
+		if (applyCount) applyCount.textContent = String(shown);
+		const extra = [type?.value, flavor?.value, chilled?.checked].filter(Boolean).length;
+		if (moreCount) {
+			moreCount.hidden = !extra;
+			moreCount.textContent = String(extra);
+		}
+	}
+
+	cityButtons.forEach((button) =>
+		button.addEventListener("click", () => {
+			city = button.dataset.city ?? "";
+			cityButtons.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+			apply();
+		}),
+	);
+	search?.addEventListener("input", apply);
+	[type, flavor, chilled].forEach((control) => control?.addEventListener("change", apply));
+	document.querySelector("[data-clear]")?.addEventListener("click", () => {
+		city = "";
+		cityButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.city === "")));
+		if (search) search.value = "";
+		if (type) type.value = "";
+		if (flavor) flavor.value = "";
+		if (chilled) chilled.checked = false;
+		apply();
+	});
+
+	/* On phones the extra filters open as a bottom sheet with focus kept inside. */
+	const more = document.querySelector<HTMLButtonElement>("[data-more]");
+	const sheet = document.querySelector<HTMLElement>("[data-sheet]");
+	const backdrop = document.querySelector<HTMLElement>("[data-sheet-backdrop]");
+	const isSheet = () => matchMedia("(max-width: 699px)").matches;
+	const focusables = () => [...(sheet?.querySelectorAll<HTMLElement>("button, select, input") ?? [])];
+
+	function setSheet(open: boolean) {
+		if (!sheet || !more) return;
+		finder?.classList.toggle("sheet-open", open);
+		more.setAttribute("aria-expanded", String(open));
+		sheet.setAttribute("role", open && isSheet() ? "dialog" : "group");
+		if (open && isSheet()) sheet.setAttribute("aria-modal", "true");
+		else sheet.removeAttribute("aria-modal");
+		if (backdrop) backdrop.hidden = !open;
+		document.documentElement.style.overflow = open && isSheet() ? "hidden" : "";
+		if (open) focusables()[0]?.focus();
+		else more.focus();
+	}
+	more?.addEventListener("click", () => setSheet(more.getAttribute("aria-expanded") !== "true"));
+	sheet?.querySelectorAll("[data-sheet-close]").forEach((button) => button.addEventListener("click", () => setSheet(false)));
+	backdrop?.addEventListener("click", () => setSheet(false));
+	sheet?.addEventListener("keydown", (event) => {
+		if (!finder?.classList.contains("sheet-open")) return;
+		if (event.key === "Escape") setSheet(false);
+		if (event.key !== "Tab" || !isSheet()) return;
+		const items = focusables();
+		const first = items[0];
+		const last = items[items.length - 1];
+		if (event.shiftKey && document.activeElement === first) {
+			event.preventDefault();
+			last?.focus();
+		} else if (!event.shiftKey && document.activeElement === last) {
+			event.preventDefault();
+			first?.focus();
+		}
+	});
+
+	/* Deep links like /stockists/#braga-sore highlight the venue. */
+	const target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+	target?.classList.add("is-target");
+	apply();
+</script>
+
+<style>
+	.stockists-hero {
+		background: radial-gradient(50% 80% at 85% 20%, rgb(76 195 107 / 0.14), transparent 70%);
+	}
+
+	.stockists-hero__grid {
+		display: grid;
+		grid-template-columns: 1.3fr 0.7fr;
+		gap: var(--s-7);
+		align-items: center;
+	}
+
+	.stockists-hero__photos {
+		position: relative;
+		height: 340px;
+	}
+
+	.stockists-hero__photos :global(img) {
+		position: absolute;
+		object-fit: cover;
+		border-radius: var(--r-lg);
+		box-shadow: var(--shadow-2);
+	}
+
+	.stockists-hero__photos :global(.stockists-hero__a) {
+		top: 0;
+		left: 0;
+		width: 58%;
+		height: 300px;
+		transform: rotate(-3deg);
+	}
+
+	.stockists-hero__photos :global(.stockists-hero__b) {
+		right: 0;
+		bottom: 0;
+		width: 52%;
+		height: 260px;
+		transform: rotate(4deg);
+		border: 5px solid var(--stage);
+	}
+
+	.finder {
+		padding-bottom: var(--section);
+	}
+
+	.finder__bar {
+		position: sticky;
+		top: var(--header-h);
+		z-index: 20;
+		display: grid;
+		gap: var(--s-3);
+		padding-block: var(--s-4);
+		background: linear-gradient(var(--stage) 85%, rgb(11 11 15 / 0));
+	}
+
+	.cities {
+		display: flex;
+		gap: var(--s-2);
+		overflow-x: auto;
+		scrollbar-width: none;
+		padding: 2px;
+	}
+
+	.cities .chip {
+		flex: none;
+	}
+
+	.cities .chip span {
+		color: var(--text-3);
+	}
+
+	.cities .chip[aria-pressed="true"] span {
+		color: var(--surface-3);
+	}
+
+	.finder__row {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+
+	.search {
+		position: relative;
+		flex: 1;
+		max-width: 460px;
+		color: var(--text-3);
+	}
+
+	.search :global(.icon) {
+		position: absolute;
+		left: 16px;
+		top: 50%;
+		transform: translateY(-50%);
+	}
+
+	.search input {
+		width: 100%;
+		min-height: 48px;
+		padding: 10px 16px 10px 46px;
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--r-pill);
+		background: var(--surface);
+		color: var(--text);
+	}
+
+	.search input:focus-visible {
+		outline: none;
+		border-color: var(--accent);
+		box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent);
+	}
+
+	.finder__more {
+		display: none;
+	}
+
+	.finder__badge {
+		display: grid;
+		place-items: center;
+		min-width: 22px;
+		height: 22px;
+		border-radius: var(--r-pill);
+		background: var(--accent);
+		color: var(--accent-ink);
+		font-size: 0.75rem;
+	}
+
+	.more {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+
+	.more__head,
+	.more__apply {
+		display: none;
+	}
+
+	.more__field {
+		grid-template-columns: auto;
+	}
+
+	.more__field label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+	}
+
+	.more select {
+		min-height: 48px;
+		border-radius: var(--r-pill);
+	}
+
+	.toggle {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 48px;
+		padding-inline: 4px;
+		font-weight: 600;
+		white-space: nowrap;
+		cursor: pointer;
+	}
+
+	.toggle input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.toggle__track {
+		position: relative;
+		width: 44px;
+		height: 26px;
+		border-radius: var(--r-pill);
+		background: var(--surface-3);
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+
+	.toggle__track span {
+		position: absolute;
+		top: 3px;
+		left: 3px;
+		width: 20px;
+		height: 20px;
+		border-radius: 50%;
+		background: var(--text);
+		transition: transform var(--dur-2) var(--ease-spring);
+	}
+
+	.toggle input:checked + .toggle__track {
+		background: var(--pandan);
+	}
+
+	.toggle input:checked + .toggle__track span {
+		transform: translateX(18px);
+	}
+
+	.toggle input:focus-visible + .toggle__track {
+		outline: 3px solid var(--accent);
+		outline-offset: 2px;
+	}
+
+	.finder__count {
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--text-2);
+	}
+
+	.sheet-backdrop {
+		display: none;
+	}
+
+	.stockists {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-4);
+		margin-top: var(--s-4);
+	}
+
+	.stockist {
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		padding: var(--s-5);
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		background: var(--surface);
+		scroll-margin-top: 220px;
+		animation: card-in var(--dur-3) var(--ease-out) both;
+		transition: border-color var(--dur-2) var(--ease-out);
+	}
+
+	.stockist:hover {
+		border-color: var(--line-strong);
+	}
+
+	.stockist:global(.is-target) {
+		border-color: var(--accent);
+		box-shadow: 0 0 0 1px var(--accent);
+	}
+
+	@keyframes card-in {
+		from {
+			opacity: 0;
+			transform: translateY(6px);
+		}
+	}
+
+	.stockist__top {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-bottom: var(--s-2);
+	}
+
+	.stockist__city {
+		font-size: var(--step--1);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--text-2);
+	}
+
+	.stockist h3 {
+		font-size: var(--step-2);
+	}
+
+	.stockist__line {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+		font-size: 0.9375rem;
+		color: var(--text-2);
+	}
+
+	.stockist__line :global(.icon) {
+		flex: none;
+		margin-top: 4px;
+	}
+
+	.stockist__foot {
+		display: flex;
+		justify-content: space-between;
+		align-items: flex-end;
+		gap: var(--s-3);
+		margin-top: var(--s-3);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--line);
+	}
+
+	.stockist__flavors {
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px 12px;
+		font-size: 0.8125rem;
+		color: var(--text-2);
+	}
+
+	.stockist__flavors li {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.stockist__flavors .swatch {
+		width: 10px;
+		height: 10px;
+	}
+
+	.stockist__cold {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		flex: none;
+		font-size: 0.8125rem;
+		font-weight: 700;
+		color: #9ee6b4;
+	}
+
+	.finder__empty {
+		margin-top: var(--s-4);
+	}
+
+	.finder__empty-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+	}
+
+	.wholesale-note {
+		margin-top: var(--s-8);
+		padding: var(--s-6);
+		border-radius: var(--r-lg);
+		border: 1px dashed var(--line-strong);
+	}
+
+	.wholesale-note h2 {
+		font-size: var(--step-3);
+	}
+
+	.wholesale-note p {
+		margin-top: var(--s-2);
+		color: var(--text-2);
+	}
+
+	.wholesale-note a {
+		display: inline-block;
+		color: var(--text);
+		font-weight: 700;
+	}
+
+	@media (max-width: 1023px) {
+		.stockists-hero__grid {
+			grid-template-columns: 1fr 0.8fr;
+		}
+
+		.stockists {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.more {
+			flex-wrap: wrap;
+		}
+
+		.finder__row {
+			flex-wrap: wrap;
+		}
+
+		.search {
+			flex-basis: 100%;
+			max-width: none;
+		}
+	}
+
+	@media (max-width: 699px) {
+		.stockists-hero__grid {
+			grid-template-columns: 1fr;
+		}
+
+		.stockists-hero__photos {
+			height: 240px;
+		}
+
+		.stockists-hero__photos :global(.stockists-hero__a) {
+			height: 210px;
+		}
+
+		.stockists-hero__photos :global(.stockists-hero__b) {
+			height: 180px;
+		}
+
+		.finder__row {
+			flex-wrap: nowrap;
+		}
+
+		.search {
+			flex-basis: auto;
+		}
+
+		.finder__more {
+			display: inline-flex;
+			flex: none;
+		}
+
+		.more {
+			position: fixed;
+			inset: auto 0 0;
+			z-index: 130;
+			display: grid;
+			gap: var(--s-4);
+			padding: var(--s-5) var(--gutter) max(var(--s-5), env(safe-area-inset-bottom));
+			border-radius: var(--r-xl) var(--r-xl) 0 0;
+			border-top: 1px solid var(--line-strong);
+			background: var(--surface);
+			box-shadow: var(--shadow-2);
+			transform: translateY(105%);
+			visibility: hidden;
+			transition:
+				transform var(--dur-3) var(--ease-out),
+				visibility var(--dur-3);
+		}
+
+		.finder:global(.sheet-open) .more {
+			transform: none;
+			visibility: visible;
+		}
+
+		.more__head {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+		}
+
+		.more__head h2 {
+			font-size: var(--step-3);
+		}
+
+		.more__field label {
+			position: static;
+			width: auto;
+			height: auto;
+			clip: auto;
+		}
+
+		.more select {
+			border-radius: var(--r-md);
+		}
+
+		.more__apply {
+			display: inline-flex;
+		}
+
+		.sheet-backdrop:not([hidden]) {
+			display: block;
+			position: fixed;
+			inset: 0;
+			z-index: 125;
+			background: rgb(0 0 0 / 0.6);
+		}
+
+		.stockists {
+			grid-template-columns: 1fr;
+		}
+
+		.stockist__foot {
+			flex-wrap: wrap;
+		}
+	}
+</style>

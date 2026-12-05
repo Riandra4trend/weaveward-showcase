@@ -1,0 +1,292 @@
+---
+import { href, itemListNode, webPageNode } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Contour from "../../components/Contour.astro";
+import Icon from "../../components/Icon.astro";
+import { GUIDES } from "../../data/brew";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { photo } from "../../lib/photos";
+
+const title = "Coffee Brew Guides: V60, French Press, Tubruk";
+const description =
+	"Step by step brew guides from the Lereng bar team for V60 pour-over, French press and kopi tubruk, each with a ratio calculator and a built-in step timer.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Brew guides", path: "/brew/" },
+];
+const basics = [
+	{ icon: "bean" as const, title: "Fresh beans", text: "Brew between 5 and 30 days after the roast date printed on every bag." },
+	{ icon: "grind" as const, title: "Grind just before", text: "Ground coffee loses most of its aroma within 15 minutes." },
+	{ icon: "scale" as const, title: "Weigh, do not scoop", text: "A scale makes your best cup repeatable. Start at 1:16 and adjust." },
+	{ icon: "drop" as const, title: "Good water", text: "Filtered or low mineral bottled water. Coffee is 98 percent water." },
+];
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path: "/brew/", name: title, description, hasBreadcrumb: true }),
+	itemListNode(
+		"/brew/",
+		GUIDES.map((guide) => ({ name: guide.title, path: `/brew/${guide.slug}/` })),
+		"Lereng brew guides",
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} crumbs={crumbs}>
+	<main id="main">
+		<section class="brew-hero">
+			<div class="contour-bg"><Contour seed={33} color="#2a1a12" opacity={0.1} width={1600} height={600} hills={[{ x: 0.1, y: 0.2, rings: 18, step: 26 }]} /></div>
+			<div class="container brew-hero-inner">
+				<Breadcrumbs crumbs={crumbs} />
+				<h1>Brew <span class="wonk">better</span> at home</h1>
+				<p class="lede">The same recipes our bar team uses at the roastery cafe, with a ratio calculator that rescales every step and a timer that walks you through the pours.</p>
+			</div>
+		</section>
+
+		<section class="container guides" aria-label="Guides">
+			{
+				GUIDES.map((guide, index) => (
+					<article class:list={["guide", index % 2 === 1 && "guide-flip"]}>
+						<div class="guide-photo">
+							<Picture src={photo(guide.photo)} alt={guide.photoAlt} widths={[420, 640, 900]} sizes="(max-width: 900px) 92vw, 45vw" formats={["avif", "webp"]} loading={index === 0 ? "eager" : "lazy"} />
+						</div>
+						<div class="guide-copy">
+							<p class="eyebrow">{guide.difficulty} · {guide.totalTime}</p>
+							<h2>
+								<a href={href(`/brew/${guide.slug}/`)}>{guide.name}</a>
+							</h2>
+							<p class="guide-short">{guide.short}</p>
+							<dl class="guide-stats">
+								<div><dt>Ratio</dt><dd>1:{guide.ratio}</dd></div>
+								<div><dt>Dose</dt><dd>{guide.dose} g to {guide.dose * guide.ratio} g</dd></div>
+								<div><dt>Grind</dt><dd>{guide.grind.split(",")[0]}</dd></div>
+								<div><dt>Water</dt><dd>{guide.temp.split(",")[0]}</dd></div>
+							</dl>
+							<span class="arrow-link" aria-hidden="true">Open the guide <Icon name="arrowRight" size={18} /></span>
+						</div>
+					</article>
+				))
+			}
+		</section>
+
+		<section class="section basics" aria-labelledby="basics-title">
+			<div class="container">
+				<h2 id="basics-title">Four habits that matter more than gear</h2>
+				<ul class="basics-grid">
+					{
+						basics.map((item) => (
+							<li>
+								<span class="b-icon"><Icon name={item.icon} size={26} /></span>
+								<h3>{item.title}</h3>
+								<p>{item.text}</p>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section cheat" aria-labelledby="cheat-title">
+			<div class="container">
+				<h2 id="cheat-title">Cheat sheet</h2>
+				<div class="table-wrap">
+					<table>
+						<caption class="sr-only">Brew method ratios, grinds, temperatures and times</caption>
+						<thead>
+							<tr><th scope="col">Method</th><th scope="col">Ratio</th><th scope="col">Grind</th><th scope="col">Water</th><th scope="col">Time</th></tr>
+						</thead>
+						<tbody>
+							{
+								GUIDES.map((guide) => (
+									<tr>
+										<th scope="row"><a class="text-link" href={href(`/brew/${guide.slug}/`)}>{guide.name}</a></th>
+										<td>1:{guide.ratio}</td>
+										<td>{guide.grind}</td>
+										<td>{guide.temp}</td>
+										<td>{guide.totalTime}</td>
+									</tr>
+								))
+							}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.brew-hero {
+		position: relative;
+		overflow: hidden;
+		padding-block: var(--space-5) var(--space-8);
+	}
+	.brew-hero-inner {
+		position: relative;
+	}
+	.brew-hero h1 {
+		margin-block: var(--space-5) var(--space-4);
+	}
+	.guides {
+		display: grid;
+		gap: var(--space-8);
+		padding-bottom: var(--space-8);
+	}
+	.guide {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: clamp(var(--space-6), 5vw, var(--space-9));
+		align-items: center;
+	}
+	.guide-flip .guide-photo {
+		order: 2;
+	}
+	.guide-photo {
+		aspect-ratio: 4 / 3;
+		border-radius: var(--r-xl);
+		overflow: hidden;
+	}
+	.guide-photo :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 700ms var(--ease-out);
+	}
+	.guide:hover .guide-photo :global(img) {
+		transform: scale(1.04);
+	}
+	.guide h2 a {
+		text-decoration: none;
+	}
+	.guide h2 a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+	}
+	.guide:has(h2 a:focus-visible) {
+		outline: 3px solid var(--focus);
+		outline-offset: 8px;
+		border-radius: var(--r-xl);
+	}
+	.guide h2 a:focus-visible {
+		outline: none;
+	}
+	.guide-short {
+		font-size: var(--step-1);
+		color: var(--muted);
+		margin-block: var(--space-3) var(--space-5);
+	}
+	.guide-stats {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-3);
+		margin: 0 0 var(--space-5);
+	}
+	.guide-stats div {
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--r-md);
+		background: var(--paper);
+		border: 1px solid var(--line);
+	}
+	.guide-stats dt {
+		font-size: 0.8125rem;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--clay-ink);
+	}
+	.guide-stats dd {
+		margin: 2px 0 0;
+		font-weight: 600;
+	}
+	.basics {
+		background: var(--paper);
+	}
+	.basics h2 {
+		margin-bottom: var(--space-6);
+		max-width: 20ch;
+	}
+	.basics-grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: var(--space-5);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.basics-grid li {
+		padding: var(--space-5);
+		border-radius: var(--r-lg);
+		background: var(--cream);
+	}
+	.b-icon {
+		display: grid;
+		place-items: center;
+		width: 52px;
+		height: 52px;
+		border-radius: var(--r-md);
+		background: var(--clay-soft);
+		color: var(--clay-deep);
+		margin-bottom: var(--space-4);
+	}
+	.basics-grid h3 {
+		margin-bottom: var(--space-2);
+	}
+	.basics-grid p {
+		color: var(--muted);
+	}
+	.cheat h2 {
+		margin-bottom: var(--space-5);
+	}
+	.table-wrap {
+		overflow-x: auto;
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--paper);
+	}
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		min-width: 640px;
+	}
+	th,
+	td {
+		padding: var(--space-4) var(--space-5);
+		text-align: left;
+		border-bottom: 1px solid var(--line);
+		vertical-align: top;
+	}
+	thead th {
+		font-size: 0.8125rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--muted);
+		background: var(--cream-2);
+	}
+	tbody tr:last-child th,
+	tbody tr:last-child td {
+		border-bottom: 0;
+	}
+	@media (max-width: 1100px) {
+		.basics-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	@media (max-width: 900px) {
+		.guide {
+			grid-template-columns: 1fr;
+			gap: var(--space-5);
+		}
+		.guide-flip .guide-photo {
+			order: 0;
+		}
+		.guides {
+			gap: var(--space-8);
+		}
+	}
+	@media (max-width: 560px) {
+		.basics-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

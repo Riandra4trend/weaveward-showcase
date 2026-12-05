@@ -1,0 +1,573 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { CATEGORIES, type Category, MATERIAL_LABELS, type Material, type Product, ROOMS } from "../data/products";
+import Icon from "./Icon.astro";
+import ProductCard from "./ProductCard.astro";
+
+interface Props {
+	products: Product[];
+	active?: Category;
+	total: number;
+}
+
+const { products, active, total } = Astro.props;
+const materials = (Object.keys(MATERIAL_LABELS) as Material[]).filter((key) => products.some((product) => product.materials.includes(key)));
+const rooms = ROOMS.filter((room) => products.some((product) => product.rooms.includes(room.key)));
+const prices = [
+	{ value: "", label: "Any price" },
+	{ value: "0-2000000", label: `Under ${formatRupiah(2000000)}` },
+	{ value: "2000000-10000000", label: `${formatRupiah(2000000)} to ${formatRupiah(10000000)}` },
+	{ value: "10000000-", label: `Over ${formatRupiah(10000000)}` },
+];
+const withModel = products.filter((product) => product.model).length;
+---
+
+<div class="shop" data-shop>
+	<nav class="tabs" aria-label="Categories">
+		<a class="chip" href={href("/shop/")} aria-current={!active ? "page" : undefined}>All <span class="count">{total}</span></a>
+		{
+			CATEGORIES.map((category) => (
+				<a class="chip" href={href(`/shop/${category.key}/`)} aria-current={active === category.key ? "page" : undefined}>
+					{category.label}
+				</a>
+			))
+		}
+	</nav>
+
+	<div class="toolbar">
+		<button class="btn btn--ghost btn--sm filters-open" type="button" data-filters-open aria-controls="shop-filters" aria-expanded="false">
+			<Icon name="filter" />
+			Filters <span class="filters-badge" data-filter-count hidden>0</span>
+		</button>
+		<p class="result-count" data-result-count aria-live="polite">{products.length} pieces</p>
+		<div class="sort">
+			<label for="shop-sort">Sort</label>
+			<select class="select" id="shop-sort" data-sort>
+				<option value="featured">Featured</option>
+				<option value="price-asc">Price, low to high</option>
+				<option value="price-desc">Price, high to low</option>
+				<option value="rating">Top rated</option>
+			</select>
+		</div>
+	</div>
+
+	<div class="layout">
+		<aside class="filters" id="shop-filters" data-filters aria-label="Filters">
+			<div class="filters__head">
+				<h2>Filters</h2>
+				<button class="icon-btn" type="button" data-filters-close aria-label="Close filters"><Icon name="close" /></button>
+			</div>
+			<form class="filters__body" data-filter-form>
+				<div class="field">
+					<label for="shop-q">Search</label>
+					<div class="search-input">
+						<Icon name="search" />
+						<input class="input" id="shop-q" name="q" type="search" placeholder="Teak, velvet, pendant" autocomplete="off" />
+					</div>
+				</div>
+
+				<label class="toggle">
+					<input type="checkbox" name="ar" value="1" />
+					<span class="toggle__track" aria-hidden="true"></span>
+					<span>
+						<strong>3D and AR ready</strong>
+						<span class="toggle__hint">{withModel} pieces you can turn and place</span>
+					</span>
+				</label>
+
+				<fieldset>
+					<legend>Room</legend>
+					{
+						rooms.map((room) => (
+							<label class="check">
+								<input type="checkbox" name="room" value={room.key} />
+								<span class="check__box" aria-hidden="true">
+									<Icon name="check" />
+								</span>
+								{room.label}
+							</label>
+						))
+					}
+				</fieldset>
+
+				<fieldset>
+					<legend>Material</legend>
+					{
+						materials.map((material) => (
+							<label class="check">
+								<input type="checkbox" name="material" value={material} />
+								<span class="check__box" aria-hidden="true">
+									<Icon name="check" />
+								</span>
+								{MATERIAL_LABELS[material]}
+							</label>
+						))
+					}
+				</fieldset>
+
+				<fieldset>
+					<legend>Price</legend>
+					{
+						prices.map((price, index) => (
+							<label class="check check--radio">
+								<input type="radio" name="price" value={price.value} checked={index === 0} />
+								<span class="check__box" aria-hidden="true" />
+								{price.label}
+							</label>
+						))
+					}
+				</fieldset>
+			</form>
+			<div class="filters__foot">
+				<button class="btn btn--ghost btn--sm" type="button" data-filters-clear>Clear all</button>
+				<button class="btn btn--sm" type="button" data-filters-apply>Show <span data-apply-count>{products.length}</span> pieces</button>
+			</div>
+		</aside>
+		<div class="filters-scrim" data-filters-scrim hidden></div>
+
+		<div class="results">
+			<div class="active-filters" data-active-filters hidden></div>
+			<div class="grid" data-grid>
+				{products.map((product, index) => <ProductCard product={product} level="h2" eager={index < 2} />)}
+			</div>
+			<div class="empty" data-empty hidden>
+				<svg viewBox="0 0 120 90" aria-hidden="true">
+					<ellipse cx="60" cy="80" rx="44" ry="6" fill="#232120" opacity=".1"></ellipse>
+					<path d="M26 74V42c0-18 15-32 34-32s34 14 34 32v32" fill="none" stroke="#232120" stroke-width="2.5"></path>
+					<path d="M44 74V48a16 16 0 0 1 32 0v26" fill="#f2e0d6" stroke="#a24e30" stroke-width="2"></path>
+				</svg>
+				<h2>No pieces match those filters</h2>
+				<p>Try removing a material or widening the price range. Our showroom team can also source custom sizes in teak.</p>
+				<button class="btn btn--ghost" type="button" data-filters-clear>Clear all filters</button>
+			</div>
+		</div>
+	</div>
+</div>
+
+<script>
+	import "../scripts/shop";
+	import "../scripts/card-viewers";
+</script>
+
+<style>
+	.tabs {
+		display: flex;
+		gap: var(--space-2);
+		margin-bottom: var(--space-5);
+		overflow-x: auto;
+		scrollbar-width: none;
+		padding-bottom: 2px;
+	}
+
+	.tabs .chip {
+		flex: none;
+	}
+
+	.toolbar {
+		display: flex;
+		align-items: center;
+		gap: var(--space-4);
+		padding-block: var(--space-4);
+		border-block: 1px solid var(--line);
+		margin-bottom: var(--space-6);
+	}
+
+	.filters-open {
+		display: none;
+	}
+
+	.filters-badge {
+		display: inline-grid;
+		place-items: center;
+		min-width: 22px;
+		height: 22px;
+		padding: 0 6px;
+		border-radius: var(--r-pill);
+		background: var(--clay-deep);
+		color: #fff;
+		font-size: 0.75rem;
+	}
+
+	.result-count {
+		font-weight: 500;
+		color: var(--ink-2);
+	}
+
+	.sort {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		margin-left: auto;
+	}
+
+	.sort label {
+		font-size: 0.9375rem;
+		font-weight: 600;
+	}
+
+	.sort .select {
+		width: auto;
+		min-height: 44px;
+	}
+
+	.layout {
+		display: grid;
+		grid-template-columns: 260px minmax(0, 1fr);
+		gap: var(--space-7);
+		align-items: start;
+	}
+
+	.filters {
+		position: sticky;
+		top: calc(var(--header-h) + var(--space-5));
+		max-height: calc(100vh - var(--header-h) - var(--space-7));
+		overflow-y: auto;
+		scrollbar-width: thin;
+	}
+
+	.filters__head {
+		display: none;
+	}
+
+	.filters__body {
+		display: grid;
+		gap: var(--space-6);
+	}
+
+	.filters__foot {
+		display: none;
+	}
+
+	.search-input {
+		position: relative;
+	}
+
+	.search-input :global(svg) {
+		position: absolute;
+		left: 14px;
+		top: 50%;
+		width: 20px;
+		height: 20px;
+		transform: translateY(-50%);
+		color: var(--ink-2);
+		pointer-events: none;
+	}
+
+	.search-input .input {
+		padding-left: 44px;
+	}
+
+	fieldset {
+		display: grid;
+		gap: 2px;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	legend {
+		margin-bottom: var(--space-2);
+		font-weight: 600;
+	}
+
+	.check {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		min-height: 40px;
+		cursor: pointer;
+		font-size: 0.9875rem;
+	}
+
+	.check input,
+	.toggle input {
+		position: absolute;
+		opacity: 0;
+		width: 1px;
+		height: 1px;
+	}
+
+	.check__box {
+		display: grid;
+		place-items: center;
+		width: 22px;
+		height: 22px;
+		flex: none;
+		border: 1.5px solid #a99e8d;
+		border-radius: 6px;
+		background: var(--linen);
+		color: #fff;
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			border-color var(--dur-1) var(--ease-out);
+	}
+
+	.check__box :global(svg) {
+		width: 16px;
+		height: 16px;
+		opacity: 0;
+		transform: scale(0.6);
+		transition:
+			opacity var(--dur-1) var(--ease-out),
+			transform var(--dur-2) var(--ease-spring);
+	}
+
+	.check:hover .check__box {
+		border-color: var(--ink);
+	}
+
+	.check input:checked + .check__box {
+		background: var(--ink);
+		border-color: var(--ink);
+	}
+
+	.check input:checked + .check__box :global(svg) {
+		opacity: 1;
+		transform: none;
+	}
+
+	.check input:focus-visible + .check__box,
+	.toggle input:focus-visible + .toggle__track {
+		outline: 2px solid var(--clay-deep);
+		outline-offset: 2px;
+	}
+
+	.check--radio .check__box {
+		border-radius: 50%;
+	}
+
+	.check--radio input:checked + .check__box {
+		background: var(--linen);
+		box-shadow: inset 0 0 0 5px var(--ink);
+	}
+
+	.toggle {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--space-3);
+		padding: var(--space-4);
+		border-radius: var(--r-md);
+		background: var(--clay-soft);
+		cursor: pointer;
+	}
+
+	.toggle__track {
+		position: relative;
+		width: 42px;
+		height: 24px;
+		flex: none;
+		margin-top: 2px;
+		border-radius: var(--r-pill);
+		background: #c8b6a8;
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+
+	.toggle__track::after {
+		content: "";
+		position: absolute;
+		top: 3px;
+		left: 3px;
+		width: 18px;
+		height: 18px;
+		border-radius: 50%;
+		background: #fff;
+		box-shadow: var(--shadow-1);
+		transition: transform var(--dur-2) var(--ease-spring);
+	}
+
+	.toggle input:checked + .toggle__track {
+		background: var(--clay-deep);
+	}
+
+	.toggle input:checked + .toggle__track::after {
+		transform: translateX(18px);
+	}
+
+	.toggle strong {
+		display: block;
+		font-size: 0.9875rem;
+	}
+
+	.toggle__hint {
+		font-size: 0.875rem;
+		color: #6b4a3c;
+	}
+
+	.active-filters {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin-bottom: var(--space-5);
+	}
+
+	.active-filters :global(button) {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 36px;
+		padding: 0 10px 0 14px;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--sand);
+		font-size: 0.875rem;
+		font-weight: 500;
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+
+	.active-filters :global(button:hover) {
+		background: #d8cdbd;
+	}
+
+	.active-filters :global(svg) {
+		width: 16px;
+		height: 16px;
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--space-7) var(--space-5);
+	}
+
+	.grid :global([data-product-card].is-hidden) {
+		display: none;
+	}
+
+	.empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--space-3);
+		padding: var(--space-9) var(--space-5);
+		border: 1px dashed var(--line);
+		border-radius: var(--r-xl);
+		text-align: center;
+	}
+
+	.empty svg {
+		width: 120px;
+	}
+
+	.empty h2 {
+		font-size: var(--step-3);
+	}
+
+	.empty p {
+		max-width: 44ch;
+		color: var(--ink-2);
+	}
+
+	.filters-scrim {
+		display: none;
+	}
+
+	@media (max-width: 1099px) {
+		.filters-open {
+			display: inline-flex;
+		}
+
+		.layout {
+			grid-template-columns: 1fr;
+		}
+
+		.filters {
+			position: fixed;
+			z-index: 95;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			top: auto;
+			display: flex;
+			flex-direction: column;
+			max-height: 88vh;
+			padding: 0;
+			border-radius: var(--r-xl) var(--r-xl) 0 0;
+			background: var(--paper);
+			box-shadow: var(--shadow-3);
+			overflow: hidden;
+			transform: translateY(105%);
+			visibility: hidden;
+			transition:
+				transform var(--dur-3) var(--ease-out),
+				visibility 0s linear var(--dur-3);
+		}
+
+		.filters:global(.is-open) {
+			transform: none;
+			visibility: visible;
+			transition: transform var(--dur-3) var(--ease-out);
+		}
+
+		.filters__head {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			padding: var(--space-4) var(--space-5);
+			border-bottom: 1px solid var(--line);
+		}
+
+		.filters__head h2 {
+			font-size: var(--step-2);
+		}
+
+		.filters__body {
+			flex: 1;
+			padding: var(--space-5);
+			overflow-y: auto;
+		}
+
+		.filters__foot {
+			display: flex;
+			gap: var(--space-3);
+			padding: var(--space-4) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom));
+			border-top: 1px solid var(--line);
+		}
+
+		.filters__foot .btn:last-child {
+			flex: 1;
+		}
+
+		.filters-scrim {
+			position: fixed;
+			inset: 0;
+			z-index: 94;
+			display: block;
+			background: rgb(35 33 32 / 0.4);
+		}
+
+		.grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 860px) {
+		.grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--space-6) var(--space-4);
+		}
+	}
+
+	@media (max-width: 560px) {
+		.toolbar {
+			flex-wrap: wrap;
+			gap: var(--space-3);
+		}
+
+		.result-count {
+			order: 3;
+			width: 100%;
+			font-size: 0.9375rem;
+		}
+
+		.sort label {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0, 0, 0, 0);
+		}
+
+		.grid {
+			gap: var(--space-6) var(--space-3);
+		}
+	}
+</style>

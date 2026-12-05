@@ -1,0 +1,583 @@
+---
+import { breadcrumbNode, formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import CanImage from "../components/CanImage.astro";
+import Icon from "../components/Icon.astro";
+import { FLAVORS, VOLUME_ML } from "../data/flavors";
+import { BUNDLES, PACKS } from "../data/products";
+import { POLICY } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const path = "/shop/";
+const title = "Shop Sparkling Drinks, Packs and Bundles | Kala Sparkling";
+const description =
+	"Buy Kala botanical sparkling drinks: single cans from Rp 19.000, 6 and 12-packs per flavour, and mixed bundles. Free shipping across Indonesia from Rp 200.000.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Shop", path },
+];
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		[
+			...FLAVORS.map((flavor) => ({ name: `Kala ${flavor.name}`, path: `/flavors/${flavor.slug}/` })),
+			...BUNDLES.map((bundle) => ({ name: `Kala ${bundle.name}`, path: `/shop/#${bundle.id}` })),
+		],
+		"Kala Sparkling shop",
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<header class="page-hero shop-hero">
+			<div class="container shop-hero__grid">
+				<div>
+					<Breadcrumbs crumbs={crumbs} />
+					<h1>The shop</h1>
+					<p class="lede">
+						Single {VOLUME_ML} ml cans from {formatRupiah(PACKS[0]?.price ?? 0)}, packs of 6 and 12 per flavour, and mixed bundles
+						from {formatRupiah(BUNDLES[0]?.price ?? 0)}. Free shipping across Indonesia from {formatRupiah(POLICY.freeShippingFrom)}.
+					</p>
+					<ul class="shop-hero__perks">
+						<li><Icon name="truck" size={18} /> JNE REG and SiCepat REG nationwide, GoSend Same Day in Jakarta and Bandung</li>
+						<li><Icon name="clock" size={18} /> Paid before 13.00 WIB? It leaves Bandung today</li>
+						<li><Icon name="shield" size={18} /> Dented can replaced free within 7 days</li>
+					</ul>
+				</div>
+				<div class="shop-hero__art">
+					<CanImage subject="lineup" alt="The four Kala flavours side by side" sizes="(max-width: 1023px) 80vw, 520px" widths={[480, 800, 1200]} eager />
+				</div>
+			</div>
+		</header>
+
+		<div class="container">
+			<div class="filters" role="toolbar" aria-label="Filter products">
+				<button class="chip" type="button" data-filter="all" aria-pressed="true">All <span>7</span></button>
+				<button class="chip" type="button" data-filter="singles" aria-pressed="false">By flavour <span>4</span></button>
+				<button class="chip" type="button" data-filter="bundles" aria-pressed="false">Mixed bundles <span>3</span></button>
+			</div>
+
+			<section id="singles" class="shop-group" data-group="singles" aria-labelledby="singles-title">
+				<div class="shop-group__head">
+					<h2 id="singles-title">By flavour</h2>
+					<p>Pick a pack size on each card. Price per can drops from Rp 19.000 to Rp 17.000 in a 12-pack.</p>
+				</div>
+				<ul class="product-grid">
+					{
+						FLAVORS.map((flavor) => (
+							<li class="product" style={`--c:${flavor.color};--d:${flavor.deep};--k:${flavor.ink}`} data-product>
+								<a class="product__media" href={href(`/flavors/${flavor.slug}/`)} tabindex="-1" aria-hidden="true">
+									<CanImage subject={flavor.slug} alt="" sizes="(max-width: 699px) 40vw, 200px" widths={[240, 400]} class="product__img" />
+								</a>
+								<div class="product__body">
+									<h3>
+										<a href={href(`/flavors/${flavor.slug}/`)}>{flavor.name}</a>
+									</h3>
+									<p class="product__meta">
+										{flavor.english}. {flavor.kcal} kcal, {flavor.sugar} g sugar
+									</p>
+									<fieldset class="sizes">
+										<legend class="visually-hidden">Pack size for {flavor.name}</legend>
+										{PACKS.map((pack, index) => (
+											<label>
+												<input type="radio" name={`size-${flavor.slug}`} value={`${flavor.slug}-${pack.size}`} data-price={pack.price} checked={index === 0} />
+												<span>{pack.size === 1 ? "Single" : `${pack.size}-pack`}</span>
+											</label>
+										))}
+									</fieldset>
+									<div class="product__foot">
+										<p class="product__price" data-price-label>
+											{formatRupiah(PACKS[0]?.price ?? 0)}
+										</p>
+										<button class="btn btn--sm product__add" type="button" data-add={`${flavor.slug}-1`}>
+											<Icon name="plus" size={18} class="add-icon" />
+											<Icon name="check" size={18} class="added-icon" />
+											<span data-add-label>Add</span>
+										</button>
+									</div>
+								</div>
+							</li>
+						))
+					}
+				</ul>
+			</section>
+
+			<section id="bundles" class="shop-group" data-group="bundles" aria-labelledby="bundles-title">
+				<div class="shop-group__head">
+					<h2 id="bundles-title">Mixed bundles</h2>
+					<p>Every bundle holds all four flavours in equal numbers, packed in a recycled-card sleeve.</p>
+				</div>
+				<ul class="bundle-grid">
+					{
+						BUNDLES.map((bundle, index) => (
+							<li class:list={["bundle", { "bundle--feature": index === 1 }]} id={bundle.id}>
+								{index === 1 && <span class="bundle__flag">Best seller</span>}
+								<CanImage subject="lineup" alt="" sizes="(max-width: 1023px) 90vw, 380px" widths={[480, 800]} class="bundle__img" />
+								<h3>{bundle.name}</h3>
+								<p class="bundle__detail">{bundle.detail}</p>
+								<p class="bundle__desc">{bundle.description}</p>
+								<p class="bundle__contents">
+									<span class="visually-hidden">Contents: </span>
+									{bundle.contents}
+								</p>
+								<div class="product__foot">
+									<p class="product__price">
+										{formatRupiah(bundle.price)}
+										<span>{formatRupiah(Math.round(bundle.price / bundle.cans))} per can</span>
+									</p>
+									<button class="btn btn--sm product__add" type="button" data-add={bundle.id}>
+										<Icon name="plus" size={18} class="add-icon" />
+										<Icon name="check" size={18} class="added-icon" />
+										<span data-add-label>Add</span>
+									</button>
+								</div>
+							</li>
+						))
+					}
+				</ul>
+			</section>
+
+			<section class="wholesale" aria-labelledby="wholesale-title">
+				<div>
+					<h2 id="wholesale-title">Pouring Kala at your cafe?</h2>
+					<p>Wholesale starts at five cases of 24 cans, delivered chilled in Jakarta and Bandung. Write to us for the price list.</p>
+				</div>
+				<a class="btn btn--light" href="mailto:wholesale@kala.example">wholesale@kala.example</a>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+
+	/* Pack size on each flavour card drives its price and add button. */
+	document.querySelectorAll<HTMLElement>("[data-product]").forEach((card) => {
+		const button = card.querySelector<HTMLButtonElement>("[data-add]");
+		const price = card.querySelector<HTMLElement>("[data-price-label]");
+		card.addEventListener("change", (event) => {
+			const input = event.target as HTMLInputElement;
+			if (!button || !price || input.type !== "radio") return;
+			button.dataset.add = input.value;
+			price.textContent = formatRupiah(Number(input.dataset.price));
+		});
+	});
+
+	/* Filter chips show all products, flavours only or bundles only. */
+	const chips = document.querySelectorAll<HTMLButtonElement>("[data-filter]");
+	const groups = document.querySelectorAll<HTMLElement>("[data-group]");
+	chips.forEach((chip) =>
+		chip.addEventListener("click", () => {
+			const filter = chip.dataset.filter;
+			chips.forEach((other) => other.setAttribute("aria-pressed", String(other === chip)));
+			groups.forEach((group) => (group.hidden = filter !== "all" && group.dataset.group !== filter));
+		}),
+	);
+</script>
+
+<style>
+	.shop-hero {
+		background:
+			radial-gradient(40% 80% at 90% 10%, rgb(246 195 51 / 0.16), transparent 70%),
+			radial-gradient(40% 80% at 70% 90%, rgb(232 53 138 / 0.12), transparent 70%);
+	}
+
+	.shop-hero__grid {
+		display: grid;
+		grid-template-columns: 1.1fr 0.9fr;
+		gap: var(--s-7);
+		align-items: center;
+	}
+
+	.shop-hero__art {
+		filter: drop-shadow(0 30px 50px rgb(0 0 0 / 0.6));
+	}
+
+	.shop-hero__art :global(img) {
+		width: 100%;
+		height: auto;
+	}
+
+	.shop-hero__perks {
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-5);
+		margin-top: var(--s-6);
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+
+	.shop-hero__perks li {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.shop-hero__perks :global(.icon) {
+		color: var(--accent);
+	}
+
+	.filters {
+		position: sticky;
+		top: calc(var(--header-h) + 8px);
+		z-index: 10;
+		display: flex;
+		gap: var(--s-2);
+		width: fit-content;
+		max-width: 100%;
+		padding: 6px;
+		border: 1px solid var(--line);
+		border-radius: var(--r-pill);
+		background: rgb(20 20 27 / 0.9);
+		backdrop-filter: blur(12px);
+		overflow-x: auto;
+	}
+
+	.filters .chip {
+		flex: none;
+		border-color: transparent;
+	}
+
+	.filters .chip span {
+		color: var(--text-3);
+		font-weight: 600;
+	}
+
+	.filters .chip[aria-pressed="true"] span {
+		color: var(--surface-3);
+	}
+
+	.shop-group {
+		padding-top: var(--s-8);
+		scroll-margin-top: calc(var(--header-h) + 80px);
+	}
+
+	.shop-group__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--s-3) var(--s-6);
+		margin-bottom: var(--s-6);
+	}
+
+	.shop-group__head h2 {
+		font-size: var(--step-4);
+	}
+
+	.shop-group__head p {
+		max-width: 52ch;
+		color: var(--text-2);
+	}
+
+	.product-grid {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--s-4);
+	}
+
+	.product {
+		display: grid;
+		grid-template-rows: auto 1fr;
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		background: var(--surface);
+		overflow: hidden;
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+
+	.product:hover {
+		border-color: color-mix(in srgb, var(--c) 60%, transparent);
+		transform: translateY(-3px);
+	}
+
+	.product__media {
+		display: grid;
+		place-items: center;
+		height: 280px;
+		padding-top: var(--s-5);
+		background:
+			radial-gradient(50% 60% at 50% 55%, color-mix(in srgb, var(--c) 75%, transparent), transparent 80%),
+			var(--d);
+	}
+
+	.product__media :global(.product__img) {
+		height: 240px;
+		width: auto;
+		object-fit: contain;
+		transition: transform var(--dur-3) var(--ease-spring);
+	}
+
+	.product:hover .product__media :global(.product__img) {
+		transform: rotate(-5deg) translateY(-6px);
+	}
+
+	.product__body {
+		display: grid;
+		align-content: start;
+		gap: var(--s-3);
+		padding: var(--s-5);
+	}
+
+	.product h3 {
+		font-size: var(--step-3);
+		color: var(--c);
+	}
+
+	.product h3 a {
+		text-decoration: none;
+	}
+
+	.product h3 a:hover {
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+	}
+
+	.product__meta {
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+
+	.sizes {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 4px;
+		margin: 0;
+		padding: 4px;
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-pill);
+	}
+
+	.sizes label {
+		position: relative;
+		display: grid;
+		place-items: center;
+		min-height: 40px;
+		border-radius: var(--r-pill);
+		font-size: 0.875rem;
+		font-weight: 700;
+		cursor: pointer;
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			color var(--dur-2) var(--ease-out);
+	}
+
+	.sizes label:hover {
+		background: rgb(255 255 255 / 0.06);
+	}
+
+	.sizes input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.sizes label:has(input:checked) {
+		background: var(--c);
+		color: var(--k);
+	}
+
+	.sizes label:has(input:focus-visible) {
+		outline: 3px solid var(--c);
+		outline-offset: 2px;
+	}
+
+	.product__foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+
+	.product__price {
+		display: grid;
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1.1;
+	}
+
+	.product__price span {
+		font-family: var(--font-body);
+		font-size: 0.8125rem;
+		color: var(--text-2);
+	}
+
+	.product__add:global(.is-added) {
+		--btn-bg: var(--success);
+		--btn-border: var(--success);
+		--btn-fg: #06210f;
+	}
+
+	.bundle-grid {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-4);
+	}
+
+	.bundle {
+		position: relative;
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		padding: var(--s-5);
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		background: linear-gradient(160deg, var(--surface-2), var(--surface));
+		scroll-margin-top: calc(var(--header-h) + 80px);
+	}
+
+	.bundle--feature {
+		border-color: var(--jahe);
+		box-shadow: 0 0 0 1px var(--jahe), 0 30px 80px -40px var(--jahe);
+	}
+
+	.bundle__flag {
+		position: absolute;
+		top: var(--s-4);
+		left: var(--s-4);
+		z-index: 1;
+		padding: 4px 12px;
+		border-radius: var(--r-pill);
+		background: var(--jahe);
+		color: #1b1300;
+		font-size: 0.8125rem;
+		font-weight: 700;
+	}
+
+	.bundle :global(.bundle__img) {
+		width: 100%;
+		height: 180px;
+		object-fit: contain;
+		margin-bottom: var(--s-3);
+	}
+
+	.bundle h3 {
+		font-size: var(--step-3);
+	}
+
+	.bundle__detail {
+		font-weight: 700;
+	}
+
+	.bundle__desc {
+		color: var(--text-2);
+		font-size: 0.9375rem;
+	}
+
+	.bundle__contents {
+		padding: 10px 12px;
+		border-radius: var(--r-sm);
+		background: rgb(255 255 255 / 0.05);
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+
+	.bundle .product__foot {
+		margin-top: var(--s-3);
+	}
+
+	.wholesale {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-5);
+		margin-block: var(--s-9) var(--s-6);
+		padding: var(--s-6);
+		border-radius: var(--r-lg);
+		border: 1px dashed var(--line-strong);
+	}
+
+	.wholesale h2 {
+		font-size: var(--step-3);
+	}
+
+	.wholesale p {
+		margin-top: var(--s-2);
+		color: var(--text-2);
+		max-width: 56ch;
+	}
+
+	@media (max-width: 1023px) {
+		.shop-hero__grid {
+			grid-template-columns: 1fr;
+			gap: var(--s-5);
+		}
+
+		.shop-hero__art {
+			max-width: 560px;
+		}
+	}
+
+	@media (max-width: 1100px) {
+		.product-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 1023px) {
+		.bundle-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.bundle--feature {
+			grid-row: span 1;
+		}
+	}
+
+	@media (max-width: 699px) {
+		.product-grid,
+		.bundle-grid {
+			grid-template-columns: 1fr;
+		}
+
+		.product {
+			grid-template-columns: 128px 1fr;
+			grid-template-rows: none;
+		}
+
+		.product__media {
+			height: auto;
+			padding: var(--s-4) 0;
+		}
+
+		.product__media :global(.product__img) {
+			height: 170px;
+		}
+
+		.product__body {
+			padding: var(--s-4);
+		}
+
+		.sizes {
+			border-radius: var(--r-md);
+		}
+
+		.sizes label {
+			min-height: 44px;
+			border-radius: 10px;
+			font-size: 0.8125rem;
+		}
+
+		.product__foot {
+			flex-wrap: wrap;
+		}
+
+		.wholesale .btn {
+			width: 100%;
+		}
+	}
+</style>

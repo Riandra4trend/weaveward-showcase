@@ -1,0 +1,278 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { Image } from "astro:assets";
+import { destination } from "../data/destinations";
+import { DIFFICULTY_LABEL, type Experience, pickupIncluded } from "../data/experiences";
+import { alt, photo } from "../data/photos";
+import Icon from "./Icon.astro";
+
+interface Props {
+	item: Experience;
+	level?: 2 | 3;
+	sizes?: string;
+}
+
+const { item, level = 3, sizes = "(min-width: 1280px) 400px, (min-width: 744px) 45vw, 92vw" } = Astro.props;
+const place = destination(item.destination);
+const cover = item.images[0]!;
+const Heading = level === 2 ? "h2" : "h3";
+const pickup = pickupIncluded(item);
+---
+
+<article
+	class="trip-card"
+	data-trip={item.slug}
+	data-destination={item.destination}
+	data-categories={item.categories.join(" ")}
+	data-hours={item.durationHours}
+	data-days={item.days}
+	data-price={item.price.adult}
+	data-rating={item.rating}
+	data-reviews={item.reviewCount}
+	data-languages={item.languages.join("|")}
+	data-group={item.group}
+	data-free-cancel={item.freeCancelHours ? "1" : "0"}
+	data-pickup={pickup ? "1" : "0"}
+	data-search={`${item.title} ${item.summary} ${place.name} ${place.province} ${item.categories.join(" ")}`.toLowerCase()}
+>
+	<div class="media">
+		<Image src={photo(cover)} alt={alt(cover)} widths={[400, 640, 880]} sizes={sizes} class="img" />
+		<div class="stickers">
+			{item.freeCancelHours && <span class="sticker sticker--sun" style="--tilt:-3deg"><Icon name="shield" />Free cancellation</span>}
+			<span class="sticker" style="--tilt:2deg"><Icon name="group" />{item.group === "private" ? "Private" : "Small group"}</span>
+		</div>
+		<button class="save" type="button" data-save={item.slug} data-title={item.title} aria-pressed="false" aria-label={`Save ${item.title}`}>
+			<Icon name="heart" />
+		</button>
+	</div>
+	<div class="body">
+		<p class="meta">
+			<span><Icon name="pin" />{place.name}</span>
+			<span><Icon name="clock" />{item.durationLabel}</span>
+		</p>
+		<Heading class="title"><a href={href(`/experiences/${item.slug}/`)}>{item.title}</a></Heading>
+		<p class="facts">
+			<span class="rating"><Icon name="star" />{item.rating} <small>({item.reviewCount.toLocaleString("en-US")} reviews)</small></span>
+			<span class="dot" aria-hidden="true"></span>
+			<span>{DIFFICULTY_LABEL[item.difficulty]}</span>
+			{pickup && <><span class="dot" aria-hidden="true"></span><span>Pickup included</span></>}
+		</p>
+		<p class="price-row">
+			<span class="from">From</span>
+			<span class="price" data-card-price>{formatRupiah(item.price.adult)}</span>
+			<span class="per">per adult, fees included</span>
+		</p>
+		<p class="date-note" data-card-date hidden></p>
+	</div>
+</article>
+
+<style>
+	.trip-card {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		border-radius: var(--r-lg);
+		background: var(--sand-50);
+		border: 1px solid var(--line);
+		transition:
+			transform var(--base) var(--ease-out),
+			box-shadow var(--base) var(--ease-out),
+			border-color var(--base) var(--ease-out);
+	}
+
+	.trip-card:hover {
+		transform: translateY(-4px);
+		box-shadow: var(--shadow-3);
+		border-color: var(--sand-300);
+	}
+
+	.trip-card:focus-within {
+		border-color: var(--jungle);
+	}
+
+	.media {
+		position: relative;
+		margin: 8px 8px 0;
+		border-radius: calc(var(--r-lg) - 6px);
+		overflow: hidden;
+		aspect-ratio: 4 / 3;
+		background: var(--sand-200);
+	}
+
+	.media :global(.img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 600ms var(--ease-out);
+	}
+
+	.trip-card:hover .media :global(.img) {
+		transform: scale(1.04);
+	}
+
+	.stickers {
+		position: absolute;
+		left: 12px;
+		bottom: 12px;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		pointer-events: none;
+	}
+
+	.stickers .sticker {
+		font-size: 0.8125rem;
+		padding: 3px 10px 3px 8px;
+	}
+
+	.save {
+		position: absolute;
+		top: 10px;
+		right: 10px;
+		z-index: 2;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: rgb(251 248 242 / 0.94);
+		color: var(--jungle-900);
+		box-shadow: var(--shadow-2);
+		transition:
+			transform var(--fast) var(--ease-out),
+			background-color var(--fast) var(--ease-out);
+	}
+
+	.save:hover {
+		transform: scale(1.08);
+	}
+
+	.save:active {
+		transform: scale(0.9);
+	}
+
+	.save :global(svg) {
+		width: 22px;
+		height: 22px;
+		transition: fill var(--fast) var(--ease-out);
+	}
+
+	.save[aria-pressed="true"] {
+		background: var(--sunrise);
+	}
+
+	.save[aria-pressed="true"] :global(svg) {
+		fill: var(--jungle-900);
+		animation: pop var(--slow) var(--ease-out);
+	}
+
+	@keyframes pop {
+		40% {
+			transform: scale(1.3);
+		}
+	}
+
+	.body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		flex: 1;
+		padding: var(--s-4) var(--s-4) var(--s-5);
+	}
+
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-4);
+		color: var(--muted);
+		font-size: 0.875rem;
+		font-weight: 550;
+	}
+
+	.meta span {
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+	}
+
+	.meta :global(svg) {
+		width: 16px;
+		height: 16px;
+		color: var(--sunrise-ink);
+	}
+
+	.title {
+		font-size: var(--step-1);
+		line-height: 1.2;
+		letter-spacing: -0.015em;
+	}
+
+	.title a {
+		color: var(--jungle-900);
+		text-decoration: none;
+	}
+
+	.title a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: var(--r-lg);
+	}
+
+	.title a:focus-visible {
+		outline: none;
+	}
+
+	.title a:focus-visible::after {
+		outline: 3px solid var(--sky-ink);
+		outline-offset: 3px;
+	}
+
+	.facts {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 8px;
+		font-size: 0.9375rem;
+		color: var(--muted);
+	}
+
+	.dot {
+		width: 4px;
+		height: 4px;
+		border-radius: 50%;
+		background: var(--sand-300);
+	}
+
+	.price-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 2px 6px;
+		margin-top: auto;
+		padding-top: var(--s-3);
+		border-top: 1.5px dashed var(--line);
+	}
+
+	.from,
+	.per {
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	.price-row .price {
+		font-size: var(--step-1);
+	}
+
+	.date-note {
+		font-size: 0.875rem;
+		font-weight: 600;
+		color: var(--jungle-500);
+	}
+
+	.date-note.is-out {
+		color: var(--danger);
+	}
+</style>

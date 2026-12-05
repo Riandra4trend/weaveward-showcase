@@ -1,0 +1,488 @@
+---
+import { absoluteUrl, breadcrumbNode, faqNode, formatRupiah, href, itemListNode, nodeId, webPageNode } from "@showcase/seo";
+import { getImage, Image } from "astro:assets";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Faq from "../../components/Faq.astro";
+import Icon from "../../components/Icon.astro";
+import IndonesiaMap from "../../components/IndonesiaMap.astro";
+import TripCard from "../../components/TripCard.astro";
+import { type Destination, DESTINATIONS, MONTHS_SHORT } from "../../data/destinations";
+import { categoryName, EXPERIENCES } from "../../data/experiences";
+import { OPERATORS } from "../../data/operators";
+import { alt, photo } from "../../data/photos";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export function getStaticPaths() {
+	return DESTINATIONS.map((place) => ({ params: { slug: place.slug }, props: { place } }));
+}
+
+interface Props {
+	place: Destination;
+}
+
+const { place } = Astro.props;
+const path = `/destinations/${place.slug}/`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Destinations", path: "/destinations/" },
+	{ name: place.name, path },
+];
+const trips = EXPERIENCES.filter((item) => item.destination === place.slug).sort((a, b) => b.reviewCount - a.reviewCount);
+const teams = OPERATORS.filter((team) => team.destination === place.slug);
+const from = Math.min(...trips.map((item) => item.price.adult));
+const range = (months: number[]) => {
+	const sorted = [...months];
+	const start = sorted[0]!;
+	const end = sorted[sorted.length - 1]!;
+	return `${MONTHS_SHORT[start - 1]} to ${MONTHS_SHORT[end - 1]}`;
+};
+const title = `${place.name} Travel Guide and Tours`;
+const description = `${place.name}, ${place.province}: best season ${range(place.bestMonths)}, how to get there and ${trips.length} local trips from ${formatRupiah(from)} per person.`;
+const heroImage = await getImage({ src: photo(place.image), width: 1200, format: "jpg" });
+
+const attractions = new Map<string, { name: string; lat: number; lng: number; description: string }>();
+for (const trip of trips) {
+	for (const stop of trip.itinerary.filter((item) => item.kind === "sight")) {
+		if (!attractions.has(stop.title)) attractions.set(stop.title, { name: stop.title, lat: stop.lat, lng: stop.lng, description: stop.detail });
+	}
+}
+const sights = [...attractions.values()].slice(0, 10);
+
+const jsonLd = [
+	webPageNode({ path, name: `${title} | Jelajah Trips`, description, image: heroImage.src, mainEntity: nodeId(path, "destination"), hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	{
+		"@type": "TouristDestination",
+		"@id": nodeId(path, "destination"),
+		name: place.name,
+		description: place.intro,
+		url: absoluteUrl(path),
+		image: absoluteUrl(heroImage.src),
+		geo: { "@type": "GeoCoordinates", latitude: place.lat, longitude: place.lng },
+		containedInPlace: { "@type": "AdministrativeArea", name: `${place.province}, Indonesia` },
+		touristType: [...new Set(trips.flatMap((trip) => trip.categories))].map(categoryName),
+		includesAttraction: sights.map((sight) => ({
+			"@type": "TouristAttraction",
+			name: sight.name,
+			description: sight.description,
+			geo: { "@type": "GeoCoordinates", latitude: sight.lat, longitude: sight.lng },
+		})),
+	},
+	itemListNode(
+		path,
+		trips.map((item) => ({ name: item.title, path: `/experiences/${item.slug}/` })),
+		`Top experiences in ${place.name}`,
+	),
+	faqNode(path, place.faq),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={heroImage.src} imageAlt={alt(place.image)}>
+	<main id="main">
+		<div class="wrap top">
+			<Breadcrumbs crumbs={crumbs} />
+		</div>
+		<section class="wrap hero" aria-labelledby="dest-title">
+			<div class="hero-text">
+				<p class="eyebrow">{place.province} · {place.island}</p>
+				<h1 id="dest-title">{place.name}</h1>
+				<p class="tag">{place.tagline}</p>
+				<dl class="quick">
+					<div><dt><Icon name="sun" />Best months</dt><dd>{range(place.bestMonths)}</dd></div>
+					<div><dt><Icon name="plane" />Fly into</dt><dd>{place.airport}</dd></div>
+					<div><dt><Icon name="calendar" />Stay</dt><dd>{place.stayLength}</dd></div>
+					<div><dt><Icon name="ticket" />Trips</dt><dd>{trips.length} from {formatRupiah(from)}</dd></div>
+				</dl>
+			</div>
+			<div class="hero-media">
+				<Image src={photo(place.image)} alt={alt(place.image)} widths={[560, 840, 1200]} sizes="(min-width: 1024px) 55vw, 92vw" loading="eager" fetchpriority="high" />
+				<span class="sticker sticker--sun hero-sticker" style="--tilt:-4deg"><Icon name="clock" />Local time: {place.tz} (UTC+{place.tz === "WIB" ? 7 : place.tz === "WITA" ? 8 : 9})</span>
+			</div>
+		</section>
+
+		<section class="wrap season" aria-labelledby="season-h">
+			<h2 id="season-h" class="h-mid">Best season</h2>
+			<ol class="months" aria-label={`Recommended months: ${place.bestMonths.map((month) => MONTHS_SHORT[month - 1]).join(", ")}`}>
+				{MONTHS_SHORT.map((month, index) => <li class:list={{ good: place.bestMonths.includes(index + 1) }}><span>{month}</span></li>)}
+			</ol>
+			<p class="season-text">{place.bestSeason}</p>
+		</section>
+
+		<section class="wrap intro-grid">
+			<div>
+				<h2 class="h-mid">Why go</h2>
+				<p class="intro">{place.intro}</p>
+				<div class="cards">
+					<div class="info"><h3><Icon name="plane" />Getting there</h3><p>{place.gettingThere}</p></div>
+					<div class="info"><h3><Icon name="hotel" />Where to stay</h3><p>{place.whereToStay}</p></div>
+				</div>
+			</div>
+			<div class="mini-map">
+				<IndonesiaMap active={place.slug} compact />
+			</div>
+		</section>
+
+		<section class="wrap section" aria-labelledby="top-h">
+			<div class="section-head">
+				<div>
+					<p class="eyebrow">Top experiences</p>
+					<h2 id="top-h">Things to do in {place.name}</h2>
+				</div>
+				<a class="btn btn--ghost" href={href(`/experiences/?destination=${place.slug}`)}>Filter and compare<Icon name="arrow-right" /></a>
+			</div>
+			<ul class="trip-grid">
+				{trips.map((item) => <li><TripCard item={item} /></li>)}
+			</ul>
+		</section>
+
+		{
+			place.gallery.length > 0 && (
+				<section class="strip" aria-label={`${place.name} in photos`}>
+					<ul class="wrap strip-list">
+						{place.gallery.slice(0, 4).map((name, index) => (
+							<li class={`s${index}`}>
+								<Image src={photo(name)} alt={alt(name)} widths={[360, 560, 720]} sizes="(min-width: 1024px) 25vw, 70vw" />
+							</li>
+						))}
+					</ul>
+				</section>
+			)
+		}
+
+		<section class="wrap section ops" aria-labelledby="ops-h">
+			<h2 id="ops-h" class="h-mid">Who runs the trips</h2>
+			<ul class="op-list">
+				{
+					teams.map((team) => (
+						<li class="op">
+							<span class="mono" style={`background:${team.color}`}>{team.monogram}</span>
+							<div>
+								<h3><a href={href(`/operators/${team.slug}/`)}>{team.name}</a></h3>
+								<p class="muted">{team.base} · since {team.founded} · {team.guides} guides</p>
+								<p>{team.standards[0]}</p>
+							</div>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="wrap faq-sec" aria-labelledby="faq-h">
+			<h2 id="faq-h" class="h-mid">{place.name}: questions travellers ask</h2>
+			<Faq items={place.faq} id="dest-faq" openFirst />
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.top {
+		padding-top: var(--s-5);
+	}
+
+	.hero {
+		display: grid;
+		grid-template-columns: 0.9fr 1.1fr;
+		gap: clamp(2rem, 4vw, 4rem);
+		align-items: center;
+		padding-top: var(--s-5);
+	}
+
+	.hero h1 {
+		font-size: clamp(2.75rem, 1.8rem + 4vw, 6rem);
+		line-height: 0.95;
+	}
+
+	.tag {
+		margin-top: var(--s-4);
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1.2;
+		color: var(--jungle-500);
+	}
+
+	.quick {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-4) var(--s-5);
+		margin: var(--s-6) 0 0;
+		padding-top: var(--s-5);
+		border-top: 1.5px dashed var(--line);
+	}
+
+	.quick dt {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 0.8125rem;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--sunrise-ink);
+	}
+
+	.quick dt :global(svg) {
+		width: 16px;
+		height: 16px;
+	}
+
+	.quick dd {
+		margin: 4px 0 0;
+		font-weight: 600;
+		color: var(--jungle-900);
+	}
+
+	.hero-media {
+		position: relative;
+	}
+
+	.hero-media :global(img) {
+		width: 100%;
+		aspect-ratio: 5 / 4;
+		object-fit: cover;
+		border-radius: 999px 999px var(--r-xl) var(--r-xl);
+	}
+
+	.hero-sticker {
+		position: absolute;
+		left: -12px;
+		bottom: 32px;
+	}
+
+	.h-mid {
+		font-size: var(--step-3);
+		margin-bottom: var(--s-4);
+	}
+
+	.season {
+		margin-top: var(--section);
+	}
+
+	.months {
+		display: grid;
+		grid-template-columns: repeat(12, 1fr);
+		gap: 6px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.months li {
+		display: grid;
+		place-items: end center;
+		height: 72px;
+		padding-bottom: 8px;
+		border-radius: var(--r-md) var(--r-md) var(--r-sm) var(--r-sm);
+		background: var(--sand-200);
+		font-weight: 650;
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	.months li.good {
+		height: 96px;
+		margin-top: -24px;
+		background: var(--sunrise);
+		color: var(--jungle-900);
+	}
+
+	.season-text {
+		margin-top: var(--s-4);
+		max-width: 52rem;
+		color: var(--muted);
+	}
+
+	.intro-grid {
+		display: grid;
+		grid-template-columns: 1.1fr 0.9fr;
+		gap: clamp(2rem, 4vw, 4rem);
+		align-items: center;
+		margin-top: var(--section);
+	}
+
+	.intro {
+		font-size: var(--step-1);
+		max-width: 44rem;
+	}
+
+	.cards {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-4);
+		margin-top: var(--s-5);
+	}
+
+	.info {
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--sand-50);
+		border: 1px solid var(--line);
+		font-size: 0.9375rem;
+	}
+
+	.info h3 {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-bottom: var(--s-2);
+		font-size: var(--step-1);
+	}
+
+	.info h3 :global(svg) {
+		width: 22px;
+		height: 22px;
+		color: var(--sunrise-ink);
+	}
+
+	.mini-map {
+		padding: var(--s-4);
+		border-radius: var(--r-xl);
+		background: var(--sand-200);
+	}
+
+	.trip-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.strip-list {
+		display: grid;
+		grid-template-columns: 1.3fr 1fr 1fr 1.3fr;
+		gap: 10px;
+		margin: 0 auto;
+		padding: 0;
+		list-style: none;
+	}
+
+	.strip-list li {
+		overflow: hidden;
+		height: 300px;
+		border-radius: var(--r-lg);
+	}
+
+	.strip-list .s1 {
+		border-radius: 999px 999px var(--r-lg) var(--r-lg);
+	}
+
+	.strip-list .s2 {
+		margin-top: 40px;
+		height: 260px;
+	}
+
+	.strip-list :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.op-list {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+		gap: var(--s-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.op {
+		display: flex;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--jungle);
+		color: var(--sand);
+	}
+
+	.op .mono {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 56px;
+		height: 56px;
+		border-radius: 50% 50% 50% 12px;
+		border: 2px solid var(--sand);
+		font-family: var(--font-display);
+		font-weight: 800;
+		color: #fff;
+	}
+
+	.op h3 {
+		font-size: var(--step-1);
+	}
+
+	.op h3 a {
+		color: var(--sand);
+	}
+
+	.op h3 a:hover {
+		color: var(--sunrise-soft);
+	}
+
+	.op .muted {
+		color: #d8d2c4;
+		font-size: 0.9375rem;
+		margin-bottom: var(--s-2);
+	}
+
+	.faq-sec {
+		max-width: 920px;
+	}
+
+	@media (max-width: 1023px) {
+		.hero,
+		.intro-grid {
+			grid-template-columns: 1fr;
+		}
+
+		.hero-media {
+			order: -1;
+		}
+
+		.hero-media :global(img) {
+			aspect-ratio: 16 / 10;
+			border-radius: var(--r-xl) var(--r-xl) var(--r-xl) 140px;
+		}
+
+		.trip-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.strip-list {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.strip-list .s2 {
+			margin-top: 0;
+			height: 300px;
+		}
+	}
+
+	@media (max-width: 743px) {
+		.hero-media :global(img) {
+			border-radius: var(--r-lg) var(--r-lg) var(--r-lg) 80px;
+		}
+
+		.quick {
+			grid-template-columns: 1fr;
+		}
+
+		.months {
+			grid-template-columns: repeat(6, 1fr);
+			row-gap: 30px;
+			padding-top: 24px;
+		}
+
+		.cards,
+		.trip-grid {
+			grid-template-columns: 1fr;
+		}
+
+		.strip-list li,
+		.strip-list .s2 {
+			height: 200px;
+		}
+	}
+</style>

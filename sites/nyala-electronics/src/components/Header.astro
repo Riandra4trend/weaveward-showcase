@@ -1,0 +1,390 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { NAV, POLICY, SITE } from "../data/site";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+const current = Astro.url.pathname.replace(/^.*?(\/(?:shop|deals|trade-in|support|compare|track|cart|checkout|products)\/.*)$/, "$1");
+const isActive = (path: string) =>
+	path === "/shop/" ? current === "/shop/" || current.startsWith("/products/") : current.startsWith(path);
+const desktopNav = NAV.filter((item) => item.path !== "/shop/");
+---
+
+<header class="site-header" data-header>
+	<div class="strip">
+		<p class="container strip__inner mono">
+			<span><Icon name="truck" size={14} />Free delivery from {formatRupiah(POLICY.freeShippingFrom)}</span>
+			<span class="strip__hide-sm"><Icon name="card" size={14} />0% instalments for 3, 6 or 12 months</span>
+			<span class="strip__hide-md"><Icon name="refresh" size={14} />{POLICY.returnDays}-day returns</span>
+		</p>
+	</div>
+	<div class="bar">
+		<div class="container bar__inner">
+			<button class="icon-btn bar__menu" type="button" aria-label="Open menu" aria-controls="nav-drawer" aria-expanded="false" data-open-nav>
+				<Icon name="menu" />
+			</button>
+			<a class="bar__logo" href={href("/")} aria-label={`${SITE.name} home`}><Logo /></a>
+			<nav class="bar__nav" aria-label="Main">
+				<ul>
+					<li><a href={href("/shop/")} aria-current={isActive("/shop/") ? "page" : undefined}>Shop</a></li>
+					{
+						desktopNav.map((item) => (
+							<li>
+								<a href={href(item.path)} aria-current={isActive(item.path) ? "page" : undefined} class:list={{ "is-deal": item.path === "/deals/" }}>
+									{item.label}
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</nav>
+			<form class="bar__search" action={href("/shop/")} method="get" role="search">
+				<label class="visually-hidden" for="header-search">Search products</label>
+				<Icon name="search" size={18} />
+				<input id="header-search" class="bar__search-input" type="search" name="q" placeholder="Search earbuds, watches…" autocomplete="off" />
+				<kbd class="mono" aria-hidden="true">/</kbd>
+			</form>
+			<div class="bar__actions">
+				<button class="icon-btn bar__search-btn" type="button" aria-label="Search" aria-controls="nav-drawer" aria-expanded="false" data-open-nav data-focus-search>
+					<Icon name="search" />
+				</button>
+				<a class="icon-btn" href={href("/compare/")} aria-label="Compare products" data-compare-link>
+					<Icon name="compare" />
+					<span class="count" data-compare-count hidden>0</span>
+				</a>
+				<button class="icon-btn bar__bag" type="button" aria-label="Open bag" aria-controls="bag-drawer" aria-expanded="false" data-open-bag>
+					<Icon name="bag" />
+					<span class="count count--lime" data-bag-count hidden>0</span>
+				</button>
+			</div>
+		</div>
+	</div>
+</header>
+
+<div class="drawer drawer--left nav-drawer" id="nav-drawer" role="dialog" aria-label="Menu" hidden data-nav-drawer>
+	<div class="drawer__head">
+		<a href={href("/")} aria-label={`${SITE.name} home`}><Logo /></a>
+		<button class="icon-btn" type="button" aria-label="Close menu" data-close-overlay><Icon name="close" /></button>
+	</div>
+	<div class="drawer__body">
+		<form class="nav-drawer__search" action={href("/shop/")} method="get" role="search">
+			<label class="visually-hidden" for="drawer-search">Search products</label>
+			<Icon name="search" size={18} />
+			<input id="drawer-search" class="input" type="search" name="q" placeholder="Search products" autocomplete="off" data-drawer-search />
+		</form>
+		<nav aria-label="Menu">
+			<ul class="nav-drawer__list">
+				{
+					NAV.map((item) => (
+						<li>
+							<a href={href(item.path)} aria-current={isActive(item.path) ? "page" : undefined}>
+								<span>{item.label}</span>
+								<Icon name="chevronRight" size={18} />
+							</a>
+						</li>
+					))
+				}
+				<li>
+					<a href={href("/compare/")}><span>Compare</span><Icon name="chevronRight" size={18} /></a>
+				</li>
+				<li>
+					<a href={href("/track/")}><span>Track an order</span><Icon name="chevronRight" size={18} /></a>
+				</li>
+			</ul>
+		</nav>
+		<div class="nav-drawer__help">
+			<p class="eyebrow eyebrow--cyan">Need a hand?</p>
+			<p class="muted">{SITE.supportHours}.</p>
+			<p><a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a></p>
+		</div>
+	</div>
+</div>
+
+<style>
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 80;
+	}
+
+	.strip {
+		background: var(--bg);
+		border-bottom: 1px solid var(--line);
+		font-size: 0.75rem;
+		color: var(--text-2);
+	}
+
+	.strip__inner {
+		display: flex;
+		justify-content: center;
+		gap: var(--s-6);
+		min-height: 32px;
+		align-items: center;
+	}
+
+	.strip__inner span {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+
+	.strip__inner :global(svg) {
+		color: var(--lime);
+	}
+
+	.bar {
+		background: rgb(10 11 13 / 0.78);
+		backdrop-filter: blur(18px) saturate(150%);
+		-webkit-backdrop-filter: blur(18px) saturate(150%);
+		border-bottom: 1px solid var(--line);
+	}
+
+	.bar__inner {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		height: var(--header-h);
+	}
+
+	.bar__logo {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		text-decoration: none;
+		margin-right: auto;
+	}
+
+	.bar__nav {
+		display: none;
+	}
+
+	.bar__nav ul {
+		display: flex;
+		gap: 2px;
+		list-style: none;
+	}
+
+	.bar__nav a {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
+		padding: 0 12px;
+		border-radius: var(--r-pill);
+		color: var(--text-2);
+		font-size: 0.9375rem;
+		font-weight: 500;
+		text-decoration: none;
+		transition:
+			color var(--dur-fast) var(--ease-out),
+			background-color var(--dur-fast) var(--ease-out);
+	}
+
+	.bar__nav a:hover {
+		color: var(--text);
+		background: rgb(255 255 255 / 0.05);
+	}
+
+	.bar__nav a[aria-current="page"] {
+		color: var(--text);
+	}
+
+	.bar__nav a[aria-current="page"]::after {
+		content: "";
+		position: absolute;
+		left: 12px;
+		right: 12px;
+		bottom: 4px;
+		height: 2px;
+		border-radius: 2px;
+		background: var(--lime);
+	}
+
+	.bar__nav a.is-deal {
+		color: var(--lime);
+	}
+
+	.bar__search {
+		display: none;
+		position: relative;
+		align-items: center;
+		width: 230px;
+		height: 42px;
+		padding: 0 10px 0 14px;
+		gap: 8px;
+		border-radius: var(--r-pill);
+		border: 1px solid var(--line-2);
+		background: var(--surface);
+		color: var(--text-3);
+		transition:
+			border-color var(--dur-fast) var(--ease-out),
+			width var(--dur) var(--ease-out),
+			box-shadow var(--dur-fast) var(--ease-out);
+	}
+
+	.bar__search:focus-within {
+		border-color: var(--cyan);
+		box-shadow: 0 0 0 3px rgb(61 220 255 / 0.2);
+		width: 280px;
+	}
+
+	.bar__search-input {
+		flex: 1;
+		min-width: 0;
+		height: 100%;
+		border: 0;
+		background: none;
+		color: var(--text);
+		font-size: 0.9375rem;
+	}
+
+	.bar__search-input:focus {
+		outline: none;
+	}
+
+	.bar__search-input::placeholder {
+		color: var(--text-3);
+	}
+
+	.bar__search kbd {
+		display: grid;
+		place-items: center;
+		width: 22px;
+		height: 22px;
+		border-radius: 6px;
+		border: 1px solid var(--line-2);
+		font-size: 0.75rem;
+		color: var(--text-3);
+	}
+
+	.bar__actions {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.count {
+		position: absolute;
+		top: -2px;
+		right: -4px;
+		display: grid;
+		place-items: center;
+		min-width: 20px;
+		height: 20px;
+		padding: 0 5px;
+		border-radius: var(--r-pill);
+		background: var(--cyan);
+		color: var(--on-lime);
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		font-weight: 700;
+	}
+
+	.count--lime {
+		background: var(--lime);
+	}
+
+	.count.is-bumped {
+		animation: pop 400ms var(--ease-spring);
+	}
+
+	.nav-drawer__search {
+		position: relative;
+		margin-bottom: var(--s-5);
+	}
+
+	.nav-drawer__search :global(svg) {
+		position: absolute;
+		left: 14px;
+		top: 50%;
+		transform: translateY(-50%);
+		color: var(--text-3);
+	}
+
+	.nav-drawer__search .input {
+		padding-left: 42px;
+	}
+
+	.nav-drawer__list {
+		list-style: none;
+		border-top: 1px solid var(--line);
+	}
+
+	.nav-drawer__list a {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 56px;
+		border-bottom: 1px solid var(--line);
+		font-family: var(--font-display);
+		font-size: 1.1875rem;
+		font-weight: 500;
+		text-decoration: none;
+		transition: color var(--dur-fast) var(--ease-out), padding var(--dur) var(--ease-out);
+	}
+
+	.nav-drawer__list a:hover,
+	.nav-drawer__list a[aria-current="page"] {
+		color: var(--lime);
+		padding-left: 6px;
+	}
+
+	.nav-drawer__list :global(svg) {
+		color: var(--text-3);
+	}
+
+	.nav-drawer__help {
+		display: grid;
+		gap: var(--s-2);
+		margin-top: var(--s-6);
+		padding: var(--s-5);
+		border-radius: var(--r-md);
+		background: var(--bg-raised);
+		border: 1px solid var(--line);
+		font-size: var(--fs-sm);
+	}
+
+	.nav-drawer__help a {
+		display: inline-flex;
+		min-height: 44px;
+		align-items: center;
+		font-family: var(--font-mono);
+		color: var(--lime);
+	}
+
+	@media (max-width: 559px) {
+		.strip__hide-sm {
+			display: none !important;
+		}
+	}
+
+	@media (max-width: 899px) {
+		.strip__hide-md {
+			display: none !important;
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.bar__search {
+			display: flex;
+		}
+		.bar__search-btn {
+			display: none;
+		}
+	}
+
+	@media (min-width: 1280px) {
+		.bar__menu {
+			display: none;
+		}
+		.bar__nav {
+			display: block;
+		}
+		.bar__logo {
+			margin-right: var(--s-4);
+		}
+		.bar__search {
+			margin-left: auto;
+		}
+	}
+</style>

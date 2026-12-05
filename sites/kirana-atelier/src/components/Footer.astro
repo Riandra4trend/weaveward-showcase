@@ -1,0 +1,242 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { CATEGORIES } from "../data/products";
+import { BOUTIQUES, SITE } from "../data/site";
+import Icon from "./Icon.astro";
+import Ornament from "./Ornament.astro";
+
+const payments = ["QRIS", "BCA Virtual Account", "Mandiri Virtual Account", "Visa and Mastercard", "GoPay", "OVO"];
+const couriers = ["JNE REG", "JNE YES", "SiCepat", "GoSend Same Day"];
+---
+
+<footer class="site-footer">
+	<div class="site-footer__band" aria-hidden="true">
+		<Ornament kind="parang-band" />
+	</div>
+	<div class="wrap site-footer__grid">
+		<div class="site-footer__brand">
+			<a class="site-footer__word" href={href("/")}>Kirana <em>Atelier</em></a>
+			<p>{SITE.tagline} Hand-drawn and stamped batik in natural indigo and soga, made in Yogyakarta and sold in Jakarta and Yogyakarta since {SITE.founded}.</p>
+			<ul class="site-footer__contact">
+				<li><a href={`mailto:${SITE.email}`}><Icon name="mail" size={18} />{SITE.email}</a></li>
+				<li><a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}><Icon name="phone" size={18} />{SITE.telephone}</a></li>
+			</ul>
+		</div>
+		<nav class="site-footer__col" aria-label="Shop">
+			<h2 class="eyebrow">Shop</h2>
+			<ul>
+				<li><a href={href("/shop/")}>All pieces</a></li>
+				{CATEGORIES.map((category) => <li><a href={href(`/shop/?category=${category.id}`)}>{category.label}</a></li>)}
+				<li><a href={href("/shop/?sort=newest")}>New arrivals</a></li>
+			</ul>
+		</nav>
+		<nav class="site-footer__col" aria-label="Atelier">
+			<h2 class="eyebrow">Atelier</h2>
+			<ul>
+				<li><a href={href("/about/")}>Our story and artisans</a></li>
+				<li><a href={href("/lookbook/")}>Lookbook</a></li>
+				<li><a href={href("/journal/")}>Journal</a></li>
+				<li><a href={href("/stores/")}>Boutiques</a></li>
+			</ul>
+		</nav>
+		<nav class="site-footer__col" aria-label="Help">
+			<h2 class="eyebrow">Help</h2>
+			<ul>
+				<li><a href={href("/help/#shipping")}>Shipping</a></li>
+				<li><a href={href("/help/#returns")}>14-day returns</a></li>
+				<li><a href={href("/help/#exchanges")}>Exchanges</a></li>
+				<li><a href={href("/help/#care")}>Caring for batik</a></li>
+				<li><a href={href("/help/#sizing")}>Sizing</a></li>
+			</ul>
+		</nav>
+		<div class="site-footer__col">
+			<h2 class="eyebrow">Visit</h2>
+			<ul class="site-footer__stores">
+				{
+					BOUTIQUES.map((store) => (
+						<li>
+							<a href={href(`/stores/#${store.slug}`)}>{store.city}</a>
+							<span>{store.streetAddress}</span>
+							{store.hours.map((hours) => (
+								<span>
+									{hours.label}, {hours.opens.replace(":", ".")} to {hours.closes.replace(":", ".")}
+								</span>
+							))}
+						</li>
+					))
+				}
+			</ul>
+		</div>
+	</div>
+	<div class="wrap site-footer__methods">
+		<div>
+			<h2 class="eyebrow eyebrow--ink">We accept</h2>
+			<ul>{payments.map((method) => <li>{method}</li>)}</ul>
+		</div>
+		<div>
+			<h2 class="eyebrow eyebrow--ink">We ship with</h2>
+			<ul>{couriers.map((courier) => <li>{courier}</li>)}</ul>
+		</div>
+	</div>
+	<div class="wrap site-footer__legal">
+		<p class="site-footer__demo">{DEMO_NOTICE}</p>
+		<p>© 2026 Kirana Atelier. Photography from Pexels.</p>
+	</div>
+</footer>
+
+<style>
+	.site-footer {
+		margin-top: var(--section);
+		background: var(--ink);
+		color: var(--paper);
+	}
+
+	.site-footer__band {
+		color: var(--soga);
+		opacity: 0.7;
+		padding-top: var(--s-3);
+	}
+
+	.site-footer__grid {
+		display: grid;
+		gap: var(--s-7) var(--s-6);
+		grid-template-columns: 1fr 1fr;
+		padding-block: var(--s-8) var(--s-7);
+	}
+
+	.site-footer__brand {
+		grid-column: 1 / -1;
+		max-width: 26rem;
+	}
+
+	@media (min-width: 64rem) {
+		.site-footer__grid {
+			grid-template-columns: 1.6fr repeat(3, 1fr) 1.3fr;
+		}
+
+		.site-footer__brand {
+			grid-column: auto;
+		}
+	}
+
+	.site-footer__word {
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		line-height: 1;
+		letter-spacing: -0.03em;
+		text-decoration: none;
+	}
+
+	.site-footer__word em {
+		color: #c9a27e;
+	}
+
+	.site-footer__brand p {
+		margin-top: var(--s-4);
+		color: rgb(245 240 230 / 0.78);
+		font-size: var(--step--1);
+	}
+
+	.site-footer .eyebrow {
+		color: #c9a27e;
+		margin-bottom: var(--s-3);
+	}
+
+	.site-footer ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.site-footer__col a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.5rem;
+		font-size: var(--step--1);
+		text-decoration: none;
+		color: rgb(245 240 230 / 0.86);
+	}
+
+	.site-footer__col a:hover,
+	.site-footer__contact a:hover {
+		color: var(--paper);
+		text-decoration: underline;
+	}
+
+	.site-footer__contact {
+		margin-top: var(--s-4) !important;
+	}
+
+	.site-footer__contact a {
+		display: inline-flex;
+		gap: var(--s-2);
+		align-items: center;
+		min-height: 2.75rem;
+		font-size: var(--step--1);
+		text-decoration: none;
+	}
+
+	.site-footer__stores li {
+		display: grid;
+		gap: 2px;
+		font-size: var(--step--1);
+		color: rgb(245 240 230 / 0.78);
+	}
+
+	.site-footer__stores li + li {
+		margin-top: var(--s-4);
+	}
+
+	.site-footer__stores a {
+		min-height: 2rem;
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		color: var(--paper);
+	}
+
+	.site-footer__methods {
+		display: grid;
+		gap: var(--s-5);
+		padding-block: var(--s-6);
+		border-top: 1px solid rgb(245 240 230 / 0.16);
+	}
+
+	@media (min-width: 48rem) {
+		.site-footer__methods {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.site-footer__methods .eyebrow {
+		color: rgb(245 240 230 / 0.7);
+	}
+
+	.site-footer__methods ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.site-footer__methods li {
+		padding: var(--s-1) var(--s-3);
+		border: 1px solid rgb(245 240 230 / 0.28);
+		border-radius: var(--r-1);
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.06em;
+	}
+
+	.site-footer__legal {
+		display: grid;
+		gap: var(--s-2);
+		padding-block: var(--s-5) var(--s-7);
+		border-top: 1px solid rgb(245 240 230 / 0.16);
+		font-size: var(--step--1);
+		color: rgb(245 240 230 / 0.72);
+	}
+
+	.site-footer__demo {
+		color: var(--paper);
+		max-width: 60rem;
+	}
+</style>

@@ -1,0 +1,220 @@
+---
+import { faqNode, href, nodeId, webPageNode } from "@showcase/seo";
+import Icon from "../../components/Icon.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { FAQ } from "../../data/faq";
+import { SITE } from "../../data/site";
+
+const path = "/faq/";
+const title = "Delivery, AR and returns FAQ";
+const description = "Answers on 3D and AR viewing, white-glove delivery and assembly costs, returns, the teak warranty and payment by QRIS, VA or card.";
+const all = FAQ.flatMap((group) => group.items);
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId(path, "faq") }), faqNode(path, all)];
+---
+
+<BaseLayout title={title} description={description} path={path} breadcrumbs={[{ name: "FAQ", path }]} jsonLd={jsonLd}>
+	<header class="container page-head">
+		<p class="eyebrow">Help</p>
+		<h1>Questions, answered</h1>
+		<p class="lede">Everything about turning pieces in 3D, getting them home and living with them. Still unsure? Our showroom team replies within a working day.</p>
+	</header>
+
+	<div class="container faq">
+		<nav class="faq__nav" aria-label="FAQ topics">
+			<ul>
+				{
+					FAQ.map((group) => (
+						<li>
+							<a href={`#${group.id}`}>{group.title}</a>
+						</li>
+					))
+				}
+			</ul>
+			<div class="faq__contact">
+				<p><strong>Talk to a person</strong></p>
+				<p><Icon name="phone" /><a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a></p>
+				<p><Icon name="mail" /><a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+				<p><Icon name="clock" />{SITE.hours}</p>
+			</div>
+		</nav>
+
+		<div class="faq__groups">
+			{
+				FAQ.map((group) => (
+					<section class="group" id={group.id} aria-labelledby={`${group.id}-title`}>
+						<h2 id={`${group.id}-title`}>{group.title}</h2>
+						<div class="qa">
+							{group.items.map((item, index) => (
+								<div class="qa__item">
+									<h3>
+										<button type="button" data-accordion-trigger aria-expanded={index === 0 ? "true" : "false"} aria-controls={`${group.id}-a${index}`}>
+											<span>{item.question}</span>
+											<Icon name="plus" />
+										</button>
+									</h3>
+									<div class="qa__answer" id={`${group.id}-a${index}`} hidden={index !== 0}>
+										<p>{item.answer}</p>
+									</div>
+								</div>
+							))}
+						</div>
+					</section>
+				))
+			}
+			<p class="faq__more">
+				Ready to plan? <a href={href("/room-planner/")}>Lay out your room</a> or <a href={href("/shop/")}>browse the collection</a>.
+			</p>
+		</div>
+	</div>
+</BaseLayout>
+
+<style>
+	.faq {
+		display: grid;
+		grid-template-columns: 280px minmax(0, 1fr);
+		gap: var(--space-8);
+		align-items: start;
+	}
+
+	.faq__nav {
+		position: sticky;
+		top: calc(var(--header-h) + var(--space-5));
+		display: grid;
+		gap: var(--space-6);
+	}
+
+	.faq__nav ul {
+		display: grid;
+		gap: var(--space-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.faq__nav a {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 var(--space-4);
+		border-radius: var(--r-pill);
+		color: var(--ink);
+		font-weight: 500;
+		text-decoration: none;
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+
+	.faq__nav a:hover {
+		background: var(--paper-2);
+	}
+
+	.faq__contact {
+		display: grid;
+		gap: var(--space-2);
+		padding: var(--space-5);
+		border-radius: var(--r-lg);
+		background: var(--olive-soft);
+		font-size: 0.9375rem;
+	}
+
+	.faq__contact p {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+	}
+
+	.faq__contact :global(svg) {
+		width: 18px;
+		height: 18px;
+		flex: none;
+		color: var(--olive-deep);
+	}
+
+	.faq__groups {
+		display: grid;
+		gap: var(--space-8);
+	}
+
+	.group h2 {
+		margin-bottom: var(--space-4);
+		font-size: var(--step-3);
+	}
+
+	.qa__item {
+		border-bottom: 1px solid var(--line);
+	}
+
+	.qa__item:first-child {
+		border-top: 1px solid var(--line);
+	}
+
+	.qa h3 {
+		font-size: var(--step-0);
+	}
+
+	.qa button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+		width: 100%;
+		min-height: 64px;
+		padding: var(--space-3) 0;
+		border: 0;
+		background: transparent;
+		font-weight: 600;
+		text-align: left;
+		transition: color var(--dur-1) var(--ease-out);
+	}
+
+	.qa button:hover {
+		color: var(--clay-deep);
+	}
+
+	.qa button :global(svg) {
+		width: 22px;
+		height: 22px;
+		flex: none;
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+
+	.qa button[aria-expanded="true"] :global(svg) {
+		transform: rotate(45deg);
+	}
+
+	.qa__answer {
+		padding-bottom: var(--space-5);
+		max-width: 68ch;
+		color: #45413c;
+	}
+
+	.faq__more {
+		font-size: var(--step-1);
+	}
+
+	@media (max-width: 960px) {
+		.faq {
+			grid-template-columns: 1fr;
+			gap: var(--space-6);
+		}
+
+		.faq__nav {
+			position: static;
+		}
+
+		.faq__nav ul {
+			display: flex;
+			gap: var(--space-2);
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+
+		.faq__nav a {
+			border: 1px solid var(--line);
+			white-space: nowrap;
+		}
+
+		.faq__contact {
+			display: none;
+		}
+	}
+</style>

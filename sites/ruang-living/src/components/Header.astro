@@ -1,0 +1,371 @@
+---
+import { href } from "@showcase/seo";
+import { CATEGORIES } from "../data/products";
+import { NAV, SITE } from "../data/site";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+const current = Astro.url.pathname;
+const isCurrent = (path: string) => current.startsWith(href(path));
+---
+
+<header class="site-header" data-header>
+	<div class="bar container">
+		<a class="brand" href={href("/")} aria-label={`${SITE.name}, home`}>
+			<Logo />
+		</a>
+		<nav class="nav" aria-label="Main">
+			<ul>
+				{
+					NAV.map((item) => (
+						<li>
+							<a href={href(item.path)} aria-current={isCurrent(item.path) ? "page" : undefined}>
+								{item.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+		<div class="actions">
+			<button class="icon-btn" type="button" data-search-toggle aria-expanded="false" aria-controls="site-search" aria-label="Search">
+				<Icon name="search" />
+			</button>
+			<a class="icon-btn bag" href={href("/cart/")} data-cart-label aria-label="Bag, empty">
+				<Icon name="bag" />
+				<span class="bag__count" data-cart-count hidden>0</span>
+			</a>
+			<button class="icon-btn menu" type="button" data-drawer-open aria-expanded="false" aria-controls="site-drawer" aria-label="Open menu">
+				<Icon name="menu" />
+			</button>
+		</div>
+	</div>
+	<div class="search" id="site-search" data-search-panel hidden>
+		<form class="container search__form" action={href("/shop/")} method="get" role="search">
+			<Icon name="search" />
+			<label class="visually-hidden" for="site-search-input">Search the shop</label>
+			<input id="site-search-input" name="q" type="search" placeholder="Search sofas, teak, rattan, lamps" autocomplete="off" />
+			<button class="btn btn--sm" type="submit">Search</button>
+		</form>
+	</div>
+</header>
+
+<div class="drawer" id="site-drawer" data-drawer hidden role="dialog" aria-modal="true" aria-label="Menu">
+	<div class="drawer__scrim" data-drawer-close></div>
+	<div class="drawer__panel">
+		<div class="drawer__top">
+			<Logo />
+			<button class="icon-btn" type="button" data-drawer-close aria-label="Close menu"><Icon name="close" /></button>
+		</div>
+		<nav aria-label="Mobile">
+			<ul class="drawer__nav">
+				{
+					NAV.map((item) => (
+						<li>
+							<a href={href(item.path)} aria-current={isCurrent(item.path) ? "page" : undefined}>
+								{item.label}
+								<Icon name="arrow-right" />
+							</a>
+						</li>
+					))
+				}
+			</ul>
+			<p class="drawer__label">Shop by category</p>
+			<ul class="drawer__cats">
+				{
+					CATEGORIES.map((category) => (
+						<li>
+							<a class="chip" href={href(`/shop/${category.key}/`)}>
+								{category.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+		<div class="drawer__foot">
+			<p><Icon name="pin" />{SITE.address.streetAddress}, {SITE.address.addressLocality}</p>
+			<p><Icon name="clock" />{SITE.hours}</p>
+		</div>
+	</div>
+</div>
+
+<style>
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 50;
+		background: rgb(245 242 236 / 0.86);
+		backdrop-filter: saturate(1.4) blur(14px);
+		-webkit-backdrop-filter: saturate(1.4) blur(14px);
+		border-bottom: 1px solid transparent;
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out);
+	}
+
+	.site-header:global(.is-scrolled) {
+		border-color: var(--line-soft);
+		box-shadow: 0 6px 24px -18px rgb(35 33 32 / 0.4);
+	}
+
+	.bar {
+		display: flex;
+		align-items: center;
+		gap: var(--space-5);
+		height: var(--header-h);
+	}
+
+	.brand {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--ink);
+		text-decoration: none;
+	}
+
+	.nav {
+		margin-left: auto;
+	}
+
+	.nav ul {
+		display: flex;
+		gap: var(--space-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.nav a {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 var(--space-3);
+		font-size: 0.9875rem;
+		font-weight: 500;
+		text-decoration: none;
+		color: var(--ink);
+		border-radius: var(--r-pill);
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+
+	.nav a::after {
+		content: "";
+		position: absolute;
+		left: var(--space-3);
+		right: var(--space-3);
+		bottom: 8px;
+		height: 1.5px;
+		background: var(--clay);
+		transform: scaleX(0);
+		transform-origin: left;
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+
+	.nav a:hover::after,
+	.nav a[aria-current="page"]::after {
+		transform: scaleX(1);
+	}
+
+	.actions {
+		display: flex;
+		align-items: center;
+		gap: var(--space-1);
+	}
+
+	.bag {
+		position: relative;
+	}
+
+	.bag__count {
+		position: absolute;
+		top: 2px;
+		right: 0;
+		min-width: 20px;
+		height: 20px;
+		padding: 0 5px;
+		border-radius: var(--r-pill);
+		background: var(--clay-deep);
+		color: #fff;
+		font-size: 0.75rem;
+		font-weight: 700;
+		line-height: 20px;
+		text-align: center;
+	}
+
+	.bag__count:global(.is-bumping) {
+		animation: bump 420ms var(--ease-spring);
+	}
+
+	@keyframes bump {
+		40% {
+			transform: scale(1.35);
+		}
+	}
+
+	.menu {
+		display: none;
+	}
+
+	.search {
+		border-top: 1px solid var(--line-soft);
+		padding-block: var(--space-3);
+	}
+
+	.search__form {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+	}
+
+	.search__form > :global(svg) {
+		width: 22px;
+		height: 22px;
+		flex: none;
+		color: var(--ink-2);
+	}
+
+	.search__form input {
+		flex: 1;
+		min-width: 0;
+		min-height: 48px;
+		border: 0;
+		background: transparent;
+		font-size: var(--step-1);
+		outline: none;
+	}
+
+	.search__form input:focus-visible {
+		box-shadow: inset 0 -2px 0 var(--clay-deep);
+	}
+
+	/* Drawer */
+
+	.drawer {
+		position: fixed;
+		inset: 0;
+		z-index: 90;
+	}
+
+	.drawer__scrim {
+		position: absolute;
+		inset: 0;
+		background: rgb(35 33 32 / 0.4);
+		opacity: 0;
+		transition: opacity var(--dur-3) var(--ease-out);
+	}
+
+	.drawer__panel {
+		position: absolute;
+		top: 0;
+		right: 0;
+		bottom: 0;
+		display: flex;
+		flex-direction: column;
+		width: min(400px, 88vw);
+		padding: var(--space-4) var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom));
+		background: var(--paper);
+		box-shadow: var(--shadow-3);
+		transform: translateX(100%);
+		transition: transform var(--dur-3) var(--ease-out);
+		overflow-y: auto;
+	}
+
+	.drawer:global(.is-open) .drawer__scrim {
+		opacity: 1;
+	}
+
+	.drawer:global(.is-open) .drawer__panel {
+		transform: none;
+	}
+
+	.drawer__top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: var(--space-5);
+	}
+
+	.drawer__nav {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--line);
+	}
+
+	.drawer__nav a {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 60px;
+		border-bottom: 1px solid var(--line);
+		font-family: var(--font-display);
+		font-size: 1.875rem;
+		text-decoration: none;
+		color: var(--ink);
+	}
+
+	.drawer__nav a[aria-current="page"] {
+		color: var(--clay-deep);
+	}
+
+	.drawer__nav :global(svg) {
+		width: 20px;
+		height: 20px;
+	}
+
+	.drawer__label {
+		margin: var(--space-6) 0 var(--space-3);
+		font-size: 0.875rem;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--olive-deep);
+	}
+
+	.drawer__cats {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.drawer__foot {
+		display: grid;
+		gap: var(--space-2);
+		margin-top: auto;
+		padding-top: var(--space-6);
+		font-size: 0.9375rem;
+		color: var(--ink-2);
+	}
+
+	.drawer__foot p {
+		display: flex;
+		gap: var(--space-2);
+		align-items: flex-start;
+	}
+
+	.drawer__foot :global(svg) {
+		width: 18px;
+		height: 18px;
+		flex: none;
+		margin-top: 3px;
+	}
+
+	@media (max-width: 1023px) {
+		.nav {
+			display: none;
+		}
+
+		.actions {
+			margin-left: auto;
+		}
+
+		.menu {
+			display: inline-grid;
+		}
+	}
+</style>

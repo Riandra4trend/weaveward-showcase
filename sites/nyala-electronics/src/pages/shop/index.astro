@@ -1,0 +1,57 @@
+---
+import { breadcrumbNode, formatRupiah, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import CategoryTabs from "../../components/CategoryTabs.astro";
+import ShopView from "../../components/ShopView.astro";
+import { PRODUCTS, productPath } from "../../data/products";
+import { POLICY } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/shop/";
+const title = "Shop audio, wearables and smart home";
+const description = `All ${PRODUCTS.length} Nyala products with filters for brand, price, rating, battery life, connectivity and colour. Free delivery from ${formatRupiah(POLICY.freeShippingFrom)}.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Shop", path },
+];
+const prices = PRODUCTS.map((product) => product.price);
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+		breadcrumbNode(path, crumbs),
+		itemListNode(path, PRODUCTS.map((product) => ({ name: product.name, path: productPath(product) })), "All products"),
+	]}
+>
+	<main id="main">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="page-head shop-head">
+				<p class="eyebrow">Shop all</p>
+				<h1>Every product, one aisle</h1>
+				<p class="lede">
+					{PRODUCTS.length} products from Nyala, Ombak Acoustics and Kilat Labs, from {formatRupiah(Math.min(...prices))} to {formatRupiah(Math.max(...prices))}. Free JNE REG
+					delivery from {formatRupiah(POLICY.freeShippingFrom)}, {POLICY.returnDays}-day returns and 0% instalments for 3, 6 or 12 months.
+				</p>
+				<CategoryTabs />
+			</header>
+			<ShopView products={PRODUCTS} />
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.shop-head {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--s-2);
+		margin-bottom: var(--s-6);
+	}
+
+	.shop-head :global(.cat-tabs) {
+		margin-top: var(--s-4);
+	}
+</style>

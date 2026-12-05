@@ -1,0 +1,159 @@
+---
+import Contour from "./Contour.astro";
+import Icon from "./Icon.astro";
+---
+
+<section class="newsletter" aria-labelledby="newsletter-title">
+	<div class="container">
+		<div class="nl-card">
+			<div class="contour-bg"><Contour seed={88} color="#2a1a12" opacity={0.12} width={1200} height={500} hills={[{ x: 0.92, y: 0.5, rings: 16, step: 22 }]} /></div>
+			<div class="nl-copy">
+				<p class="eyebrow">Roast day letter</p>
+				<h2 id="newsletter-title">One email per roast, <span class="wonk">no noise</span></h2>
+				<p>New lots the day they land, brewing tips from our bar team and first pick of limited coffees. Twice a month at most.</p>
+			</div>
+			<form class="nl-form" novalidate data-newsletter>
+				<div class="nl-field">
+					<label for="nl-email">Email address</label>
+					<div class="nl-row">
+						<input class="input" id="nl-email" name="email" type="email" autocomplete="email" placeholder="you@example.com" aria-describedby="nl-error nl-hint" required />
+						<button class="btn btn-clay" type="submit">Subscribe <Icon name="arrowRight" size={18} /></button>
+					</div>
+					<p class="field-error" id="nl-error" role="alert"></p>
+					<p class="hint" id="nl-hint">Unsubscribe with one click. We never share your address.</p>
+				</div>
+				<div class="nl-success" hidden data-nl-success tabindex="-1">
+					<span class="nl-check"><Icon name="check" size={22} /></span>
+					<div>
+						<strong>You are on the list</strong>
+						<p>The next letter goes out on roast day, Tuesday 8 December 2026. This demo does not store your address.</p>
+					</div>
+				</div>
+			</form>
+		</div>
+	</div>
+</section>
+
+<style>
+	.newsletter {
+		padding-block: 0 var(--section);
+	}
+	.nl-card {
+		position: relative;
+		overflow: hidden;
+		display: grid;
+		grid-template-columns: 1.1fr 1fr;
+		gap: var(--space-7);
+		align-items: center;
+		padding: clamp(var(--space-6), 5vw, var(--space-9));
+		border-radius: var(--r-xl);
+		background: var(--sand);
+	}
+	.nl-copy,
+	.nl-form {
+		position: relative;
+	}
+	.nl-copy h2 {
+		font-size: var(--step-4);
+		margin-bottom: var(--space-4);
+	}
+	.nl-copy p:not(.eyebrow) {
+		max-width: 46ch;
+	}
+	.nl-field {
+		display: grid;
+		gap: var(--space-2);
+	}
+	.nl-field label {
+		font-weight: 600;
+	}
+	.nl-row {
+		display: flex;
+		gap: var(--space-2);
+	}
+	.nl-row .input {
+		flex: 1;
+		min-width: 0;
+		min-height: 52px;
+		border-radius: var(--r-pill);
+		padding-inline: 20px;
+	}
+	.nl-row .btn {
+		min-height: 52px;
+	}
+	.nl-success {
+		display: flex;
+		gap: var(--space-4);
+		align-items: flex-start;
+		padding: var(--space-5);
+		border-radius: var(--r-lg);
+		background: var(--paper);
+		animation: rise var(--dur-3) var(--ease-out);
+	}
+	.nl-success[hidden] {
+		display: none;
+	}
+	.nl-success:focus {
+		outline: none;
+	}
+	.nl-check {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		background: var(--leaf);
+		color: #fff;
+	}
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(10px);
+		}
+	}
+	@media (max-width: 900px) {
+		.nl-card {
+			grid-template-columns: 1fr;
+			gap: var(--space-5);
+		}
+	}
+	@media (max-width: 520px) {
+		.nl-row {
+			flex-direction: column;
+		}
+	}
+</style>
+
+<script>
+	document.querySelectorAll<HTMLFormElement>("[data-newsletter]").forEach((form) => {
+		const input = form.querySelector<HTMLInputElement>("input[type=email]")!;
+		const error = form.querySelector<HTMLElement>(".field-error")!;
+		const field = form.querySelector<HTMLElement>(".nl-field")!;
+		const success = form.querySelector<HTMLElement>("[data-nl-success]")!;
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const value = input.value.trim();
+			const message = !value
+				? "Enter your email address to subscribe."
+				: !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)
+					? "That email looks incomplete. Check it reads like name@domain.com."
+					: "";
+			error.textContent = message;
+			input.setAttribute("aria-invalid", String(Boolean(message)));
+			if (message) {
+				input.focus();
+				return;
+			}
+			field.hidden = true;
+			success.hidden = false;
+			success.focus();
+		});
+		input.addEventListener("input", () => {
+			if (input.getAttribute("aria-invalid") === "true") {
+				error.textContent = "";
+				input.setAttribute("aria-invalid", "false");
+			}
+		});
+	});
+</script>

@@ -1,0 +1,287 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { POLICY } from "../data/site";
+import Icon from "./Icon.astro";
+---
+
+<dialog class="drawer mini-bag" id="mini-bag" aria-labelledby="mini-bag-title">
+	<div class="dialog-head">
+		<h2 id="mini-bag-title" data-mini-title>Your bag</h2>
+		<button class="icon-btn" type="button" aria-label="Close bag" data-close>
+			<Icon name="close" size={22} />
+		</button>
+	</div>
+	<div class="mini-bag__added" data-mini-added hidden>
+		<Icon name="check" size={18} />
+		<span data-mini-added-text>Added to your bag</span>
+	</div>
+	<div class="mini-bag__ship" data-mini-ship>
+		<p data-mini-ship-text>Free shipping on orders over {formatRupiah(POLICY.freeShippingThreshold)}</p>
+		<div class="progress" aria-hidden="true"><span data-mini-progress></span></div>
+	</div>
+	<ul class="mini-bag__lines" data-mini-lines></ul>
+	<div class="mini-bag__empty" data-mini-empty hidden>
+		<p class="mini-bag__empty-title">Your bag is empty</p>
+		<p class="muted">Start with the pieces our clients reach for first.</p>
+		<a class="btn btn--ghost" href={href("/shop/")}>Shop the collection</a>
+	</div>
+	<div class="mini-bag__foot" data-mini-foot>
+		<p class="mini-bag__sub"><span>Subtotal</span><strong data-mini-subtotal>Rp 0</strong></p>
+		<p class="muted mini-bag__note">Shipping and promo codes are applied at checkout.</p>
+		<div class="mini-bag__actions">
+			<a class="btn btn--ghost" href={href("/cart/")}>View bag</a>
+			<a class="btn btn--indigo" href={href("/checkout/")}>Checkout</a>
+		</div>
+	</div>
+</dialog>
+
+<script>
+	import { POLICY } from "../data/site";
+	import { escapeHtml, itemBySku, lineKey, readBag, rupiah, setQty, subscribe, totals, variantThumb, type BagLine } from "../lib/bag";
+	import { iconSvg } from "../lib/icons";
+	import { openDialog, wireDialog } from "../lib/ui";
+
+	const dialog = document.getElementById("mini-bag") as HTMLDialogElement | null;
+	const lines = document.querySelector<HTMLUListElement>("[data-mini-lines]");
+	const empty = document.querySelector<HTMLElement>("[data-mini-empty]");
+	const foot = document.querySelector<HTMLElement>("[data-mini-foot]");
+	const ship = document.querySelector<HTMLElement>("[data-mini-ship]");
+	const shipText = document.querySelector<HTMLElement>("[data-mini-ship-text]");
+	const progress = document.querySelector<HTMLElement>("[data-mini-progress]");
+	const subtotal = document.querySelector<HTMLElement>("[data-mini-subtotal]");
+	const title = document.querySelector<HTMLElement>("[data-mini-title]");
+	const added = document.querySelector<HTMLElement>("[data-mini-added]");
+	const addedText = document.querySelector<HTMLElement>("[data-mini-added-text]");
+	let highlight = "";
+
+	function render() {
+		if (!lines || !empty || !foot || !ship || !shipText || !progress || !subtotal || !title) return;
+		const state = readBag();
+		const sum = totals(state);
+		title.textContent = sum.count ? `Your bag (${sum.count})` : "Your bag";
+		empty.hidden = sum.count > 0;
+		foot.hidden = sum.count === 0;
+		ship.hidden = sum.count === 0;
+		subtotal.textContent = rupiah(sum.merchandise);
+		const ratio = Math.min(1, sum.merchandise / POLICY.freeShippingThreshold);
+		progress.style.transform = `scaleX(${ratio})`;
+		shipText.innerHTML =
+			sum.toFreeShipping > 0
+				? `You are <strong>${rupiah(sum.toFreeShipping)}</strong> away from free shipping`
+				: "Your order ships free with JNE REG or SiCepat";
+		lines.innerHTML = state.lines
+			.map((line: BagLine) => {
+				const item = itemBySku(line.sku);
+				if (!item) return "";
+				const key = lineKey(line);
+				const meta = [line.variant, line.size !== "One size" ? `Size ${line.size}` : ""].filter(Boolean).join(" · ");
+				return `<li class="mini-line${key === highlight ? " is-new" : ""}" data-key="${escapeHtml(key)}">
+					<a href="${item.url}" class="mini-line__img" tabindex="-1" aria-hidden="true"><img src="${variantThumb(item, line.variant)}" alt="" width="80" height="100" /></a>
+					<div class="mini-line__body">
+						<a class="mini-line__name" href="${item.url}">${escapeHtml(item.name)}</a>
+						<p class="mini-line__meta">${escapeHtml(meta)}</p>
+						<div class="mini-line__row">
+							<div class="stepper stepper--sm" role="group" aria-label="Quantity for ${escapeHtml(item.name)}">
+								<button type="button" data-step="-1" aria-label="Decrease quantity">${iconSvg(line.qty === 1 ? "trash" : "minus", 16)}</button>
+								<span aria-live="polite">${line.qty}</span>
+								<button type="button" data-step="1" aria-label="Increase quantity" ${line.qty >= 5 ? "disabled" : ""}>${iconSvg("plus", 16)}</button>
+							</div>
+							<span class="mini-line__price">${rupiah(item.price * line.qty)}</span>
+						</div>
+					</div>
+				</li>`;
+			})
+			.join("");
+	}
+
+	if (dialog && lines) {
+		wireDialog(dialog);
+		render();
+		subscribe(render);
+		lines.addEventListener("click", (event) => {
+			const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-step]");
+			if (!button) return;
+			const key = button.closest<HTMLElement>("[data-key]")?.dataset.key;
+			const line = readBag().lines.find((entry) => lineKey(entry) === key);
+			if (key && line) setQty(key, line.qty + Number(button.dataset.step));
+		});
+		window.addEventListener("kirana:bag-added", (event) => {
+			const detail = (event as CustomEvent<Omit<BagLine, "qty">>).detail;
+			highlight = lineKey(detail);
+			const item = itemBySku(detail.sku);
+			if (added && addedText && item) {
+				added.hidden = false;
+				addedText.textContent = `${item.name}${detail.size !== "One size" ? `, size ${detail.size}` : ""} is in your bag`;
+			}
+			render();
+			openDialog(dialog);
+		});
+		dialog.addEventListener("close", () => {
+			highlight = "";
+			if (added) added.hidden = true;
+		});
+	}
+</script>
+
+<style>
+	.mini-bag {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.mini-bag:not([open]) {
+		display: none;
+	}
+
+	.mini-bag__added {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding: var(--s-3) var(--s-5);
+		background: var(--indigo);
+		color: var(--paper);
+		font-size: var(--step--1);
+		animation: slide-down var(--dur-3) var(--ease-out);
+	}
+
+	@keyframes slide-down {
+		from {
+			opacity: 0;
+			transform: translateY(-8px);
+		}
+	}
+
+	.mini-bag__ship {
+		padding: var(--s-4) var(--s-5);
+		border-bottom: 1px solid var(--rule);
+		font-size: var(--step--1);
+	}
+
+	.progress {
+		height: 3px;
+		margin-top: var(--s-2);
+		background: var(--paper-deep);
+		overflow: hidden;
+	}
+
+	.progress span {
+		display: block;
+		height: 100%;
+		background: var(--soga);
+		transform-origin: left;
+		transform: scaleX(0);
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+
+	.mini-bag__lines {
+		flex: 1;
+		overflow-y: auto;
+		margin: 0;
+		padding: 0 var(--s-5);
+		list-style: none;
+	}
+
+	.mini-bag__lines :global(.mini-line) {
+		display: grid;
+		grid-template-columns: 80px 1fr;
+		gap: var(--s-4);
+		padding: var(--s-4) 0;
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.mini-bag__lines :global(.mini-line.is-new) {
+		animation: line-in var(--dur-3) var(--ease-out);
+	}
+
+	@keyframes line-in {
+		from {
+			opacity: 0;
+			transform: translateX(16px);
+		}
+	}
+
+	.mini-bag__lines :global(.mini-line__img img) {
+		width: 80px;
+		height: 100px;
+		object-fit: cover;
+		background: var(--paper-deep);
+	}
+
+	.mini-bag__lines :global(.mini-line__body) {
+		display: grid;
+		align-content: start;
+		gap: var(--s-1);
+		min-width: 0;
+	}
+
+	.mini-bag__lines :global(.mini-line__name) {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		line-height: 1.15;
+		text-decoration: none;
+	}
+
+	.mini-bag__lines :global(.mini-line__name:hover) {
+		text-decoration: underline;
+	}
+
+	.mini-bag__lines :global(.mini-line__meta) {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.mini-bag__lines :global(.mini-line__row) {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-top: var(--s-2);
+	}
+
+	.mini-bag__lines :global(.mini-line__price) {
+		font-weight: 600;
+		font-size: var(--step--1);
+	}
+
+	.mini-bag__empty {
+		flex: 1;
+		display: grid;
+		align-content: center;
+		justify-items: center;
+		gap: var(--s-3);
+		padding: var(--s-7) var(--s-5);
+		text-align: center;
+	}
+
+	.mini-bag__empty-title {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+	}
+
+	.mini-bag__foot {
+		padding: var(--s-5);
+		border-top: 1px solid var(--rule);
+		background: var(--paper-light);
+	}
+
+	.mini-bag__sub {
+		display: flex;
+		justify-content: space-between;
+		font-size: var(--step-0);
+	}
+
+	.mini-bag__note {
+		margin-top: var(--s-1);
+		font-size: var(--step--1);
+	}
+
+	.mini-bag__actions {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-3);
+		margin-top: var(--s-4);
+	}
+
+	.mini-bag__actions .btn {
+		padding-inline: var(--s-3);
+	}
+</style>

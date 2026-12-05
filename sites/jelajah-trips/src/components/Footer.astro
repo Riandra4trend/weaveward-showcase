@@ -1,0 +1,196 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { DESTINATIONS } from "../data/destinations";
+import { CATEGORIES } from "../data/experiences";
+import { SITE } from "../data/site";
+import Logo from "./Logo.astro";
+---
+
+<footer class="site-footer on-dark">
+	<svg class="footer-route" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+		<path class="route-line" d="M-10 90 C 220 10, 420 120, 640 60 S 1040 0, 1220 70 S 1400 90, 1460 40"></path>
+	</svg>
+	<div class="wrap grid">
+		<div class="intro">
+			<a href={href("/")} class="brand" aria-label="Jelajah Trips home"><Logo tone="light" /></a>
+			<p>{SITE.tagline}</p>
+			<address>
+				{SITE.address.streetAddress}, {SITE.address.addressLocality} {SITE.address.postalCode}<br />
+				<a href={`mailto:${SITE.email}`}>{SITE.email}</a><br />
+				<a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a><br />
+				{SITE.hours}
+			</address>
+		</div>
+		<div>
+			<h2>Destinations</h2>
+			<ul>{DESTINATIONS.map((item) => <li><a href={href(`/destinations/${item.slug}/`)}>{item.name}</a></li>)}</ul>
+		</div>
+		<div>
+			<h2>Experiences</h2>
+			<ul>
+				{CATEGORIES.map((item) => <li><a href={href(`/experiences/?category=${item.id}`)}>{item.name}</a></li>)}
+			</ul>
+		</div>
+		<div>
+			<h2>Plan and book</h2>
+			<ul>
+				<li><a href={href("/experiences/")}>All experiences</a></li>
+				<li><a href={href("/planner/")}>Trip planner</a></li>
+				<li><a href={href("/wishlist/")}>Saved trips</a></li>
+				<li><a href={href("/help/")}>Help and FAQ</a></li>
+				<li><a href={href("/help/#cancellation")}>Cancellation policy</a></li>
+			</ul>
+		</div>
+	</div>
+	<div class="wrap pay">
+		<p class="pay-label">We accept</p>
+		<ul>{SITE.payments.map((item) => <li>{item}</li>)}</ul>
+	</div>
+	<div class="wrap legal">
+		<p class="notice">{DEMO_NOTICE}</p>
+		<p>© 2026 Jelajah Trips. Every price includes fees and tax.</p>
+	</div>
+</footer>
+
+<style>
+	.site-footer {
+		position: relative;
+		margin-top: var(--section);
+		padding: clamp(4rem, 3rem + 3vw, 6rem) 0 calc(var(--s-6) + env(safe-area-inset-bottom));
+		background: var(--jungle-900);
+		color: var(--sand);
+		border-radius: var(--r-xl) var(--r-xl) 0 0;
+		overflow: hidden;
+	}
+
+	:global(body.has-bookbar) .site-footer {
+		padding-bottom: calc(110px + env(safe-area-inset-bottom));
+	}
+
+	.footer-route {
+		position: absolute;
+		top: 8px;
+		left: 0;
+		width: 100%;
+		height: 80px;
+		opacity: 0.7;
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: 1.4fr repeat(3, 1fr);
+		gap: var(--s-6);
+	}
+
+	.brand {
+		display: inline-flex;
+		min-height: 44px;
+		align-items: center;
+		text-decoration: none;
+	}
+
+	.intro p {
+		margin: var(--s-4) 0;
+		max-width: 22rem;
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1.2;
+	}
+
+	address {
+		font-style: normal;
+		color: #d8d2c4;
+		line-height: 1.9;
+	}
+
+	h2 {
+		margin-bottom: var(--s-3);
+		font-size: var(--step--1);
+		font-family: var(--font-body);
+		font-weight: 650;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--sunrise-soft);
+	}
+
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.grid ul a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
+		color: var(--sand);
+		text-decoration: none;
+	}
+
+	.site-footer a {
+		color: var(--sand);
+	}
+
+	.site-footer a:hover {
+		color: var(--sunrise-soft);
+		text-decoration: underline;
+	}
+
+	.pay {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3);
+		margin-top: var(--s-7);
+		padding-top: var(--s-5);
+		border-top: 1px dashed rgb(245 239 228 / 0.25);
+	}
+
+	.pay-label {
+		font-weight: 650;
+	}
+
+	.pay ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.pay li {
+		padding: 4px 10px;
+		border: 1px solid rgb(245 239 228 / 0.3);
+		border-radius: var(--r-sm);
+		font-size: 0.875rem;
+	}
+
+	.legal {
+		display: grid;
+		gap: var(--s-2);
+		margin-top: var(--s-5);
+		color: #d8d2c4;
+		font-size: 0.9375rem;
+	}
+
+	.notice {
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: rgb(245 239 228 / 0.08);
+		color: var(--sand);
+	}
+
+	@media (max-width: 1023px) {
+		.grid {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.intro {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (max-width: 520px) {
+		.grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

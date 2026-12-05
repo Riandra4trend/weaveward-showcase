@@ -1,0 +1,611 @@
+---
+import { Image } from "astro:assets";
+import { breadcrumbNode, href, nodeId, webPageNode } from "@showcase/seo";
+import Botanical from "../components/Botanical.astro";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import { FLAVORS } from "../data/flavors";
+import { SITE } from "../data/site";
+import farmerField from "../assets/photos/farmer-field.jpg";
+import farmerPortrait from "../assets/photos/farmer-portrait.jpg";
+import farmersPair from "../assets/photos/farmers-pair.jpg";
+import gingerMarket from "../assets/photos/ginger-market.jpg";
+import hibiscusHarvest from "../assets/photos/hibiscus-harvest.jpg";
+import rosellaField from "../assets/photos/rosella-field.jpg";
+import spiceStall from "../assets/photos/spice-stall.jpg";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const path = "/story/";
+const title = "Our Story: Growers and Botanicals | Kala Sparkling";
+const description =
+	"How Kala Sparkling began in a Bandung garage in 2023, the growers in Boyolali, Berastagi, Bondowoso and Tabanan behind each flavour, and how we brew.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Our story", path },
+];
+
+const timeline = [
+	{ year: "2023", title: "A garage in Sukaluyu", text: "Sekar Prameswari and Bima Aditya brew the first 300 cans of Jahe Lemon for friends' warungs in Bandung." },
+	{ year: "2024", title: "Markisa from Berastagi", text: "A fixed-price agreement with a passion fruit growers' group on the slopes of Mount Sibayak starts our second flavour." },
+	{ year: "2025", title: "The brewhouse opens", text: "Rosella and Serai Pandan join the range, brewed and canned in our own brewhouse with a tap room on Jl. Sukaluyu." },
+	{ year: "2026", title: "Seven cities", text: "Kala pours in 18 cafes, restaurants and grocers from Medan to Makassar, and ships across Indonesia." },
+];
+
+const growers = [
+	{
+		image: farmerField,
+		alt: "A farmer walking along a planted field in the hills of Central Java",
+		place: "Boyolali, Central Java",
+		crop: "Jahe emprit",
+		name: "Pak Darto and the Cepogo ginger growers",
+		text: "Twelve families on the eastern slope of Merapi grow the small, fiery ginger we brew whole. We agree a price per kilo before planting, so a glut never leaves them short.",
+	},
+	{
+		image: farmersPair,
+		alt: "Two farmers talking in a field beside a village house",
+		place: "Berastagi, North Sumatra",
+		crop: "Markisa ungu",
+		name: "Bu Rini Sembiring's passion fruit group",
+		text: "Purple markisa ripens slowly at 1,300 metres. The group picks when the skin wrinkles and ships the fruit to Bandung by refrigerated truck within three days.",
+	},
+	{
+		image: hibiscusHarvest,
+		alt: "A hand lifting a bowl of dried red roselle calyces from a sack",
+		place: "Bondowoso, East Java",
+		crop: "Rosella merah",
+		name: "Rosella farmers of Tlogosari",
+		text: "Roselle calyces are hand-split and dried in the sun for three days. Their colour is the only colour in our Rosella can.",
+	},
+	{
+		image: farmerPortrait,
+		alt: "A grower in a woven hat picking leaves by hand in the West Java highlands",
+		place: "Bogor and Garut, West Java",
+		crop: "Serai and jeruk",
+		name: "Highland growers near home",
+		text: "Lemongrass, kaffir lime and the limes for Rosella come from growers within a day's drive of the brewhouse, picked to order every week.",
+	},
+];
+
+const steps = [
+	{ title: "Whole botanicals", text: "Roots, fruit, flowers and leaves arrive whole. No extracts from a catalogue, no concentrates." },
+	{ title: "Brewed one by one", text: "Ginger is brewed warm, roselle steeped like tea, lemongrass and pandan cold-brewed overnight." },
+	{ title: "Blended light", text: "Each brew is blended with a little cane sugar and filtered Bandung water, never with sweeteners." },
+	{ title: "Canned in 48 hours", text: "From the first brew to a sealed can in two days, so the aroma is still in the drink when you open it." },
+];
+
+const regions = [
+	{ name: "Berastagi", x: 92, y: 74, flavor: "markisa" },
+	{ name: "Kerinci", x: 150, y: 168, flavor: "rosella" },
+	{ name: "Bogor", x: 262, y: 262, flavor: "serai-pandan" },
+	{ name: "Bandung", x: 292, y: 270, flavor: "brewhouse" },
+	{ name: "Garut", x: 304, y: 284, flavor: "rosella" },
+	{ name: "Boyolali", x: 372, y: 272, flavor: "jahe-lemon" },
+	{ name: "Kediri", x: 410, y: 276, flavor: "markisa" },
+	{ name: "Batu", x: 436, y: 286, flavor: "jahe-lemon" },
+	{ name: "Sumenep", x: 478, y: 250, flavor: "jahe-lemon" },
+	{ name: "Bondowoso", x: 468, y: 282, flavor: "rosella" },
+	{ name: "Tabanan", x: 512, y: 296, flavor: "serai-pandan" },
+];
+const colorFor = (slug: string) => FLAVORS.find((flavor) => flavor.slug === slug)?.color ?? "#f5f2ea";
+
+const jsonLd = [
+	webPageNode({
+		type: "AboutPage",
+		path,
+		name: title,
+		description,
+		hasBreadcrumb: true,
+		mainEntity: nodeId("/", "organization"),
+	}),
+	breadcrumbNode(path, crumbs),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<header class="page-hero story-hero">
+			<div class="container story-hero__grid">
+				<div>
+					<Breadcrumbs crumbs={crumbs} />
+					<h1>From the archipelago, into a can</h1>
+					<p class="lede">
+						Kala means time in Bahasa Indonesia. We started in {SITE.founded} in a Bandung garage with one idea: a soda that tastes
+						of the jamu, es jeruk and wedang our grandmothers made, with a fraction of the sugar of the drinks in every warung fridge.
+					</p>
+				</div>
+				<div class="story-hero__photos">
+					<Image src={spiceStall} alt="A trader among baskets of ginger, turmeric and leaves at a market stall in East Java" widths={[400, 640, 900]} sizes="(max-width: 1023px) 60vw, 380px" class="story-hero__a" loading="eager" fetchpriority="high" />
+					<Image src={rosellaField} alt="Roselle plants with red calyces growing in a dry field" widths={[400, 640]} sizes="(max-width: 1023px) 40vw, 260px" class="story-hero__b" />
+				</div>
+			</div>
+		</header>
+
+		<section class="section timeline-sec" aria-labelledby="timeline-title">
+			<div class="container">
+				<div class="section-head">
+					<p class="eyebrow">Since 2023</p>
+					<h2 id="timeline-title">Four years, four flavours</h2>
+				</div>
+				<ol class="timeline">
+					{
+						timeline.map((item, index) => (
+							<li data-reveal style={`--i:${index};--c:${FLAVORS[index]?.color}`}>
+								<span class="timeline__year">{item.year}</span>
+								<h3>{item.title}</h3>
+								<p>{item.text}</p>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="section growers-sec" id="growers" aria-labelledby="growers-title">
+			<div class="container">
+				<div class="split">
+					<div class="section-head">
+						<p class="eyebrow">The growers</p>
+						<h2 id="growers-title">Named places, named people</h2>
+						<p class="lede">
+							Every botanical comes from a region we can point to on a map and a grower we have met. We agree prices before planting
+							and pay within 14 days of delivery.
+						</p>
+					</div>
+					<figure class="map" aria-labelledby="map-caption">
+						<svg viewBox="0 0 600 340" role="img" aria-labelledby="map-title">
+							<title id="map-title">Schematic map of western Indonesia showing where Kala's botanicals grow</title>
+							<g class="map__land">
+								<path d="M40 40 C80 30 120 70 160 120 C190 160 220 200 230 230 C200 236 170 220 150 200 C110 160 70 110 40 70 Z" />
+								<path d="M236 252 C290 246 360 250 420 258 C460 262 490 268 500 280 C460 292 400 292 340 290 C290 288 250 280 236 268 Z" />
+								<path d="M506 286 C516 282 530 284 536 292 C528 300 512 300 506 294 Z" />
+								<path d="M446 250 C460 244 482 244 494 248 C486 256 462 258 446 256 Z" />
+								<path d="M300 60 C360 40 430 60 450 110 C440 160 390 190 340 180 C300 170 280 120 300 60 Z" />
+								<path d="M480 100 C500 90 520 110 515 140 C540 150 545 170 525 175 C505 200 490 180 495 160 C480 150 470 120 480 100 Z" />
+							</g>
+							{
+								regions.map((region) => (
+									<g class="map__pin" style={`--c:${region.flavor === "brewhouse" ? "#f5f2ea" : colorFor(region.flavor)}`}>
+										<title>{region.name}</title>
+										<circle cx={region.x} cy={region.y} r={region.flavor === "brewhouse" ? 8 : 6} />
+										<circle cx={region.x} cy={region.y} r="14" class="map__pulse" />
+									</g>
+								))
+							}
+							<text x="100" y="40" class="map__label">Sumatra</text>
+							<text x="340" y="40" class="map__label">Kalimantan</text>
+							<text x="330" y="322" class="map__label">Java</text>
+							<text x="520" y="322" class="map__label">Bali</text>
+						</svg>
+						<figcaption id="map-caption">
+							<ul class="map__legend">
+								{
+									FLAVORS.map((flavor) => (
+										<li>
+											<span class="swatch" style={`--c:${flavor.color}`} />
+											{flavor.name}: {flavor.botanicals.map((botanical) => botanical.origin.split(",")[0]).join(", ")}
+										</li>
+									))
+								}
+								<li><span class="swatch" style="--c:#f5f2ea" /> Brewhouse: Bandung</li>
+							</ul>
+						</figcaption>
+					</figure>
+				</div>
+				<ul class="growers">
+					{
+						growers.map((grower, index) => (
+							<li class="grower" data-reveal style={`--i:${index % 2}`}>
+								<Image src={grower.image} alt={grower.alt} widths={[400, 640, 900]} sizes="(max-width: 699px) 92vw, (max-width: 1023px) 46vw, 600px" class="grower__img" />
+								<div class="grower__body">
+									<p class="grower__place"><Icon name="pin" size={16} /> {grower.place}</p>
+									<h3>{grower.name}</h3>
+									<p class="grower__crop">{grower.crop}</p>
+									<p>{grower.text}</p>
+								</div>
+							</li>
+						))
+					}
+				</ul>
+				<p class="growers__note">Grower names and farm details on this page are part of the fictional Kala brand.</p>
+			</div>
+		</section>
+
+		<section class="section brew-sec" aria-labelledby="brew-title">
+			<div class="container brew">
+				<div class="brew__photo">
+					<Image src={gingerMarket} alt="Fresh ginger and roots piled high at a traditional market in Jakarta" widths={[400, 640, 900]} sizes="(max-width: 1023px) 92vw, 520px" />
+				</div>
+				<div>
+					<p class="eyebrow">How we brew</p>
+					<h2 id="brew-title">Slow brew, fast can</h2>
+					<ol class="brew__steps">
+						{
+							steps.map((step, index) => (
+								<li>
+									<span>{index + 1}</span>
+									<div>
+										<h3>{step.title}</h3>
+										<p>{step.text}</p>
+									</div>
+								</li>
+							))
+						}
+					</ol>
+				</div>
+			</div>
+		</section>
+
+		<section class="section flavours-cta" aria-labelledby="cta-title">
+			<div class="container">
+				<div class="cta-panel">
+					<div class="cta-panel__art" aria-hidden="true">
+						{FLAVORS.map((flavor) => <Botanical flavor={flavor.slug} size={120} />)}
+					</div>
+					<h2 id="cta-title">Taste where it comes from</h2>
+					<p>Visit the tap room at {SITE.address.streetAddress}, Bandung, Tuesday to Sunday, or have a Discovery Four delivered.</p>
+					<div class="cta-panel__actions">
+						<a class="btn btn--primary" href={href("/shop/#bundles")}>Shop bundles <Icon name="arrow-right" size={18} class="icon--nudge" /></a>
+						<a class="btn" href={href("/stockists/")}>Find a stockist</a>
+					</div>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.story-hero {
+		background: radial-gradient(50% 70% at 80% 30%, rgb(255 122 31 / 0.16), transparent 70%);
+	}
+
+	.story-hero h1 {
+		font-size: var(--step-5);
+	}
+
+	.story-hero__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+		gap: var(--s-7);
+		align-items: center;
+	}
+
+	.story-hero__photos {
+		position: relative;
+		min-height: 520px;
+	}
+
+	.story-hero__photos :global(img) {
+		position: absolute;
+		object-fit: cover;
+		border-radius: var(--r-xl);
+		box-shadow: var(--shadow-2);
+	}
+
+	.story-hero__photos :global(.story-hero__a) {
+		top: 0;
+		right: 0;
+		width: 78%;
+		height: 440px;
+	}
+
+	.story-hero__photos :global(.story-hero__b) {
+		left: 0;
+		bottom: 0;
+		width: 52%;
+		height: 240px;
+		border: 6px solid var(--stage);
+	}
+
+	.timeline {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--s-4);
+		counter-reset: step;
+	}
+
+	.timeline li {
+		position: relative;
+		display: grid;
+		align-content: start;
+		gap: var(--s-3);
+		padding: var(--s-6) var(--s-5) var(--s-5);
+		border-top: 3px solid var(--c);
+		border-radius: 0 0 var(--r-lg) var(--r-lg);
+		background: linear-gradient(180deg, color-mix(in srgb, var(--c) 14%, var(--surface)), var(--surface));
+	}
+
+	.timeline__year {
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		line-height: 1;
+		color: var(--c);
+	}
+
+	.timeline h3 {
+		font-size: var(--step-2);
+	}
+
+	.timeline p {
+		color: var(--text-2);
+		font-size: 0.9375rem;
+	}
+
+	.split {
+		display: grid;
+		grid-template-columns: 0.9fr 1.1fr;
+		gap: var(--s-7);
+		align-items: center;
+		margin-bottom: var(--s-7);
+	}
+
+	.split .section-head {
+		margin-bottom: 0;
+	}
+
+	.map {
+		margin: 0;
+		padding: var(--s-5);
+		border: 1px solid var(--line);
+		border-radius: var(--r-xl);
+		background: radial-gradient(80% 80% at 50% 70%, #142033, var(--surface) 80%);
+	}
+
+	.map svg {
+		width: 100%;
+		height: auto;
+	}
+
+	.map__land path {
+		fill: #22293a;
+		stroke: #3a4560;
+		stroke-width: 1.5;
+	}
+
+	.map__pin circle:first-child {
+		fill: var(--c);
+		stroke: var(--stage);
+		stroke-width: 2;
+	}
+
+	.map__pulse {
+		fill: none;
+		stroke: var(--c);
+		stroke-width: 1.5;
+		opacity: 0.5;
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: pulse 2.4s var(--ease-out) infinite;
+	}
+
+	@keyframes pulse {
+		from {
+			transform: scale(0.4);
+			opacity: 0.9;
+		}
+		to {
+			transform: scale(1.4);
+			opacity: 0;
+		}
+	}
+
+	.map__label {
+		fill: #8d97b0;
+		font-size: 13px;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+	}
+
+	.map__legend {
+		list-style: none;
+		display: grid;
+		gap: 6px;
+		margin-top: var(--s-4);
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+
+	.map__legend li {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+	}
+
+	.growers {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-5);
+	}
+
+	.grower {
+		display: grid;
+		grid-template-rows: auto 1fr;
+		border: 1px solid var(--line);
+		border-radius: var(--r-xl);
+		background: var(--surface);
+		overflow: hidden;
+	}
+
+	.grower :global(.grower__img) {
+		width: 100%;
+		aspect-ratio: 16 / 10;
+		object-fit: cover;
+	}
+
+	.grower__body {
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		padding: var(--s-5) var(--s-6) var(--s-6);
+	}
+
+	.grower__place {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: var(--step--1);
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--accent);
+	}
+
+	.grower h3 {
+		font-size: var(--step-3);
+	}
+
+	.grower__crop {
+		font-weight: 700;
+	}
+
+	.grower p:last-child {
+		color: var(--text-2);
+	}
+
+	.growers__note {
+		margin-top: var(--s-5);
+		font-size: var(--step--1);
+		color: var(--text-3);
+	}
+
+	.brew {
+		display: grid;
+		grid-template-columns: 0.9fr 1.1fr;
+		gap: var(--s-8);
+		align-items: center;
+	}
+
+	.brew__photo :global(img) {
+		width: 100%;
+		aspect-ratio: 4 / 5;
+		object-fit: cover;
+		border-radius: var(--r-xl);
+	}
+
+	.brew h2 {
+		margin-block: var(--s-3) var(--s-6);
+		font-size: var(--step-5);
+	}
+
+	.brew__steps {
+		list-style: none;
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.brew__steps li {
+		display: grid;
+		grid-template-columns: 48px 1fr;
+		gap: var(--s-4);
+	}
+
+	.brew__steps li > span {
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border-radius: 50%;
+		border: 1.5px solid var(--line-strong);
+		font-family: var(--font-display);
+		font-size: 1.375rem;
+	}
+
+	.brew__steps h3 {
+		font-size: var(--step-2);
+	}
+
+	.brew__steps p {
+		color: var(--text-2);
+	}
+
+	.cta-panel {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		padding: clamp(32px, 6vw, 80px) var(--s-5);
+		border-radius: var(--r-xl);
+		text-align: center;
+		background:
+			radial-gradient(40% 80% at 0% 100%, rgb(76 195 107 / 0.25), transparent 70%),
+			radial-gradient(40% 80% at 100% 0%, rgb(232 53 138 / 0.25), transparent 70%),
+			var(--surface);
+		border: 1px solid var(--line);
+	}
+
+	.cta-panel__art {
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.cta-panel__art :global(svg) {
+		width: clamp(56px, 8vw, 96px);
+		height: auto;
+	}
+
+	.cta-panel h2 {
+		font-size: var(--step-5);
+	}
+
+	.cta-panel p {
+		max-width: 52ch;
+		color: var(--text-2);
+	}
+
+	.cta-panel__actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+	}
+
+	@media (max-width: 1023px) {
+		.story-hero__grid,
+		.split,
+		.brew {
+			grid-template-columns: 1fr;
+		}
+
+		.story-hero__photos {
+			min-height: 460px;
+		}
+
+		.timeline {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 699px) {
+		.story-hero__photos {
+			min-height: 360px;
+		}
+
+		.story-hero__photos :global(.story-hero__a) {
+			height: 300px;
+			width: 82%;
+		}
+
+		.story-hero__photos :global(.story-hero__b) {
+			height: 170px;
+			width: 56%;
+		}
+
+		.timeline,
+		.growers {
+			grid-template-columns: 1fr;
+		}
+
+		.grower__body {
+			padding: var(--s-4) var(--s-5) var(--s-5);
+		}
+
+		.brew__photo :global(img) {
+			aspect-ratio: 4 / 3;
+		}
+
+		.cta-panel__actions .btn {
+			flex: 1 1 100%;
+		}
+	}
+</style>

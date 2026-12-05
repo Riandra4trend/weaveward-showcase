@@ -1,0 +1,1675 @@
+---
+import { absoluteUrl, breadcrumbNode, faqNode, href, nodeId, webPageNode } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Faq from "../../components/Faq.astro";
+import Icon from "../../components/Icon.astro";
+import MapCanvas from "../../components/MapCanvas.astro";
+import MiniHotelCard from "../../components/MiniHotelCard.astro";
+import SearchBar from "../../components/SearchBar.astro";
+import Stars from "../../components/Stars.astro";
+import { AMENITIES, TRAVELLER_LABELS } from "../../data/amenities";
+import { areaOf, clientHotels, destination, distanceKm, fromPrice, HOTELS, imageUrl } from "../../data/catalog";
+import { photo } from "../../data/photos";
+import { PAYMENT_METHODS } from "../../data/site";
+import type { Hotel } from "../../data/types";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { icon } from "../../lib/icons";
+import {
+	cancellationStages,
+	DEFAULT_CHECK_IN,
+	DEFAULT_CHECK_OUT,
+	formatDay,
+	quote,
+	ratePlans,
+	rupiah,
+	TAX_RATE,
+	todayISO,
+} from "../../lib/pricing";
+import { scoreWord } from "../../lib/reviews";
+import { timelineHtml } from "../../lib/timeline";
+
+export function getStaticPaths() {
+	return HOTELS.map((hotel) => ({ params: { slug: hotel.slug }, props: { hotel } }));
+}
+
+interface Props {
+	hotel: Hotel;
+}
+
+const { hotel } = Astro.props;
+const region = destination(hotel.region);
+const area = areaOf(hotel.region, hotel.area);
+const path = `/hotels/${hotel.slug}/`;
+const from = fromPrice(hotel);
+const plans = ratePlans(hotel);
+const today = todayISO();
+const cheapestRoom = [...hotel.rooms].sort((a, b) => a.baseRate - b.baseRate)[0]!;
+const defaultQuote = quote({ hotel, baseRate: cheapestRoom.baseRate, plan: plans[0]!, checkIn: DEFAULT_CHECK_IN, checkOut: DEFAULT_CHECK_OUT, rooms: 1, adults: 2, children: 0 });
+const flexStages = cancellationStages(hotel.cancellation, true, DEFAULT_CHECK_IN, defaultQuote, today);
+const saverQuote = quote({ hotel, baseRate: cheapestRoom.baseRate, plan: plans[plans.length - 1]!, checkIn: DEFAULT_CHECK_IN, checkOut: DEFAULT_CHECK_OUT, rooms: 1, adults: 2, children: 0 });
+const saverStages = cancellationStages(hotel.cancellation, false, DEFAULT_CHECK_IN, saverQuote, today);
+const partialText = hotel.cancellation.partialCharge === "first-night" ? "the first night is charged" : "half of the stay is charged";
+
+const title = `${hotel.name}, ${area.name}`;
+const description = `${hotel.stars}-star ${hotel.type.toLowerCase()} in ${area.name}, ${region.name}. From ${rupiah(from.perNight)} a night all-in, free cancellation up to ${hotel.cancellation.freeDays} days before, rated ${hotel.rating}/10.`.slice(0, 160);
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: region.name, path: `/destinations/${region.slug}/` },
+	{ name: hotel.name, path },
+];
+
+const rows = hotel.rooms.map((room) => ({
+	room,
+	rates: plans.map((plan) => {
+		const q = quote({ hotel, baseRate: room.baseRate, plan, checkIn: DEFAULT_CHECK_IN, checkOut: DEFAULT_CHECK_OUT, rooms: 1, adults: 2, children: 0 });
+		return { plan, quote: q, stages: cancellationStages(hotel.cancellation, plan.refundable, DEFAULT_CHECK_IN, q, today) };
+	}),
+}));
+
+const faqs = [
+	{ question: `What time is check-in at ${hotel.name}?`, answer: `Check-in is from ${hotel.checkIn} and check-out is until ${hotel.checkOut}, local time (${region.timezone}).` },
+	{
+		question: "Is breakfast included?",
+		answer: hotel.breakfastIncluded
+			? "Yes. Every rate at this property includes breakfast for the guests in the room."
+			: `Breakfast is optional. Rates marked "Breakfast included" add it for ${rupiah(Math.round(hotel.breakfastPerPerson * (1 + TAX_RATE) / 1000) * 1000)} per adult per night all-in; children 12 and under pay half.`,
+	},
+	{
+		question: "Can I cancel for free?",
+		answer: `On flexible rates you can cancel for free until ${hotel.cancellation.freeDays} days before check-in, 23:59 ${region.timezone}. After that ${partialText}${hotel.cancellation.partialDays > 0 ? ` until ${hotel.cancellation.partialDays} days before arrival` : " until check-in"}, then the stay is non-refundable. Saver rates are non-refundable from booking.`,
+	},
+	...hotel.faq,
+];
+
+const gallery = await Promise.all(hotel.photos.map(async (item) => ({ ...item, image: photo(item.key) })));
+const similar = HOTELS.filter((other) => other.slug !== hotel.slug)
+	.map((other) => ({ other, score: (other.region === hotel.region ? 0 : 10) + Math.abs(fromPrice(other).perNight - from.perNight) / 500000 + (other.area === hotel.area ? -2 : 0) }))
+	.sort((a, b) => a.score - b.score)
+	.slice(0, 3)
+	.map((entry) => entry.other);
+
+const ratingTotal = hotel.reviewCount;
+const typeCounts = Object.entries(hotel.travellers) as [keyof typeof TRAVELLER_LABELS, { score: number; count: number }][];
+const coverUrl = await imageUrl(hotel.photos[0]!.key, 1200);
+const bedCount = (bed: string) => bed.match(/\d+/g)?.reduce((sum, n) => sum + Number(n), 0) ?? 1;
+
+const hotelNode = {
+	"@type": "Hotel",
+	"@id": nodeId(path, "hotel"),
+	name: hotel.name,
+	description: hotel.description.join(" "),
+	url: absoluteUrl(path),
+	image: await Promise.all(hotel.photos.slice(0, 4).map(async (item) => absoluteUrl(await imageUrl(item.key, 1200)))),
+	address: {
+		"@type": "PostalAddress",
+		streetAddress: hotel.address.street,
+		addressLocality: hotel.address.locality,
+		addressRegion: hotel.address.province,
+		postalCode: hotel.address.postalCode,
+		addressCountry: "ID",
+	},
+	geo: { "@type": "GeoCoordinates", latitude: hotel.lat, longitude: hotel.lng },
+	starRating: { "@type": "Rating", ratingValue: hotel.stars, bestRating: 5 },
+	priceRange: `${rupiah(from.perNight)} to ${rupiah(Math.max(...rows.flatMap((row) => row.rates.map((rate) => rate.quote.perNight))))} per night, tax and service included`,
+	checkinTime: `${hotel.checkIn}:00`,
+	checkoutTime: `${hotel.checkOut}:00`,
+	petsAllowed: !/not allowed/i.test(hotel.policies.pets),
+	amenityFeature: hotel.amenities.map((key) => ({ "@type": "LocationFeatureSpecification", name: AMENITIES[key].label, value: true })),
+	aggregateRating: { "@type": "AggregateRating", ratingValue: hotel.rating, bestRating: 10, worstRating: 1, reviewCount: hotel.reviewCount },
+	review: hotel.reviews.map((review) => ({
+		"@type": "Review",
+		author: { "@type": "Person", name: review.author },
+		datePublished: review.date,
+		name: review.title,
+		reviewBody: review.body,
+		reviewRating: { "@type": "Rating", ratingValue: review.rating, bestRating: 10, worstRating: 1 },
+	})),
+	containedInPlace: { "@type": "TouristDestination", name: region.name, url: absoluteUrl(`/destinations/${region.slug}/`) },
+	containsPlace: hotel.rooms.map((room) => ({ "@id": nodeId(path, `room-${room.id}`) })),
+	makesOffer: rows.flatMap((row) =>
+		row.rates.map((rate) => ({
+			"@type": "Offer",
+			name: `${row.room.name}, ${rate.plan.name}`,
+			url: absoluteUrl(path),
+			price: rate.quote.perNight,
+			priceCurrency: "IDR",
+			availability: "https://schema.org/InStock",
+			priceSpecification: {
+				"@type": "UnitPriceSpecification",
+				price: rate.quote.perNight,
+				priceCurrency: "IDR",
+				unitCode: "DAY",
+				unitText: "night",
+				valueAddedTaxIncluded: true,
+			},
+			itemOffered: { "@id": nodeId(path, `room-${row.room.id}`) },
+		})),
+	),
+};
+const roomNodes = await Promise.all(
+	hotel.rooms.map(async (room) => ({
+		"@type": "HotelRoom",
+		"@id": nodeId(path, `room-${room.id}`),
+		name: room.name,
+		image: absoluteUrl(await imageUrl(room.photo.key, 960)),
+		bed: { "@type": "BedDetails", typeOfBed: room.bed, numberOfBeds: bedCount(room.bed) },
+		occupancy: { "@type": "QuantitativeValue", maxValue: room.maxGuests, unitText: "guests" },
+		floorSize: { "@type": "QuantitativeValue", value: room.sizeM2, unitCode: "MTK" },
+		amenityFeature: room.features.map((feature) => ({ "@type": "LocationFeatureSpecification", name: feature, value: true })),
+		containedInPlace: { "@id": nodeId(path, "hotel") },
+	})),
+);
+const jsonLd = [
+	webPageNode({ path, name: title, description, image: coverUrl, mainEntity: nodeId(path, "hotel"), hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	hotelNode,
+	...roomNodes,
+	faqNode(path, faqs),
+];
+
+const clientData = (await clientHotels()).find((entry) => entry.slug === hotel.slug)!;
+const compareHotel = JSON.stringify({ hotel: hotel.slug, name: hotel.name, photo: await imageUrl(hotel.photos[0]!.key, 160) });
+const sections = [
+	{ id: "overview", label: "Overview" },
+	{ id: "rooms", label: "Rooms and rates" },
+	{ id: "location", label: "Location" },
+	{ id: "policies", label: "Policies" },
+	{ id: "reviews", label: "Reviews" },
+	{ id: "faq", label: "FAQ" },
+];
+const mentionMax = Math.max(...hotel.mentions.map((mention) => mention.count));
+---
+
+<BaseLayout title={title.length > 52 ? hotel.name : title} description={description} jsonLd={jsonLd} image={coverUrl} imageAlt={hotel.photos[0]!.alt} bodyClass="page-hotel">
+	<main id="main" class="hotel" data-hotel-page data-slug={hotel.slug}>
+		<div class="container hotel-top">
+			<Breadcrumbs crumbs={crumbs} />
+			<div class="hotel-head">
+				<div class="hotel-title">
+					<p class="hotel-kicker">
+						<span class="badge badge-sand">{hotel.type}</span>
+						<Stars count={hotel.stars} size={15} />
+						<span class="muted">{area.name}, {region.name}</span>
+					</p>
+					<h1>{hotel.name}</h1>
+					<p class="hotel-address"><Icon name="pin" size={18} /> <span>{hotel.address.street}, {hotel.address.locality}, {hotel.address.province} {hotel.address.postalCode} <a href="#location">Show on map</a></span></p>
+				</div>
+				<div class="hotel-head-side">
+					<a class="rating-box" href="#reviews">
+						<span class="score">{hotel.rating.toFixed(1)}</span>
+						<span><strong>{scoreWord(hotel.rating)}</strong><span>{hotel.reviewCount.toLocaleString("en-US")} verified reviews</span></span>
+					</a>
+					<label class="compare-pill">
+						<input type="checkbox" data-compare-toggle={compareHotel} />
+						<span><Icon name="compare" size={18} /> Compare</span>
+					</label>
+				</div>
+			</div>
+		</div>
+
+		<div class="container">
+			<div class="mosaic" data-gallery>
+				{
+					gallery.slice(0, 5).map((item, index) => (
+						<button type="button" class:list={["mosaic-cell", `m-${index}`]} data-open-photo={index} aria-label={`Open photo ${index + 1} of ${gallery.length}: ${item.alt}`}>
+							<Picture
+								src={item.image}
+								formats={["avif", "webp"]}
+								widths={index === 0 ? [640, 960, 1400] : [360, 640]}
+								sizes={index === 0 ? "(max-width: 760px) 100vw, 50vw" : "(max-width: 760px) 50vw, 25vw"}
+								alt={item.alt}
+								loading={index === 0 ? "eager" : "lazy"}
+								fetchpriority={index === 0 ? "high" : undefined}
+								class="mosaic-img"
+							/>
+						</button>
+					))
+				}
+				<button type="button" class="btn btn-light btn-sm mosaic-all" data-open-photo="0"><Icon name="size" size={16} /> All {gallery.length} photos</button>
+			</div>
+		</div>
+
+		<nav class="subnav" aria-label="Sections of this page" data-subnav>
+			<div class="container subnav-row">
+				<ul>
+					{sections.map((section) => <li><a href={`#${section.id}`} data-subnav-link={section.id}>{section.label}</a></li>)}
+				</ul>
+				<div class="subnav-price">
+					<span><span class="muted">From</span> <strong data-from-price>{rupiah(from.perNight)}</strong> <span class="muted">a night, all-in</span></span>
+					<a class="btn btn-cta btn-sm" href="#rooms">Choose a room</a>
+				</div>
+			</div>
+		</nav>
+
+		<div class="container hotel-body">
+			<section id="overview" class="hsec overview" aria-labelledby="overview-title">
+				<div class="overview-main">
+					<h2 id="overview-title">{hotel.tagline}</h2>
+					<div class="prose">{hotel.description.map((para) => <p>{para}</p>)}</div>
+					<ul class="highlights">
+						{
+							hotel.highlights.map((item) => (
+								<li>
+									<Fragment set:html={icon("check", 18)} />
+									{item}
+								</li>
+							))
+						}
+					</ul>
+					<h3 class="amen-title">Amenities</h3>
+					<ul class="amenities">
+						{
+							hotel.amenities.map((key) => (
+								<li>
+									<Fragment set:html={icon(AMENITIES[key].icon, 20)} />
+									{AMENITIES[key].label}
+								</li>
+							))
+						}
+					</ul>
+				</div>
+				<aside class="facts card" aria-label="Key facts">
+					<p class="facts-price"><span class="muted">From</span> <strong data-from-price>{rupiah(from.perNight)}</strong> <span>a night for 2, all-in</span></p>
+					<p class="facts-tax"><Icon name="receipt" size={16} /> Includes 21% tax and service</p>
+					<dl>
+						<div><dt><Icon name="clock" size={18} /> Check-in</dt><dd>From {hotel.checkIn} {region.timezone}</dd></div>
+						<div><dt><Icon name="clock" size={18} /> Check-out</dt><dd>Until {hotel.checkOut} {region.timezone}</dd></div>
+						<div><dt><Icon name="calendar" size={18} /> Free cancellation</dt><dd>Up to {hotel.cancellation.freeDays} days before</dd></div>
+						<div><dt><Icon name="wallet" size={18} /> Pay at the hotel</dt><dd>{hotel.payAtHotel ? "Yes, on flexible rates" : "No, pay when you book"}</dd></div>
+						<div><dt><Icon name="coffee" size={18} /> Breakfast</dt><dd>{hotel.breakfastIncluded ? "Included in every rate" : `Optional, ${rupiah(Math.round(hotel.breakfastPerPerson * 1.21 / 1000) * 1000)} per adult`}</dd></div>
+						<div><dt><Icon name="navigation" size={18} /> Distance</dt><dd>{distanceKm(hotel)} km from {region.reference.name}</dd></div>
+					</dl>
+					<a class="btn btn-cta btn-block" href="#rooms">See rooms and rates</a>
+				</aside>
+			</section>
+
+			<section id="rooms" class="hsec" aria-labelledby="rooms-title">
+				<div class="sec-head">
+					<div>
+						<h2 id="rooms-title">Rooms and rates</h2>
+						<p class="muted" data-stay-line>{formatDay(DEFAULT_CHECK_IN)} to {formatDay(DEFAULT_CHECK_OUT)}, 2 adults, 1 room. Every price includes 21% tax and service.</p>
+					</div>
+					<div class="seg" role="radiogroup" aria-label="Show prices" data-price-mode>
+						<button type="button" role="radio" aria-checked="true" data-mode="night">Per night</button>
+						<button type="button" role="radio" aria-checked="false" data-mode="total">Total stay</button>
+					</div>
+				</div>
+				<SearchBar id="stay-bar" variant="stay" hotel={hotel.slug} />
+
+				<div class="pcal card" aria-labelledby="pcal-title">
+					<div class="pcal-head">
+						<h3 id="pcal-title"><Icon name="tag" size={20} /> Price calendar</h3>
+						<p class="muted">All-in price per night of the {cheapestRoom.name}, room only, for a stay of the same length starting on each day. Tap a day to switch.</p>
+					</div>
+					<div class="pcal-grid" data-pcal role="group" aria-label="Check-in dates with prices"></div>
+					<p class="pcal-legend"><span class="lg lg-low"></span> Cheaper than your dates <span class="lg lg-high"></span> Dearer <span class="lg lg-cur"></span> Your dates</p>
+				</div>
+
+				<ul class="rooms" data-rooms>
+					{
+						rows.map(({ room, rates }) => (
+							<li class="room card" data-room={room.id}>
+								<div class="room-info">
+									<Picture src={photo(room.photo.key)} formats={["avif", "webp"]} widths={[360, 640]} sizes="(max-width: 760px) 100vw, 320px" alt={room.photo.alt} class="room-img" />
+									<h3>{room.name}</h3>
+									<ul class="room-facts">
+										<li><Fragment set:html={icon("bed", 18)} />{room.bed}</li>
+										<li><Fragment set:html={icon("size", 18)} />{room.sizeM2} m&sup2;</li>
+										<li><Fragment set:html={icon("users", 18)} />Up to {room.maxGuests} guests</li>
+										<li><Fragment set:html={icon("eye", 18)} />{room.view}</li>
+									</ul>
+									<ul class="room-feats">{room.features.map((feature) => <li>{feature}</li>)}</ul>
+									{room.roomsLeft !== undefined && (
+										<p class="room-scarce">
+											<Fragment set:html={icon("info", 16)} />
+											{room.roomsLeft} left on Inapura for these dates, from the hotel's inventory
+										</p>
+									)}
+									<p class="room-fit" data-fit hidden>
+										<Fragment set:html={icon("info", 16)} />
+										<span />
+									</p>
+									<label class="check room-compare">
+										<input type="checkbox" data-compare-toggle={JSON.stringify({ hotel: hotel.slug, room: room.id, name: `${room.name}, ${hotel.name}`, photo: clientData.rooms.find((entry) => entry.id === room.id)!.photo })} />
+										<span>Compare this room</span>
+									</label>
+								</div>
+								<div class="rates" role="table" aria-label={`Rates for ${room.name}`}>
+									<div class="rate rate-head" role="row">
+										<span role="columnheader">Rate</span>
+										<span role="columnheader">Cancellation</span>
+										<span role="columnheader">All-in price</span>
+										<span role="columnheader"><span class="visually-hidden">Reserve</span></span>
+									</div>
+									{rates.map(({ plan, quote: q, stages }) => (
+										<div class="rate" role="row" data-rate={plan.id}>
+											<div class="rate-plan" role="cell">
+												<strong>{plan.name}</strong>
+												<ul>
+													<li class={plan.breakfast ? "ok" : ""}>
+														<Fragment set:html={icon(plan.breakfast ? "coffee" : "x", 16)} />
+														{plan.breakfast ? (hotel.breakfastIncluded ? "Breakfast included" : "Breakfast for every guest") : "No breakfast"}
+													</li>
+													<li class={plan.refundable ? "ok" : "warn"}>
+														<Fragment set:html={icon(plan.refundable ? "circle-check" : "info", 16)} />
+														{plan.refundable ? "Refundable" : `Non-refundable, saves ${Math.round(hotel.saverDiscount * 100)}%`}
+													</li>
+													<li class={plan.payAtHotel ? "ok" : ""}>
+														<Fragment set:html={icon("wallet", 16)} />
+														{plan.payAtHotel ? "Pay now or at the hotel" : "Pay now"}
+													</li>
+												</ul>
+											</div>
+											<div class="rate-cancel" role="cell" data-timeline set:html={timelineHtml(stages, region.timezone)} />
+											<div class="rate-price" role="cell">
+												<strong data-rate-main>{rupiah(q.perNight)}</strong>
+												<span data-rate-unit>per night</span>
+												<span class="muted" data-rate-sub>{rupiah(q.total)} total</span>
+											</div>
+											<div class="rate-go" role="cell">
+												<a class="btn btn-cta btn-sm" href={href(`/booking/?hotel=${hotel.slug}&room=${room.id}&plan=${plan.id}`)} data-reserve aria-label={`Reserve ${room.name}, ${plan.name}`}>
+													Reserve
+												</a>
+											</div>
+										</div>
+									))}
+								</div>
+							</li>
+						))
+					}
+				</ul>
+			</section>
+
+			<section id="cancellation" class="hsec" aria-labelledby="cancel-title">
+				<h2 id="cancel-title">Cancellation, step by step</h2>
+				<p class="muted sec-lede" data-cancel-line>For a check-in on {formatDay(DEFAULT_CHECK_IN)}, using the {cheapestRoom.name}. Dates move with the stay you choose above.</p>
+				<div class="cancel-grid">
+					<div class="card cancel-card">
+						<h3>Flexible rates</h3>
+						<div data-cancel-flex set:html={timelineHtml(flexStages, region.timezone, false)} />
+					</div>
+					<div class="card cancel-card">
+						<h3>Saver rate</h3>
+						<div data-cancel-saver set:html={timelineHtml(saverStages, region.timezone, false)} />
+						<p class="muted cancel-note">Saver rates are {Math.round(hotel.saverDiscount * 100)}% cheaper because they cannot be changed or refunded. Hotels set this; we show it before you pay, not after.</p>
+					</div>
+				</div>
+			</section>
+
+			<section id="location" class="hsec" aria-labelledby="loc-title">
+				<h2 id="loc-title">Location</h2>
+				<div class="loc-grid">
+					<MapCanvas id="hotel-map" label={`Map showing ${hotel.name} in ${area.name}`} view={[hotel.lng, hotel.lat, 0.12]} class="hotel-map" />
+					<div class="loc-info">
+						<p class="loc-address"><Icon name="pin" size={20} /> <span>{hotel.address.street}, {hotel.address.locality}, {hotel.address.province} {hotel.address.postalCode}</span></p>
+						<p class="muted">{area.description}</p>
+						<h3>Nearby</h3>
+						<ul class="landmarks">
+							{
+								hotel.landmarks.map((landmark) => (
+									<li>
+										<Fragment set:html={icon(landmark.mode === "walk" ? "walk" : landmark.mode === "boat" ? "ship" : "car", 18)} />
+										<span>{landmark.name}</span>
+										<span class="lm-dist">
+											{landmark.km} km &middot; {landmark.minutes} min {landmark.mode === "walk" ? "walk" : landmark.mode === "boat" ? "by boat" : "drive"}
+										</span>
+									</li>
+								))
+							}
+						</ul>
+					</div>
+				</div>
+			</section>
+
+			<section id="policies" class="hsec" aria-labelledby="pol-title">
+				<h2 id="pol-title">House policies</h2>
+				<dl class="policies">
+					<div><dt><Icon name="clock" size={20} /> Check-in and check-out</dt><dd>Check-in from {hotel.checkIn}, check-out until {hotel.checkOut} ({region.timezone}). Bring the ID or passport named on the booking.</dd></div>
+					<div><dt><Icon name="baby" size={20} /> Children and extra beds</dt><dd>{hotel.policies.children}</dd></div>
+					<div><dt><Icon name="wallet" size={20} /> Deposit</dt><dd>{hotel.policies.deposit}</dd></div>
+					<div><dt><Icon name="heart" size={20} /> Pets</dt><dd>{hotel.policies.pets}</dd></div>
+					<div><dt><Icon name="info" size={20} /> Good to know</dt><dd>{hotel.policies.extra}</dd></div>
+					<div><dt><Icon name="card" size={20} /> Ways to pay</dt><dd>{[PAYMENT_METHODS.card, PAYMENT_METHODS.va, PAYMENT_METHODS.qris].join("; ")}{hotel.payAtHotel ? `; ${PAYMENT_METHODS.hotel.toLowerCase()} on flexible rates` : ""}.</dd></div>
+				</dl>
+			</section>
+
+			<section id="reviews" class="hsec" aria-labelledby="rev-title">
+				<h2 id="rev-title">Guest reviews</h2>
+				<div class="rev-grid">
+					<div class="rev-summary card">
+						<div class="rev-score">
+							<span class="score score-lg">{hotel.rating.toFixed(1)}</span>
+							<span><strong>{scoreWord(hotel.rating)}</strong><span class="muted">{ratingTotal.toLocaleString("en-US")} reviews from guests who stayed</span></span>
+						</div>
+						<ul class="bars">
+							{
+								(Object.entries(hotel.scores) as [string, number][]).map(([key, value]) => (
+									<li>
+										<span class="bar-label">{key[0]!.toUpperCase() + key.slice(1)}</span>
+										<span class="bar" aria-hidden="true">
+											<span style={`width:${value * 10}%`} />
+										</span>
+										<span class="bar-val">{value.toFixed(1)}</span>
+									</li>
+								))
+							}
+						</ul>
+					</div>
+					<div class="rev-insight">
+						<h3>What guests mention</h3>
+						<ul class="mentions">
+							{
+								hotel.mentions.map((mention) => (
+									<li class={`mention mention-${mention.tone}`}>
+										<span class="mention-bar" style={`width:${Math.max(12, (mention.count / mentionMax) * 100)}%`} aria-hidden="true" />
+										<span class="mention-label">
+											<Fragment set:html={icon(mention.tone === "positive" ? "thumbs" : "info", 16)} />
+											{mention.label}
+										</span>
+										<span class="mention-count">{mention.count} reviews</span>
+									</li>
+								))
+							}
+						</ul>
+					</div>
+				</div>
+
+				<div class="rev-filter" role="group" aria-label="Filter reviews by traveller type">
+					<button type="button" class="chip" aria-pressed="true" data-rev-type="all">All travellers</button>
+					{
+						typeCounts.map(([type, entry]) => (
+							<button type="button" class="chip" aria-pressed="false" data-rev-type={type}>
+								{TRAVELLER_LABELS[type]} <strong>{entry.score.toFixed(1)}</strong> <span class="muted">({entry.count})</span>
+							</button>
+						))
+					}
+				</div>
+				<p class="rev-type-line muted" data-rev-line aria-live="polite">Showing a sample of {hotel.reviews.length} recent reviews from every type of traveller.</p>
+				<ul class="reviews">
+					{
+						hotel.reviews.map((review) => (
+							<li class="review card" data-review-type={review.type}>
+								<div class="review-head">
+									<span class="avatar" aria-hidden="true">
+										{review.author
+											.split(" ")
+											.map((part) => part[0])
+											.join("")
+											.slice(0, 2)}
+									</span>
+									<span>
+										<strong>{review.author}</strong>
+										<span class="muted">
+											{review.from} &middot; {({ family: "Family", couple: "Couple", solo: "Solo", business: "Business" })[review.type]} traveller
+										</span>
+									</span>
+									<span class="score score-sm">{review.rating.toFixed(1)}</span>
+								</div>
+								<h3>{review.title}</h3>
+								<p>{review.body}</p>
+								<p class="review-meta muted">
+									Stayed in {review.stayed} &middot; reviewed {formatDay(review.date)} 2026
+								</p>
+							</li>
+						))
+					}
+				</ul>
+			</section>
+
+			<section id="faq" class="hsec" aria-labelledby="faq-title">
+				<h2 id="faq-title">Questions about {hotel.name}</h2>
+				<Faq items={faqs} id="hotel-faq" />
+			</section>
+
+			<section class="hsec" aria-labelledby="similar-title">
+				<h2 id="similar-title">Similar stays</h2>
+				<ul class="similar">
+					{similar.map((other) => <li><MiniHotelCard hotel={other} /></li>)}
+				</ul>
+			</section>
+		</div>
+
+		<div class="hotel-bar" data-hotel-bar>
+			<span><strong data-from-price>{rupiah(from.perNight)}</strong> <span class="muted">a night, all-in</span></span>
+			<a class="btn btn-cta" href="#rooms">Choose a room</a>
+		</div>
+
+		<dialog class="lightbox" id="lightbox" aria-label={`Photos of ${hotel.name}`} data-lightbox>
+			<div class="lb-top">
+				<p data-lb-count>1 / {gallery.length}</p>
+				<button type="button" class="icon-btn lb-close" data-lb-close aria-label="Close photos"><Icon name="x" size={22} /></button>
+			</div>
+			<div class="lb-stage">
+				{
+					gallery.map((item, index) => (
+						<figure class="lb-slide" data-lb-slide={index} hidden={index !== 0}>
+							<Picture src={item.image} formats={["avif", "webp"]} widths={[960, 1600]} sizes="90vw" alt={item.alt} loading="lazy" class="lb-img" />
+							<figcaption>{item.alt}</figcaption>
+						</figure>
+					))
+				}
+				<button type="button" class="lb-nav lb-prev" data-lb-prev aria-label="Previous photo"><Icon name="chevron-left" size={28} /></button>
+				<button type="button" class="lb-nav lb-next" data-lb-next aria-label="Next photo"><Icon name="chevron-right" size={28} /></button>
+			</div>
+		</dialog>
+
+		<script type="application/json" id="hotel-data" set:html={JSON.stringify(clientData)} />
+	</main>
+</BaseLayout>
+
+<script>
+	import "../../scripts/hotel";
+</script>
+
+<style>
+	.hotel-top {
+		padding-top: var(--s-5);
+	}
+	.hotel-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: end;
+		gap: var(--s-5);
+		margin-top: var(--s-4);
+		flex-wrap: wrap;
+	}
+	.hotel-kicker {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		font-size: var(--step--1);
+	}
+	.hotel h1 {
+		margin-top: var(--s-2);
+		font-size: var(--step-4);
+	}
+	.hotel-address {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-2);
+		margin-top: var(--s-2);
+		color: var(--text-2);
+	}
+	.hotel-address :global(.icon) {
+		margin-top: 4px;
+		color: var(--coral-700);
+	}
+	.hotel-address a {
+		margin-left: var(--s-2);
+		font-weight: 600;
+	}
+	.hotel-head-side {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.rating-box {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-2) var(--s-4) var(--s-2) var(--s-2);
+		border-radius: var(--r-md);
+		background: var(--white);
+		border: 1px solid var(--line);
+		color: var(--ink-900);
+		text-decoration: none;
+	}
+	.rating-box:hover {
+		border-color: var(--teal-200);
+		color: var(--ink-900);
+	}
+	.rating-box > span:last-child {
+		display: grid;
+		line-height: 1.3;
+		font-size: var(--step--1);
+	}
+	.rating-box span span {
+		color: var(--muted);
+	}
+	.compare-pill {
+		position: relative;
+		cursor: pointer;
+	}
+	.compare-pill input {
+		position: absolute;
+		opacity: 0;
+		inset: 0;
+		cursor: pointer;
+	}
+	.compare-pill span {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 3.25rem;
+		padding: 0 1.1rem;
+		border-radius: var(--r-md);
+		border: 1.5px solid var(--line-strong);
+		background: var(--white);
+		font-weight: 620;
+		transition: background-color var(--d-fast) var(--ease-out), border-color var(--d-fast) var(--ease-out);
+	}
+	.compare-pill:hover span {
+		border-color: var(--teal-500);
+	}
+	.compare-pill input:checked + span {
+		background: var(--teal-700);
+		border-color: var(--teal-700);
+		color: var(--white);
+	}
+	.compare-pill input:focus-visible + span {
+		outline: 3px solid var(--focus);
+		outline-offset: 2px;
+	}
+
+	/* gallery */
+	.mosaic {
+		position: relative;
+		display: grid;
+		grid-template-columns: 2fr 1fr 1fr;
+		grid-template-rows: repeat(2, minmax(0, 1fr));
+		gap: var(--s-2);
+		height: clamp(20rem, 42vw, 33rem);
+		margin-top: var(--s-5);
+		border-radius: var(--r-xl);
+		overflow: hidden;
+	}
+	.mosaic-cell {
+		position: relative;
+		padding: 0;
+		border: 0;
+		overflow: hidden;
+		background: var(--sand-200);
+		cursor: zoom-in;
+		border-radius: 0;
+	}
+	.mosaic-cell:focus-visible {
+		outline-offset: -4px;
+	}
+	.m-0 {
+		grid-row: span 2;
+	}
+	.mosaic-cell :global(.mosaic-img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 600ms var(--ease-out), filter var(--d-med) var(--ease-out);
+	}
+	.mosaic-cell:hover :global(.mosaic-img) {
+		transform: scale(1.04);
+		filter: brightness(1.05);
+	}
+	.mosaic-all {
+		position: absolute;
+		right: var(--s-4);
+		bottom: var(--s-4);
+		box-shadow: var(--e-2);
+	}
+
+	/* sub navigation */
+	.subnav {
+		position: sticky;
+		top: var(--header-h);
+		z-index: 30;
+		margin-top: var(--s-6);
+		background: rgb(247 243 238 / 0.94);
+		backdrop-filter: blur(10px);
+		border-bottom: 1px solid var(--line);
+	}
+	.subnav-row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-4);
+	}
+	.subnav ul {
+		display: flex;
+		gap: var(--s-1);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.subnav ul a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 3.25rem;
+		padding: 0 var(--s-3);
+		color: var(--ink-700);
+		font-weight: 580;
+		text-decoration: none;
+		white-space: nowrap;
+		border-bottom: 3px solid transparent;
+	}
+	.subnav ul a:hover {
+		color: var(--teal-700);
+	}
+	.subnav ul a:global(.is-active) {
+		color: var(--teal-800);
+		border-bottom-color: var(--coral-500);
+	}
+	.subnav-price {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		font-size: var(--step--1);
+		white-space: nowrap;
+	}
+	.subnav-price strong {
+		font-size: var(--step-1);
+	}
+
+	.hsec {
+		padding-block: var(--s-7) 0;
+	}
+	.hsec > h2,
+	.sec-head h2 {
+		margin-bottom: var(--s-2);
+	}
+	.sec-lede {
+		margin-bottom: var(--s-5);
+	}
+	.sec-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: end;
+		gap: var(--s-4);
+		flex-wrap: wrap;
+		margin-bottom: var(--s-4);
+	}
+
+	/* overview */
+	.overview {
+		display: grid;
+		grid-template-columns: 1fr 22rem;
+		gap: var(--s-7);
+		align-items: start;
+	}
+	.overview h2 {
+		font-size: var(--step-3);
+		margin-bottom: var(--s-4);
+		max-width: 30ch;
+	}
+	.highlights {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-3);
+		list-style: none;
+		margin: var(--s-5) 0 0;
+		padding: 0;
+	}
+	.highlights li {
+		display: flex;
+		gap: var(--s-2);
+		font-weight: 560;
+	}
+	.highlights :global(.icon) {
+		color: var(--green-700);
+		margin-top: 3px;
+	}
+	.amen-title {
+		margin-top: var(--s-6);
+		margin-bottom: var(--s-3);
+	}
+	.amenities {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-3);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.amenities li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		color: var(--text-2);
+	}
+	.amenities :global(.icon) {
+		color: var(--teal-700);
+	}
+	.facts {
+		position: sticky;
+		top: calc(var(--header-h) + 4.5rem);
+		padding: var(--s-5);
+	}
+	.facts-price strong {
+		font-size: var(--step-3);
+		letter-spacing: -0.03em;
+		display: block;
+	}
+	.facts-price span {
+		font-size: var(--step--1);
+	}
+	.facts-tax {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		color: var(--green-700);
+		font-weight: 600;
+		font-size: var(--step--1);
+		margin-top: var(--s-1);
+	}
+	.facts dl {
+		margin: var(--s-4) 0;
+		display: grid;
+		gap: 0;
+	}
+	.facts dl div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+		padding-block: var(--s-3);
+		border-top: 1px solid var(--line);
+		font-size: var(--step--1);
+	}
+	.facts dt {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		color: var(--text-2);
+	}
+	.facts dt :global(.icon) {
+		color: var(--teal-700);
+	}
+	.facts dd {
+		margin: 0;
+		font-weight: 600;
+		text-align: right;
+	}
+
+	/* rooms */
+	.seg {
+		display: inline-flex;
+		padding: 3px;
+		border-radius: var(--r-pill);
+		background: var(--sand-200);
+	}
+	.seg button {
+		min-height: 2.5rem;
+		padding: 0 0.9rem;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: none;
+		font-size: var(--step--1);
+		font-weight: 620;
+		color: var(--ink-700);
+	}
+	.seg button[aria-checked="true"] {
+		background: var(--white);
+		color: var(--teal-800);
+		box-shadow: var(--e-1);
+	}
+	.pcal {
+		margin-top: var(--s-4);
+		padding: var(--s-5);
+	}
+	.pcal-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-2) var(--s-4);
+		margin-bottom: var(--s-4);
+	}
+	.pcal-head h3 {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.pcal-head p {
+		font-size: var(--step--1);
+		max-width: 48rem;
+	}
+	.pcal-grid {
+		display: grid;
+		grid-template-columns: repeat(7, 1fr);
+		gap: 6px;
+	}
+	.pcal-grid :global(.pc-dow) {
+		text-align: center;
+		font-size: 0.75rem;
+		font-weight: 650;
+		color: var(--muted);
+	}
+	.pcal-grid :global(.pc-day) {
+		display: grid;
+		gap: 1px;
+		min-height: 3.6rem;
+		padding: 6px 4px;
+		border: 1.5px solid var(--line);
+		border-radius: var(--r-sm);
+		background: var(--white);
+		text-align: center;
+		font-size: 0.8125rem;
+		line-height: 1.2;
+		transition: border-color var(--d-fast) var(--ease-out), transform var(--d-fast) var(--ease-out);
+	}
+	.pcal-grid :global(button.pc-day:hover) {
+		border-color: var(--teal-500);
+	}
+	.pcal-grid :global(button.pc-day:active) {
+		transform: scale(0.96);
+	}
+	.pcal-grid :global(.pc-day strong) {
+		font-variant-numeric: tabular-nums;
+		font-size: 0.8125rem;
+	}
+	.pcal-grid :global(.pc-day.is-low) {
+		background: var(--green-50);
+		border-color: #b5dfc6;
+	}
+	.pcal-grid :global(.pc-day.is-low strong) {
+		color: var(--green-700);
+	}
+	.pcal-grid :global(.pc-day.is-high) {
+		background: var(--coral-50);
+	}
+	.pcal-grid :global(.pc-day.is-current) {
+		border-color: var(--teal-700);
+		box-shadow: inset 0 0 0 1.5px var(--teal-700);
+	}
+	.pcal-grid :global(.pc-day.is-past) {
+		background: transparent;
+		border-style: dashed;
+		color: #9aa8ae;
+	}
+	.pcal-legend {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+		margin-top: var(--s-3);
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+	.lg {
+		width: 14px;
+		height: 14px;
+		border-radius: 4px;
+		display: inline-block;
+	}
+	.lg-low {
+		background: var(--green-50);
+		border: 1.5px solid #b5dfc6;
+	}
+	.lg-high {
+		background: var(--coral-50);
+		border: 1.5px solid var(--line);
+	}
+	.lg-cur {
+		border: 2px solid var(--teal-700);
+	}
+	.rooms {
+		list-style: none;
+		margin: var(--s-5) 0 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-5);
+	}
+	.room {
+		display: grid;
+		grid-template-columns: 19rem 1fr;
+		overflow: hidden;
+	}
+	.room-info {
+		padding: var(--s-4);
+		border-right: 1px solid var(--line);
+		display: grid;
+		align-content: start;
+		gap: var(--s-3);
+	}
+	.room-info :global(.room-img) {
+		width: 100%;
+		aspect-ratio: 3 / 2;
+		object-fit: cover;
+		border-radius: var(--r-md);
+	}
+	.room-facts {
+		display: grid;
+		gap: var(--s-1);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+	.room-facts li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.room-facts :global(.icon) {
+		color: var(--teal-700);
+	}
+	.room-feats {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.room-feats li {
+		padding: 0.15rem 0.55rem;
+		border-radius: var(--r-pill);
+		background: var(--sand-100);
+		font-size: 0.8125rem;
+		color: var(--ink-700);
+	}
+	.room-scarce,
+	.room-fit {
+		display: flex;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+		font-weight: 560;
+		color: var(--coral-700);
+	}
+	.room-fit {
+		color: var(--amber-700);
+	}
+	.room-fit[hidden] {
+		display: none;
+	}
+	.room-compare {
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+	.rates {
+		display: grid;
+		align-content: start;
+	}
+	.rate {
+		display: grid;
+		grid-template-columns: 1.1fr 1.4fr 0.85fr auto;
+		gap: var(--s-4);
+		align-items: center;
+		padding: var(--s-4) var(--s-5);
+		border-bottom: 1px solid var(--line);
+	}
+	.rate:last-child {
+		border-bottom: 0;
+	}
+	.rate-head {
+		padding-block: var(--s-3);
+		background: var(--sand-50);
+		font-size: 0.75rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--muted);
+	}
+	.rate-plan strong {
+		display: block;
+		margin-bottom: var(--s-1);
+	}
+	.rate-plan ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 2px;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.rate-plan li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.rate-plan li.ok {
+		color: var(--green-700);
+	}
+	.rate-plan li.warn {
+		color: var(--amber-700);
+	}
+	.rate-price {
+		display: grid;
+		text-align: right;
+		line-height: 1.3;
+		font-size: var(--step--1);
+	}
+	.rate-price strong {
+		font-size: var(--step-1);
+		font-variant-numeric: tabular-nums;
+	}
+	.rates:global(.is-updating) .rate-price {
+		opacity: 0.35;
+	}
+
+	/* cancellation */
+	.cancel-grid {
+		display: grid;
+		grid-template-columns: 1.4fr 1fr;
+		gap: var(--s-5);
+	}
+	.cancel-card {
+		padding: var(--s-5);
+	}
+	.cancel-card h3 {
+		margin-bottom: var(--s-4);
+	}
+	.cancel-note {
+		margin-top: var(--s-4);
+		font-size: var(--step--1);
+	}
+
+	/* location */
+	.loc-grid {
+		display: grid;
+		grid-template-columns: 1.3fr 1fr;
+		gap: var(--s-6);
+		margin-top: var(--s-4);
+	}
+	.loc-grid :global(.hotel-map) {
+		height: 24rem;
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+	}
+	.loc-address {
+		display: flex;
+		gap: var(--s-2);
+		font-weight: 600;
+		margin-bottom: var(--s-3);
+	}
+	.loc-address :global(.icon) {
+		color: var(--coral-700);
+		margin-top: 3px;
+	}
+	.loc-info h3 {
+		margin: var(--s-5) 0 var(--s-2);
+	}
+	.landmarks {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.landmarks li {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: var(--s-3);
+		padding-block: var(--s-3);
+		border-bottom: 1px solid var(--line);
+	}
+	.landmarks :global(.icon) {
+		color: var(--teal-700);
+	}
+	.lm-dist {
+		font-size: var(--step--1);
+		color: var(--muted);
+		white-space: nowrap;
+	}
+
+	/* policies */
+	.policies {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-4);
+		margin: var(--s-4) 0 0;
+	}
+	.policies div {
+		padding: var(--s-4) var(--s-5);
+		background: var(--white);
+		border: 1px solid var(--line);
+		border-radius: var(--r-md);
+	}
+	.policies dt {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-weight: 650;
+		margin-bottom: var(--s-1);
+	}
+	.policies dt :global(.icon) {
+		color: var(--teal-700);
+	}
+	.policies dd {
+		margin: 0;
+		color: var(--text-2);
+	}
+
+	/* reviews */
+	.rev-grid {
+		display: grid;
+		grid-template-columns: 1fr 1.2fr;
+		gap: var(--s-5);
+		margin-top: var(--s-4);
+	}
+	.rev-summary {
+		padding: var(--s-5);
+	}
+	.rev-score {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		margin-bottom: var(--s-4);
+	}
+	.rev-score > span:last-child {
+		display: grid;
+		line-height: 1.35;
+	}
+	.rev-score strong {
+		font-size: var(--step-1);
+	}
+	.rev-score .muted {
+		font-size: var(--step--1);
+	}
+	.score-lg {
+		min-width: 3.5rem;
+		height: 3.1rem;
+		font-size: var(--step-1);
+	}
+	.score-sm {
+		min-width: 2.3rem;
+		height: 2rem;
+		font-size: 0.875rem;
+	}
+	.bars {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-3);
+	}
+	.bars li {
+		display: grid;
+		grid-template-columns: 6.5rem 1fr 2.5rem;
+		align-items: center;
+		gap: var(--s-3);
+		font-size: var(--step--1);
+	}
+	.bar {
+		height: 8px;
+		border-radius: var(--r-pill);
+		background: var(--sand-200);
+		overflow: hidden;
+	}
+	.bar span {
+		display: block;
+		height: 100%;
+		background: var(--teal-600);
+		border-radius: inherit;
+	}
+	.bar-val {
+		font-weight: 700;
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
+	.rev-insight h3 {
+		margin-bottom: var(--s-3);
+	}
+	.mentions {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-2);
+	}
+	.mention {
+		position: relative;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 2.75rem;
+		padding: 0 var(--s-4);
+		border-radius: var(--r-sm);
+		background: var(--white);
+		border: 1px solid var(--line);
+		overflow: hidden;
+		isolation: isolate;
+		font-size: var(--step--1);
+	}
+	.mention-bar {
+		position: absolute;
+		inset: 0 auto 0 0;
+		z-index: -1;
+		background: var(--green-50);
+	}
+	.mention-mixed .mention-bar {
+		background: var(--amber-100);
+		opacity: 0.6;
+	}
+	.mention-label {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-weight: 600;
+	}
+	.mention-positive :global(.icon) {
+		color: var(--green-700);
+	}
+	.mention-mixed :global(.icon) {
+		color: var(--amber-700);
+	}
+	.mention-count {
+		color: var(--text-2);
+		white-space: nowrap;
+	}
+	.rev-filter {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: var(--s-6);
+	}
+	.rev-filter .chip strong {
+		font-variant-numeric: tabular-nums;
+	}
+	.rev-filter .chip[aria-pressed="true"] .muted {
+		color: rgb(255 255 255 / 0.85);
+	}
+	.rev-type-line {
+		margin-top: var(--s-3);
+		font-size: var(--step--1);
+	}
+	.reviews {
+		list-style: none;
+		margin: var(--s-4) 0 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-4);
+	}
+	.review {
+		padding: var(--s-5);
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		animation: pop-in var(--d-med) var(--ease-out);
+	}
+	.review[hidden] {
+		display: none;
+	}
+	.review-head {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.review-head > span:nth-child(2) {
+		display: grid;
+		flex: 1;
+		line-height: 1.3;
+		font-size: var(--step--1);
+	}
+	.review-head strong {
+		font-size: var(--step-0);
+	}
+	.avatar {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		background: var(--teal-100);
+		color: var(--teal-800);
+		font-weight: 700;
+		font-size: 0.875rem;
+	}
+	.review h3 {
+		margin-top: var(--s-2);
+	}
+	.review p {
+		color: var(--text-2);
+	}
+	.review-meta {
+		font-size: var(--step--1);
+	}
+	.similar {
+		list-style: none;
+		margin: var(--s-4) 0 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-5);
+	}
+	.hotel-body {
+		padding-bottom: var(--s-8);
+	}
+	.hotel-bar {
+		display: none;
+	}
+
+	/* lightbox */
+	.lightbox {
+		width: 100vw;
+		height: 100dvh;
+		max-width: none;
+		max-height: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: rgb(5 20 28 / 0.97);
+		color: var(--white);
+	}
+	.lightbox[open] {
+		display: grid;
+		grid-template-rows: auto 1fr;
+		animation: fade-in var(--d-med) var(--ease-out);
+	}
+	.lightbox::backdrop {
+		background: rgb(5 20 28 / 0.9);
+	}
+	.lb-top {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		padding: var(--s-3) var(--s-5);
+	}
+	.lb-close {
+		background: rgb(255 255 255 / 0.1);
+		border-color: transparent;
+		color: var(--white);
+	}
+	.lb-close:hover {
+		background: rgb(255 255 255 / 0.2);
+	}
+	.lb-stage {
+		position: relative;
+		display: grid;
+		place-items: center;
+		min-height: 0;
+		padding: 0 var(--s-8) var(--s-5);
+	}
+	.lb-slide {
+		margin: 0;
+		display: grid;
+		gap: var(--s-3);
+		justify-items: center;
+		max-height: 100%;
+		min-height: 0;
+		animation: fade-in var(--d-med) var(--ease-out);
+	}
+	.lb-slide[hidden] {
+		display: none;
+	}
+	.lb-slide :global(.lb-img) {
+		max-height: calc(100dvh - 9rem);
+		width: auto;
+		max-width: 100%;
+		object-fit: contain;
+		border-radius: var(--r-md);
+	}
+	.lb-slide figcaption {
+		font-size: var(--step--1);
+		color: rgb(255 255 255 / 0.85);
+		text-align: center;
+		max-width: 50rem;
+	}
+	.lb-nav {
+		position: absolute;
+		top: 50%;
+		transform: translateY(-50%);
+		display: grid;
+		place-items: center;
+		width: 3.25rem;
+		height: 3.25rem;
+		border-radius: 50%;
+		border: 0;
+		background: rgb(255 255 255 / 0.12);
+		color: var(--white);
+	}
+	.lb-nav:hover {
+		background: rgb(255 255 255 / 0.24);
+	}
+	.lb-prev {
+		left: var(--s-4);
+	}
+	.lb-next {
+		right: var(--s-4);
+	}
+
+	@media (max-width: 1100px) {
+		.overview {
+			grid-template-columns: 1fr;
+		}
+		.facts {
+			position: static;
+		}
+		.room {
+			grid-template-columns: 1fr;
+		}
+		.room-info {
+			grid-template-columns: 15rem 1fr;
+			border-right: 0;
+			border-bottom: 1px solid var(--line);
+		}
+		.room-info :global(picture) {
+			grid-row: span 5;
+		}
+		.room-info > * {
+			grid-column: 2;
+		}
+		.room-info :global(picture) {
+			grid-column: 1;
+		}
+		.subnav-price {
+			display: none;
+		}
+	}
+	@media (max-width: 900px) {
+		.cancel-grid,
+		.loc-grid,
+		.rev-grid,
+		.policies {
+			grid-template-columns: 1fr;
+		}
+		.similar {
+			grid-template-columns: 1fr 1fr;
+		}
+		.rate {
+			grid-template-columns: 1fr auto;
+			grid-template-areas:
+				"plan price"
+				"cancel cancel"
+				"cancel cancel"
+				"go go";
+			gap: var(--s-3);
+		}
+		.rate-head {
+			display: none;
+		}
+		.rate-plan {
+			grid-area: plan;
+		}
+		.rate-cancel {
+			grid-area: cancel;
+		}
+		.rate-price {
+			grid-area: price;
+			align-self: start;
+		}
+		.rate-go {
+			grid-area: go;
+		}
+		.rate-go .btn {
+			width: 100%;
+		}
+		.hotel-bar {
+			display: flex;
+			position: fixed;
+			z-index: 60;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			justify-content: space-between;
+			align-items: center;
+			gap: var(--s-4);
+			padding: var(--s-3) var(--gutter) max(var(--s-3), env(safe-area-inset-bottom));
+			background: var(--white);
+			border-top: 1px solid var(--line);
+			box-shadow: 0 -8px 24px -16px rgb(5 37 53 / 0.4);
+			transform: translateY(110%);
+			transition: transform var(--d-slow) var(--ease-out);
+		}
+		.hotel-bar:global(.is-on) {
+			transform: none;
+		}
+		.hotel-bar strong {
+			font-size: var(--step-1);
+		}
+		:global(body.page-hotel) :global(.compare-tray) {
+			bottom: 5.5rem;
+		}
+		.hotel-body {
+			padding-bottom: 7rem;
+		}
+	}
+	@media (max-width: 640px) {
+		.mosaic {
+			grid-template-columns: 1fr 1fr;
+			grid-template-rows: 14rem 7rem;
+			height: auto;
+			border-radius: var(--r-lg);
+		}
+		.m-0 {
+			grid-column: span 2;
+			grid-row: span 1;
+		}
+		.m-3,
+		.m-4 {
+			display: none;
+		}
+		.hotel-head-side {
+			width: 100%;
+		}
+		.rating-box {
+			flex: 1;
+		}
+		.highlights,
+		.amenities,
+		.reviews,
+		.similar {
+			grid-template-columns: 1fr;
+		}
+		.room-info {
+			grid-template-columns: 1fr;
+		}
+		.room-info > *,
+		.room-info :global(picture) {
+			grid-column: 1;
+			grid-row: auto;
+		}
+		.rate {
+			padding: var(--s-4);
+		}
+		.lb-stage {
+			padding: 0 var(--s-2) var(--s-5);
+		}
+		.lb-nav {
+			top: auto;
+			bottom: var(--s-4);
+			transform: none;
+		}
+		.loc-grid :global(.hotel-map) {
+			height: 18rem;
+		}
+		.landmarks li {
+			grid-template-columns: auto 1fr;
+		}
+		.lm-dist {
+			grid-column: 2;
+		}
+	}
+</style>

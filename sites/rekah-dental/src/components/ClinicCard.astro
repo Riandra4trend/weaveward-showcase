@@ -1,0 +1,119 @@
+---
+import { href } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import { type Clinic, hoursSummary } from "../data/clinics";
+import { DENTISTS } from "../data/dentists";
+import { photo } from "../lib/photos";
+import Icon from "./Icon.astro";
+import OpenStatus from "./OpenStatus.astro";
+
+interface Props {
+	clinic: Clinic;
+	headingLevel?: "h2" | "h3";
+}
+
+const { clinic, headingLevel = "h3" } = Astro.props;
+const Heading = headingLevel;
+const team = DENTISTS.filter((dentist) => dentist.schedule.some((block) => block.clinic === clinic.slug)).length;
+---
+
+<article class="card card--link c-card">
+	<div class="c-photo">
+		<Picture
+			src={photo(clinic.photo)}
+			alt={clinic.photoAlt}
+			widths={[480, 720, 1000]}
+			sizes="(min-width: 64em) 36rem, 92vw"
+			formats={["avif", "webp"]}
+			loading="lazy"
+		/>
+		<OpenStatus clinic={clinic} class="c-status" />
+	</div>
+	<div class="c-body">
+		<p class="c-city">{clinic.city}</p>
+		<Heading class="c-name"><a class="card-link" href={href(`/clinics/${clinic.slug}/`)}>{clinic.name}</a></Heading>
+		<ul role="list" class="c-facts">
+			<li><Icon name="pin" size={20} /><span>{clinic.address.streetAddress}, {clinic.address.addressLocality} {clinic.address.postalCode}</span></li>
+			<li><Icon name="clock" size={20} /><span>{hoursSummary(clinic)}</span></li>
+			<li><Icon name="users" size={20} /><span>{clinic.chairs} treatment rooms, {team} dentists each week</span></li>
+		</ul>
+		<span class="text-link c-more">Hours, parking and directions<Icon name="arrow-right" /></span>
+	</div>
+</article>
+
+<style>
+	.c-card {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		height: 100%;
+	}
+
+	.c-photo {
+		position: relative;
+		aspect-ratio: 16 / 9;
+		overflow: hidden;
+		background: var(--teal-100);
+	}
+
+	.c-photo :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 600ms var(--ease-out);
+	}
+
+	.c-card:hover .c-photo :global(img) {
+		transform: scale(1.03);
+	}
+
+	.c-photo :global(.c-status) {
+		position: absolute;
+		top: var(--space-4);
+		left: var(--space-4);
+	}
+
+	.c-body {
+		display: grid;
+		gap: var(--space-3);
+		padding: var(--space-5) var(--space-5) var(--space-4);
+		flex: 1;
+		align-content: start;
+	}
+
+	.c-city {
+		color: var(--coral-700);
+		font-size: var(--step--1);
+		font-weight: 500;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
+	.c-name {
+		font-size: var(--step-2);
+	}
+
+	.c-facts {
+		display: grid;
+		gap: var(--space-2);
+		margin: var(--space-2) 0 0;
+		font-size: var(--step--1);
+		color: var(--navy-700);
+	}
+
+	.c-facts li {
+		display: flex;
+		gap: 0.625rem;
+		align-items: flex-start;
+	}
+
+	.c-facts :global(svg) {
+		flex: none;
+		margin-top: 0.15rem;
+		color: var(--teal-600);
+	}
+
+	.c-more {
+		margin-top: var(--space-2);
+	}
+</style>

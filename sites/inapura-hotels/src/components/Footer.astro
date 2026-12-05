@@ -1,0 +1,135 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { DESTINATIONS } from "../data/destinations";
+import { PAYMENT_METHODS, SITE } from "../data/site";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+---
+
+<footer class="site-footer">
+	<div class="container footer-grid">
+		<div class="footer-brand">
+			<Logo tone="light" />
+			<p>Hotels across Indonesia with the full price up front: room rate plus the 21 percent tax and service, and a cancellation timeline you can read before you book.</p>
+			<ul class="footer-contact">
+				<li><Icon name="mail" size={18} /> <a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
+				<li><Icon name="phone" size={18} /> <a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a></li>
+				<li><Icon name="clock" size={18} /> {SITE.hours}</li>
+			</ul>
+		</div>
+		<nav aria-label="Destinations">
+			<h2>Destinations</h2>
+			<ul>
+				{
+					DESTINATIONS.map((dest) => (
+						<li>
+							<a href={href(`/destinations/${dest.slug}/`)}>{dest.name}</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+		<nav aria-label="Inapura">
+			<h2>Inapura</h2>
+			<ul>
+				<li><a href={href("/search/")}>Search hotels</a></li>
+				<li><a href={href("/compare/")}>Compare stays</a></li>
+				<li><a href={href("/trips/")}>My trips</a></li>
+				<li><a href={href("/#why")}>Why Inapura</a></li>
+				<li><a href={href("/help/")}>Help centre</a></li>
+			</ul>
+		</nav>
+		<div>
+			<h2>We accept</h2>
+			<ul class="pay-list">
+				{Object.values(PAYMENT_METHODS).map((method) => <li>{method}</li>)}
+			</ul>
+		</div>
+	</div>
+	<div class="container footer-base">
+		<p class="demo-notice"><Icon name="info" size={18} /> {DEMO_NOTICE}</p>
+		<p>&copy; 2026 Inapura (fictional brand). {SITE.address.streetAddress}, {SITE.address.addressLocality}.</p>
+	</div>
+</footer>
+
+<style>
+	.site-footer {
+		margin-top: auto;
+		background: var(--teal-950);
+		color: #d6e6ec;
+		padding-block: var(--s-8) var(--s-6);
+	}
+	.site-footer a {
+		color: var(--white);
+		text-decoration: none;
+	}
+	.site-footer a:hover {
+		text-decoration: underline;
+	}
+	.footer-grid {
+		display: grid;
+		grid-template-columns: 1.5fr 1fr 1fr 1.3fr;
+		gap: var(--s-7);
+	}
+	.footer-brand p {
+		margin-block: var(--s-4);
+		max-width: 26rem;
+	}
+	.site-footer h2 {
+		font-size: var(--step--1);
+		text-transform: uppercase;
+		letter-spacing: 0.1em;
+		color: #9cc3d2;
+		margin-bottom: var(--s-4);
+	}
+	.site-footer ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-1);
+	}
+	.site-footer nav a {
+		display: inline-flex;
+		min-height: 2.25rem;
+		align-items: center;
+	}
+	.footer-contact li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 2.25rem;
+	}
+	.pay-list li {
+		padding: var(--s-2) var(--s-3);
+		border: 1px solid rgb(255 255 255 / 0.14);
+		border-radius: var(--r-sm);
+		font-size: var(--step--1);
+	}
+	.footer-base {
+		margin-top: var(--s-7);
+		padding-top: var(--s-5);
+		border-top: 1px solid rgb(255 255 255 / 0.12);
+		display: grid;
+		gap: var(--s-3);
+		font-size: var(--step--1);
+		color: #b4cfda;
+	}
+	.demo-notice {
+		display: flex;
+		gap: var(--s-2);
+		color: var(--white);
+		font-weight: 520;
+	}
+	@media (max-width: 1000px) {
+		.footer-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	@media (max-width: 560px) {
+		.footer-grid {
+			grid-template-columns: 1fr;
+			gap: var(--s-6);
+		}
+	}
+</style>

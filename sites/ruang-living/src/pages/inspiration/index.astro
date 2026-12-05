@@ -1,0 +1,251 @@
+---
+import { href, itemListNode, nodeId, webPageNode } from "@showcase/seo";
+import Icon from "../../components/Icon.astro";
+import LookHotspots from "../../components/LookHotspots.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { LOOKS } from "../../data/looks";
+import { productBySlug, productPath } from "../../data/products";
+import { photo, webpUrl } from "../../lib/media";
+
+const path = "/inspiration/";
+const title = "Shop the look";
+const description = "Real rooms from Jakarta and Bali styled with Ruang Living teak, rattan and velvet. Tap the dots on each photo to shop the pieces.";
+const listItems = await Promise.all(LOOKS.map(async (look) => ({ name: look.title, path: `${path}#${look.key}`, image: await webpUrl(photo(look.photo), 1200) })));
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId(path, "itemlist") }),
+	itemListNode(path, listItems, "Rooms to shop"),
+];
+---
+
+<BaseLayout title={title} description={description} path={path} breadcrumbs={[{ name: "Inspiration", path }]} jsonLd={jsonLd}>
+	<header class="container page-head insp-head">
+		<div>
+			<p class="eyebrow">Inspiration</p>
+			<h1>Rooms worth stealing</h1>
+		</div>
+		<p class="lede">
+			Four homes from Kemang to Ubud, and the Ruang pieces that would sit right in them. Tap a dot to see the piece, its price and its 3D view.
+		</p>
+	</header>
+
+	<nav class="container look-nav" aria-label="Looks">
+		{
+			LOOKS.map((look, index) => (
+				<a class="chip" href={`#${look.key}`}>
+					<span class="look-nav__num">{String(index + 1).padStart(2, "0")}</span>
+					{look.title}
+				</a>
+			))
+		}
+	</nav>
+
+	<div class="container looks">
+		{
+			LOOKS.map((look, index) => (
+				<section class:list={["look", { "look--tall": look.ratio === "2 / 3", "look--flip": index % 2 === 1 }]} id={look.key} aria-labelledby={`${look.key}-title`}>
+					<div class="look__photo">
+						<LookHotspots look={look} eager={index === 0} sizes={look.ratio === "2 / 3" ? "(min-width: 1100px) 40vw, 100vw" : "(min-width: 1100px) 64vw, 100vw"} />
+					</div>
+					<div class="look__copy">
+						<p class="look__meta">
+							<span>{String(index + 1).padStart(2, "0")}</span>
+							{look.room} · {look.city}
+						</p>
+						<h2 id={`${look.key}-title`}>{look.title}</h2>
+						<p class="look__story">{look.story}</p>
+						<div class="look__palette" aria-label="Colour palette">
+							{look.palette.map((hex) => (
+								<span style={`background:${hex}`} title={hex} />
+							))}
+						</div>
+						<h3 class="look__in">In this look</h3>
+						<ul class="look__list">
+							{look.spots.map((spot) => {
+								const product = productBySlug(spot.slug);
+								return (
+									<li>
+										<a href={href(productPath(product))}>
+											{product.name}
+											<Icon name="arrow-right" />
+										</a>
+									</li>
+								);
+							})}
+						</ul>
+					</div>
+				</section>
+			))
+		}
+	</div>
+</BaseLayout>
+
+<style>
+	.insp-head {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--space-6);
+		align-items: end;
+	}
+
+	.look-nav {
+		display: flex;
+		gap: var(--space-2);
+		margin-bottom: var(--space-7);
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.look-nav .chip {
+		flex: none;
+	}
+
+	.look-nav__num {
+		font-size: 0.8125rem;
+		font-weight: 700;
+		color: var(--clay-deep);
+	}
+
+	.looks {
+		display: grid;
+		gap: var(--space-10);
+	}
+
+	.look {
+		display: grid;
+		grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+		gap: var(--space-7);
+		align-items: center;
+	}
+
+	.look--tall {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	}
+
+	.look--tall .look__photo {
+		max-width: 560px;
+		justify-self: end;
+		width: 100%;
+	}
+
+	.look--flip .look__photo {
+		order: 2;
+	}
+
+	.look--flip.look--tall .look__photo {
+		justify-self: start;
+	}
+
+	.look__meta {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		font-size: 0.9375rem;
+		color: var(--ink-2);
+	}
+
+	.look__meta span {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		color: var(--clay-deep);
+	}
+
+	.look__copy h2 {
+		margin-top: var(--space-2);
+		font-size: var(--step-4);
+	}
+
+	.look__story {
+		margin-top: var(--space-4);
+		font-size: var(--step-1);
+		line-height: 1.5;
+		color: #45413c;
+	}
+
+	.look__palette {
+		display: flex;
+		margin-top: var(--space-5);
+	}
+
+	.look__palette span {
+		width: 36px;
+		height: 36px;
+		margin-left: -8px;
+		border: 3px solid var(--paper);
+		border-radius: 50%;
+	}
+
+	.look__palette span:first-child {
+		margin-left: 0;
+	}
+
+	.look__in {
+		margin-top: var(--space-6);
+		font-size: 0.875rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--olive-deep);
+	}
+
+	.look__list {
+		margin: var(--space-2) 0 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--line);
+	}
+
+	.look__list a {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 52px;
+		border-bottom: 1px solid var(--line);
+		font-weight: 500;
+		color: var(--ink);
+		text-decoration: none;
+		transition:
+			color var(--dur-1) var(--ease-out),
+			padding var(--dur-2) var(--ease-out);
+	}
+
+	.look__list a:hover {
+		color: var(--clay-deep);
+		padding-left: var(--space-2);
+	}
+
+	.look__list :global(svg) {
+		width: 18px;
+		height: 18px;
+	}
+
+	@media (max-width: 1099px) {
+		.look,
+		.look--tall {
+			grid-template-columns: 1fr;
+			gap: var(--space-5);
+		}
+
+		.look--flip .look__photo {
+			order: 0;
+		}
+
+		.look--tall .look__photo {
+			justify-self: center;
+			max-width: 520px;
+		}
+
+		.look__copy {
+			max-width: 640px;
+		}
+
+		.looks {
+			gap: var(--space-9);
+		}
+	}
+
+	@media (max-width: 760px) {
+		.insp-head {
+			grid-template-columns: 1fr;
+			gap: var(--space-3);
+		}
+	}
+</style>

@@ -1,0 +1,162 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { destination } from "../../data/destinations";
+import { EXPERIENCES } from "../../data/experiences";
+import { OPERATORS } from "../../data/operators";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/operators/";
+const title = "Our Local Operators";
+const description = `Meet the ${OPERATORS.length} local teams behind every Jelajah trip: who founded them, how many guides they employ, how they pay crews and porters.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Operators", path },
+];
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: `${title} | Jelajah Trips`, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		OPERATORS.map((team) => ({ name: team.name, path: `/operators/${team.slug}/` })),
+		"Jelajah operators",
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main" class="wrap page">
+		<Breadcrumbs crumbs={crumbs} />
+		<header class="head">
+			<h1>Local operators</h1>
+			<p class="lede">Every trip on Jelajah is run by a team based where the trip happens. We visit each one before listing them, and we publish how they work.</p>
+		</header>
+		<ul class="grid">
+			{
+				OPERATORS.map((team) => {
+					const trips = EXPERIENCES.filter((item) => item.operator === team.slug);
+					return (
+						<li class="card">
+							<span class="mono" style={`background:${team.color}`} aria-hidden="true">{team.monogram}</span>
+							<h2><a href={href(`/operators/${team.slug}/`)}>{team.name}</a></h2>
+							<p class="muted">{destination(team.destination).name} · {team.base}</p>
+							<p>{team.standards[0]}</p>
+							<p class="meta"><Icon name="ticket" />{trips.length} {trips.length === 1 ? "trip" : "trips"} · since {team.founded} · {team.guides} guides</p>
+						</li>
+					);
+				})
+			}
+		</ul>
+	</main>
+</BaseLayout>
+
+<style>
+	.page {
+		padding-top: var(--s-5);
+	}
+
+	.head {
+		margin: var(--s-4) 0 var(--s-6);
+	}
+
+	.lede {
+		margin-top: var(--s-3);
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.card {
+		position: relative;
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--sand-50);
+		border: 1px solid var(--line);
+		transition:
+			transform var(--base) var(--ease-out),
+			box-shadow var(--base) var(--ease-out);
+	}
+
+	.card:hover {
+		transform: translateY(-3px);
+		box-shadow: var(--shadow-3);
+	}
+
+	.mono {
+		display: grid;
+		place-items: center;
+		width: 64px;
+		height: 64px;
+		margin-bottom: var(--s-2);
+		border-radius: 50% 50% 50% 14px;
+		border: 3px solid var(--jungle-900);
+		font-family: var(--font-display);
+		font-size: 1.375rem;
+		font-weight: 800;
+		color: #fff;
+	}
+
+	h2 {
+		font-size: var(--step-2);
+	}
+
+	h2 a {
+		color: var(--jungle-900);
+		text-decoration: none;
+	}
+
+	h2 a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: var(--r-lg);
+	}
+
+	h2 a:focus-visible {
+		outline: none;
+	}
+
+	h2 a:focus-visible::after {
+		outline: 3px solid var(--sky-ink);
+		outline-offset: 3px;
+	}
+
+	.meta {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-top: var(--s-2);
+		padding-top: var(--s-3);
+		border-top: 1.5px dashed var(--line);
+		font-weight: 600;
+		font-size: 0.9375rem;
+	}
+
+	.meta :global(svg) {
+		width: 18px;
+		height: 18px;
+		color: var(--sunrise-ink);
+	}
+
+	@media (max-width: 1023px) {
+		.grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	@media (max-width: 743px) {
+		.grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

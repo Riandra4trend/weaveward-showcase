@@ -1,0 +1,150 @@
+---
+import { breadcrumbNode, href, itemListNode, nodeId, webPageNode } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { DESTINATIONS, hotelsIn, regionLowest } from "../../data/catalog";
+import { photo } from "../../data/photos";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { rupiah } from "../../lib/pricing";
+
+const path = "/destinations/";
+const title = "Destination guides for Bali, Java, Lombok and Flores";
+const description = "Where to stay and when to go in Bali, Jakarta, Yogyakarta, Bandung, Labuan Bajo, Lombok, Surabaya and Malang, with all-in hotel prices.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Destinations", path },
+];
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId(path, "itemlist") }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		DESTINATIONS.map((dest) => ({ name: `${dest.name} travel guide`, path: `/destinations/${dest.slug}/` })),
+		"Inapura destination guides",
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main" class="container dest-index">
+		<Breadcrumbs crumbs={crumbs} />
+		<header class="di-head">
+			<p class="eyebrow">Destination guides</p>
+			<h1>Eight places, honestly compared</h1>
+			<p class="lede">Each guide covers the areas worth staying in, the months to go and to avoid, how to get there, and the hotels guests rate highest, with prices that already include tax and service.</p>
+		</header>
+		<ul class="di-grid">
+			{
+				DESTINATIONS.map((dest, index) => (
+					<li>
+						<a class="di-card" href={href(`/destinations/${dest.slug}/`)}>
+							<Picture src={photo(dest.photo.key)} formats={["avif", "webp"]} widths={[480, 800]} sizes="(max-width: 640px) 100vw, (max-width: 1000px) 50vw, 33vw" alt={dest.photo.alt} class="di-img" loading={index < 3 ? "eager" : "lazy"} />
+							<span class="di-body">
+								<span class="di-meta">{dest.island} &middot; {dest.timezone}</span>
+								<span class="di-name">{dest.name}</span>
+								<span class="di-tag">{dest.tagline}</span>
+								<span class="di-foot">
+									<span>{hotelsIn(dest.slug).length} stays from <strong>{rupiah(regionLowest(dest.slug))}</strong></span>
+									<Icon name="arrow-right" size={18} />
+								</span>
+							</span>
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</main>
+</BaseLayout>
+
+<style>
+	.dest-index {
+		padding-block: var(--s-5) var(--s-8);
+	}
+	.di-head {
+		margin: var(--s-5) 0 var(--s-6);
+		max-width: 46rem;
+	}
+	.di-head .lede {
+		margin-top: var(--s-3);
+	}
+	.di-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-5);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.di-card {
+		display: grid;
+		height: 100%;
+		grid-template-rows: auto 1fr;
+		background: var(--white);
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		overflow: hidden;
+		color: var(--ink-900);
+		text-decoration: none;
+		transition: box-shadow var(--d-med) var(--ease-out), transform var(--d-med) var(--ease-out);
+	}
+	.di-card:hover {
+		box-shadow: var(--e-2);
+		transform: translateY(-3px);
+		color: var(--ink-900);
+	}
+	.di-card :global(.di-img) {
+		width: 100%;
+		aspect-ratio: 16 / 10;
+		object-fit: cover;
+	}
+	.di-body {
+		display: grid;
+		align-content: start;
+		gap: var(--s-1);
+		padding: var(--s-5);
+	}
+	.di-meta {
+		font-size: var(--step--1);
+		color: var(--coral-700);
+		font-weight: 650;
+	}
+	.di-name {
+		font-size: var(--step-2);
+		font-weight: 700;
+		letter-spacing: -0.03em;
+	}
+	.di-tag {
+		color: var(--text-2);
+	}
+	.di-foot {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-top: var(--s-3);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--line);
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.di-foot strong {
+		color: var(--ink-900);
+	}
+	.di-foot :global(.icon) {
+		color: var(--teal-700);
+		transition: transform var(--d-med) var(--ease-out);
+	}
+	.di-card:hover .di-foot :global(.icon) {
+		transform: translateX(4px);
+	}
+	@media (max-width: 1000px) {
+		.di-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	@media (max-width: 640px) {
+		.di-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

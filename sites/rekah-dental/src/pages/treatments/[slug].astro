@@ -1,0 +1,596 @@
+---
+import { faqNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import type { GetStaticPaths } from "astro";
+import { Picture } from "astro:assets";
+import Faq from "../../components/Faq.astro";
+import Icon from "../../components/Icon.astro";
+import PageHead from "../../components/PageHead.astro";
+import TreatmentCard from "../../components/TreatmentCard.astro";
+import { ARTICLES } from "../../data/articles";
+import { CLINICS } from "../../data/clinics";
+import { DENTISTS, dentistClinics } from "../../data/dentists";
+import { SITE, telHref } from "../../data/site";
+import { TREATMENTS, type Treatment } from "../../data/treatments";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { photo } from "../../lib/photos";
+import { personId, procedureId, procedureNodes } from "../../lib/schema";
+
+export const getStaticPaths = (() => TREATMENTS.map((treatment) => ({ params: { slug: treatment.slug }, props: { treatment } }))) satisfies GetStaticPaths;
+
+interface Props {
+	treatment: Treatment;
+}
+
+const { treatment } = Astro.props;
+const path = `/treatments/${treatment.slug}/`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Treatments", path: "/treatments/" },
+	{ name: treatment.short, path },
+];
+const image = photo(treatment.photo);
+const dentists = DENTISTS.filter((dentist) => (dentist.treatments as string[]).includes(treatment.slug));
+const reviewer = dentists[0];
+const relatedTreatments = (() => {
+	const index = TREATMENTS.findIndex((entry) => entry.slug === treatment.slug);
+	return [1, 2, 3].map((step) => TREATMENTS[(index + step) % TREATMENTS.length]!);
+})();
+const guides = ARTICLES.filter((article) => article.related.includes(treatment.slug));
+const priceText =
+	treatment.priceFrom === treatment.priceTo
+		? formatRupiah(treatment.priceFrom)
+		: `${formatRupiah(treatment.priceFrom)} to ${formatRupiah(treatment.priceTo)}`;
+
+const title = `${treatment.name} in Jakarta and Bandung`.length <= 50 ? `${treatment.name} in Jakarta and Bandung` : treatment.name;
+const description = `${treatment.short} at Rekah Dental Kemang and Dago: from ${formatRupiah(treatment.priceFrom)} ${treatment.priceUnit}, ${treatment.duration.toLowerCase()}, ${treatment.visits.toLowerCase()}. Steps, aftercare and FAQ.`;
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	path={path}
+	crumbs={crumbs}
+	image={image.src}
+	imageAlt={treatment.photoAlt}
+	jsonLd={[
+		webPageNode({
+			type: "MedicalWebPage",
+			path,
+			name: treatment.name,
+			description,
+			image: image.src,
+			mainEntity: procedureId(treatment.slug),
+			hasBreadcrumb: true,
+			extra: {
+				about: { "@id": procedureId(treatment.slug) },
+				audience: { "@type": "MedicalAudience", audienceType: "Patient" },
+				lastReviewed: "2026-11-20",
+				...(reviewer ? { reviewedBy: { "@id": personId(reviewer.slug) } } : {}),
+			},
+		}),
+		...procedureNodes(treatment, image.src),
+		faqNode(path, treatment.faq),
+	]}
+>
+	<main id="main">
+		<PageHead crumbs={crumbs} eyebrow="Treatment" title={treatment.name} lede={treatment.summary}>
+			<dl class="key-facts">
+				<div>
+					<dt><Icon name="receipt" size={18} />Price</dt>
+					<dd>from {formatRupiah(treatment.priceFrom)}</dd>
+				</div>
+				<div>
+					<dt><Icon name="clock" size={18} />Duration</dt>
+					<dd>{treatment.duration}</dd>
+				</div>
+				<div>
+					<dt><Icon name="calendar" size={18} />Visits</dt>
+					<dd>{treatment.visits}</dd>
+				</div>
+			</dl>
+			<div class="head-actions">
+				<a class="btn btn--lg" href={href(`/book/?reason=${treatment.slug}`)}><Icon name="calendar" />Book {treatment.short.toLowerCase()}</a>
+				<a class="btn btn--secondary btn--lg" href={telHref(SITE.telephone)}><Icon name="phone" />Ask a question</a>
+			</div>
+			<div slot="aside" class="head-photo">
+				<Picture
+					src={image}
+					alt={treatment.photoAlt}
+					widths={[480, 720, 1000]}
+					sizes="(min-width: 64em) 32rem, 92vw"
+					formats={["avif", "webp"]}
+					loading="eager"
+					fetchpriority="high"
+				/>
+			</div>
+		</PageHead>
+
+		<div class="container detail">
+			<article class="detail-main">
+				<section aria-labelledby="what-title" class="block">
+					<h2 id="what-title">What it is</h2>
+					<div class="prose">
+						{treatment.intro.map((paragraph) => <p>{paragraph}</p>)}
+					</div>
+				</section>
+
+				<section aria-labelledby="who-title" class="block">
+					<h2 id="who-title">Who it is for</h2>
+					<ul class="ticks who">
+						{treatment.whoFor.map((item) => <li>{item}</li>)}
+					</ul>
+				</section>
+
+				<section aria-labelledby="steps-title" class="block">
+					<h2 id="steps-title">What happens, step by step</h2>
+					<ol role="list" class="steps">
+						{
+							treatment.steps.map((step, index) => (
+								<li>
+									<span class="step-num" aria-hidden="true">
+										{String(index + 1).padStart(2, "0")}
+									</span>
+									<div>
+										<h3>{step.title}</h3>
+										<p>{step.text}</p>
+									</div>
+								</li>
+							))
+						}
+					</ol>
+				</section>
+
+				<section aria-labelledby="aftercare-title" class="block aftercare">
+					<div class="aftercare-head">
+						<span class="icon-tile"><Icon name="heart" /></span>
+						<h2 id="aftercare-title">Aftercare</h2>
+					</div>
+					<ul class="ticks">
+						{treatment.aftercare.map((item) => <li>{item}</li>)}
+					</ul>
+				</section>
+
+				<section aria-labelledby="faq-title" class="block">
+					<h2 id="faq-title">Questions about {treatment.short.toLowerCase()}</h2>
+					<Faq items={treatment.faq} id="treatment-faq" />
+				</section>
+
+				{
+					guides.length > 0 && (
+						<aside class="guide-box" aria-label="Related guide">
+							<Icon name="book" />
+							<p>
+								Read our guide:{" "}
+								{guides.map((guide, index) => (
+									<>
+										{index > 0 && " and "}
+										<a href={href(`/resources/${guide.slug}/`)}>{guide.title}</a>
+									</>
+								))}
+							</p>
+						</aside>
+					)
+				}
+			</article>
+
+			<aside class="detail-side" aria-label="Price and booking">
+				<div class="side-card">
+					<p class="side-label">Price range</p>
+					<p class="side-price">{priceText}</p>
+					<p class="side-unit">{treatment.priceUnit}</p>
+					<p class="side-note">{treatment.priceNote}</p>
+					<ul role="list" class="side-facts">
+						<li><Icon name="clock" size={20} />{treatment.bookingLabel} when you book online</li>
+						<li><Icon name="pin" size={20} />Available at {CLINICS.map((clinic) => clinic.area).join(" and ")}</li>
+						<li><Icon name="card" size={20} />Cash, cards, QRIS{treatment.slug === "orthodontics" ? ", 0 percent instalments" : ""}</li>
+					</ul>
+					<a class="btn btn--block btn--lg" href={href(`/book/?reason=${treatment.slug}`)}><Icon name="calendar" />Book this treatment</a>
+					<a class="text-link" href={href("/pricing/")}>Full price list<Icon name="arrow-right" /></a>
+				</div>
+
+				<div class="side-team">
+					<p class="side-label">Who provides it</p>
+					<ul role="list">
+						{
+							dentists.map((dentist) => (
+								<li>
+									<a href={href(`/dentists/${dentist.slug}/`)}>
+										<Picture
+											src={photo(dentist.photo)}
+											alt=""
+											widths={[96, 160]}
+											sizes="48px"
+											formats={["avif", "webp"]}
+											loading="lazy"
+											class="side-avatar"
+											style={`object-position: ${dentist.focus}`}
+										/>
+										<span>
+											<strong>{dentist.name}</strong>
+											<span>
+												{dentist.role}, {dentistClinics(dentist).map((slug) => CLINICS.find((clinic) => clinic.slug === slug)?.area).join(" and ")}
+											</span>
+										</span>
+									</a>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</aside>
+		</div>
+
+		<section class="section section--tint" aria-labelledby="more-title">
+			<div class="container">
+				<div class="section-head">
+					<h2 id="more-title">Other treatments</h2>
+				</div>
+				<ul role="list" class="more-grid">
+					{
+						relatedTreatments.map((entry) => (
+							<li>
+								<TreatmentCard treatment={entry} />
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.key-facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		margin-top: var(--space-2);
+	}
+
+	.key-facts > div {
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius);
+		background: var(--white);
+		border: 1px solid var(--line);
+		min-width: 9.5rem;
+	}
+
+	.key-facts dt {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+		color: var(--muted);
+		font-size: 0.875rem;
+	}
+
+	.key-facts dt :global(svg) {
+		color: var(--teal-600);
+	}
+
+	.key-facts dd {
+		margin: 0;
+		font-weight: 550;
+	}
+
+	@media (max-width: 39.99em) {
+		.key-facts {
+			display: grid;
+			gap: 0;
+			width: 100%;
+			border: 1px solid var(--line);
+			border-radius: var(--radius);
+			background: var(--white);
+		}
+
+		.key-facts > div {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: var(--space-4);
+			min-width: 0;
+			border: 0;
+			border-radius: 0;
+			background: none;
+		}
+
+		.key-facts > div + div {
+			border-top: 1px dashed var(--line);
+		}
+
+		.key-facts dd {
+			text-align: right;
+		}
+
+		.head-actions .btn {
+			flex: 1 1 100%;
+		}
+	}
+
+	.head-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		margin-top: var(--space-2);
+	}
+
+	.head-photo {
+		aspect-ratio: 4 / 3.4;
+		border-radius: var(--radius-xl) var(--radius-xl) var(--radius-xl) 6rem;
+		overflow: hidden;
+		box-shadow: var(--shadow-3);
+		background: var(--teal-100);
+	}
+
+	.head-photo :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	@media (max-width: 63.99em) {
+		.head-photo {
+			aspect-ratio: 16 / 9;
+			margin-top: var(--space-3);
+		}
+	}
+
+	.detail {
+		display: grid;
+		gap: var(--space-7);
+		padding-block: var(--section);
+	}
+
+	@media (min-width: 64em) {
+		.detail {
+			grid-template-columns: minmax(0, 1fr) 22rem;
+			gap: var(--space-8);
+			align-items: start;
+		}
+	}
+
+	.detail-main {
+		display: grid;
+		gap: var(--space-8);
+		min-width: 0;
+	}
+
+	.block {
+		display: grid;
+		gap: var(--space-5);
+	}
+
+	.block h2 {
+		font-size: var(--step-3);
+	}
+
+	.who {
+		gap: var(--space-4);
+	}
+
+	@media (min-width: 46em) {
+		.who {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--space-4) var(--space-6);
+		}
+	}
+
+	.steps {
+		display: grid;
+		gap: 0;
+		margin: 0;
+		counter-reset: step;
+	}
+
+	.steps li {
+		position: relative;
+		display: grid;
+		grid-template-columns: 3rem 1fr;
+		gap: var(--space-4);
+		padding-bottom: var(--space-5);
+	}
+
+	.steps li::before {
+		content: "";
+		position: absolute;
+		left: 1.5rem;
+		top: 3rem;
+		bottom: 0;
+		width: 2px;
+		background: repeating-linear-gradient(var(--teal-200) 0 6px, transparent 6px 12px);
+	}
+
+	.steps li:last-child::before {
+		display: none;
+	}
+
+	.step-num {
+		display: grid;
+		place-items: center;
+		width: 3rem;
+		height: 3rem;
+		border-radius: 50%;
+		background: var(--sky);
+		color: var(--teal-800);
+		font-weight: 600;
+		font-size: 0.9375rem;
+	}
+
+	.steps li:first-child .step-num {
+		background: var(--teal-600);
+		color: var(--white);
+	}
+
+	.steps h3 {
+		font-size: var(--step-1);
+		padding-top: 0.6rem;
+	}
+
+	.steps p {
+		color: var(--navy-700);
+		margin-top: var(--space-1);
+	}
+
+	.aftercare {
+		padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+		border-radius: var(--radius-lg);
+		background: var(--sky);
+	}
+
+	.aftercare-head {
+		display: flex;
+		align-items: center;
+		gap: var(--space-4);
+	}
+
+	.aftercare .icon-tile {
+		background: var(--white);
+	}
+
+	.guide-box {
+		display: flex;
+		gap: var(--space-4);
+		align-items: flex-start;
+		padding: var(--space-5);
+		border-radius: var(--radius);
+		border: 1px dashed var(--teal-300);
+	}
+
+	.guide-box :global(svg) {
+		flex: none;
+		color: var(--teal-600);
+	}
+
+	/* Side column */
+	.detail-side {
+		display: grid;
+		gap: var(--space-5);
+	}
+
+	@media (min-width: 64em) {
+		.detail-side {
+			position: sticky;
+			top: calc(var(--header-h) + 1.5rem);
+		}
+	}
+
+	@media (min-width: 46em) and (max-width: 63.99em) {
+		.detail-side {
+			grid-template-columns: 1fr 1fr;
+			align-items: start;
+		}
+	}
+
+	.side-card,
+	.side-team {
+		display: grid;
+		gap: var(--space-3);
+		padding: var(--space-5);
+		border-radius: var(--radius-lg);
+		border: 1px solid var(--line);
+		background: var(--white);
+	}
+
+	.side-card {
+		box-shadow: var(--shadow-2);
+	}
+
+	.side-label {
+		font-size: var(--step--1);
+		font-weight: 500;
+		color: var(--teal-700);
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
+	.side-price {
+		font-size: var(--step-2);
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		line-height: 1.2;
+	}
+
+	.side-unit {
+		margin-top: -0.5rem;
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+
+	.side-note {
+		font-size: var(--step--1);
+		color: var(--navy-700);
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius-sm);
+		background: var(--sky-50);
+	}
+
+	.side-facts {
+		display: grid;
+		gap: var(--space-2);
+		margin: var(--space-2) 0;
+		font-size: var(--step--1);
+	}
+
+	.side-facts li {
+		display: flex;
+		gap: 0.625rem;
+		align-items: flex-start;
+	}
+
+	.side-facts :global(svg) {
+		flex: none;
+		color: var(--teal-600);
+		margin-top: 0.1rem;
+	}
+
+	.side-team ul {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+	}
+
+	.side-team a {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		padding: var(--space-2);
+		margin-inline: calc(-1 * var(--space-2));
+		border-radius: var(--radius);
+		color: var(--navy);
+		text-decoration: none;
+		font-size: var(--step--1);
+		line-height: 1.35;
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+
+	.side-team a:hover {
+		background: var(--sky);
+	}
+
+	.side-team a > span {
+		display: grid;
+	}
+
+	.side-team a span span {
+		color: var(--muted);
+	}
+
+	.side-team :global(.side-avatar) {
+		width: 3rem;
+		height: 3rem;
+		border-radius: 50%;
+		object-fit: cover;
+		flex: none;
+	}
+
+	.more-grid {
+		display: grid;
+		gap: var(--space-4);
+		margin: 0;
+	}
+
+	@media (min-width: 46em) {
+		.more-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+</style>

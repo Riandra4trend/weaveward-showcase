@@ -1,0 +1,473 @@
+---
+import { absoluteUrl, nodeId } from "@showcase/seo";
+import { getImage } from "astro:assets";
+import Icon from "../../components/Icon.astro";
+import PageHero from "../../components/PageHero.astro";
+import Photo from "../../components/Photo.astro";
+import { photo } from "../../data/photos";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Gallery", path: "/gallery/" },
+];
+const description =
+	"Photographs from Arang Dining Room: satay over coconut-shell charcoal, Jimbaran-style fish, sambal, arak cocktails, desserts and the dining room after dark.";
+
+type Category = "grill" | "plates" | "bar" | "room";
+const CATEGORIES: { id: Category | "all"; label: string }[] = [
+	{ id: "all", label: "Everything" },
+	{ id: "grill", label: "The grill" },
+	{ id: "plates", label: "Plates" },
+	{ id: "bar", label: "Bar" },
+	{ id: "room", label: "The room" },
+];
+
+const items: { src: string; alt: string; caption: string; cat: Category; tall?: boolean }[] = [
+	{ src: "satay-smoke", alt: "Beef and chicken skewers sizzling in thick smoke", caption: "Sate on the long grill at 19:00", cat: "grill", tall: true },
+	{ src: "glazed-duck", alt: "A glossy glazed duck leg in a speckled ceramic bowl", caption: "Smoked duck, kecap glaze", cat: "plates", tall: true },
+	{ src: "cocktail-smoke", alt: "A smoky amber cocktail in a coupe", caption: "Bara Negroni under a smoke cloche", cat: "bar", tall: true },
+	{ src: "sparks", alt: "Sparks leaping from burning charcoal", caption: "Lighting the coals at 16:30", cat: "grill" },
+	{ src: "prawn", alt: "A grilled tiger prawn on a white plate against black", caption: "Honey tiger prawns", cat: "plates", tall: true },
+	{ src: "room-lamps", alt: "Round tables under globe lamps in a dim room", caption: "The dining room before service", cat: "room", tall: true },
+	{ src: "chef-flame", alt: "A chef working a grill as flames leap up", caption: "Flare-up at the pass", cat: "grill" },
+	{ src: "dessert-dark", alt: "Chocolate ice cream with raspberries and pastry in a black bowl", caption: "Javanese dark chocolate", cat: "plates" },
+	{ src: "bartender", alt: "A bartender adding a citrus twist to a coupe", caption: "Sekar's team at the bar", cat: "bar", tall: true },
+	{ src: "sambal-flight", alt: "A row of bowls of red and green sambal", caption: "The sambal flight, ground at 15:00", cat: "plates", tall: true },
+	{ src: "satay-coals", alt: "Skewers turning over black and red charcoal", caption: "Sate lilit over the embers", cat: "grill" },
+	{ src: "terrace", alt: "A candle-lit outdoor table with wine glasses", caption: "The terrace after dark", cat: "room" },
+	{ src: "jamu", alt: "A glass of turmeric drink beside cinnamon and star anise", caption: "Kunyit asam from the jamu bar", cat: "bar", tall: true },
+	{ src: "es-teler", alt: "A shaved ice dessert with jelly and mango", caption: "Es teler, the original we started from", cat: "plates", tall: true },
+	{ src: "fish-embers", alt: "Whole fish cooking above glowing embers", caption: "Jimbaran-style snapper", cat: "grill", tall: true },
+	{ src: "table-wine", alt: "Glasses and napkins on a dark table", caption: "Set for eight in the dining room", cat: "room" },
+	{ src: "spread", alt: "A spread of grilled Indonesian dishes on a dark wooden table", caption: "Sunday Grill Brunch, round three", cat: "plates", tall: true },
+	{ src: "cocktail-bar", alt: "A tall cocktail with a herb sprig on a dim bar counter", caption: "Sopi Highball", cat: "bar", tall: true },
+];
+
+const resolved = await Promise.all(
+	items.map(async (item) => {
+		const large = await getImage({ src: photo(item.src), width: 1600, format: "webp" });
+		return { ...item, large: large.src, w: large.attributes.width as number, h: large.attributes.height as number };
+	}),
+);
+
+const galleryNode = {
+	"@type": "ImageGallery",
+	"@id": nodeId("/gallery/", "gallery"),
+	name: "Arang Dining Room gallery",
+	description,
+	associatedMedia: resolved.map((item) => ({
+		"@type": "ImageObject",
+		contentUrl: absoluteUrl(item.large),
+		caption: item.caption,
+		description: item.alt,
+		creditText: "Pexels",
+	})),
+};
+---
+
+<BaseLayout title="Gallery" description={description} pageType="CollectionPage" crumbs={crumbs} jsonLd={[galleryNode]} mainEntity={nodeId("/gallery/", "gallery")} image="satay-smoke" imageAlt="Skewers sizzling in thick smoke">
+	<PageHero
+		crumbs={crumbs}
+		eyebrow="Gallery"
+		title="Smoke, flame"
+		accent="and supper"
+		lead="Eighteen frames from the grill, the bar and the room. Tap any photo to see it large; use the arrow keys or swipe to move through them."
+		compact
+	/>
+
+	<section class="gallery wrap" aria-label="Photographs">
+		<div class="filters" role="group" aria-label="Show photos of">
+			{
+				CATEGORIES.map((c, i) => (
+					<button class="filter" type="button" aria-pressed={i === 0 ? "true" : "false"} data-cat={c.id}>
+						{c.label}
+					</button>
+				))
+			}
+			<p class="count" aria-live="polite" data-count>{items.length} photos</p>
+		</div>
+		<ul class="grid" data-grid>
+			{
+				resolved.map((item, index) => (
+					<li class:list={["tile", { "tile--tall": item.tall }]} data-cat={item.cat}>
+						<button class="tile__btn" type="button" data-index={index} data-large={item.large} data-w={item.w} data-h={item.h} data-alt={item.alt} data-caption={item.caption}>
+							<Photo src={item.src} alt={item.alt} sizes="(max-width: 720px) 46vw, (max-width: 1100px) 31vw, 24vw" widths={[400, 700, 1000]} />
+							<span class="tile__cap">
+								<Icon name="expand" size={16} />
+								{item.caption}
+							</span>
+						</button>
+					</li>
+				))
+			}
+		</ul>
+	</section>
+
+	<div class="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" data-lightbox hidden>
+		<div class="lightbox__top">
+			<p class="lightbox__count" data-lb-count>1 / 18</p>
+			<button class="lb-btn" type="button" data-lb-close><Icon name="close" size={24} /><span class="sr-only">Close viewer</span></button>
+		</div>
+		<figure class="lightbox__figure">
+			<img data-lb-img alt="" width="1600" height="1067" />
+			<figcaption data-lb-caption></figcaption>
+		</figure>
+		<button class="lb-btn lb-btn--prev" type="button" data-lb-prev><Icon name="chevronLeft" size={28} /><span class="sr-only">Previous photo</span></button>
+		<button class="lb-btn lb-btn--next" type="button" data-lb-next><Icon name="chevronRight" size={28} /><span class="sr-only">Next photo</span></button>
+	</div>
+</BaseLayout>
+
+<style>
+	.gallery {
+		padding-bottom: var(--section);
+	}
+
+	.filters {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		margin-bottom: var(--space-6);
+	}
+
+	.filter {
+		min-height: 44px;
+		padding: 0 var(--space-4);
+		border: 1px solid var(--char-600);
+		border-radius: var(--radius-pill);
+		background: none;
+		font-size: 0.9375rem;
+		cursor: pointer;
+		transition: border-color var(--dur-1), background var(--dur-1), color var(--dur-1), transform var(--dur-1);
+	}
+
+	.filter:hover {
+		border-color: var(--smoke-500);
+	}
+
+	.filter:active {
+		transform: scale(0.97);
+	}
+
+	.filter[aria-pressed="true"] {
+		background: var(--brass);
+		border-color: var(--brass);
+		color: var(--char-950);
+		font-weight: 500;
+	}
+
+	.count {
+		margin-left: auto;
+		font-size: var(--step--1);
+		color: var(--smoke-300);
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		grid-auto-rows: 180px;
+		grid-auto-flow: dense;
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	@media (max-width: 1100px) {
+		.grid {
+			grid-template-columns: repeat(3, 1fr);
+			grid-auto-rows: 170px;
+		}
+	}
+
+	@media (max-width: 720px) {
+		.grid {
+			grid-template-columns: repeat(2, 1fr);
+			grid-auto-rows: 150px;
+			gap: var(--space-2);
+		}
+	}
+
+	.tile {
+		grid-row: span 1;
+		animation: tile-in var(--dur-3) var(--ease-out);
+	}
+
+	.tile--tall {
+		grid-row: span 2;
+	}
+
+	.tile[hidden] {
+		display: none;
+	}
+
+	@keyframes tile-in {
+		from {
+			opacity: 0;
+			transform: scale(0.98);
+		}
+	}
+
+	.tile__btn {
+		position: relative;
+		display: block;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		border: 0;
+		border-radius: var(--radius-2);
+		overflow: hidden;
+		background: var(--char-800);
+		cursor: zoom-in;
+	}
+
+	.tile__btn :global(.photo) {
+		height: 100%;
+	}
+
+	.tile__btn :global(img) {
+		transition: transform 700ms var(--ease-out), filter var(--dur-3);
+	}
+
+	.tile__btn:hover :global(img) {
+		transform: scale(1.05);
+	}
+
+	.tile__cap {
+		position: absolute;
+		inset: auto 0 0;
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		padding: var(--space-6) var(--space-3) var(--space-3);
+		background: linear-gradient(0deg, rgb(18 16 16 / 0.92), transparent);
+		font-size: 0.875rem;
+		text-align: left;
+		color: var(--cream);
+		opacity: 0;
+		transform: translateY(6px);
+		transition: opacity var(--dur-2), transform var(--dur-2) var(--ease-out);
+	}
+
+	.tile__btn:hover .tile__cap,
+	.tile__btn:focus-visible .tile__cap {
+		opacity: 1;
+		transform: none;
+	}
+
+	@media (hover: none) {
+		.tile__cap {
+			display: none;
+		}
+	}
+
+	.lightbox {
+		position: fixed;
+		inset: 0;
+		z-index: 120;
+		display: grid;
+		grid-template-rows: auto 1fr;
+		background: rgb(10 9 9 / 0.96);
+		animation: lb-in var(--dur-3) var(--ease-out);
+	}
+
+	.lightbox[hidden] {
+		display: none;
+	}
+
+	@keyframes lb-in {
+		from {
+			opacity: 0;
+		}
+	}
+
+	.lightbox__top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--space-4) var(--gutter);
+	}
+
+	.lightbox__count {
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.12em;
+		color: var(--smoke-300);
+	}
+
+	.lightbox__figure {
+		display: grid;
+		place-items: center;
+		align-content: center;
+		gap: var(--space-4);
+		margin: 0;
+		padding: 0 clamp(1rem, 8vw, 7rem) var(--space-6);
+		min-height: 0;
+	}
+
+	.lightbox__figure img {
+		max-width: 100%;
+		max-height: calc(100vh - 180px);
+		width: auto;
+		height: auto;
+		object-fit: contain;
+		border-radius: var(--radius-2);
+		box-shadow: var(--shadow-2);
+	}
+
+	.lightbox__figure img.is-swapping {
+		animation: swap var(--dur-3) var(--ease-out);
+	}
+
+	@keyframes swap {
+		from {
+			opacity: 0.2;
+			transform: scale(0.985);
+		}
+	}
+
+	.lightbox__figure figcaption {
+		font-family: var(--font-display);
+		font-style: italic;
+		font-size: var(--step-1);
+		color: var(--cream-dim);
+		text-align: center;
+	}
+
+	.lb-btn {
+		display: grid;
+		place-items: center;
+		width: 52px;
+		height: 52px;
+		border: 1px solid rgb(242 233 220 / 0.3);
+		border-radius: 50%;
+		background: rgb(18 16 16 / 0.6);
+		color: var(--cream);
+		cursor: pointer;
+		transition: border-color var(--dur-1), background var(--dur-1), transform var(--dur-1);
+	}
+
+	.lb-btn:hover {
+		border-color: var(--brass);
+		background: rgb(201 164 106 / 0.15);
+	}
+
+	.lb-btn:active {
+		transform: scale(0.94);
+	}
+
+	.lb-btn--prev,
+	.lb-btn--next {
+		position: absolute;
+		top: 50%;
+		transform: translateY(-50%);
+	}
+
+	.lb-btn--prev:active,
+	.lb-btn--next:active {
+		transform: translateY(-50%) scale(0.94);
+	}
+
+	.lb-btn--prev {
+		left: var(--space-4);
+	}
+
+	.lb-btn--next {
+		right: var(--space-4);
+	}
+
+	@media (max-width: 720px) {
+		.lb-btn--prev,
+		.lb-btn--next {
+			top: auto;
+			bottom: var(--space-5);
+			transform: none;
+		}
+
+		.lightbox__figure {
+			padding-bottom: 96px;
+		}
+	}
+</style>
+
+<script>
+	import { trapFocus } from "../../lib/ui";
+
+	const grid = document.querySelector<HTMLElement>("[data-grid]")!;
+	const count = document.querySelector<HTMLElement>("[data-count]")!;
+	const filters = Array.from(document.querySelectorAll<HTMLButtonElement>(".filter"));
+
+	filters.forEach((button) =>
+		button.addEventListener("click", () => {
+			const cat = button.dataset.cat!;
+			filters.forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+			let shown = 0;
+			grid.querySelectorAll<HTMLElement>(".tile").forEach((tile) => {
+				tile.hidden = cat !== "all" && tile.dataset.cat !== cat;
+				if (!tile.hidden) shown += 1;
+			});
+			count.textContent = `${shown} photos`;
+		}),
+	);
+
+	const box = document.querySelector<HTMLElement>("[data-lightbox]")!;
+	const img = box.querySelector<HTMLImageElement>("[data-lb-img]")!;
+	const caption = box.querySelector<HTMLElement>("[data-lb-caption]")!;
+	const counter = box.querySelector<HTMLElement>("[data-lb-count]")!;
+	let visible: HTMLButtonElement[] = [];
+	let index = 0;
+	let opener: HTMLButtonElement | null = null;
+	let release: (() => void) | null = null;
+
+	function show(i: number) {
+		index = (i + visible.length) % visible.length;
+		const b = visible[index];
+		img.classList.remove("is-swapping");
+		void img.offsetWidth;
+		img.classList.add("is-swapping");
+		img.src = b.dataset.large!;
+		img.width = Number(b.dataset.w);
+		img.height = Number(b.dataset.h);
+		img.alt = b.dataset.alt!;
+		caption.textContent = b.dataset.caption!;
+		counter.textContent = `${index + 1} / ${visible.length}`;
+	}
+
+	function close() {
+		box.hidden = true;
+		document.body.style.overflow = "";
+		release?.();
+		opener?.focus();
+	}
+
+	grid.addEventListener("click", (e) => {
+		const button = (e.target as HTMLElement).closest<HTMLButtonElement>(".tile__btn");
+		if (!button) return;
+		visible = Array.from(grid.querySelectorAll<HTMLButtonElement>(".tile:not([hidden]) .tile__btn"));
+		opener = button;
+		box.hidden = false;
+		document.body.style.overflow = "hidden";
+		show(visible.indexOf(button));
+		release = trapFocus(box);
+		box.querySelector<HTMLElement>("[data-lb-close]")!.focus();
+	});
+
+	box.querySelector("[data-lb-close]")!.addEventListener("click", close);
+	box.querySelector("[data-lb-prev]")!.addEventListener("click", () => show(index - 1));
+	box.querySelector("[data-lb-next]")!.addEventListener("click", () => show(index + 1));
+	box.addEventListener("keydown", (e) => {
+		if (e.key === "Escape") close();
+		if (e.key === "ArrowLeft") show(index - 1);
+		if (e.key === "ArrowRight") show(index + 1);
+	});
+	box.addEventListener("click", (e) => {
+		if (e.target === box || (e.target as HTMLElement).classList.contains("lightbox__figure")) close();
+	});
+
+	let startX = 0;
+	box.addEventListener("touchstart", (e) => (startX = e.touches[0].clientX), { passive: true });
+	box.addEventListener("touchend", (e) => {
+		const dx = e.changedTouches[0].clientX - startX;
+		if (Math.abs(dx) > 50) show(index + (dx < 0 ? 1 : -1));
+	});
+</script>

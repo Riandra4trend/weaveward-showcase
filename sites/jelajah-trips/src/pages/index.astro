@@ -1,14 +1,1124 @@
 ---
-import { webPageNode } from "@showcase/seo";
-import BaseLayout from "../layouts/BaseLayout.astro";
+import { formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import { getImage, Image } from "astro:assets";
+import Icon from "../components/Icon.astro";
+import IndonesiaMap from "../components/IndonesiaMap.astro";
+import SearchForm from "../components/SearchForm.astro";
+import TripCard from "../components/TripCard.astro";
+import { DESTINATIONS } from "../data/destinations";
+import { CATEGORIES, EXPERIENCES, experience } from "../data/experiences";
+import { OPERATORS } from "../data/operators";
+import { alt, photo } from "../data/photos";
 import { SITE } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
 
-const title = `${SITE.name}`;
-const description = SITE.description || "Replace this description.";
+const title = "Jelajah Trips: Small-Group Tours Across Indonesia";
+const description =
+	"Book Komodo, Bromo, Borobudur, Bali, Raja Ampat and Lake Toba trips from local operators. Per-person prices include every fee, with honest seats left.";
+
+const seasonal = EXPERIENCES.filter((item) => item.seasonPick);
+const featuredDestinations = ["labuan-bajo", "bali", "east-java", "raja-ampat", "yogyakarta", "lombok"].map(
+	(slug) => DESTINATIONS.find((item) => item.slug === slug)!,
+);
+const fromPrice = (slug: string) => Math.min(...EXPERIENCES.filter((item) => item.destination === slug).map((item) => item.price.adult));
+const tripCount = (slug: string) => EXPERIENCES.filter((item) => item.destination === slug).length;
+const bromo = experience("bromo-sunrise-jeep");
+const reviews = [
+	{ ...experience("komodo-padar-speedboat-day").reviews[0]!, trip: experience("komodo-padar-speedboat-day") },
+	{ ...experience("ubud-downhill-cycling").reviews[1]!, trip: experience("ubud-downhill-cycling") },
+	{ ...experience("rinjani-crater-rim-trek").reviews[1]!, trip: experience("rinjani-crater-rim-trek") },
+];
+const ogImage = await getImage({ src: photo("padar-sunrise"), width: 1200, format: "jpg" });
+const freeCount = EXPERIENCES.filter((item) => item.freeCancelHours).length;
+const totalReviews = EXPERIENCES.reduce((sum, item) => sum + item.reviewCount, 0);
+const averageRating = (EXPERIENCES.reduce((sum, item) => sum + item.rating * item.reviewCount, 0) / totalReviews).toFixed(1);
+
+const jsonLd = [
+	webPageNode({ path: "/", name: title, description, image: ogImage.src }),
+	itemListNode(
+		"/",
+		seasonal.map((item) => ({ name: item.title, path: `/experiences/${item.slug}/` })),
+		"Trips of the season",
+	),
+];
 ---
 
-<BaseLayout title={title} description={description} jsonLd={[webPageNode({ path: "/", name: title, description })]}>
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={ogImage.src} imageAlt={alt("padar-sunrise")}>
 	<main id="main">
-		<h1>{SITE.name}</h1>
+		<section class="hero" aria-labelledby="hero-title">
+			<div class="hero-frame">
+				<Image
+					src={photo("padar-sunrise")}
+					alt={alt("padar-sunrise")}
+					widths={[640, 960, 1440, 2000]}
+					sizes="100vw"
+					class="hero-img"
+					loading="eager"
+					fetchpriority="high"
+				/>
+				<div class="hero-shade" aria-hidden="true"></div>
+				<svg class="hero-route" viewBox="0 0 600 400" preserveAspectRatio="none" aria-hidden="true">
+					<path class="route-line" d="M40 360 C 160 300, 140 200, 280 190 S 470 120, 560 40"></path>
+				</svg>
+				<div class="hero-tags" aria-hidden="true">
+					<span class="sticker sticker--sand" style="--tilt:-4deg"><Icon name="sunrise" />05:40, sunrise on Padar</span>
+					<span class="sticker" style="--tilt:3deg"><Icon name="group" />Small group, max 12</span>
+				</div>
+				<div class="wrap hero-copy">
+					<p class="eyebrow is-light">Tours and activities across Indonesia</p>
+					<h1 id="hero-title">Go further than <span>the viewpoint.</span></h1>
+					<p class="hero-lede">
+						{EXPERIENCES.length} trips in {DESTINATIONS.length} destinations, run by {OPERATORS.length} local operators. The price you see per person already includes every fee.
+					</p>
+				</div>
+			</div>
+			<div class="wrap hero-search">
+				<SearchForm id="hero" />
+			</div>
+		</section>
+
+		<section class="wrap proof" aria-label="Why book with Jelajah">
+			<ul>
+				<li><Icon name="receipt" /><span><strong>Fees already in the price</strong> Park, tax and service included</span></li>
+				<li><Icon name="ticket" /><span><strong>Honest seats left</strong> Straight from the departure list</span></li>
+				<li><Icon name="van" /><span><strong>Pickup checked first</strong> Type your hotel, see the time</span></li>
+				<li><Icon name="shield" /><span><strong>Free cancellation</strong> On {freeCount} of {EXPERIENCES.length} trips, with the cut-off shown</span></li>
+			</ul>
+		</section>
+
+		<section class="section wrap" aria-labelledby="cat-title">
+			<div class="section-head">
+				<div>
+					<p class="eyebrow">Find your kind of day</p>
+					<h2 id="cat-title">What are you up for?</h2>
+				</div>
+				<a class="btn btn--ghost" href={href("/experiences/")}>All {EXPERIENCES.length} experiences<Icon name="arrow-right" /></a>
+			</div>
+			<ul class="cats">
+				{
+					CATEGORIES.map((category, index) => {
+						const count = EXPERIENCES.filter((item) => item.categories.includes(category.id)).length;
+						return (
+							<li data-reveal style={`transition-delay:${index * 50}ms`}>
+								<a href={href(`/experiences/?category=${category.id}`)} class="cat">
+									<span class="cat-icon"><Icon name={category.icon} size={28} /></span>
+									<span class="cat-name">{category.name}</span>
+									<span class="cat-blurb">{category.blurb}</span>
+									<span class="cat-count">{count} trips <Icon name="arrow-right" /></span>
+								</a>
+							</li>
+						);
+					})
+				}
+			</ul>
+		</section>
+
+		<section class="dest-band" aria-labelledby="dest-title">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Top destinations</p>
+						<h2 id="dest-title">Nine places, one dashed line</h2>
+						<p>From the Batak villages of Lake Toba to the reefs of Raja Ampat, 4,000 km apart. Tap a pin for the guide, best season and the trips we run there.</p>
+					</div>
+					<a class="btn btn--ghost" href={href("/destinations/")}>All destinations<Icon name="arrow-right" /></a>
+				</div>
+				<div class="map-wrap" data-reveal>
+					<IndonesiaMap />
+				</div>
+				<ul class="dest-grid">
+					{
+						featuredDestinations.map((item, index) => (
+							<li data-reveal style={`transition-delay:${index * 60}ms`}>
+								<a class="dest-card" href={href(`/destinations/${item.slug}/`)}>
+									<span class="dest-media">
+										<Image src={photo(item.image)} alt={alt(item.image)} widths={[360, 560, 760]} sizes="(min-width: 1280px) 220px, (min-width: 744px) 30vw, 45vw" />
+									</span>
+									<span class="dest-name">{item.name}</span>
+									<span class="dest-meta">
+										{tripCount(item.slug)} trips, from {formatRupiah(fromPrice(item.slug))}
+									</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section wrap" aria-labelledby="season-title">
+			<div class="section-head">
+				<div>
+					<p class="eyebrow">December to February</p>
+					<h2 id="season-title">Trips of the season</h2>
+					<p>Wet season on Java and Bali, flat seas in Raja Ampat. These are the trips that are at their best right now, and why.</p>
+				</div>
+			</div>
+			<ul class="season-grid">
+				{
+					seasonal.map((item, index) => (
+						<li data-reveal style={`transition-delay:${(index % 3) * 60}ms`}>
+							<TripCard item={item} />
+							<p class="why"><Icon name="sun" />{item.seasonPick}</p>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="day on-dark" aria-labelledby="day-title">
+			<div class="wrap day-grid">
+				<div class="day-media" data-reveal>
+					<Image src={photo("bromo-sunrise")} alt={alt("bromo-sunrise")} widths={[480, 720, 960]} sizes="(min-width: 1024px) 40vw, 90vw" class="day-img" />
+					<span class="sticker sticker--sun day-sticker" style="--tilt:-5deg"><Icon name="mountain" />2,770 m above sea level</span>
+				</div>
+				<div>
+					<p class="eyebrow">A day on the trail</p>
+					<h2 id="day-title">The Bromo sunrise, hour by hour</h2>
+					<p class="day-lede">Every trip page shows the full timeline before you book: when you are picked up, where you stop and when you are back.</p>
+					<ol class="timeline">
+						{
+							bromo.itinerary.map((stop) => (
+								<li>
+									<span class="t-time">{stop.time}</span>
+									<span class="t-dot" aria-hidden="true" />
+									<span class="t-body">
+										<strong>{stop.title}</strong>
+										<span>{stop.detail}</span>
+									</span>
+								</li>
+							))
+						}
+					</ol>
+					<a class="btn btn--sun" href={href(`/experiences/${bromo.slug}/`)}>See the Bromo trip, {formatRupiah(bromo.price.adult)}<Icon name="arrow-right" /></a>
+				</div>
+			</div>
+		</section>
+
+		<section class="section wrap why-grid" aria-labelledby="why-title">
+			<div>
+				<p class="eyebrow">Why Jelajah</p>
+				<h2 id="why-title">Built the way we wish the big booking sites were</h2>
+				<ul class="why-list">
+					<li><Icon name="receipt" /><div><h3>One price, no surprises</h3><p>Per-person prices include the operator, tax, park and entrance fees and our service fee. What you see is what you pay.</p></div></li>
+					<li><Icon name="list" /><div><h3>Included and not, in plain words</h3><p>Every trip lists exactly what is included and what is not, down to the pony ride at Bromo.</p></div></li>
+					<li><Icon name="van" /><div><h3>Pickup checked by hotel</h3><p>Type your hotel and see whether pickup is free, costs extra or does not reach you, before you pay.</p></div></li>
+					<li><Icon name="calendar" /><div><h3>Seats left you can trust</h3><p>The calendar shows real seats per departure and the price for each date, never a fake countdown.</p></div></li>
+					<li><Icon name="route" /><div><h3>A planner that knows Indonesia</h3><p>Saved trips become a day-by-day plan with warnings for overlaps and the hours between islands.</p></div></li>
+					<li><Icon name="badge" /><div><h3>Operators with names</h3><p>Every trip links to the local team who runs it: who they are, how they pay their crew, how fast they reply.</p></div></li>
+				</ul>
+			</div>
+			<aside class="receipts" aria-label="Price comparison, illustrative">
+				<div class="receipt receipt--them">
+					<p class="r-head">Typical booking site <small>illustrative</small></p>
+					<dl>
+						<div><dt>Bromo sunrise tour</dt><dd>Rp 640.000</dd></div>
+						<div><dt>Service fee at checkout</dt><dd>+ Rp 48.000</dd></div>
+						<div><dt>Tax added at checkout</dt><dd>+ Rp 70.400</dd></div>
+						<div><dt>Park ticket paid on the day</dt><dd>+ Rp 54.000</dd></div>
+					</dl>
+					<p class="r-total"><span>You pay</span><span>Rp 812.400</span></p>
+				</div>
+				<div class="receipt receipt--us">
+					<p class="r-head">Jelajah <small>what the page says</small></p>
+					<dl>
+						<div><dt>{bromo.title}</dt><dd>{formatRupiah(bromo.price.adult)}</dd></div>
+						<div><dt>Park ticket, jeep, guide, breakfast</dt><dd>Included</dd></div>
+						<div><dt>Service fee and tax</dt><dd>Included</dd></div>
+					</dl>
+					<p class="r-total"><span>You pay</span><span>{formatRupiah(bromo.price.adult)}</span></p>
+					<span class="sticker sticker--sun r-sticker" style="--tilt:6deg">No extras</span>
+				</div>
+			</aside>
+		</section>
+
+		<section class="planner-band" aria-labelledby="plan-title">
+			<div class="wrap plan-grid">
+				<div>
+					<p class="eyebrow">Trip planner</p>
+					<h2 id="plan-title">Save a few trips. We'll lay them out in days.</h2>
+					<p class="plan-lede">The planner orders your saved trips by day, adds up the cost for your group, warns when two trips overlap or when there isn't time to get between islands, and exports the lot to your calendar.</p>
+					<div class="plan-actions">
+						<a class="btn" href={href("/planner/")}><Icon name="route" />Open the planner</a>
+						<a class="btn btn--ghost" href={href("/experiences/")}>Browse trips</a>
+					</div>
+				</div>
+				<div class="plan-preview" aria-hidden="true">
+					<div class="pp-day">
+						<p class="pp-label">Day 1 · Thu 17 Dec</p>
+						<div class="pp-block"><span>03:45</span>Borobudur sunrise</div>
+						<div class="pp-block pp-block--alt"><span>15:00</span>Prambanan and Ramayana</div>
+					</div>
+					<div class="pp-day">
+						<p class="pp-label">Day 2 · Fri 18 Dec</p>
+						<div class="pp-warn"><Icon name="alert" />Yogyakarta to Bromo takes about 6 h</div>
+						<div class="pp-block"><span>01:00</span>Bromo sunrise by jeep</div>
+					</div>
+					<div class="pp-total"><span>2 adults, 3 trips</span><strong>Rp 5.160.000</strong></div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section wrap" aria-labelledby="reviews-title">
+			<div class="section-head">
+				<div>
+					<p class="eyebrow">From travellers</p>
+					<h2 id="reviews-title">Rated {averageRating} out of 5 across {totalReviews.toLocaleString("en-US")} reviews</h2>
+				</div>
+			</div>
+			<ul class="quotes">
+				{
+					reviews.map((review, index) => (
+						<li data-reveal style={`transition-delay:${index * 60}ms`}>
+							<figure class="quote">
+								<span class="stars" aria-label={`${review.rating} out of 5`}>
+									{Array.from({ length: 5 }, () => <Icon name="star" />)}
+								</span>
+								<blockquote>
+									<p>{review.body}</p>
+								</blockquote>
+								<figcaption>
+									<strong>{review.author}</strong>, {review.from}
+									<a href={href(`/experiences/${review.trip.slug}/`)}>{review.trip.title}</a>
+								</figcaption>
+							</figure>
+						</li>
+					))
+				}
+			</ul>
+			<p class="contact-line">
+				Questions before you book? Chat with our Jakarta team every day from 06:00 to 22:00 WIB, or write to <a class="link" href={`mailto:${SITE.email}`}>{SITE.email}</a>.
+			</p>
+		</section>
 	</main>
 </BaseLayout>
+
+<style>
+	/* hero */
+	.hero {
+		position: relative;
+		padding: 12px 12px 0;
+	}
+
+	.hero-frame {
+		position: relative;
+		min-height: min(86svh, 820px);
+		display: flex;
+		align-items: flex-end;
+		border-radius: var(--r-xl) var(--r-xl) 140px var(--r-xl);
+		overflow: hidden;
+		isolation: isolate;
+	}
+
+	.hero-frame :global(.hero-img) {
+		position: absolute;
+		inset: 0;
+		z-index: -2;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: 40% 50%;
+	}
+
+	.hero-shade {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background:
+			linear-gradient(180deg, rgb(11 42 31 / 0.05) 30%, rgb(11 42 31 / 0.82) 100%),
+			linear-gradient(90deg, rgb(11 42 31 / 0.55) 0%, rgb(11 42 31 / 0) 60%);
+	}
+
+	.hero-route {
+		position: absolute;
+		top: 6%;
+		right: 4%;
+		width: 46%;
+		height: 60%;
+		z-index: -1;
+	}
+
+	.hero-route path {
+		stroke: var(--sand);
+		stroke-width: 3;
+		stroke-dasharray: 2 12;
+		opacity: 0.9;
+	}
+
+	.hero-tags {
+		position: absolute;
+		top: 12%;
+		right: 7%;
+		display: grid;
+		justify-items: end;
+		gap: var(--s-4);
+	}
+
+	.hero-copy {
+		padding-block: var(--s-8) clamp(7rem, 5rem + 6vw, 10rem);
+		color: var(--sand);
+	}
+
+	.hero-copy h1 {
+		max-width: 11ch;
+		color: var(--sand);
+		font-size: clamp(3rem, 1.9rem + 5.2vw, 7.25rem);
+		line-height: 0.94;
+		letter-spacing: -0.035em;
+	}
+
+	.hero-copy h1 span {
+		color: var(--sunrise-soft);
+	}
+
+	.hero-lede {
+		max-width: 36rem;
+		margin-top: var(--s-5);
+		font-size: var(--step-1);
+		color: #f3ede2;
+	}
+
+	.hero-search {
+		position: relative;
+		z-index: 3;
+		margin-top: -64px;
+		max-width: 1080px;
+	}
+
+	/* proof */
+	.proof ul {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: var(--s-4);
+		margin: var(--s-7) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.proof li {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-3);
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	.proof li :global(svg) {
+		flex: none;
+		width: 40px;
+		height: 40px;
+		padding: 9px;
+		border-radius: 50%;
+		background: var(--jungle);
+		color: var(--sunrise-soft);
+	}
+
+	.proof strong {
+		display: block;
+		color: var(--jungle-900);
+		font-size: 1rem;
+	}
+
+	/* categories */
+	.cats {
+		display: grid;
+		grid-template-columns: repeat(6, 1fr);
+		gap: var(--s-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.cat {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		height: 100%;
+		padding: var(--s-5) var(--s-4);
+		border: 1.5px solid var(--line);
+		border-radius: var(--r-lg);
+		background: var(--sand-50);
+		color: var(--jungle-900);
+		text-decoration: none;
+		transition:
+			background-color var(--base) var(--ease-out),
+			transform var(--base) var(--ease-out),
+			border-color var(--base) var(--ease-out);
+	}
+
+	.cat:hover {
+		background: var(--jungle);
+		border-color: var(--jungle);
+		color: var(--sand);
+		transform: translateY(-4px) rotate(-1deg);
+	}
+
+	.cat:active {
+		transform: translateY(-1px);
+	}
+
+	.cat-icon {
+		display: grid;
+		place-items: center;
+		width: 56px;
+		height: 56px;
+		margin-bottom: var(--s-2);
+		border-radius: 50% 50% 50% 12px;
+		background: var(--sunrise);
+		color: var(--jungle-900);
+	}
+
+	.cat-name {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		font-weight: 750;
+		line-height: 1.15;
+	}
+
+	.cat-blurb {
+		font-size: 0.9375rem;
+		color: var(--muted);
+		transition: color var(--base) var(--ease-out);
+	}
+
+	.cat:hover .cat-blurb {
+		color: #d8d2c4;
+	}
+
+	.cat-count {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin-top: auto;
+		padding-top: var(--s-3);
+		font-weight: 650;
+		font-size: 0.9375rem;
+	}
+
+	.cat-count :global(svg) {
+		width: 16px;
+		height: 16px;
+		transition: transform var(--base) var(--ease-out);
+	}
+
+	.cat:hover .cat-count :global(svg) {
+		transform: translateX(4px);
+	}
+
+	/* destinations */
+	.dest-band {
+		padding-block: var(--section);
+		background: var(--sand-200);
+		border-radius: var(--r-xl);
+		margin-inline: 12px;
+	}
+
+	.map-wrap {
+		padding: clamp(0.5rem, 2vw, 2rem) clamp(0.5rem, 3vw, 3rem);
+		border-radius: var(--r-xl);
+		background: var(--sand);
+		border: 1px solid var(--line);
+	}
+
+	.dest-grid {
+		display: grid;
+		grid-template-columns: repeat(6, 1fr);
+		gap: var(--s-4);
+		margin: var(--s-6) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.dest-card {
+		display: grid;
+		gap: 4px;
+		color: var(--jungle-900);
+		text-decoration: none;
+	}
+
+	.dest-media {
+		display: block;
+		aspect-ratio: 3 / 4;
+		margin-bottom: var(--s-2);
+		overflow: hidden;
+		border-radius: var(--r-arch);
+		background: var(--sand-300);
+	}
+
+	.dest-media :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 600ms var(--ease-out);
+	}
+
+	.dest-card:hover .dest-media :global(img) {
+		transform: scale(1.06);
+	}
+
+	.dest-name {
+		font-family: var(--font-display);
+		font-weight: 750;
+		font-size: var(--step-1);
+		line-height: 1.15;
+	}
+
+	.dest-card:hover .dest-name {
+		text-decoration: underline;
+		text-decoration-color: var(--sunrise);
+		text-decoration-thickness: 2px;
+	}
+
+	.dest-meta {
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	/* season */
+	.season-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-6) var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.season-grid li {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+	}
+
+	.why {
+		display: flex;
+		gap: var(--s-2);
+		padding: 0 var(--s-2);
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	.why :global(svg) {
+		flex: none;
+		width: 18px;
+		height: 18px;
+		margin-top: 3px;
+		color: var(--sunrise-ink);
+	}
+
+	/* a day */
+	.day {
+		margin-inline: 12px;
+		padding-block: var(--section);
+		background: var(--jungle);
+		color: var(--sand);
+		border-radius: var(--r-xl);
+	}
+
+	.day-grid {
+		display: grid;
+		grid-template-columns: 0.9fr 1.1fr;
+		gap: clamp(2rem, 5vw, 5rem);
+		align-items: center;
+	}
+
+	.day-media {
+		position: relative;
+	}
+
+	.day-media :global(.day-img) {
+		width: 100%;
+		aspect-ratio: 4 / 5;
+		object-fit: cover;
+		border-radius: var(--r-arch);
+	}
+
+	.day-sticker {
+		position: absolute;
+		left: -8px;
+		bottom: 40px;
+	}
+
+	.day h2 {
+		color: var(--sand);
+	}
+
+	.day-lede {
+		margin: var(--s-4) 0 var(--s-6);
+		color: #d8d2c4;
+		font-size: var(--step-1);
+		max-width: 34rem;
+	}
+
+	.timeline {
+		position: relative;
+		display: grid;
+		gap: var(--s-4);
+		margin: 0 0 var(--s-6);
+		padding: 0;
+		list-style: none;
+	}
+
+	.timeline::before {
+		content: "";
+		position: absolute;
+		left: 71px;
+		top: 10px;
+		bottom: 10px;
+		border-left: 2px dashed var(--sunrise);
+	}
+
+	.timeline li {
+		display: grid;
+		grid-template-columns: 56px 30px 1fr;
+		align-items: start;
+		gap: var(--s-2);
+	}
+
+	.t-time {
+		font-family: var(--font-display);
+		font-weight: 750;
+		font-variant-numeric: tabular-nums;
+		color: var(--sunrise-soft);
+		padding-top: 1px;
+	}
+
+	.t-dot {
+		position: relative;
+		width: 14px;
+		height: 14px;
+		margin: 5px 0 0 8px;
+		border-radius: 50%;
+		background: var(--jungle);
+		border: 3px solid var(--sunrise);
+	}
+
+	.t-body {
+		display: grid;
+		color: #d8d2c4;
+		font-size: 0.9375rem;
+	}
+
+	.t-body strong {
+		color: var(--sand);
+		font-size: 1rem;
+	}
+
+	/* why */
+	.why-grid {
+		display: grid;
+		grid-template-columns: 1.15fr 0.85fr;
+		gap: clamp(2rem, 5vw, 5rem);
+		align-items: start;
+	}
+
+	.why-list {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-6) var(--s-5);
+		margin: var(--s-6) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.why-list li {
+		display: grid;
+		grid-template-columns: 44px 1fr;
+		gap: var(--s-3);
+	}
+
+	.why-list :global(svg) {
+		width: 44px;
+		height: 44px;
+		padding: 10px;
+		border-radius: 50%;
+		border: 2px dashed var(--sunrise);
+		color: var(--jungle);
+	}
+
+	.why-list h3 {
+		font-size: var(--step-1);
+		margin-bottom: 4px;
+	}
+
+	.why-list p {
+		color: var(--muted);
+	}
+
+	.receipts {
+		position: sticky;
+		top: calc(var(--header-h) + 24px);
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.receipt {
+		position: relative;
+		padding: var(--s-5);
+		border-radius: var(--r-md);
+		background: var(--white);
+		border: 1px solid var(--line);
+		font-variant-numeric: tabular-nums;
+		mask: radial-gradient(circle 8px at 50% 100%, transparent 98%, #000) 0 0 / 22px 100% repeat-x;
+		padding-bottom: var(--s-6);
+	}
+
+	.receipt--them {
+		transform: rotate(-1.5deg);
+		color: var(--muted);
+	}
+
+	.receipt--us {
+		transform: rotate(1deg);
+		background: var(--sand-50);
+		border: 2px solid var(--jungle);
+	}
+
+	.r-head {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-2);
+		margin-bottom: var(--s-3);
+		font-family: var(--font-display);
+		font-weight: 750;
+		font-size: var(--step-1);
+		color: var(--jungle-900);
+	}
+
+	.r-head small {
+		font-family: var(--font-body);
+		font-size: 0.8125rem;
+		font-weight: 550;
+		color: var(--muted);
+		align-self: center;
+	}
+
+	dl {
+		margin: 0;
+		display: grid;
+		gap: 6px;
+	}
+
+	dl div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-4);
+		font-size: 0.9375rem;
+	}
+
+	dd {
+		margin: 0;
+		white-space: nowrap;
+		font-weight: 600;
+	}
+
+	.r-total {
+		display: flex;
+		justify-content: space-between;
+		margin-top: var(--s-3);
+		padding-top: var(--s-3);
+		border-top: 1.5px dashed var(--line);
+		font-weight: 750;
+		font-size: var(--step-1);
+		color: var(--jungle-900);
+	}
+
+	.r-sticker {
+		position: absolute;
+		top: -14px;
+		right: 18px;
+	}
+
+	/* planner band */
+	.planner-band {
+		margin-inline: 12px;
+		padding-block: var(--section);
+		background: var(--sunrise);
+		border-radius: var(--r-xl);
+		color: var(--jungle-900);
+		overflow: hidden;
+	}
+
+	.planner-band .eyebrow {
+		color: var(--jungle-900);
+	}
+
+	.plan-grid {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: clamp(2rem, 5vw, 5rem);
+		align-items: center;
+	}
+
+	.plan-lede {
+		margin: var(--s-4) 0 var(--s-6);
+		font-size: var(--step-1);
+		max-width: 34rem;
+	}
+
+	.plan-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	.plan-preview {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--sand);
+		border: 2px solid var(--jungle-900);
+		box-shadow: 8px 8px 0 var(--jungle-900);
+		transform: rotate(1.5deg);
+	}
+
+	.pp-day {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.pp-label {
+		font-weight: 700;
+		font-size: 0.875rem;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--sunrise-ink);
+	}
+
+	.pp-block {
+		display: flex;
+		gap: var(--s-3);
+		padding: 10px 14px;
+		border-radius: var(--r-sm);
+		background: var(--jungle);
+		color: var(--sand);
+		font-weight: 600;
+	}
+
+	.pp-block span {
+		font-variant-numeric: tabular-nums;
+		color: var(--sunrise-soft);
+	}
+
+	.pp-block--alt {
+		background: var(--jungle-500);
+	}
+
+	.pp-warn {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding: 8px 12px;
+		border-radius: var(--r-sm);
+		background: var(--warn-bg);
+		color: var(--warn-ink);
+		font-weight: 600;
+		font-size: 0.9375rem;
+	}
+
+	.pp-warn :global(svg) {
+		width: 18px;
+		height: 18px;
+	}
+
+	.pp-total {
+		display: flex;
+		justify-content: space-between;
+		padding-top: var(--s-3);
+		border-top: 1.5px dashed var(--line);
+	}
+
+	/* quotes */
+	.quotes {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.quote {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+		height: 100%;
+		margin: 0;
+		padding: var(--s-6);
+		border-radius: var(--r-lg);
+		background: var(--sand-50);
+		border: 1px solid var(--line);
+	}
+
+	.stars {
+		display: flex;
+		gap: 2px;
+		color: var(--sunrise);
+	}
+
+	.stars :global(svg) {
+		width: 18px;
+		height: 18px;
+		fill: currentColor;
+	}
+
+	blockquote {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		line-height: 1.35;
+		color: var(--jungle-900);
+	}
+
+	figcaption {
+		display: grid;
+		margin-top: auto;
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	figcaption strong {
+		color: var(--jungle-900);
+	}
+
+	figcaption a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 32px;
+		color: var(--jungle);
+		font-weight: 600;
+	}
+
+	.contact-line {
+		margin-top: var(--s-6);
+		color: var(--muted);
+	}
+
+	@media (max-width: 1279px) {
+		.cats {
+			grid-template-columns: repeat(3, 1fr);
+		}
+
+		.dest-grid {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+
+	@media (max-width: 1023px) {
+		.proof ul {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.season-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.day-grid,
+		.why-grid,
+		.plan-grid {
+			grid-template-columns: 1fr;
+		}
+
+		.day-media {
+			max-width: 520px;
+		}
+
+		.day-media :global(.day-img) {
+			aspect-ratio: 16 / 11;
+			border-radius: var(--r-xl) var(--r-xl) 120px var(--r-xl);
+		}
+
+		.receipts {
+			position: static;
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.quotes {
+			grid-template-columns: 1fr;
+		}
+
+		.hero-tags {
+			top: 8%;
+			right: 5%;
+		}
+	}
+
+	@media (max-width: 743px) {
+		.hero {
+			padding: 8px 8px 0;
+		}
+
+		.hero-frame {
+			min-height: 640px;
+			border-radius: var(--r-lg) var(--r-lg) 72px var(--r-lg);
+		}
+
+		.hero-route {
+			width: 70%;
+			height: 40%;
+		}
+
+		.hero-tags {
+			top: 24px;
+			right: 16px;
+			gap: var(--s-3);
+		}
+
+		.hero-copy {
+			padding-bottom: 6.5rem;
+		}
+
+		.hero-search {
+			margin-top: -56px;
+		}
+
+		.proof ul {
+			grid-template-columns: 1fr;
+		}
+
+		.cats {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--s-3);
+		}
+
+		.cat {
+			padding: var(--s-4);
+		}
+
+		.dest-band,
+		.day,
+		.planner-band {
+			margin-inline: 8px;
+		}
+
+		.dest-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.season-grid {
+			grid-template-columns: 1fr;
+		}
+
+		.why-list {
+			grid-template-columns: 1fr;
+		}
+
+		.receipts {
+			grid-template-columns: 1fr;
+		}
+
+		.timeline::before {
+			left: 63px;
+		}
+
+		.timeline li {
+			grid-template-columns: 48px 30px 1fr;
+		}
+
+		.plan-preview {
+			transform: none;
+			box-shadow: 5px 5px 0 var(--jungle-900);
+		}
+	}
+</style>

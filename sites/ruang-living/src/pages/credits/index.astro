@@ -1,0 +1,250 @@
+---
+import { href, webPageNode } from "@showcase/seo";
+import { Image } from "astro:assets";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { MODEL_CREDITS } from "../../data/models";
+import photoCredits from "../../data/photo-credits.json";
+import { PRODUCTS, productPath } from "../../data/products";
+import { photo, poster } from "../../lib/media";
+
+const path = "/credits/";
+const title = "3D model and photo credits";
+const description = "Licences and authors for the glTF 3D models from the Khronos glTF Sample Assets and the Pexels photographs used on Ruang Living.";
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true })];
+const photos = photoCredits.map((credit) => ({ ...credit, name: credit.file.replace(/^.*\//, "").replace(/\.jpg$/, "") }));
+const productForModel = (id: string) => PRODUCTS.find((product) => product.model === id);
+---
+
+<BaseLayout title={title} description={description} path={path} breadcrumbs={[{ name: "Credits", path }]} jsonLd={jsonLd}>
+	<header class="container page-head">
+		<p class="eyebrow">Credits</p>
+		<h1>The people behind the models and photographs</h1>
+		<p class="lede">
+			Ruang Living is a fictional store. Its 3D models are real open sample assets from the Khronos Group, and its photographs come from Pexels. Thank
+			you to everyone below.
+		</p>
+	</header>
+
+	<section class="container block" aria-labelledby="models-title">
+		<div class="block__head">
+			<h2 id="models-title">3D models</h2>
+			<p>
+				From the <a href="https://github.com/KhronosGroup/glTF-Sample-Assets">Khronos glTF Sample Assets</a> repository. Licences checked against each
+				model's metadata. Changes we made: textures converted to WebP and resized to at most 1024 px (2048 px for the Glam Velvet Sofa), unused data pruned
+				and duplicates merged with glTF Transform. The models are served from this site; no external decoder is loaded.
+			</p>
+		</div>
+		<ul class="models">
+			{
+				MODEL_CREDITS.map((credit) => {
+					const product = productForModel(credit.id);
+					return (
+						<li class="model">
+							<div class="model__img">
+								<Image src={poster(credit.id)} alt={`Render of the ${credit.title} model`} widths={[200, 400]} sizes="200px" />
+							</div>
+							<div class="model__body">
+								<h3>{credit.title}</h3>
+								<dl>
+									<div><dt>Author</dt><dd>{credit.author}</dd></div>
+									<div><dt>Owner</dt><dd>{credit.owner}, {credit.year}</dd></div>
+									<div><dt>Licence</dt><dd><a href={credit.licenseUrl}>{credit.license}</a></dd></div>
+									<div>
+										<dt>Used for</dt>
+										<dd>{product ? <a href={href(productPath(product))}>{credit.usedFor}</a> : credit.usedFor}</dd>
+									</div>
+								</dl>
+								<a class="model__src" href={credit.source}>Source on GitHub</a>
+							</div>
+						</li>
+					);
+				})
+			}
+		</ul>
+	</section>
+
+	<section class="container block" aria-labelledby="photos-title">
+		<div class="block__head">
+			<h2 id="photos-title">Photographs</h2>
+			<p>All photographs are from <a href="https://www.pexels.com/">Pexels</a> and used under the Pexels licence. They show styling ideas and settings, not the exact products sold here.</p>
+		</div>
+		<ul class="photos">
+			{
+				photos.map((credit) => (
+					<li>
+						<a href={credit.page}>
+							<Image src={photo(credit.name)} alt="" widths={[240, 400]} sizes="(min-width: 1100px) 16vw, (min-width: 640px) 30vw, 45vw" />
+							<span>Pexels photo {credit.id}</span>
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</section>
+
+	<section class="container block" aria-labelledby="type-title">
+		<div class="block__head">
+			<h2 id="type-title">Type, code and icons</h2>
+			<p>
+				Instrument Serif and Instrument Sans by Rodrigo Fuenzalida and Jordan Egstad, under the SIL Open Font License. 3D rendering by three.js and
+				Google's model-viewer, both MIT and Apache 2.0 licensed open source. Icons and illustrations drawn for Ruang Living.
+			</p>
+		</div>
+	</section>
+</BaseLayout>
+
+<style>
+	.block {
+		padding-block: var(--space-7);
+		border-top: 1px solid var(--line);
+	}
+
+	.block__head {
+		display: grid;
+		grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr);
+		gap: var(--space-6);
+		margin-bottom: var(--space-6);
+	}
+
+	.block__head h2 {
+		font-size: var(--step-3);
+	}
+
+	.block__head p {
+		color: #45413c;
+		max-width: 70ch;
+	}
+
+	.models {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--space-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.model {
+		display: grid;
+		grid-template-columns: 112px minmax(0, 1fr);
+		gap: var(--space-4);
+		padding: var(--space-4);
+		border-radius: var(--r-lg);
+		background: var(--linen);
+		border: 1px solid var(--line-soft);
+	}
+
+	.model__img {
+		width: 112px;
+		height: 112px;
+		border-radius: var(--r-md);
+		background: var(--paper-2);
+	}
+
+	.model__img :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+	}
+
+	.model h3 {
+		font-size: 1.0625rem;
+	}
+
+	.model dl {
+		display: grid;
+		gap: 2px;
+		margin: var(--space-2) 0;
+		font-size: 0.875rem;
+	}
+
+	.model dl div {
+		display: grid;
+		grid-template-columns: 5.5em 1fr;
+		gap: var(--space-2);
+	}
+
+	.model dt {
+		color: var(--ink-2);
+	}
+
+	.model dd {
+		margin: 0;
+	}
+
+	.model__src {
+		display: inline-flex;
+		align-items: center;
+		min-height: 32px;
+		font-size: 0.9375rem;
+		font-weight: 600;
+	}
+
+	.photos {
+		display: grid;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.photos a {
+		display: grid;
+		gap: var(--space-2);
+		font-size: 0.875rem;
+		color: var(--ink-2);
+		text-decoration: none;
+	}
+
+	.photos a:hover span {
+		color: var(--ink);
+		text-decoration: underline;
+	}
+
+	.photos :global(img) {
+		width: 100%;
+		aspect-ratio: 1;
+		object-fit: cover;
+		border-radius: var(--r-md);
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+
+	.photos a:hover :global(img) {
+		transform: scale(1.03);
+	}
+
+	@media (max-width: 1199px) {
+		.models {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.photos {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 760px) {
+		.block__head {
+			grid-template-columns: 1fr;
+			gap: var(--space-3);
+		}
+
+		.models {
+			grid-template-columns: 1fr;
+		}
+
+		.model {
+			grid-template-columns: 88px minmax(0, 1fr);
+		}
+
+		.model__img {
+			width: 88px;
+			height: 88px;
+		}
+
+		.photos {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+</style>

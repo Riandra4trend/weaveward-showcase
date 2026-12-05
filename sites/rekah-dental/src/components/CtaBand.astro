@@ -1,0 +1,95 @@
+---
+import { href } from "@showcase/seo";
+import Icon from "./Icon.astro";
+import Illustration from "./Illustration.astro";
+
+interface Props {
+	title?: string;
+	text?: string;
+	bookPath?: string;
+	illustration?: "brush" | "calendar" | "shield" | "chair" | "aligner";
+}
+
+const {
+	title = "Ready when you are",
+	text = "Pick a treatment, a clinic and a time that suits you. Most patients book in under two minutes, and you can always call instead.",
+	bookPath = "/book/",
+	illustration = "calendar",
+} = Astro.props;
+---
+
+<section class="cta-band">
+	<div class="container">
+		<div class="cta-card">
+			<div class="cta-text">
+				<h2>{title}</h2>
+				<p>{text}</p>
+				<div class="cta-actions">
+					<a class="btn btn--lg" href={href(bookPath)}><Icon name="calendar" />Book an appointment</a>
+					<a class="btn btn--secondary btn--lg" href={href("/pricing/")}>See prices</a>
+				</div>
+			</div>
+			<div class="cta-art">
+				<Illustration name={illustration} />
+			</div>
+		</div>
+	</div>
+</section>
+
+<style>
+	.cta-band {
+		padding-block: var(--section);
+	}
+
+	.cta-card {
+		position: relative;
+		display: grid;
+		gap: var(--space-6);
+		align-items: center;
+		padding: clamp(2rem, 1.2rem + 3.5vw, 4.5rem);
+		border-radius: var(--radius-xl);
+		background:
+			radial-gradient(circle at 100% 0%, var(--teal-100) 0, transparent 45%),
+			var(--sky);
+		overflow: hidden;
+	}
+
+	@media (min-width: 52em) {
+		.cta-card {
+			grid-template-columns: 1.5fr 1fr;
+		}
+	}
+
+	.cta-text {
+		display: grid;
+		gap: var(--space-4);
+	}
+
+	.cta-text h2 {
+		font-size: var(--step-4);
+	}
+
+	.cta-text p {
+		color: var(--navy-700);
+		max-width: 34rem;
+	}
+
+	.cta-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		margin-top: var(--space-3);
+	}
+
+	.cta-art {
+		max-width: 22rem;
+		justify-self: center;
+		width: 100%;
+	}
+
+	@media (max-width: 51.99em) {
+		.cta-art {
+			display: none;
+		}
+	}
+</style>

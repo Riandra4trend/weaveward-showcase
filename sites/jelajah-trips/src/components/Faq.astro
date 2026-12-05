@@ -1,0 +1,108 @@
+---
+import Icon from "./Icon.astro";
+
+interface Props {
+	items: { question: string; answer: string }[];
+	id: string;
+	/** Heading level for the questions, so the outline stays in order. */
+	level?: 3 | 4;
+	openFirst?: boolean;
+}
+
+const { items, id, level = 3, openFirst = false } = Astro.props;
+const Heading = level === 3 ? "h3" : "h4";
+---
+
+<div class="faq" data-accordion>
+	{
+		items.map((item, index) => {
+			const open = openFirst && index === 0;
+			return (
+				<div class="faq-item">
+					<Heading class="faq-q">
+						<button type="button" aria-expanded={open ? "true" : "false"} aria-controls={`${id}-${index}`} id={`${id}-${index}-btn`}>
+							<span>{item.question}</span>
+							<Icon name="plus" class="faq-icon" />
+						</button>
+					</Heading>
+					<div class="faq-a" id={`${id}-${index}`} role="region" aria-labelledby={`${id}-${index}-btn`} hidden={!open}>
+						<p>{item.answer}</p>
+					</div>
+				</div>
+			);
+		})
+	}
+</div>
+
+<style>
+	.faq {
+		border-top: 1.5px solid var(--line);
+	}
+
+	.faq-item {
+		border-bottom: 1.5px solid var(--line);
+	}
+
+	.faq-q {
+		font-size: var(--step-1);
+		font-family: var(--font-body);
+		font-weight: 650;
+		letter-spacing: -0.01em;
+		font-variation-settings: normal;
+	}
+
+	.faq-q button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-4);
+		width: 100%;
+		min-height: 64px;
+		padding: var(--s-4) 0;
+		border: 0;
+		background: none;
+		text-align: left;
+		font: inherit;
+		color: var(--jungle-900);
+	}
+
+	.faq-q button:hover span {
+		text-decoration: underline;
+		text-decoration-color: var(--sunrise);
+		text-underline-offset: 4px;
+	}
+
+	.faq-q :global(.faq-icon) {
+		flex: none;
+		width: 32px;
+		height: 32px;
+		padding: 6px;
+		border-radius: var(--r-pill);
+		background: var(--sand-200);
+		transition:
+			transform var(--base) var(--ease-out),
+			background-color var(--fast) var(--ease-out);
+	}
+
+	.faq-q button[aria-expanded="true"] :global(.faq-icon) {
+		transform: rotate(45deg);
+		background: var(--sunrise);
+	}
+
+	.faq-a {
+		padding: 0 var(--s-7) var(--s-5) 0;
+		color: var(--muted);
+		max-width: 52rem;
+	}
+
+	.faq-a:not([hidden]) {
+		animation: faq-open var(--base) var(--ease-out);
+	}
+
+	@keyframes faq-open {
+		from {
+			opacity: 0;
+			transform: translateY(-6px);
+		}
+	}
+</style>

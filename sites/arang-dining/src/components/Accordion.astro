@@ -1,0 +1,115 @@
+---
+import type { Faq } from "../data/faq";
+import Icon from "./Icon.astro";
+
+interface Props {
+	items: Faq[];
+	id: string;
+}
+
+const { items, id } = Astro.props;
+---
+
+<div class="accordion" data-accordion>
+	{
+		items.map((item, index) => (
+			<div class="acc">
+				<h3 class="acc__h">
+					<button class="acc__btn" type="button" aria-expanded={index === 0 ? "true" : "false"} aria-controls={`${id}-${index}`} id={`${id}-${index}-btn`}>
+						<span>{item.question}</span>
+						<Icon name="plus" class="acc__icon" />
+					</button>
+				</h3>
+				<div class="acc__panel" id={`${id}-${index}`} role="region" aria-labelledby={`${id}-${index}-btn`} data-open={index === 0 ? "true" : "false"}>
+					<div class="acc__inner">
+						<p>{item.answer}</p>
+					</div>
+				</div>
+			</div>
+		))
+	}
+</div>
+
+<style>
+	.accordion {
+		border-top: var(--rule);
+	}
+
+	.acc {
+		border-bottom: var(--rule-soft);
+	}
+
+	.acc__h {
+		font-family: var(--font-body);
+		font-size: inherit;
+	}
+
+	.acc__btn {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+		width: 100%;
+		min-height: 64px;
+		padding: var(--space-3) 0;
+		border: 0;
+		background: none;
+		text-align: left;
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		cursor: pointer;
+		transition: color var(--dur-1);
+	}
+
+	.acc__btn:hover {
+		color: var(--brass);
+	}
+
+	.acc__btn :global(.acc__icon) {
+		flex: none;
+		color: var(--brass);
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+
+	.acc__btn[aria-expanded="true"] :global(.acc__icon) {
+		transform: rotate(45deg);
+	}
+
+	.acc__panel {
+		display: grid;
+		grid-template-rows: 0fr;
+		transition: grid-template-rows var(--dur-3) var(--ease-out);
+	}
+
+	.acc__panel[data-open="true"] {
+		grid-template-rows: 1fr;
+	}
+
+	.acc__inner {
+		overflow: hidden;
+	}
+
+	.acc__panel[data-open="false"] .acc__inner {
+		visibility: hidden;
+		transition: visibility 0s linear var(--dur-3);
+	}
+
+	.acc__inner p {
+		padding-bottom: var(--space-5);
+		max-width: 68ch;
+		color: var(--cream-dim);
+	}
+</style>
+
+<script>
+	document.querySelectorAll<HTMLElement>("[data-accordion]").forEach((root) => {
+		root.querySelectorAll<HTMLButtonElement>(".acc__btn").forEach((button) => {
+			button.addEventListener("click", () => {
+				const open = button.getAttribute("aria-expanded") !== "true";
+				button.setAttribute("aria-expanded", String(open));
+				const panel = document.getElementById(button.getAttribute("aria-controls")!);
+				if (panel) panel.dataset.open = String(open);
+			});
+		});
+	});
+</script>

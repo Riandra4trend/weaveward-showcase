@@ -1,0 +1,129 @@
+---
+/**
+ * Original line ornaments drawn for Kirana, inspired by kawung (four ovals
+ * around a centre) and parang (diagonal bands of S-shaped blades). Hairline
+ * strokes in currentColor so they take the colour of their context.
+ */
+interface Props {
+	kind: "kawung-rule" | "kawung-mark" | "kawung-field" | "parang-band" | "parang-field";
+	class?: string;
+	/** For fields: tile size in px. */
+	scale?: number;
+}
+
+const { kind, class: className, scale = 1 } = Astro.props;
+const uid = `orn-${Math.random().toString(36).slice(2, 9)}`;
+
+/* One kawung flower centred on (0,0): four ovals on the diagonals, a seed dot inside each, and a small centre. */
+const flower = (r: number) => {
+	const d = r * 0.62;
+	const rx = r * 0.3;
+	const ry = r * 0.58;
+	return [45, 135, 225, 315]
+		.map((angle) => {
+			const rad = (angle * Math.PI) / 180;
+			const cx = +(Math.cos(rad) * d).toFixed(2);
+			const cy = +(Math.sin(rad) * d).toFixed(2);
+			const seedX = +(Math.cos(rad) * d * 1.18).toFixed(2);
+			const seedY = +(Math.sin(rad) * d * 1.18).toFixed(2);
+			return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" transform="rotate(${angle - 90} ${cx} ${cy})"/><circle cx="${seedX}" cy="${seedY}" r="${(r * 0.06).toFixed(2)}" fill="currentColor" stroke="none"/>`;
+		})
+		.join("")
+		.concat(`<circle r="${(r * 0.11).toFixed(2)}"/>`);
+};
+
+/* One parang blade band, drawn horizontally and rotated by the pattern transform. */
+const blade =
+	'<path d="M0 4h48M0 28h48"/><path d="M0 22c6-10 14-14 20-8s4 10 10 10 10-8 18-14"/><path d="M4 22c4-6 9-8 13-5"/><path d="M28 20c5 2 9-2 14-8"/><path d="M12 4l3 3-3 3-3-3z"/><path d="M36 4l3 3-3 3-3-3z"/>';
+---
+
+{
+	kind === "kawung-rule" && (
+		<div class:list={["orn-rule", className]} aria-hidden="true">
+			<span />
+			<svg viewBox="-20 -20 40 40" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1" set:html={flower(18)} />
+			<span />
+		</div>
+	)
+}
+
+{
+	kind === "kawung-mark" && (
+		<svg class:list={["orn-mark", className]} viewBox="-20 -20 40 40" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true" set:html={flower(18)} />
+	)
+}
+
+{
+	kind === "kawung-field" && (
+		<svg class:list={["orn-field", className]} aria-hidden="true" width="100%" height="100%">
+			<defs>
+				<pattern id={uid} width={44 * scale} height={44 * scale} patternUnits="userSpaceOnUse">
+					<g transform={`scale(${scale})`} fill="none" stroke="currentColor" stroke-width={0.9 / scale}>
+						<g transform="translate(22 22)" set:html={flower(20)} />
+						<g transform="translate(0 0)" set:html={flower(20)} />
+						<g transform="translate(44 0)" set:html={flower(20)} />
+						<g transform="translate(0 44)" set:html={flower(20)} />
+						<g transform="translate(44 44)" set:html={flower(20)} />
+					</g>
+				</pattern>
+			</defs>
+			<rect width="100%" height="100%" fill={`url(#${uid})`} />
+		</svg>
+	)
+}
+
+{
+	kind === "parang-band" && (
+		<svg class:list={["orn-band", className]} aria-hidden="true" width="100%" height="34">
+			<defs>
+				<pattern id={uid} width="48" height="32" patternUnits="userSpaceOnUse">
+					<g fill="none" stroke="currentColor" stroke-width="1" set:html={blade} />
+				</pattern>
+			</defs>
+			<rect width="100%" height="34" fill={`url(#${uid})`} />
+		</svg>
+	)
+}
+
+{
+	kind === "parang-field" && (
+		<svg class:list={["orn-field", className]} aria-hidden="true" width="100%" height="100%">
+			<defs>
+				<pattern id={uid} width={48 * scale} height={32 * scale} patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
+					<g transform={`scale(${scale})`} fill="none" stroke="currentColor" stroke-width={1 / scale} set:html={blade} />
+				</pattern>
+			</defs>
+			<rect width="100%" height="100%" fill={`url(#${uid})`} />
+		</svg>
+	)
+}
+
+<style>
+	.orn-rule {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		color: var(--soga);
+	}
+
+	.orn-rule span {
+		flex: 1;
+		height: 1px;
+		background: currentColor;
+		opacity: 0.45;
+	}
+
+	.orn-rule svg {
+		flex: none;
+	}
+
+	.orn-field {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+	}
+
+	.orn-band {
+		display: block;
+	}
+</style>

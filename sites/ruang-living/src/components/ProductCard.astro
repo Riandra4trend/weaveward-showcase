@@ -1,0 +1,401 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { Image } from "astro:assets";
+import { categoryLabel, MATERIAL_LABELS, type Product, productPath } from "../data/products";
+import { modelConfig } from "../data/models";
+import { photo, poster, webpUrl } from "../lib/media";
+import Icon from "./Icon.astro";
+
+interface Props {
+	product: Product;
+	sizes?: string;
+	/** Heading level inside the card, so lists sit correctly in each page outline. */
+	level?: "h2" | "h3";
+	eager?: boolean;
+}
+
+const { product, sizes = "(min-width: 1280px) 22vw, (min-width: 760px) 30vw, 46vw", level = "h3", eager = false } = Astro.props;
+const Heading = level;
+const url = href(productPath(product));
+const image = product.model ? poster(product.model) : photo(product.photos[0] ?? "");
+const thumb = await webpUrl(image, 160);
+const material = product.materials
+	.slice(0, 2)
+	.map((key) => MATERIAL_LABELS[key])
+	.join(", ");
+const defaultVariant = product.variants?.[0]?.name;
+---
+
+<article
+	class:list={["pcard", { "pcard--3d": product.model }]}
+	data-product-card
+	data-category={product.category}
+	data-rooms={product.rooms.join(" ")}
+	data-materials={product.materials.join(" ")}
+	data-price={product.price}
+	data-rating={product.rating}
+	data-has-model={product.model ? "true" : "false"}
+	data-name={product.name.toLowerCase()}
+	data-search={`${product.name} ${product.summary} ${categoryLabel(product.category)} ${product.materials.join(" ")} ${product.rooms.join(" ")}`.toLowerCase()}
+>
+	<div class="pcard__stage" style={`view-transition-name: stage-${product.slug}`}>
+		{
+			product.model ? (
+				<model-viewer
+					class="pcard__viewer"
+					data-card-viewer
+					data-model-src={href(`/models/${product.model}.glb`)}
+					alt={`${product.name}, interactive 3D model`}
+					camera-orbit={modelConfig(product.model).orbit}
+					field-of-view="26deg"
+					variant-name={defaultVariant}
+					shadow-intensity="1"
+					shadow-softness="0.85"
+					exposure="1.05"
+					tone-mapping="neutral"
+					environment-image="neutral"
+					interaction-prompt="none"
+					rotation-per-second="36deg"
+					auto-rotate-delay="0"
+					disable-zoom
+					disable-pan
+					loading="lazy"
+					reveal="auto"
+				>
+					<Image
+						slot="poster"
+						class="pcard__poster"
+						src={image}
+						alt={`${product.name}, 3D render`}
+						widths={[320, 480, 720]}
+						sizes={sizes}
+						loading={eager ? "eager" : "lazy"}
+					/>
+				</model-viewer>
+			) : (
+				<Image class="pcard__photo" src={image} alt={product.photoAlts[0] ?? product.name} widths={[320, 480, 720]} sizes={sizes} loading={eager ? "eager" : "lazy"} />
+			)
+		}
+		<div class="pcard__tags">
+			{
+				product.model && (
+					<span class="badge pcard__3d">
+						<Icon name="cube" />
+						3D and AR
+					</span>
+				)
+			}
+			{product.badge && <span class="badge badge--clay">{product.badge}</span>}
+		</div>
+		{product.model && <span class="pcard__ring" aria-hidden="true" />}
+	</div>
+	<div class="pcard__body">
+		<div class="pcard__meta">
+			<span>{categoryLabel(product.category)}</span>
+			<span class="pcard__rating" aria-label={`Rated ${product.rating} out of 5 from ${product.ratingCount} reviews`}>
+				<Icon name="star" />
+				{product.rating.toFixed(1)}
+			</span>
+		</div>
+		<Heading class="pcard__name">
+			<a href={url}>{product.name}</a>
+		</Heading>
+		<p class="pcard__material">{material}</p>
+		<div class="pcard__foot">
+			<p class="pcard__price">{formatRupiah(product.price)}</p>
+			{
+				product.variants && (
+					<span class="pcard__swatches" aria-label={`${product.variants.length} colours`}>
+						{product.variants.slice(0, 5).map((variant) => (
+							<span style={`background:${variant.swatch}`} />
+						))}
+					</span>
+				)
+			}
+			<button
+				class="pcard__add"
+				type="button"
+				data-quick-add
+				data-slug={product.slug}
+				data-name={product.name}
+				data-image={thumb}
+				data-variant={defaultVariant}
+				data-cart-url={href("/cart/")}
+				aria-label={`Add ${product.name} to bag`}
+			>
+				<Icon name="plus" class="pcard__add-plus" />
+				<Icon name="check" class="pcard__add-check" />
+				<span data-label class="visually-hidden">Add</span>
+			</button>
+		</div>
+	</div>
+</article>
+
+<style>
+	.pcard {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	.pcard__stage {
+		position: relative;
+		aspect-ratio: 4 / 4.4;
+		overflow: hidden;
+		border-radius: var(--r-lg);
+		background:
+			radial-gradient(120% 70% at 50% 0%, #faf8f4 0%, transparent 70%),
+			linear-gradient(180deg, var(--paper-2) 0%, #e6dfd3 100%);
+		isolation: isolate;
+		transition:
+			box-shadow var(--dur-3) var(--ease-out),
+			transform var(--dur-3) var(--ease-out);
+	}
+
+	.pcard--3d .pcard__stage::before {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		height: 32%;
+		background: linear-gradient(180deg, transparent, rgb(35 33 32 / 0.035));
+		pointer-events: none;
+	}
+
+	.pcard:hover .pcard__stage,
+	.pcard:focus-within .pcard__stage {
+		box-shadow: var(--shadow-2);
+		transform: translateY(-3px);
+	}
+
+	.pcard__viewer {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		display: block;
+	}
+
+	.pcard__poster {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		padding: 4%;
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+
+	.pcard__photo {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 700ms var(--ease-out);
+	}
+
+	.pcard:hover .pcard__photo {
+		transform: scale(1.04);
+	}
+
+	.pcard__tags {
+		position: absolute;
+		top: var(--space-3);
+		left: var(--space-3);
+		right: var(--space-3);
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		pointer-events: none;
+	}
+
+	.pcard__3d {
+		background: rgb(251 249 245 / 0.92);
+		box-shadow: var(--shadow-1);
+	}
+
+	.pcard__ring {
+		position: absolute;
+		right: var(--space-3);
+		top: var(--space-3);
+		width: 22px;
+		height: 22px;
+		border: 2px solid rgb(35 33 32 / 0.12);
+		border-top-color: var(--clay-deep);
+		border-radius: 50%;
+		opacity: 0;
+		transition: opacity var(--dur-2) var(--ease-out);
+	}
+
+	.pcard:global(.is-loading) .pcard__ring {
+		opacity: 1;
+		animation: spin 800ms linear infinite;
+	}
+
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	.pcard__body {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		padding: var(--space-4) var(--space-1) 0;
+	}
+
+	.pcard__meta {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-2);
+		font-size: 0.875rem;
+		color: var(--ink-2);
+	}
+
+	.pcard__rating {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		font-weight: 600;
+		color: var(--ink);
+	}
+
+	.pcard__rating :global(svg) {
+		width: 14px;
+		height: 14px;
+		color: var(--clay);
+	}
+
+	.pcard__name {
+		margin-top: 2px;
+		font-family: var(--font-display);
+		font-size: clamp(1.3rem, 1.15rem + 0.5vw, 1.6rem);
+		font-weight: 400;
+		line-height: 1.12;
+		letter-spacing: -0.005em;
+	}
+
+	.pcard__name a {
+		text-decoration: none;
+		color: var(--ink);
+	}
+
+	.pcard__name a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		border-radius: var(--r-lg);
+	}
+
+	.pcard__name a:focus-visible {
+		outline: none;
+	}
+
+	.pcard__name a:focus-visible::after {
+		outline: 2px solid var(--clay-deep);
+		outline-offset: 4px;
+	}
+
+	.pcard__material {
+		font-size: 0.9375rem;
+		color: var(--ink-2);
+	}
+
+	.pcard__foot {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		margin-top: var(--space-2);
+	}
+
+	.pcard__price {
+		font-weight: 600;
+		font-size: 1.0625rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.pcard__swatches {
+		display: inline-flex;
+		margin-right: auto;
+	}
+
+	.pcard__swatches span {
+		width: 14px;
+		height: 14px;
+		margin-left: -4px;
+		border: 2px solid var(--paper);
+		border-radius: 50%;
+	}
+
+	.pcard__swatches span:first-child {
+		margin-left: 0;
+	}
+
+	.pcard__price + .pcard__add {
+		margin-left: auto;
+	}
+
+	.pcard__add {
+		position: relative;
+		z-index: 2;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		flex: none;
+		border: 1px solid var(--line);
+		border-radius: 50%;
+		background: var(--linen);
+		color: var(--ink);
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			color var(--dur-1) var(--ease-out),
+			border-color var(--dur-1) var(--ease-out),
+			transform var(--dur-2) var(--ease-spring);
+	}
+
+	.pcard__add:hover {
+		background: var(--ink);
+		border-color: var(--ink);
+		color: var(--paper);
+	}
+
+	.pcard__add:active {
+		transform: scale(0.9);
+	}
+
+	.pcard__add :global(svg) {
+		grid-area: 1 / 1;
+		width: 20px;
+		height: 20px;
+		transition:
+			opacity var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+
+	.pcard__add :global(.pcard__add-check) {
+		opacity: 0;
+		transform: scale(0.5);
+	}
+
+	.pcard__add:global(.is-added) {
+		background: var(--olive-deep);
+		border-color: var(--olive-deep);
+		color: #fff;
+	}
+
+	.pcard__add:global(.is-added) :global(.pcard__add-plus) {
+		opacity: 0;
+		transform: rotate(90deg) scale(0.5);
+	}
+
+	.pcard__add:global(.is-added) :global(.pcard__add-check) {
+		opacity: 1;
+		transform: none;
+	}
+</style>

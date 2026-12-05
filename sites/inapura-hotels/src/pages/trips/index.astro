@@ -1,0 +1,417 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { clientHotels } from "../../data/catalog";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/trips/";
+const title = "My trips";
+const description = "Your Inapura bookings on this device: upcoming and past stays, booking ids, all-in totals, and cancellation with the exact refund shown first.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "My trips", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+const photos = Object.fromEntries((await clientHotels()).map((hotel) => [hotel.slug, hotel.photo]));
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<main id="main" class="container trips">
+		<Breadcrumbs crumbs={crumbs} />
+		<header class="trips-head">
+			<div>
+				<h1>My trips</h1>
+				<p class="lede">Bookings made in this browser. Cancel from here and see the refund before you confirm.</p>
+			</div>
+			<a class="btn btn-cta" href={href("/search/")}><Icon name="search" size={18} /> Book another stay</a>
+		</header>
+
+		<div class="tabs" role="tablist" aria-label="Trips" data-tabs>
+			<button type="button" role="tab" id="tab-upcoming" aria-controls="panel" aria-selected="true" data-tab="upcoming">Upcoming <span data-count="upcoming">0</span></button>
+			<button type="button" role="tab" id="tab-past" aria-controls="panel" aria-selected="false" tabindex="-1" data-tab="past">Past <span data-count="past">0</span></button>
+			<button type="button" role="tab" id="tab-cancelled" aria-controls="panel" aria-selected="false" tabindex="-1" data-tab="cancelled">Cancelled <span data-count="cancelled">0</span></button>
+		</div>
+
+		<div id="panel" role="tabpanel" aria-labelledby="tab-upcoming" tabindex="0" data-panel>
+			<ul class="trip-list" data-list></ul>
+			<div class="empty" data-empty hidden>
+				<svg class="empty-art" viewBox="0 0 120 90" aria-hidden="true">
+					<rect x="14" y="22" width="92" height="58" rx="10" fill="#EDF5F8" stroke="#0B4F6C" stroke-width="3" />
+					<path d="M14 40h92" stroke="#0B4F6C" stroke-width="3" />
+					<path d="M36 14v16M84 14v16" stroke="#0B4F6C" stroke-width="4" stroke-linecap="round" />
+					<circle cx="60" cy="60" r="8" fill="#FF6F59" />
+				</svg>
+				<h2 data-empty-title>No upcoming trips yet</h2>
+				<p data-empty-text>When you book a stay it appears here with its booking id, dates and cancellation timeline.</p>
+				<a class="btn" href={href("/destinations/")}>Browse destinations</a>
+			</div>
+		</div>
+
+		<dialog class="sheet cancel-dialog" id="cancel-dialog" aria-labelledby="cancel-title">
+			<div class="sheet-panel">
+				<div class="sheet-head">
+					<h2 id="cancel-title">Cancel this booking?</h2>
+					<button type="button" class="icon-btn" data-close aria-label="Keep booking and close"><Icon name="x" size={20} /></button>
+				</div>
+				<div class="sheet-body" data-cancel-body></div>
+				<div class="sheet-foot">
+					<button type="button" class="btn btn-ghost" data-close>Keep booking</button>
+					<button type="button" class="btn btn-danger" data-confirm-cancel>Cancel booking</button>
+				</div>
+			</div>
+		</dialog>
+		<script type="application/json" id="trip-photos" set:html={JSON.stringify(photos)} />
+	</main>
+</BaseLayout>
+
+<script>
+	import { href } from "@showcase/seo";
+	import { icon } from "../../lib/icons";
+	import { cancellationStages, feeIfCancelledOn, formatDay, formatDayYear, rupiah, todayISO } from "../../lib/pricing";
+	import { getTrips, KEYS, onStore, writeJSON, type Booking } from "../../lib/store";
+	import { timelineHtml } from "../../lib/timeline";
+	import { escapeHtml, openDialog, toast } from "../../scripts/ui";
+
+	const photos = JSON.parse(document.getElementById("trip-photos")!.textContent!) as Record<string, string>;
+	const list = document.querySelector<HTMLElement>("[data-list]")!;
+	const empty = document.querySelector<HTMLElement>("[data-empty]")!;
+	const dialog = document.getElementById("cancel-dialog") as HTMLDialogElement;
+	let tab: "upcoming" | "past" | "cancelled" = "upcoming";
+	let pending: Booking | null = null;
+
+	const bucket = (trip: Booking) => (trip.status === "cancelled" ? "cancelled" : trip.checkOut < todayISO() ? "past" : "upcoming");
+
+	function refundFor(trip: Booking) {
+		const today = todayISO();
+		const stages = cancellationStages(trip.cancellation, trip.refundable, trip.checkIn, trip.quote, trip.createdAt.slice(0, 10));
+		const stage = feeIfCancelledOn(stages, today);
+		const fee = trip.payment === "hotel" && stage.kind === "free" ? 0 : stage.fee;
+		return { stage, stages, fee, refund: trip.quote.total - fee };
+	}
+
+	function render(): void {
+		const trips = getTrips();
+		for (const name of ["upcoming", "past", "cancelled"] as const) {
+			document.querySelector(`[data-count="${name}"]`)!.textContent = String(trips.filter((trip) => bucket(trip) === name).length);
+		}
+		const shown = trips.filter((trip) => bucket(trip) === tab).sort((a, b) => (tab === "upcoming" ? a.checkIn.localeCompare(b.checkIn) : b.checkIn.localeCompare(a.checkIn)));
+		empty.hidden = shown.length > 0;
+		const titles = { upcoming: "No upcoming trips yet", past: "No past stays on this device", cancelled: "Nothing cancelled" };
+		const texts = {
+			upcoming: "When you book a stay it appears here with its booking id, dates and cancellation timeline.",
+			past: "Stays move here the day after check-out.",
+			cancelled: "Cancelled bookings stay here with the refund we worked out, for your records.",
+		};
+		document.querySelector("[data-empty-title]")!.textContent = titles[tab];
+		document.querySelector("[data-empty-text]")!.textContent = texts[tab];
+		list.innerHTML = shown
+			.map((trip) => {
+				const { stage, stages } = refundFor(trip);
+				const status =
+					trip.status === "cancelled"
+						? `<span class="badge badge-red">${icon("circle-x", 14)} Cancelled</span>`
+						: bucket(trip) === "past"
+							? `<span class="badge badge-sand">Completed</span>`
+							: `<span class="badge badge-green">${icon("circle-check", 14)} Confirmed</span>`;
+				const now =
+					trip.status === "cancelled"
+						? `<p class="trip-note muted">Cancelled ${formatDayYear(trip.cancelledAt!.slice(0, 10))}. Refund ${rupiah(trip.refund ?? 0)}, hotel kept ${rupiah(trip.fee ?? 0)}.</p>`
+						: bucket(trip) === "upcoming"
+							? `<p class="trip-note trip-${stage.kind}">${icon(stage.kind === "free" ? "circle-check" : "info", 16)} If you cancel today: ${stage.kind === "free" ? "full refund" : stage.kind === "partial" ? `${rupiah(trip.quote.total - stage.fee)} back` : "no refund"}</p>`
+							: "";
+				return `<li class="trip card">
+					<img class="trip-img" src="${photos[trip.hotel] ?? ""}" alt="" width="240" height="180" loading="lazy">
+					<div class="trip-body">
+						<div class="trip-top">${status}<span class="mono muted">${trip.id}</span></div>
+						<h2 class="trip-name">${escapeHtml(trip.hotelName)}</h2>
+						<p class="muted">${escapeHtml(trip.area)} &middot; ${escapeHtml(trip.roomName)}, ${escapeHtml(trip.planName)}</p>
+						<p class="trip-dates">${icon("calendar", 16)} ${formatDay(trip.checkIn)} to ${formatDayYear(trip.checkOut)} &middot; ${trip.quote.nights} night${trip.quote.nights === 1 ? "" : "s"} &middot; ${trip.adults + trip.children} guest${trip.adults + trip.children === 1 ? "" : "s"}</p>
+						${trip.status === "confirmed" && bucket(trip) === "upcoming" ? `<div class="trip-tl">${timelineHtml(stages, trip.tz)}</div>` : ""}
+						${now}
+					</div>
+					<div class="trip-side">
+						<p><span class="muted">Total, all-in</span><strong>${rupiah(trip.quote.total)}</strong><span class="muted">${escapeHtml(trip.paymentLabel)}</span></p>
+						<a class="btn btn-sm" href="${href("/booking/confirmation/")}?id=${trip.id}">View booking</a>
+						${trip.status === "confirmed" && bucket(trip) === "upcoming" ? `<button type="button" class="btn btn-ghost btn-sm" data-cancel="${trip.id}">Cancel booking</button>` : ""}
+					</div>
+				</li>`;
+			})
+			.join("");
+	}
+
+	list.addEventListener("click", (event) => {
+		const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-cancel]");
+		if (!button) return;
+		pending = getTrips().find((trip) => trip.id === button.dataset.cancel) ?? null;
+		if (!pending) return;
+		const { stage, fee, refund } = refundFor(pending);
+		document.querySelector("[data-cancel-body]")!.innerHTML = `
+			<p><strong>${escapeHtml(pending.hotelName)}</strong>, ${formatDay(pending.checkIn)} to ${formatDayYear(pending.checkOut)}. Booking ${pending.id}.</p>
+			<dl class="refund">
+				<div><dt>You paid or owe</dt><dd>${rupiah(pending.quote.total)}</dd></div>
+				<div><dt>Hotel keeps</dt><dd>${rupiah(fee)}</dd></div>
+				<div class="refund-total"><dt>${pending.payment === "hotel" ? "You will not be charged" : "Refund to you"}</dt><dd>${rupiah(pending.payment === "hotel" ? Math.max(0, refund) : refund)}</dd></div>
+			</dl>
+			<p class="refund-why trip-${stage.kind}">${icon(stage.kind === "free" ? "circle-check" : "info", 16)} ${escapeHtml(stage.title)} applies today${stage.until ? `, until ${formatDay(stage.until)} 23:59 ${pending.tz}` : ""}.</p>
+			<p class="muted">Demo: no money moves. Refunds on a real booking take 5 to 14 working days to a card.</p>`;
+		openDialog(dialog, button);
+	});
+
+	document.querySelector("[data-confirm-cancel]")!.addEventListener("click", () => {
+		if (!pending) return;
+		const { fee, refund } = refundFor(pending);
+		const updated = getTrips().map((trip) =>
+			trip.id === pending!.id ? { ...trip, status: "cancelled" as const, cancelledAt: new Date().toISOString(), fee, refund } : trip,
+		);
+		const name = pending.hotelName;
+		pending = null;
+		dialog.close();
+		writeJSON(KEYS.trips, updated);
+		toast(`${name} cancelled. Refund ${rupiah(refund)}`);
+	});
+
+	const tabs = [...document.querySelectorAll<HTMLButtonElement>("[data-tab]")];
+	function selectTab(next: HTMLButtonElement): void {
+		tab = next.dataset.tab as typeof tab;
+		for (const button of tabs) {
+			const on = button === next;
+			button.setAttribute("aria-selected", String(on));
+			button.tabIndex = on ? 0 : -1;
+		}
+		document.querySelector("[data-panel]")!.setAttribute("aria-labelledby", next.id);
+		render();
+	}
+	tabs.forEach((button, index) => {
+		button.addEventListener("click", () => selectTab(button));
+		button.addEventListener("keydown", (event) => {
+			if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+			const next = tabs[(index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length]!;
+			next.focus();
+			selectTab(next);
+		});
+	});
+
+	onStore([KEYS.trips], render);
+	render();
+</script>
+
+<style>
+	.trips {
+		padding-block: var(--s-5) var(--s-8);
+	}
+	.trips-head {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: end;
+		gap: var(--s-4);
+		margin: var(--s-4) 0 var(--s-5);
+	}
+	.trips-head .lede {
+		margin-top: var(--s-2);
+	}
+	.tabs {
+		display: flex;
+		gap: var(--s-1);
+		border-bottom: 1px solid var(--line-strong);
+		margin-bottom: var(--s-5);
+		overflow-x: auto;
+	}
+	.tabs button {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 3rem;
+		padding: 0 var(--s-4);
+		border: 0;
+		border-bottom: 3px solid transparent;
+		background: none;
+		font-weight: 620;
+		color: var(--ink-700);
+		white-space: nowrap;
+	}
+	.tabs button:hover {
+		color: var(--teal-700);
+	}
+	.tabs button[aria-selected="true"] {
+		color: var(--teal-800);
+		border-bottom-color: var(--coral-500);
+	}
+	.tabs span {
+		display: inline-grid;
+		place-items: center;
+		min-width: 1.5rem;
+		height: 1.5rem;
+		padding: 0 0.35rem;
+		border-radius: var(--r-pill);
+		background: var(--sand-200);
+		font-size: 0.75rem;
+	}
+	.trip-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.trip-list :global(.trip) {
+		display: grid;
+		grid-template-columns: 13rem 1fr auto;
+		overflow: hidden;
+		animation: pop-in var(--d-med) var(--ease-out);
+	}
+	.trip-list :global(.trip-img) {
+		width: 100%;
+		height: 100%;
+		min-height: 10rem;
+		object-fit: cover;
+	}
+	.trip-list :global(.trip-body) {
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		padding: var(--s-4) var(--s-5);
+		min-width: 0;
+		font-size: var(--step--1);
+	}
+	.trip-list :global(.trip-top) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.trip-list :global(.trip-name) {
+		font-size: var(--step-2);
+	}
+	.trip-list :global(.trip-dates) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-weight: 600;
+		color: var(--ink-900);
+	}
+	.trip-list :global(.trip-tl) {
+		margin-top: var(--s-2);
+		max-width: 34rem;
+	}
+	:global(.trip-note),
+	:global(.refund-why) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-weight: 600;
+	}
+	:global(.trip-free) {
+		color: var(--green-700);
+	}
+	:global(.trip-partial) {
+		color: var(--amber-700);
+	}
+	:global(.trip-none) {
+		color: var(--red-700);
+	}
+	.trip-list :global(.trip-side) {
+		display: grid;
+		align-content: start;
+		justify-items: end;
+		gap: var(--s-2);
+		padding: var(--s-4) var(--s-5);
+		text-align: right;
+		min-width: 12rem;
+	}
+	.trip-list :global(.trip-side p) {
+		display: grid;
+		font-size: var(--step--1);
+		margin-bottom: var(--s-2);
+	}
+	.trip-list :global(.trip-side strong) {
+		font-size: var(--step-2);
+	}
+	.trip-list :global(.mono) {
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.06em;
+	}
+	.empty[hidden] {
+		display: none;
+	}
+	.cancel-dialog[open] {
+		margin: auto;
+		width: min(30rem, calc(100% - 2rem));
+	}
+	.cancel-dialog .sheet-panel {
+		border-radius: var(--r-lg);
+	}
+	.cancel-dialog :global(.refund) {
+		display: grid;
+		gap: var(--s-2);
+		margin: var(--s-4) 0;
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sand-100);
+	}
+	.cancel-dialog :global(.refund div) {
+		display: flex;
+		justify-content: space-between;
+	}
+	.cancel-dialog :global(.refund dd) {
+		margin: 0;
+		font-weight: 650;
+	}
+	.cancel-dialog :global(.refund-total) {
+		padding-top: var(--s-2);
+		border-top: 1px solid var(--line-strong);
+		font-size: var(--step-1);
+	}
+	.cancel-dialog :global(.sheet-body p + p) {
+		margin-top: var(--s-3);
+	}
+	.cancel-dialog .sheet-foot {
+		justify-content: flex-end;
+	}
+	.btn-danger {
+		--btn-bg: var(--red-700);
+		--btn-fg: var(--white);
+	}
+	.btn-danger:hover {
+		--btn-bg: #861d16;
+		--btn-fg: var(--white);
+	}
+	@media (max-width: 900px) {
+		.trip-list :global(.trip) {
+			grid-template-columns: 10rem 1fr;
+		}
+		.trip-list :global(.trip-side) {
+			grid-column: 1 / -1;
+			grid-template-columns: 1fr auto auto;
+			align-items: center;
+			justify-items: start;
+			text-align: left;
+			border-top: 1px solid var(--line);
+		}
+		.trip-list :global(.trip-side p) {
+			margin: 0;
+		}
+	}
+	@media (max-width: 640px) {
+		.trip-list :global(.trip) {
+			grid-template-columns: 1fr;
+		}
+		.trip-list :global(.trip-img) {
+			height: 9rem;
+			min-height: 0;
+		}
+		.trip-list :global(.trip-side) {
+			grid-template-columns: 1fr 1fr;
+		}
+		.trip-list :global(.trip-side p) {
+			grid-column: span 2;
+		}
+		.cancel-dialog[open] {
+			margin: auto 0 0;
+			width: 100%;
+		}
+		.cancel-dialog .sheet-panel {
+			border-radius: var(--r-xl) var(--r-xl) 0 0;
+		}
+	}
+</style>

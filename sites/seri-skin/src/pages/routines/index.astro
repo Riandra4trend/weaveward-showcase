@@ -1,0 +1,278 @@
+---
+import { absoluteUrl, breadcrumbNode, formatRupiah, href, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import BundleCard from "../../components/BundleCard.astro";
+import Icon from "../../components/Icon.astro";
+import { productBySlug } from "../../data/products";
+import { BUNDLES, bundlePrice, bundleValue } from "../../data/routines";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/routines/";
+const title = "Routine bundles: complete routines that save";
+const description = `${BUNDLES.length} complete skincare routines for acne-prone, dull, dehydrated and sensitive skin, each 15 to 18% cheaper than buying separately, with free shipping.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Routines", path },
+];
+const maxSaving = Math.max(...BUNDLES.map((bundle) => bundleValue(bundle) - bundlePrice(bundle)));
+const listId = nodeId(path, "itemlist");
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true, mainEntity: listId }),
+		breadcrumbNode(path, crumbs),
+		{
+			"@type": "ItemList",
+			"@id": listId,
+			name: "Seri Skin routine bundles",
+			numberOfItems: BUNDLES.length,
+			itemListElement: BUNDLES.map((bundle, index) => ({
+				"@type": "ListItem",
+				position: index + 1,
+				item: {
+					"@type": "Product",
+					"@id": `${absoluteUrl(path)}#${bundle.slug}`,
+					name: bundle.name,
+					description: bundle.description,
+					brand: { "@type": "Brand", name: "Seri Skin" },
+					isRelatedTo: bundle.items.map((slug) => ({ "@id": nodeId(`/products/${slug}/`, "product") })),
+					offers: {
+						"@type": "Offer",
+						price: String(bundlePrice(bundle)),
+						priceCurrency: "IDR",
+						availability: "https://schema.org/InStock",
+						url: `${absoluteUrl(path)}#${bundle.slug}`,
+						priceValidUntil: "2027-12-31",
+					},
+				},
+			})),
+		},
+	]}
+>
+	<main id="main" class="routines">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="routines__head">
+				<div>
+					<p class="eyebrow">Routine bundles</p>
+					<h1>Whole routines, <em>already</em> worked out</h1>
+				</div>
+				<div class="routines__facts">
+					<p class="lede">Four full-size products chosen to work together, in the order you apply them. Every bundle saves 15 to 18% and ships free.</p>
+					<ul>
+						<li><Icon name="sparkle" size={18} /> Save up to {formatRupiah(maxSaving)}</li>
+						<li><Icon name="truck" size={18} /> Free shipping on every bundle</li>
+						<li><Icon name="gift" size={18} /> Two free samples of your choice</li>
+					</ul>
+				</div>
+			</header>
+
+			<nav class="routines__jump" aria-label="Bundles on this page">
+				<ul>
+					{BUNDLES.map((bundle) => <li><a class="chip chip--line" href={`#${bundle.slug}`}>{bundle.name}</a></li>)}
+				</ul>
+			</nav>
+
+			<div class="routines__list">
+				{BUNDLES.map((bundle) => <BundleCard bundle={bundle} level="h2" />)}
+			</div>
+
+			<section class="compare" aria-labelledby="compare-title">
+				<h2 id="compare-title">Compare at a <em>glance</em></h2>
+				<div class="compare__scroll" tabindex="0" role="region" aria-labelledby="compare-title">
+					<table>
+						<thead>
+							<tr>
+								<th scope="col">Bundle</th>
+								<th scope="col">Best for</th>
+								<th scope="col">Products</th>
+								<th scope="col">Separately</th>
+								<th scope="col">Bundle price</th>
+							</tr>
+						</thead>
+						<tbody>
+							{
+								BUNDLES.map((bundle) => (
+									<tr>
+										<th scope="row">
+											<a href={`#${bundle.slug}`}>{bundle.name}</a>
+										</th>
+										<td>{bundle.skinTypes.map((type) => type[0].toUpperCase() + type.slice(1)).join(", ")} skin</td>
+										<td>{bundle.items.map((slug) => productBySlug(slug).name.split(" ")[0]).join(", ")}</td>
+										<td class="num">{formatRupiah(bundleValue(bundle))}</td>
+										<td class="num">
+											<strong>{formatRupiah(bundlePrice(bundle))}</strong>
+										</td>
+									</tr>
+								))
+							}
+						</tbody>
+					</table>
+				</div>
+				<p class="compare__quiz">Not sure which one? <a href={href("/skin-quiz/")}>The skin quiz</a> builds a routine around your answers instead.</p>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.routines {
+		padding-top: var(--s-5);
+	}
+
+	.routines__head {
+		display: grid;
+		gap: var(--s-5);
+		margin-top: var(--s-4);
+	}
+
+	@media (min-width: 1000px) {
+		.routines__head {
+			grid-template-columns: 1fr 1fr;
+			align-items: end;
+			gap: var(--s-8);
+		}
+	}
+
+	.routines__head h1 {
+		margin-top: var(--s-3);
+		font-size: var(--step-5);
+		max-width: 13ch;
+	}
+
+	.routines__facts {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.routines__facts ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--step--1);
+		font-weight: 500;
+	}
+
+	.routines__facts li {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.routines__facts svg {
+		color: var(--sage-deep);
+	}
+
+	.routines__jump ul {
+		display: flex;
+		gap: var(--s-2);
+		margin: var(--s-6) calc(var(--gutter) * -1) 0;
+		padding: 0 var(--gutter) var(--s-2);
+		list-style: none;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.routines__jump a {
+		min-height: 44px;
+		padding-inline: var(--s-4);
+		text-decoration: none;
+		transition: background-color var(--d-2) var(--ease-out);
+	}
+
+	.routines__jump a:hover {
+		background: var(--blush);
+	}
+
+	.routines__list {
+		display: grid;
+		gap: var(--s-5);
+		margin-top: var(--s-5);
+	}
+
+	.routines__list > :global(.bundle) {
+		scroll-margin-top: calc(var(--header-h) + var(--s-4));
+	}
+
+	.routines__list > :global(.bundle:target) {
+		box-shadow: 0 0 0 2px var(--ink);
+	}
+
+	@media (min-width: 1100px) {
+		.routines__list > :global(.bundle:nth-child(even)) {
+			grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+		}
+
+		.routines__list > :global(.bundle:nth-child(even) .bundle__media) {
+			order: 2;
+		}
+	}
+
+	.compare {
+		margin-top: var(--section);
+	}
+
+	.compare h2 {
+		font-size: var(--step-4);
+		margin-bottom: var(--s-5);
+	}
+
+	.compare__scroll {
+		overflow-x: auto;
+		border-radius: var(--r-lg);
+		background: var(--white);
+		box-shadow: var(--shadow-1);
+	}
+
+	table {
+		width: 100%;
+		min-width: 720px;
+		border-collapse: collapse;
+		font-size: var(--step--1);
+	}
+
+	th,
+	td {
+		padding: var(--s-4) var(--s-5);
+		text-align: left;
+		border-bottom: 1px solid var(--line);
+		vertical-align: top;
+	}
+
+	thead th {
+		background: var(--sand);
+		font-weight: 600;
+		font-size: 0.8rem;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+
+	tbody tr:last-child > * {
+		border-bottom: 0;
+	}
+
+	tbody th a {
+		font-weight: 500;
+		text-decoration: none;
+	}
+
+	tbody th a:hover {
+		text-decoration: underline;
+	}
+
+	.num {
+		white-space: nowrap;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.compare__quiz {
+		margin-top: var(--s-4);
+		color: var(--muted);
+	}
+</style>

@@ -1,0 +1,509 @@
+---
+import { formatRupiah, href, nodeId, webPageNode, absoluteUrl } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Contour from "../components/Contour.astro";
+import Icon from "../components/Icon.astro";
+import { CAFE_MENU } from "../data/content";
+import { CAFE, SITE } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { photo } from "../lib/photos";
+
+const title = "Roastery Cafe in Bukit Pakar, Bandung";
+const description =
+	"Visit Lereng Roastery Cafe at Jl. Bukit Pakar Timur 41, Bandung. Open daily from 07:00, single origin brew bar, es kopi susu and a roaster behind glass.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Roastery cafe", path: "/cafe/" },
+];
+const menuNode = {
+	"@type": "Menu",
+	"@id": nodeId("/cafe/", "menu"),
+	name: "Lereng Roastery Cafe menu",
+	url: absoluteUrl("/cafe/#menu"),
+	inLanguage: "en-ID",
+	hasMenuSection: CAFE_MENU.map((section) => ({
+		"@type": "MenuSection",
+		name: section.title,
+		hasMenuItem: section.items.map((item) => ({
+			"@type": "MenuItem",
+			name: item.name,
+			description: item.note,
+			offers: { "@type": "Offer", price: item.price, priceCurrency: "IDR" },
+		})),
+	})),
+};
+const jsonLd = [webPageNode({ type: "AboutPage", path: "/cafe/", name: title, description, image: photo("cafe-interior").src, hasBreadcrumb: true, mainEntity: nodeId("/cafe/", "cafe") }), menuNode];
+const visit = [
+	{ icon: "clock" as const, title: "Busiest", text: "Saturday and Sunday 09:00 to 12:00. Weekday mornings are quiet and the light is best." },
+	{ icon: "truck" as const, title: "Getting here", text: `${CAFE.parking}. About 25 minutes from Dago by car, or Gojek and Grab drop at the door.` },
+	{ icon: "cup" as const, title: "Public cupping", text: "Every Saturday at 10:00 we taste three new lots with guests. Rp 50.000, includes a 100 g bag." },
+	{ icon: "leaf" as const, title: "The space", text: `${CAFE.seats} seats indoors and on the terrace, fast wifi, power at every table, dogs welcome outside.` },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} crumbs={crumbs} image={photo("cafe-interior").src} imageAlt="Wooden chairs and tables among plants inside the Lereng roastery cafe">
+	<main id="main">
+		<section class="cafe-hero">
+			<div class="contour-bg"><Contour seed={71} color="#2a1a12" opacity={0.1} width={1600} height={900} hills={[{ x: 0.95, y: 0.15, rings: 22, step: 26 }]} /></div>
+			<div class="container cafe-hero-grid">
+				<div class="ch-copy">
+					<Breadcrumbs crumbs={crumbs} />
+					<h1>The roastery <span class="wonk">cafe</span></h1>
+					<p class="lede">{CAFE.summary} We roast {CAFE.roastDays}; come early on those days and you will smell it from the car park.</p>
+					<div class="ch-cards">
+						<div class="ch-card">
+							<h2><Icon name="clock" size={20} /> Opening hours</h2>
+							<dl>
+								{
+									CAFE.hours.map((slot) => (
+										<div>
+											<dt>{slot.days}</dt>
+											<dd>
+												{slot.opens} to {slot.closes}
+											</dd>
+										</div>
+									))
+								}
+							</dl>
+							<p class="ch-open" data-open-status aria-live="polite">Open daily from 07:00</p>
+						</div>
+						<div class="ch-card">
+							<h2><Icon name="pin" size={20} /> Find us</h2>
+							<address>
+								{SITE.address.streetAddress}<br />
+								{SITE.address.addressLocality}, {SITE.address.addressRegion} {SITE.address.postalCode}
+							</address>
+							<p><a class="text-link" href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a></p>
+							<a class="arrow-link" href="#location">Map and directions <Icon name="arrowRight" size={18} /></a>
+						</div>
+					</div>
+				</div>
+				<div class="ch-photos">
+					<div class="chp-main">
+						<Picture src={photo("cafe-interior")} alt="Wooden chairs and tables among tall plants inside a bright cafe" widths={[480, 720, 960]} sizes="(max-width: 900px) 92vw, 42vw" formats={["avif", "webp"]} loading="eager" fetchpriority="high" />
+					</div>
+					<div class="chp-small">
+						<Picture src={photo("cafe-barista")} alt="A smiling barista with paper filters in front of him at the brew bar" widths={[240, 360, 480]} sizes="(max-width: 900px) 40vw, 16vw" formats={["avif", "webp"]} />
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section menu-sec" id="menu" aria-labelledby="menu-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Menu highlights</p>
+						<h2 id="menu-title">What to order</h2>
+					</div>
+					<p>Every espresso drink uses our Slope Espresso Blend; the brew bar pours any coffee from our shelf. Prices include tax.</p>
+				</div>
+				<div class="menu-grid">
+					{
+						CAFE_MENU.map((section) => (
+							<div class="menu-col">
+								<h3>{section.title}</h3>
+								<ul>
+									{section.items.map((item) => (
+										<li>
+											<div class="mi-head">
+												<span class="mi-name">{item.name}</span>
+												<span class="mi-dots" aria-hidden="true" />
+												<span class="mi-price">{formatRupiah(item.price)}</span>
+											</div>
+											<p>{item.note}</p>
+											{item.tag && <span class="badge badge-honey">{item.tag}</span>}
+										</li>
+									))}
+								</ul>
+							</div>
+						))
+					}
+				</div>
+			</div>
+		</section>
+
+		<section class="gallery-strip" aria-label="Inside the roastery">
+			<div class="container strip">
+				<figure><Picture src={photo("roast-cooling")} alt="A roaster checking beans as they cool in the roasting machine tray" widths={[360, 540]} sizes="(max-width: 700px) 80vw, 25vw" formats={["avif", "webp"]} /><figcaption>Our 15 kg roaster, behind glass</figcaption></figure>
+				<figure><Picture src={photo("cafe-latte-art")} alt="Milk being poured into a cup of coffee to make latte art" widths={[360, 540]} sizes="(max-width: 700px) 80vw, 25vw" formats={["avif", "webp"]} /><figcaption>Flat whites on the Slope blend</figcaption></figure>
+				<figure><Picture src={photo("cafe-iced")} alt="A glass of iced coffee with milk on a wooden table" widths={[360, 540]} sizes="(max-width: 700px) 80vw, 25vw" formats={["avif", "webp"]} /><figcaption>Es kopi susu with gula aren</figcaption></figure>
+				<figure><Picture src={photo("brew-barista")} alt="A barista in a black polo shirt pouring coffee from height at the bar" widths={[360, 540]} sizes="(max-width: 700px) 80vw, 25vw" formats={["avif", "webp"]} /><figcaption>The brew bar team</figcaption></figure>
+			</div>
+		</section>
+
+		<section class="section visit" aria-labelledby="visit-title">
+			<div class="container">
+				<h2 id="visit-title">Before you visit</h2>
+				<ul class="visit-grid">
+					{
+						visit.map((item) => (
+							<li>
+								<span class="v-icon"><Icon name={item.icon} size={24} /></span>
+								<h3>{item.title}</h3>
+								<p>{item.text}</p>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section location" id="location" aria-labelledby="location-title">
+			<div class="container loc-grid">
+				<div class="loc-map">
+					<svg viewBox="0 0 600 420" role="img" aria-labelledby="loc-title">
+						<title id="loc-title">Illustrated map of north Bandung showing Lereng Roastery Cafe on Jl. Bukit Pakar Timur, north of Dago</title>
+						<rect width="600" height="420" fill="#ebdfcc" />
+						<g fill="none" stroke="#c2552d" stroke-width="1" opacity=".25">
+							<path d="M-20 80c120 30 200-20 320 10s200 60 320 20" /><path d="M-20 120c120 30 200-20 320 10s200 60 320 20" /><path d="M-20 160c120 30 200-20 320 10s200 60 320 20" /><path d="M-20 40c120 30 200-20 320 10s200 60 320 20" />
+						</g>
+						<path d="M60 420 C120 330 200 300 250 230 S330 120 360 40" fill="none" stroke="#fbf7f0" stroke-width="16" stroke-linecap="round" />
+						<path d="M60 420 C120 330 200 300 250 230 S330 120 360 40" fill="none" stroke="#2a1a12" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round" />
+						<path d="M250 230 C320 220 420 250 540 200" fill="none" stroke="#fbf7f0" stroke-width="12" stroke-linecap="round" />
+						<path d="M0 330 C150 320 300 360 600 330" fill="none" stroke="#fbf7f0" stroke-width="12" stroke-linecap="round" />
+						<path d="M340 0 C380 60 420 120 470 150" fill="none" stroke="#3f6b4c" stroke-width="40" stroke-linecap="round" opacity=".35" />
+						<text x="80" y="390" class="m-label">Jl. Ir. H. Juanda (Dago)</text>
+						<text x="420" y="320" class="m-label">Jl. Dago Giri</text>
+						<text x="400" y="235" class="m-label">Jl. Bukit Pakar Timur</text>
+						<text x="430" y="110" class="m-label m-green">Tahura Djuanda forest</text>
+						<g transform="translate(372 214)">
+							<circle r="26" fill="#c2552d" opacity=".25" />
+							<circle r="14" fill="#a8431f" stroke="#fbf7f0" stroke-width="4" />
+						</g>
+						<g transform="translate(300 176)">
+							<rect x="-6" y="-26" width="150" height="34" rx="17" fill="#2a1a12" />
+							<text x="69" y="-4" text-anchor="middle" class="m-pin">Lereng Roastery</text>
+						</g>
+					</svg>
+				</div>
+				<div class="loc-copy">
+					<p class="eyebrow">Location</p>
+					<h2 id="location-title">Up the hill from Dago</h2>
+					<p>Follow Jl. Ir. H. Juanda north past Simpang Dago, turn right at the Dago Giri junction and climb Jl. Bukit Pakar Timur for 1.2 km. We are on the left, opposite the pine grove, at number 41.</p>
+					<address>
+						<strong>{CAFE.name}</strong><br />
+						{SITE.address.streetAddress}, {SITE.address.addressLocality} {SITE.address.postalCode}<br />
+						<a class="text-link" href={`mailto:${SITE.email}`}>{SITE.email}</a>
+					</address>
+					<div class="loc-cta">
+						<a class="btn btn-clay" href={href("/shop/")}>Shop our coffee</a>
+						<a class="btn btn-ghost" href={href("/faq/#returns-and-the-cafe")}>Pick up and cafe FAQ</a>
+					</div>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.cafe-hero {
+		position: relative;
+		overflow: hidden;
+		padding-block: var(--space-5) var(--space-8);
+	}
+	.cafe-hero-grid {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1.1fr 1fr;
+		gap: clamp(var(--space-6), 5vw, var(--space-9));
+		align-items: center;
+	}
+	.cafe-hero h1 {
+		margin-block: var(--space-5) var(--space-4);
+	}
+	.ch-cards {
+		display: grid;
+		grid-template-columns: 1.15fr 1fr;
+		gap: var(--space-4);
+		margin-top: var(--space-6);
+	}
+	.ch-card {
+		padding: var(--space-5);
+		border-radius: var(--r-lg);
+		background: var(--paper);
+		border: 1px solid var(--line);
+	}
+	.ch-card h2 {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		font-family: var(--font-body);
+		font-size: var(--step-0);
+		font-weight: 700;
+		letter-spacing: 0;
+		margin-bottom: var(--space-3);
+	}
+	.ch-card dl {
+		margin: 0;
+	}
+	.ch-card dl div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding-block: 6px;
+		border-bottom: 1px dashed var(--line-strong);
+		font-size: var(--step--1);
+	}
+	.ch-card dd {
+		margin: 0;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	.ch-open {
+		margin-top: var(--space-3);
+		font-weight: 700;
+		color: var(--leaf);
+		font-size: var(--step--1);
+	}
+	.ch-card address {
+		font-style: normal;
+		margin-bottom: var(--space-2);
+	}
+	.ch-photos {
+		position: relative;
+		padding-bottom: 12%;
+	}
+	.chp-main {
+		width: 84%;
+		margin-left: auto;
+		aspect-ratio: 4 / 5;
+		border-radius: 999px 999px var(--r-xl) var(--r-xl);
+		overflow: hidden;
+		box-shadow: var(--shadow-3);
+	}
+	.chp-small {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		width: 40%;
+		aspect-ratio: 3 / 4;
+		border-radius: var(--r-lg);
+		overflow: hidden;
+		border: 8px solid var(--cream);
+	}
+	.chp-main :global(img),
+	.chp-small :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.menu-sec {
+		background: var(--brown);
+		color: var(--on-dark);
+	}
+	.menu-sec h2 {
+		color: var(--cream);
+	}
+	.menu-sec .section-head p {
+		color: var(--on-dark-muted);
+	}
+	.menu-sec .eyebrow {
+		color: var(--honey);
+	}
+	.menu-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--space-6);
+	}
+	.menu-col h3 {
+		color: var(--honey);
+		font-style: italic;
+		margin-bottom: var(--space-4);
+		padding-bottom: var(--space-3);
+		border-bottom: 1px solid rgb(244 236 223 / 0.2);
+	}
+	.menu-col ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--space-5);
+	}
+	.mi-head {
+		display: flex;
+		align-items: baseline;
+		gap: var(--space-2);
+	}
+	.mi-name {
+		font-weight: 700;
+		color: var(--cream);
+	}
+	.mi-dots {
+		flex: 1;
+		border-bottom: 2px dotted rgb(244 236 223 / 0.3);
+		min-width: 16px;
+	}
+	.mi-price {
+		font-weight: 700;
+		color: var(--cream);
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+	.menu-col p {
+		color: var(--on-dark-muted);
+		font-size: var(--step--1);
+		margin-top: 2px;
+	}
+	.menu-col .badge {
+		margin-top: var(--space-2);
+	}
+	.gallery-strip {
+		padding-block: var(--section) 0;
+	}
+	.strip {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--space-4);
+	}
+	.strip figure {
+		margin: 0;
+	}
+	.strip :global(picture) {
+		display: block;
+		aspect-ratio: 3 / 4;
+		border-radius: var(--r-lg);
+		overflow: hidden;
+	}
+	.strip :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.strip figcaption {
+		margin-top: var(--space-2);
+		font-size: var(--step--1);
+		color: var(--muted);
+		font-weight: 500;
+	}
+	.visit h2 {
+		margin-bottom: var(--space-6);
+	}
+	.visit-grid {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--space-5);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.visit-grid li {
+		padding: var(--space-5);
+		border-radius: var(--r-lg);
+		background: var(--paper);
+		border: 1px solid var(--line);
+	}
+	.v-icon {
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border-radius: var(--r-md);
+		background: var(--leaf-soft);
+		color: var(--leaf-deep);
+		margin-bottom: var(--space-4);
+	}
+	.visit-grid h3 {
+		margin-bottom: var(--space-2);
+	}
+	.visit-grid p {
+		color: var(--muted);
+	}
+	.location {
+		padding-top: 0;
+	}
+	.loc-grid {
+		display: grid;
+		grid-template-columns: 1.2fr 1fr;
+		gap: clamp(var(--space-6), 5vw, var(--space-9));
+		align-items: center;
+	}
+	.loc-map {
+		border-radius: var(--r-xl);
+		overflow: hidden;
+		box-shadow: var(--shadow-2);
+	}
+	.m-label {
+		font-family: var(--font-body);
+		font-size: 14px;
+		font-weight: 600;
+		fill: #43291d;
+	}
+	.m-green {
+		fill: #2f5239;
+	}
+	.m-pin {
+		font-family: var(--font-body);
+		font-size: 15px;
+		font-weight: 700;
+		fill: #f4ecdf;
+	}
+	.loc-copy h2 {
+		margin-bottom: var(--space-4);
+	}
+	.loc-copy address {
+		font-style: normal;
+		margin-block: var(--space-5);
+		padding: var(--space-5);
+		border-radius: var(--r-lg);
+		background: var(--paper);
+		line-height: 1.8;
+	}
+	.loc-cta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+	}
+	@media (max-width: 1100px) {
+		.visit-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	@media (max-width: 900px) {
+		.cafe-hero-grid,
+		.loc-grid {
+			grid-template-columns: 1fr;
+		}
+		.ch-photos {
+			max-width: 560px;
+		}
+		.menu-grid {
+			grid-template-columns: 1fr;
+			gap: var(--space-7);
+		}
+		.strip {
+			grid-template-columns: repeat(4, 60vw);
+			overflow-x: auto;
+			scroll-snap-type: x mandatory;
+			scrollbar-width: none;
+		}
+		.strip figure {
+			scroll-snap-align: start;
+		}
+	}
+	@media (max-width: 600px) {
+		.ch-cards,
+		.visit-grid {
+			grid-template-columns: 1fr;
+		}
+		.strip {
+			grid-template-columns: repeat(4, 72vw);
+		}
+	}
+</style>
+
+<script>
+	/* Shows whether the cafe is open right now, in Bandung time. */
+	const status = document.querySelector<HTMLElement>("[data-open-status]");
+	if (status) {
+		const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+		const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+		const day = get("weekday");
+		const minutes = Number(get("hour")) * 60 + Number(get("minute"));
+		const closes = day === "Fri" || day === "Sat" || day === "Sun" ? 22 * 60 : 21 * 60;
+		const open = minutes >= 7 * 60 && minutes < closes;
+		status.textContent = open ? `Open now, until ${closes / 60}:00` : "Closed now, opens at 07:00";
+		status.style.color = open ? "" : "var(--clay-ink)";
+	}
+</script>

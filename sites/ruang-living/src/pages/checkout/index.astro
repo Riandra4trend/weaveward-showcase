@@ -1,0 +1,647 @@
+---
+import { formatRupiah, href, webPageNode } from "@showcase/seo";
+import CatalogData from "../../components/CatalogData.astro";
+import Icon from "../../components/Icon.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { POLICY } from "../../data/site";
+import { CITIES } from "../../lib/shipping";
+
+const path = "/checkout/";
+const title = "Checkout";
+const description = "Choose white-glove delivery or courier, add assembly, pick a delivery date and pay by QRIS, virtual account, e-wallet or card.";
+const payments = [
+	{ id: "qris", label: "QRIS", detail: "Scan with any banking or e-wallet app" },
+	{ id: "va", label: "Bank virtual account", detail: "BCA, Mandiri or BNI; pay within 24 hours" },
+	{ id: "ewallet", label: "E-wallet", detail: "GoPay, OVO or ShopeePay" },
+	{ id: "card", label: "Credit card", detail: "0% instalments for 3, 6 or 12 months" },
+];
+const errorIcon = "alert";
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	path={path}
+	breadcrumbs={[{ name: "Bag", path: "/cart/" }, { name: "Checkout", path }]}
+	noindex
+	jsonLd={[webPageNode({ type: "CheckoutPage", path, name: title, description, hasBreadcrumb: true })]}
+>
+	<CatalogData />
+	<div class="container checkout" data-checkout data-confirm-url={href("/checkout/confirmation/")}>
+		<header class="checkout__head">
+			<h1>Checkout</h1>
+			<ol class="steps" aria-label="Checkout steps">
+				<li class="is-done"><Icon name="check" />Bag</li>
+				<li aria-current="step"><span>2</span>Details and delivery</li>
+				<li><span>3</span>Confirmation</li>
+			</ol>
+		</header>
+
+		<div class="empty" data-checkout-empty hidden>
+			<h2>There is nothing to check out yet</h2>
+			<p>Your bag is empty, so there is nothing to deliver. Add a piece and come back.</p>
+			<a class="btn btn--accent" href={href("/shop/")}>Shop the collection</a>
+		</div>
+
+		<form class="checkout__layout" data-checkout-form novalidate hidden>
+			<div class="checkout__main">
+				<div class="form-error" data-form-error role="alert" hidden>
+					<Icon name="alert" />
+					<p>Please check the highlighted fields. <span data-error-count></span></p>
+				</div>
+
+				<section class="block" aria-labelledby="contact-title">
+					<h2 id="contact-title"><span class="block__num">1</span>Contact</h2>
+					<div class="grid-2">
+						<div class="field">
+							<label for="co-name">Full name</label>
+							<input class="input" id="co-name" name="name" autocomplete="name" required minlength="3" aria-describedby="co-name-error" />
+							<p class="error" id="co-name-error"><Icon name={errorIcon} /><span>Enter the name of the person receiving the delivery</span></p>
+						</div>
+						<div class="field">
+							<label for="co-phone">Mobile number</label>
+							<input class="input" id="co-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required placeholder="0812 3456 7890" pattern="^(\+62|62|0)8[0-9\s\-]{8,13}$" aria-describedby="co-phone-hint co-phone-error" />
+							<p class="hint" id="co-phone-hint">Our crew calls this number the day before delivery</p>
+							<p class="error" id="co-phone-error"><Icon name={errorIcon} /><span>Enter an Indonesian mobile number starting with 08 or +62 8</span></p>
+						</div>
+						<div class="field span-2">
+							<label for="co-email">Email</label>
+							<input class="input" id="co-email" name="email" type="email" autocomplete="email" required placeholder="nama@email.com" aria-describedby="co-email-error" />
+							<p class="error" id="co-email-error"><Icon name={errorIcon} /><span>Enter an email address like nama@email.com</span></p>
+						</div>
+					</div>
+				</section>
+
+				<section class="block" aria-labelledby="address-title">
+					<h2 id="address-title"><span class="block__num">2</span>Delivery address</h2>
+					<div class="grid-2">
+						<div class="field span-2">
+							<label for="co-address">Street address</label>
+							<textarea class="textarea" id="co-address" name="address" autocomplete="street-address" required minlength="10" rows="2" placeholder="Jl. Kemang Raya No. 18, RT 04 / RW 02, Bangka" aria-describedby="co-address-error"></textarea>
+							<p class="error" id="co-address-error"><Icon name={errorIcon} /><span>Enter the street, number and neighbourhood so the crew can find you</span></p>
+						</div>
+						<div class="field">
+							<label for="co-city">City</label>
+							<select class="select" id="co-city" name="city" required aria-describedby="co-city-hint co-city-error">
+								<option value="">Choose a city</option>
+								{CITIES.map((city) => <option value={city.name}>{city.name}</option>)}
+							</select>
+							<p class="hint" id="co-city-hint" data-city-hint>Our own crews deliver to {POLICY.whiteGloveCities.join(", ")}</p>
+							<p class="error" id="co-city-error"><Icon name={errorIcon} /><span>Choose your city</span></p>
+						</div>
+						<div class="field">
+							<label for="co-postal">Postal code</label>
+							<input class="input" id="co-postal" name="postalCode" inputmode="numeric" autocomplete="postal-code" required pattern="^[0-9]{5}$" maxlength="5" placeholder="12730" aria-describedby="co-postal-error" />
+							<p class="error" id="co-postal-error"><Icon name={errorIcon} /><span>Postal codes in Indonesia have 5 digits</span></p>
+						</div>
+						<div class="field span-2">
+							<label for="co-access">Access notes <span class="optional">(optional)</span></label>
+							<input class="input" id="co-access" name="access" placeholder="3rd floor, lift is 90 cm wide, security needs 1 day notice" />
+						</div>
+					</div>
+				</section>
+
+				<section class="block" aria-labelledby="delivery-title">
+					<h2 id="delivery-title"><span class="block__num">3</span>Delivery and assembly</h2>
+					<fieldset class="options" data-delivery-options>
+						<legend class="visually-hidden">Delivery method</legend>
+					</fieldset>
+					<div class="field date-field">
+						<label for="co-date">Preferred delivery date</label>
+						<select class="select" id="co-date" name="date" required data-date-select aria-describedby="co-date-hint co-date-error"></select>
+						<p class="hint" id="co-date-hint" data-date-hint>Earliest date depends on the lead time of each piece</p>
+						<p class="error" id="co-date-error"><Icon name={errorIcon} /><span>Choose a delivery date</span></p>
+					</div>
+					<label class="assembly" data-assembly-wrap hidden>
+						<input type="checkbox" name="assembly" checked data-assembly />
+						<span class="assembly__box" aria-hidden="true"><Icon name="check" /></span>
+						<span class="assembly__text">
+							<strong>Assembly by our crew, {formatRupiah(POLICY.assemblyFee)}</strong>
+							<span data-assembly-detail>We fit legs and backs, level the piece and take all packaging away</span>
+						</span>
+						<Icon name="wrench" class="assembly__icon" />
+					</label>
+				</section>
+
+				<section class="block" aria-labelledby="payment-title">
+					<h2 id="payment-title"><span class="block__num">4</span>Payment</h2>
+					<fieldset class="options">
+						<legend class="visually-hidden">Payment method</legend>
+						{
+							payments.map((payment, index) => (
+								<label class="option">
+									<input type="radio" name="payment" value={payment.label} checked={index === 0} />
+									<span class="option__radio" aria-hidden="true" />
+									<span class="option__text">
+										<strong>{payment.label}</strong>
+										<span>{payment.detail}</span>
+									</span>
+								</label>
+							))
+						}
+					</fieldset>
+					<p class="demo-note"><Icon name="info" />This is a demo store. No payment is taken and nothing is ordered.</p>
+				</section>
+			</div>
+
+			<aside class="checkout__summary" aria-labelledby="co-summary-title">
+				<div class="summary-card">
+					<h2 id="co-summary-title">Your order</h2>
+					<ul class="mini-lines" data-mini-lines></ul>
+					<dl class="rows">
+						<div><dt>Subtotal</dt><dd data-co-subtotal></dd></div>
+						<div><dt>Delivery</dt><dd data-co-delivery></dd></div>
+						<div data-co-assembly-row hidden><dt>Assembly</dt><dd data-co-assembly></dd></div>
+						<div class="rows__total"><dt>Total</dt><dd data-co-total></dd></div>
+					</dl>
+					<p class="vat">Includes 11% VAT</p>
+					<button class="btn btn--accent btn--block place" type="submit" data-place>
+						<span data-place-label>Place order</span>
+						<span class="spinner" aria-hidden="true"></span>
+					</button>
+					<a class="link-arrow back" href={href("/cart/")}><Icon name="arrow-left" />Back to bag</a>
+				</div>
+			</aside>
+		</form>
+	</div>
+</BaseLayout>
+
+<script>
+	import "../../scripts/checkout";
+</script>
+
+<style>
+	.checkout__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+		padding-block: var(--space-5) var(--space-6);
+	}
+
+	.checkout__head h1 {
+		font-size: var(--step-5);
+	}
+
+	.steps {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.9375rem;
+		color: var(--ink-2);
+	}
+
+	.steps li {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
+	.steps span,
+	.steps :global(svg) {
+		display: grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		border-radius: 50%;
+		border: 1px solid var(--line);
+		font-size: 0.8125rem;
+		font-weight: 700;
+	}
+
+	.steps .is-done :global(svg) {
+		padding: 4px;
+		background: var(--olive-deep);
+		border-color: var(--olive-deep);
+		color: #fff;
+	}
+
+	.steps [aria-current] {
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	.steps [aria-current] span {
+		background: var(--ink);
+		border-color: var(--ink);
+		color: var(--paper);
+	}
+
+	.checkout__layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 420px;
+		gap: var(--space-8);
+		align-items: start;
+	}
+
+	.checkout__main {
+		display: grid;
+		gap: var(--space-5);
+	}
+
+	.block {
+		padding: var(--space-6);
+		border-radius: var(--r-xl);
+		background: var(--linen);
+		border: 1px solid var(--line-soft);
+	}
+
+	.block h2 {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		margin-bottom: var(--space-5);
+		font-size: var(--step-2);
+	}
+
+	.block__num {
+		display: grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		border-radius: 50%;
+		background: var(--clay-soft);
+		color: var(--clay-press);
+		font-family: var(--font-body);
+		font-size: 0.9375rem;
+		font-weight: 700;
+	}
+
+	.grid-2 {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-5) var(--space-4);
+	}
+
+	.span-2 {
+		grid-column: 1 / -1;
+	}
+
+	.optional {
+		font-weight: 400;
+		color: var(--ink-2);
+	}
+
+	.form-error {
+		display: flex;
+		gap: var(--space-3);
+		align-items: center;
+		padding: var(--space-4) var(--space-5);
+		border-radius: var(--r-md);
+		background: var(--danger-soft);
+		color: var(--danger);
+		font-weight: 600;
+	}
+
+	.form-error :global(svg) {
+		width: 22px;
+		height: 22px;
+		flex: none;
+	}
+
+	.options {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	.options :global(.option) {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--space-4);
+		padding: var(--space-4) var(--space-5);
+		border: 1px solid var(--line);
+		border-radius: var(--r-md);
+		background: var(--paper);
+		cursor: pointer;
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			background-color var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-1) var(--ease-out);
+	}
+
+	.options :global(.option:hover) {
+		border-color: var(--ink);
+	}
+
+	.options :global(.option:has(input:checked)) {
+		border-color: var(--ink);
+		background: #fff;
+		box-shadow: 0 0 0 1px var(--ink);
+	}
+
+	.options :global(.option input) {
+		position: absolute;
+		opacity: 0;
+		width: 1px;
+		height: 1px;
+	}
+
+	.options :global(.option__radio) {
+		width: 22px;
+		height: 22px;
+		flex: none;
+		border: 1.5px solid #a99e8d;
+		border-radius: 50%;
+		background: #fff;
+		transition: box-shadow var(--dur-2) var(--ease-spring);
+	}
+
+	.options :global(.option input:checked + .option__radio) {
+		border-color: var(--ink);
+		box-shadow: inset 0 0 0 5px var(--ink);
+	}
+
+	.options :global(.option input:focus-visible + .option__radio) {
+		outline: 2px solid var(--clay-deep);
+		outline-offset: 3px;
+	}
+
+	.options :global(.option__text) {
+		display: grid;
+		flex: 1;
+		gap: 2px;
+		font-size: 0.9375rem;
+		color: var(--ink-2);
+	}
+
+	.options :global(.option__text strong) {
+		font-size: 1rem;
+		color: var(--ink);
+	}
+
+	.options :global(.option__fee) {
+		font-weight: 600;
+		white-space: nowrap;
+	}
+
+	.date-field {
+		margin-top: var(--space-5);
+		max-width: 420px;
+	}
+
+	.assembly {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--space-4);
+		margin-top: var(--space-5);
+		padding: var(--space-4) var(--space-5);
+		border-radius: var(--r-md);
+		background: var(--olive-soft);
+		cursor: pointer;
+	}
+
+	.assembly input {
+		position: absolute;
+		opacity: 0;
+		width: 1px;
+		height: 1px;
+	}
+
+	.assembly__box {
+		display: grid;
+		place-items: center;
+		width: 24px;
+		height: 24px;
+		flex: none;
+		border: 1.5px solid var(--olive-deep);
+		border-radius: 6px;
+		background: #fff;
+		color: #fff;
+	}
+
+	.assembly__box :global(svg) {
+		width: 16px;
+		height: 16px;
+		opacity: 0;
+	}
+
+	.assembly input:checked + .assembly__box {
+		background: var(--olive-deep);
+	}
+
+	.assembly input:checked + .assembly__box :global(svg) {
+		opacity: 1;
+	}
+
+	.assembly input:focus-visible + .assembly__box {
+		outline: 2px solid var(--clay-deep);
+		outline-offset: 3px;
+	}
+
+	.assembly__text {
+		display: grid;
+		flex: 1;
+		gap: 2px;
+		font-size: 0.9375rem;
+		color: #3f4230;
+	}
+
+	.assembly__text strong {
+		color: var(--ink);
+	}
+
+	.assembly :global(.assembly__icon) {
+		width: 28px;
+		height: 28px;
+		flex: none;
+		color: var(--olive-deep);
+	}
+
+	.demo-note {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		margin-top: var(--space-4);
+		font-size: 0.9375rem;
+		color: var(--ink-2);
+	}
+
+	.demo-note :global(svg) {
+		width: 18px;
+		height: 18px;
+		flex: none;
+	}
+
+	.checkout__summary {
+		position: sticky;
+		top: calc(var(--header-h) + var(--space-5));
+	}
+
+	.summary-card {
+		display: grid;
+		gap: var(--space-4);
+		padding: var(--space-6);
+		border-radius: var(--r-xl);
+		background: var(--ink);
+		color: var(--paper);
+	}
+
+	.summary-card h2 {
+		font-size: var(--step-2);
+	}
+
+	.mini-lines {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0 0 var(--space-4);
+		border-bottom: 1px solid rgb(255 255 255 / 0.16);
+		list-style: none;
+	}
+
+	.mini-lines :global(li) {
+		display: grid;
+		grid-template-columns: 56px minmax(0, 1fr) auto;
+		gap: var(--space-3);
+		align-items: center;
+		font-size: 0.9375rem;
+	}
+
+	.mini-lines :global(img) {
+		width: 56px;
+		height: 56px;
+		border-radius: var(--r-sm);
+		background: #3a3735;
+		object-fit: contain;
+	}
+
+	.mini-lines :global(img.is-photo) {
+		object-fit: cover;
+	}
+
+	.mini-lines :global(small) {
+		display: block;
+		color: #c9c0b2;
+		font-size: 0.875rem;
+	}
+
+	.rows {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+	}
+
+	.rows div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-3);
+	}
+
+	.rows dd {
+		margin: 0;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.rows__total {
+		margin-top: var(--space-2);
+		padding-top: var(--space-4);
+		border-top: 1px solid rgb(255 255 255 / 0.16);
+		font-size: var(--step-1);
+	}
+
+	.vat {
+		font-size: 0.875rem;
+		color: #c9c0b2;
+	}
+
+	.place {
+		position: relative;
+		min-height: 54px;
+		--btn-bg: #c66b4a;
+		--btn-fg: #1b1918;
+		--btn-bg-hover: #d47c5b;
+		--btn-bg-press: #b55d3e;
+	}
+
+	.spinner {
+		display: none;
+		width: 20px;
+		height: 20px;
+		border: 2px solid rgb(27 25 24 / 0.3);
+		border-top-color: #1b1918;
+		border-radius: 50%;
+		animation: spin 700ms linear infinite;
+	}
+
+	.place:global(.is-busy) .spinner {
+		display: block;
+	}
+
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	.back {
+		justify-self: center;
+		color: var(--paper);
+	}
+
+	.back:hover {
+		color: #f2c3ae;
+	}
+
+	.empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--space-4);
+		padding: var(--space-9) var(--space-5);
+		border-radius: var(--r-xl);
+		background: var(--linen);
+		text-align: center;
+	}
+
+	.empty h2 {
+		font-size: var(--step-3);
+	}
+
+	.empty p {
+		color: var(--ink-2);
+	}
+
+	@media (max-width: 1099px) {
+		.checkout__layout {
+			grid-template-columns: 1fr;
+			gap: var(--space-5);
+		}
+
+		.checkout__summary {
+			position: static;
+		}
+	}
+
+	@media (max-width: 640px) {
+		.block {
+			padding: var(--space-5);
+		}
+
+		.grid-2 {
+			grid-template-columns: 1fr;
+		}
+
+		.options :global(.option) {
+			padding: var(--space-4);
+			gap: var(--space-3);
+			flex-wrap: wrap;
+		}
+
+		.options :global(.option__fee) {
+			margin-left: calc(22px + var(--space-3));
+		}
+
+		.summary-card {
+			padding: var(--space-5);
+		}
+	}
+</style>

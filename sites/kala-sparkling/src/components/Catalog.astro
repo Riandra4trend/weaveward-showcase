@@ -1,0 +1,25 @@
+---
+/** Product thumbnails and colours for client-rendered bag lines, as JSON the page scripts read. */
+import { getImage } from "astro:assets";
+import { href } from "@showcase/seo";
+import { canRender } from "../data/cans";
+import { flavorBySlug } from "../data/flavors";
+import { PRODUCTS } from "../data/products";
+
+const entries = await Promise.all(
+	PRODUCTS.map(async (product) => {
+		const image = await getImage({ src: canRender(product.flavor ?? "lineup"), width: product.flavor ? 160 : 320, format: "webp" });
+		return [
+			product.id,
+			{
+				image: image.src,
+				color: product.flavor ? flavorBySlug(product.flavor).color : "#f5f2ea",
+				url: href(product.path),
+			},
+		] as const;
+	}),
+);
+const catalog = Object.fromEntries(entries);
+---
+
+<script type="application/json" id="kala-catalog" set:html={JSON.stringify(catalog)} />

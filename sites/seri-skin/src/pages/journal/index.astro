@@ -1,0 +1,162 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import ArticleCard from "../../components/ArticleCard.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import { ARTICLES, articlePath } from "../../data/journal";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/journal/";
+const title = "Journal: skincare advice for humid weather";
+const description =
+	"Plain, practical skincare advice for tropical climates from the Seri Skin team: wearing sunscreen in humidity, building a simple routine and patch testing.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Journal", path },
+];
+const sorted = [...ARTICLES].sort((a, b) => b.published.localeCompare(a.published));
+const [lead, ...rest] = sorted;
+const leadDate = new Date(lead.published).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+		breadcrumbNode(path, crumbs),
+		itemListNode(
+			path,
+			sorted.map((article) => ({ name: article.title, path: articlePath(article) })),
+			"Seri Skin journal articles",
+		),
+	]}
+>
+	<main id="main" class="journal">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="journal__head">
+				<p class="eyebrow">The Seri journal</p>
+				<h1>Skin notes for <em>real</em> weather</h1>
+				<p class="lede">Written by our formulation and education team in Jakarta. Practical, cosmetic advice; for any skin condition, please see a doctor.</p>
+			</header>
+
+			<article class="lead">
+				<div class="lead__media">
+					<Photo src={lead.photo} alt={lead.photoAlt} ratio="4/3" position={lead.photoPos} sizes="(min-width: 1000px) 700px, 100vw" widths={[480, 800, 1200]} eager />
+				</div>
+				<div class="lead__body">
+					<p class="lead__meta"><span class="chip chip--blush">{lead.category}</span> <span>{lead.readMinutes} min read</span></p>
+					<h2 class="lead__title"><a href={href(articlePath(lead))}>{lead.title}</a></h2>
+					<p class="lead__dek">{lead.dek}</p>
+					<p class="lead__by">By {lead.author.name}, {lead.author.role}. <time datetime={lead.published}>{leadDate}</time></p>
+					<span class="btn" aria-hidden="true">Read the article <Icon name="arrow-right" /></span>
+				</div>
+			</article>
+
+			<div class="journal__grid">
+				{rest.map((article) => <ArticleCard article={article} level="h2" sizes="(min-width: 700px) 45vw, 100vw" />)}
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.journal {
+		padding-top: var(--s-5);
+	}
+
+	.journal__head {
+		display: grid;
+		gap: var(--s-3);
+		margin-top: var(--s-4);
+		max-width: 760px;
+	}
+
+	.journal__head h1 {
+		font-size: var(--step-5);
+	}
+
+	.lead {
+		position: relative;
+		display: grid;
+		gap: var(--s-5);
+		margin-top: var(--s-7);
+		padding: var(--s-3);
+		border-radius: var(--r-xl);
+		background: var(--blush);
+	}
+
+	@media (min-width: 900px) {
+		.lead {
+			grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+			align-items: center;
+			gap: var(--s-7);
+		}
+	}
+
+	.lead__media {
+		border-radius: calc(var(--r-xl) - 8px);
+		overflow: hidden;
+	}
+
+	.lead__body {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+		padding: var(--s-3) var(--s-4) var(--s-5);
+	}
+
+	.lead__meta {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.lead__meta .chip {
+		background: var(--cream);
+	}
+
+	.lead__title {
+		font-size: var(--step-4);
+	}
+
+	.lead__title a {
+		text-decoration: none;
+	}
+
+	.lead__title a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: var(--r-xl);
+	}
+
+	.lead:hover .lead__title a {
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+	}
+
+	.lead__dek {
+		color: var(--muted);
+	}
+
+	.lead__by {
+		font-size: var(--step--1);
+	}
+
+	.journal__grid {
+		display: grid;
+		gap: var(--s-7) var(--s-5);
+		margin-top: var(--s-7);
+	}
+
+	@media (min-width: 700px) {
+		.journal__grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+</style>

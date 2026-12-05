@@ -1,0 +1,251 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { Image } from "astro:assets";
+import type { Look } from "../data/looks";
+import { productBySlug, productPath } from "../data/products";
+import { photo, productImage, webpUrl } from "../lib/media";
+import Icon from "./Icon.astro";
+
+interface Props {
+	look: Look;
+	sizes?: string;
+	eager?: boolean;
+}
+
+const { look, sizes = "(min-width: 1280px) 60vw, 100vw", eager = false } = Astro.props;
+const spots = await Promise.all(
+	look.spots.map(async (spot, index) => {
+		const product = productBySlug(spot.slug);
+		return { ...spot, index, product, url: href(productPath(product)), thumb: await webpUrl(productImage(product), 200) };
+	}),
+);
+---
+
+<div class="look" data-look>
+	<div class="look__frame" style={`aspect-ratio: ${look.ratio}`}>
+		<Image src={photo(look.photo)} alt={look.alt} widths={[640, 960, 1400, 1920]} sizes={sizes} loading={eager ? "eager" : "lazy"} />
+		{
+			spots.map((spot) => (
+				<div class:list={["spot", { "spot--left": spot.x > 58, "spot--up": spot.y > 62 }]} style={`--x:${spot.x}%;--y:${spot.y}%`}>
+					<button
+						class="spot__pin"
+						type="button"
+						aria-expanded="false"
+						aria-controls={`${look.key}-spot-${spot.index}`}
+						data-spot-trigger
+						aria-label={`${spot.product.name}, ${formatRupiah(spot.product.price)}`}
+					>
+						<Icon name="plus" />
+					</button>
+					<div class="spot__card" id={`${look.key}-spot-${spot.index}`} hidden data-spot-card>
+						<img src={spot.thumb} alt="" width="72" height="72" loading="lazy" decoding="async" />
+						<div>
+							<p class="spot__name">{spot.product.name}</p>
+							<p class="spot__note">{spot.note}</p>
+							<p class="spot__price">{formatRupiah(spot.product.price)}</p>
+							<a class="link-arrow" href={spot.url}>
+								View piece <Icon name="arrow-right" />
+							</a>
+						</div>
+					</div>
+				</div>
+			))
+		}
+	</div>
+</div>
+
+<script>
+	for (const look of document.querySelectorAll<HTMLElement>("[data-look]")) {
+		const triggers = Array.from(look.querySelectorAll<HTMLButtonElement>("[data-spot-trigger]"));
+		const closeAll = (except?: HTMLButtonElement) => {
+			for (const trigger of triggers) {
+				if (trigger === except) continue;
+				trigger.setAttribute("aria-expanded", "false");
+				const card = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
+				if (card) card.hidden = true;
+			}
+		};
+		for (const trigger of triggers) {
+			trigger.addEventListener("click", () => {
+				const card = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
+				if (!card) return;
+				const open = trigger.getAttribute("aria-expanded") !== "true";
+				closeAll(trigger);
+				trigger.setAttribute("aria-expanded", String(open));
+				card.hidden = !open;
+			});
+		}
+		look.addEventListener("keydown", (event) => {
+			if (event.key !== "Escape") return;
+			const open = triggers.find((trigger) => trigger.getAttribute("aria-expanded") === "true");
+			if (open) {
+				closeAll();
+				open.focus();
+			}
+		});
+		document.addEventListener("click", (event) => {
+			if (!look.contains(event.target as Node)) closeAll();
+		});
+	}
+</script>
+
+<style>
+	.look__frame {
+		position: relative;
+		border-radius: var(--r-xl);
+		background: var(--sand);
+	}
+
+	.look__frame > :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		border-radius: var(--r-xl);
+	}
+
+	.spot {
+		position: absolute;
+		left: var(--x);
+		top: var(--y);
+		width: 0;
+		height: 0;
+		z-index: 1;
+	}
+
+	.spot:has([aria-expanded="true"]) {
+		z-index: 3;
+	}
+
+	.spot__pin {
+		position: absolute;
+		left: -22px;
+		top: -22px;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: rgb(251 249 245 / 0.92);
+		color: var(--ink);
+		box-shadow:
+			0 0 0 6px rgb(251 249 245 / 0.32),
+			0 6px 18px rgb(35 33 32 / 0.28);
+		transition:
+			transform var(--dur-2) var(--ease-spring),
+			background-color var(--dur-1) var(--ease-out),
+			color var(--dur-1) var(--ease-out);
+	}
+
+	.spot__pin :global(svg) {
+		width: 20px;
+		height: 20px;
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+
+	.spot__pin:hover {
+		transform: scale(1.1);
+	}
+
+	.spot__pin:active {
+		transform: scale(0.94);
+	}
+
+	.spot__pin[aria-expanded="true"] {
+		background: var(--clay-deep);
+		color: #fff;
+	}
+
+	.spot__pin[aria-expanded="true"] :global(svg) {
+		transform: rotate(45deg);
+	}
+
+	.spot__card {
+		position: absolute;
+		top: 30px;
+		left: -28px;
+		display: flex;
+		gap: var(--space-3);
+		width: min(300px, 74vw);
+		padding: var(--space-3);
+		border-radius: var(--r-md);
+		background: var(--linen);
+		box-shadow: var(--shadow-3);
+		animation: pop var(--dur-2) var(--ease-out);
+	}
+
+	.spot--left .spot__card {
+		left: auto;
+		right: -28px;
+	}
+
+	.spot--up .spot__card {
+		top: auto;
+		bottom: 30px;
+	}
+
+	@keyframes pop {
+		from {
+			opacity: 0;
+			transform: translateY(6px) scale(0.97);
+		}
+	}
+
+	.spot__card img {
+		width: 72px;
+		height: 72px;
+		flex: none;
+		border-radius: var(--r-sm);
+		background: var(--paper-2);
+		object-fit: contain;
+	}
+
+	.spot__name {
+		font-family: var(--font-display);
+		font-size: 1.25rem;
+		font-weight: 400;
+		line-height: 1.15;
+	}
+
+	.spot__note {
+		margin-top: 2px;
+		font-size: 0.875rem;
+		line-height: 1.4;
+		color: var(--ink-2);
+	}
+
+	.spot__price {
+		margin-top: 4px;
+		font-weight: 600;
+		font-size: 0.9375rem;
+	}
+
+	.spot__card .link-arrow {
+		min-height: 36px;
+		font-size: 0.9375rem;
+	}
+</style>
+
+<style>
+	@media (max-width: 700px) {
+		.spot {
+			position: static;
+		}
+
+		.spot__pin {
+			left: calc(var(--x) - 22px);
+			top: calc(var(--y) - 22px);
+			z-index: 1;
+		}
+
+		.spot .spot__card {
+			top: auto;
+			bottom: var(--space-3);
+			left: var(--space-3);
+			right: var(--space-3);
+			width: auto;
+			z-index: 4;
+		}
+	}
+</style>

@@ -1,0 +1,95 @@
+---
+import { itemListNode, nodeId, webPageNode } from "@showcase/seo";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { CATEGORIES, type Category, PRODUCTS, productPath } from "../data/products";
+import { POLICY } from "../data/site";
+import { productImage, webpUrl } from "../lib/media";
+import ShopBrowser from "./ShopBrowser.astro";
+
+interface Props {
+	category?: Category;
+}
+
+const { category } = Astro.props;
+const info = category ? CATEGORIES.find((candidate) => candidate.key === category) : undefined;
+const products = category ? PRODUCTS.filter((product) => product.category === category) : PRODUCTS;
+const path = category ? `/shop/${category}/` : "/shop/";
+const title = info ? info.label : "Shop all furniture";
+const heading = info ? info.label : "The collection";
+const description = info
+	? `${info.blurb} ${products.length} pieces, ${products.filter((product) => product.model).length} viewable in 3D and AR. Prices in rupiah.`
+	: `Shop ${PRODUCTS.length} Jepara teak sofas, chairs, lighting and decor. Filter by room, material and price; turn most pieces in 3D and AR.`;
+const lede = info
+	? info.blurb
+	: "Sofas, chairs, lighting and decor, made in Jepara and finished for Indonesian homes. Pieces marked 3D and AR can be turned, zoomed and placed in your room.";
+const crumbs = info ? [{ name: "Shop", path: "/shop/" }, { name: info.label, path }] : [{ name: "Shop", path: "/shop/" }];
+
+const listItems = await Promise.all(
+	products.map(async (product) => ({ name: product.name, path: productPath(product), image: await webpUrl(productImage(product), 800) })),
+);
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId(path, "itemlist") }),
+	itemListNode(path, listItems, title),
+];
+---
+
+<BaseLayout title={title} description={description} path={path} breadcrumbs={crumbs} jsonLd={jsonLd}>
+	<header class="container page-head shop-head">
+		<div>
+			<p class="eyebrow">{info ? "Shop by category" : `${PRODUCTS.length} pieces, made in Jepara`}</p>
+			<h1>{heading}</h1>
+		</div>
+		<div class="shop-head__aside">
+			<p class="lede">{lede}</p>
+			<ul class="shop-head__facts">
+				<li>Free white-glove delivery over Rp {(POLICY.freeWhiteGloveFrom / 1000000).toFixed(0)} juta in {POLICY.whiteGloveCities.length} cities</li>
+				<li>{POLICY.returnDays}-day returns, {POLICY.warrantyYears}-year frame warranty</li>
+			</ul>
+		</div>
+	</header>
+	<div class="container">
+		<ShopBrowser products={products} active={category} total={PRODUCTS.length} />
+	</div>
+</BaseLayout>
+
+<style>
+	.shop-head {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--space-6);
+		align-items: end;
+	}
+
+	.shop-head__aside .lede {
+		margin-top: 0;
+	}
+
+	.shop-head__facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-5);
+		margin: var(--space-4) 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.9375rem;
+		font-weight: 500;
+	}
+
+	.shop-head__facts li::before {
+		content: "";
+		display: inline-block;
+		width: 6px;
+		height: 6px;
+		margin-right: var(--space-2);
+		border-radius: 50%;
+		background: var(--clay);
+		vertical-align: middle;
+	}
+
+	@media (max-width: 900px) {
+		.shop-head {
+			grid-template-columns: 1fr;
+			gap: var(--space-4);
+		}
+	}
+</style>

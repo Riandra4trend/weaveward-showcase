@@ -1,0 +1,534 @@
+---
+import { href, webPageNode } from "@showcase/seo";
+import type { GetStaticPaths } from "astro";
+import { Picture } from "astro:assets";
+import ClinicMap from "../../components/ClinicMap.astro";
+import CtaBand from "../../components/CtaBand.astro";
+import Icon from "../../components/Icon.astro";
+import OpenStatus from "../../components/OpenStatus.astro";
+import PageHead from "../../components/PageHead.astro";
+import { CLINICS, CLOSED_DATES, type Clinic, DAY_NAMES, hoursSummary, WEEK_ORDER } from "../../data/clinics";
+import { DENTISTS } from "../../data/dentists";
+import { telHref } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { formatDate } from "../../lib/booking";
+import { photo } from "../../lib/photos";
+import { clinicId, clinicNode } from "../../lib/schema";
+
+export const getStaticPaths = (() => CLINICS.map((clinic) => ({ params: { slug: clinic.slug }, props: { clinic } }))) satisfies GetStaticPaths;
+
+interface Props {
+	clinic: Clinic;
+}
+
+const { clinic } = Astro.props;
+const path = `/clinics/${clinic.slug}/`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Clinics", path: "/clinics/" },
+	{ name: clinic.area, path },
+];
+const image = photo(clinic.photo);
+const second = photo(clinic.slug === "kemang" ? "waiting-room" : "room-bright");
+const team = DENTISTS.filter((dentist) => dentist.schedule.some((block) => block.clinic === clinic.slug));
+const title = `Dentist in ${clinic.area}, ${clinic.city}`;
+const description = `Rekah Dental ${clinic.area}, ${clinic.address.streetAddress}, ${clinic.city}. ${hoursSummary(clinic).split("; ")[0]}. Parking, accessibility and directions.`;
+const mapsQuery = encodeURIComponent(`${clinic.address.streetAddress}, ${clinic.address.addressLocality}`);
+const facilityIcons = ["layers", "child", "scan", "sun", "leaf", "heart"] as const;
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	path={path}
+	crumbs={crumbs}
+	image={image.src}
+	imageAlt={clinic.photoAlt}
+	jsonLd={[
+		webPageNode({ type: "MedicalWebPage", path, name: `${clinic.name}`, description, image: image.src, mainEntity: clinicId(clinic.slug), hasBreadcrumb: true }),
+		clinicNode(clinic, image.src),
+	]}
+>
+	<main id="main">
+		<PageHead crumbs={crumbs} eyebrow={`${clinic.city} clinic`} title={clinic.name} lede={clinic.intro}>
+			<OpenStatus clinic={clinic} />
+			<ul role="list" class="contact-facts">
+				<li><Icon name="pin" size={20} /><span>{clinic.address.streetAddress}, {clinic.address.addressLocality} {clinic.address.postalCode}</span></li>
+				<li><Icon name="phone" size={20} /><a href={telHref(clinic.telephone)}>{clinic.telephone}</a></li>
+				<li><Icon name="mail" size={20} /><a href={`mailto:${clinic.email}`}>{clinic.email}</a></li>
+			</ul>
+			<div class="head-actions">
+				<a class="btn btn--lg" href={href(`/book/?clinic=${clinic.slug}`)}><Icon name="calendar" />Book at {clinic.area}</a>
+				<a class="btn btn--secondary btn--lg" href="#directions"><Icon name="pin" />Directions</a>
+			</div>
+			<div slot="aside" class="head-photos">
+				<div class="photo photo-main">
+					<Picture
+						src={image}
+						alt={clinic.photoAlt}
+						widths={[480, 720, 1000]}
+						sizes="(min-width: 64em) 26rem, 60vw"
+						formats={["avif", "webp"]}
+						loading="eager"
+						fetchpriority="high"
+					/>
+				</div>
+				<div class="photo photo-second">
+					<Picture
+						src={second}
+						alt={clinic.slug === "kemang" ? "Waiting lounge with soft chairs and plants" : "Bright treatment room with an overhead light"}
+						widths={[360, 560]}
+						sizes="(min-width: 64em) 14rem, 40vw"
+						formats={["avif", "webp"]}
+						loading="eager"
+					/>
+				</div>
+			</div>
+		</PageHead>
+
+		<section class="section" aria-labelledby="hours-title">
+			<div class="container two-col">
+				<div class="block">
+					<h2 id="hours-title">Opening hours</h2>
+					<div class="table-wrap">
+						<table class="hours" data-hours-table>
+							<caption class="visually-hidden">Opening hours at {clinic.name}</caption>
+							<thead>
+								<tr><th scope="col">Day</th><th scope="col">Hours</th></tr>
+							</thead>
+							<tbody>
+								{
+									WEEK_ORDER.map((day) => {
+										const hours = clinic.hours.find((entry) => entry.day === day);
+										return (
+											<tr data-day={day}>
+												<th scope="row">
+													{DAY_NAMES[day]}
+													<span class="today-tag">Today</span>
+												</th>
+												<td>{hours ? `${hours.open} to ${hours.close}` : "Closed"}</td>
+											</tr>
+										);
+									})
+								}
+							</tbody>
+						</table>
+					</div>
+					<p class="muted small">
+						Lunch break 12:00 to 13:00 (Fridays 11:30 to 13:00). Closed {CLOSED_DATES.map((closure) => `${formatDate(closure.date).replace(/^\w+, /, "").replace(/ \d{4}$/, "")} (${closure.label})`).join(" and ")}.
+						Emergency line answered 07:00 to 22:00 every day.
+					</p>
+				</div>
+
+				<div class="block">
+					<h2 id="facilities-title">Facilities</h2>
+					<ul role="list" class="facilities">
+						{
+							clinic.facilities.map((facility, index) => (
+								<li>
+									<span class="icon-tile">
+										<Icon name={facilityIcons[index % facilityIcons.length]!} />
+									</span>
+									<span>{facility}</span>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<section class="section section--tint" aria-labelledby="access-title">
+			<div class="container access-grid">
+				<div class="access-card">
+					<span class="icon-tile"><Icon name="parking" /></span>
+					<h2 id="parking-title">Parking</h2>
+					<ul class="ticks">{clinic.parking.map((item) => <li>{item}</li>)}</ul>
+				</div>
+				<div class="access-card">
+					<span class="icon-tile"><Icon name="wheelchair" /></span>
+					<h2 id="access-title">Accessibility</h2>
+					<ul class="ticks">{clinic.accessibility.map((item) => <li>{item}</li>)}</ul>
+					<p class="muted small">Need help on arrival? Call {clinic.telephone} from the car park and a staff member will meet you.</p>
+				</div>
+			</div>
+		</section>
+
+		<section class="section" id="directions" aria-labelledby="directions-title">
+			<div class="container map-grid">
+				<ClinicMap clinic={clinic.slug} />
+				<div class="block">
+					<h2 id="directions-title">Getting here</h2>
+					<p class="lede">{clinic.address.streetAddress}, {clinic.address.addressLocality} {clinic.address.postalCode}, near {clinic.landmarks.join(", ")}.</p>
+					<ol role="list" class="directions">
+						{
+							clinic.directions.map((direction) => (
+								<li>
+									<span class="icon-tile">
+										<Icon name={direction.mode.includes("car") ? "car" : direction.mode.includes("MRT") || direction.mode.includes("train") ? "train" : "bus"} />
+									</span>
+									<div>
+										<h3>{direction.mode}</h3>
+										<p>{direction.text}</p>
+									</div>
+								</li>
+							))
+						}
+					</ol>
+					<a class="btn btn--secondary" href={`https://www.openstreetmap.org/search?query=${mapsQuery}`} rel="noopener" target="_blank"
+						><Icon name="external" />Open in OpenStreetMap<span class="visually-hidden"> (opens in a new tab)</span></a
+					>
+				</div>
+			</div>
+		</section>
+
+		<section class="section section--soft" aria-labelledby="team-title">
+			<div class="container">
+				<div class="section-head">
+					<p class="eyebrow">Team</p>
+					<h2 id="team-title">Dentists at {clinic.area}</h2>
+				</div>
+				<ul role="list" class="team">
+					{
+						team.map((dentist) => (
+							<li>
+								<a class="team-link" href={href(`/dentists/${dentist.slug}/`)}>
+									<Picture
+										src={photo(dentist.photo)}
+										alt=""
+										widths={[120, 200]}
+										sizes="64px"
+										formats={["avif", "webp"]}
+										loading="lazy"
+										class="team-avatar"
+										style={`object-position: ${dentist.focus}`}
+									/>
+									<span>
+										<strong>{dentist.name}</strong>
+										<span>{dentist.role}</span>
+										<span class="team-days">
+											{dentist.schedule
+												.filter((block) => block.clinic === clinic.slug)
+												.map((block) => DAY_NAMES[block.day]!.slice(0, 3))
+												.join(", ")}
+										</span>
+									</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<CtaBand title={`Book at ${clinic.area}`} bookPath={`/book/?clinic=${clinic.slug}`} illustration="chair" />
+	</main>
+</BaseLayout>
+
+<script>
+	import { jakartaNow, weekday } from "../../lib/booking";
+	const today = weekday(jakartaNow().date);
+	document.querySelectorAll<HTMLElement>(`[data-hours-table] tr[data-day="${today}"]`).forEach((row) => row.classList.add("is-today"));
+</script>
+
+<style>
+	.contact-facts {
+		display: grid;
+		gap: var(--space-2);
+		margin: var(--space-2) 0 0;
+	}
+
+	.contact-facts li {
+		display: flex;
+		gap: 0.625rem;
+		align-items: center;
+	}
+
+	.contact-facts :global(svg) {
+		flex: none;
+		color: var(--teal-600);
+	}
+
+	.contact-facts a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+	}
+
+	.head-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+	}
+
+	.head-photos {
+		position: relative;
+		padding: 0 0 12% 0;
+	}
+
+	.photo-main {
+		aspect-ratio: 4 / 4.2;
+		border-radius: 999px 999px var(--radius-xl) var(--radius-xl);
+		box-shadow: var(--shadow-3);
+		width: 82%;
+	}
+
+	.photo-second {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		width: 44%;
+		aspect-ratio: 1;
+		border-radius: var(--radius-xl);
+		border: 6px solid var(--sky-50);
+		box-shadow: var(--shadow-2);
+	}
+
+	@media (max-width: 63.99em) {
+		.head-photos {
+			margin-top: var(--space-4);
+			max-width: 34rem;
+		}
+	}
+
+	.two-col {
+		display: grid;
+		gap: var(--space-8);
+	}
+
+	@media (min-width: 64em) {
+		.two-col {
+			grid-template-columns: 1fr 1fr;
+			align-items: start;
+		}
+	}
+
+	.block {
+		display: grid;
+		gap: var(--space-5);
+		align-content: start;
+	}
+
+	.block h2 {
+		font-size: var(--step-3);
+	}
+
+	.table-wrap {
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
+		overflow: hidden;
+	}
+
+	.hours {
+		width: 100%;
+		border-collapse: collapse;
+	}
+
+	.hours th,
+	.hours td {
+		padding: 0.875rem 1.25rem;
+		text-align: left;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.hours thead th {
+		background: var(--sky);
+		color: var(--teal-900);
+		font-weight: 550;
+		font-size: var(--step--1);
+	}
+
+	.hours tbody th {
+		font-weight: 450;
+	}
+
+	.hours tbody tr:last-child > * {
+		border-bottom: 0;
+	}
+
+	.hours td {
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.today-tag {
+		display: none;
+		margin-left: 0.5rem;
+		padding: 0.125rem 0.5rem;
+		border-radius: var(--radius-pill);
+		background: var(--coral-100);
+		color: var(--coral-700);
+		font-size: 0.8125rem;
+		font-weight: 500;
+	}
+
+	.hours tr:global(.is-today) {
+		background: var(--sky-50);
+	}
+
+	.hours tr:global(.is-today) > * {
+		font-weight: 600;
+	}
+
+	.hours tr:global(.is-today) .today-tag {
+		display: inline-block;
+	}
+
+	.small {
+		font-size: var(--step--1);
+	}
+
+	.facilities {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+	}
+
+	@media (min-width: 40em) {
+		.facilities {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.facilities li {
+		display: flex;
+		gap: var(--space-3);
+		align-items: center;
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--radius);
+		border: 1px solid var(--line);
+		font-size: var(--step--1);
+		line-height: 1.4;
+	}
+
+	.facilities .icon-tile {
+		width: 2.5rem;
+		height: 2.5rem;
+	}
+
+	.access-grid {
+		display: grid;
+		gap: var(--space-5);
+	}
+
+	@media (min-width: 52em) {
+		.access-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.access-card {
+		display: grid;
+		gap: var(--space-4);
+		align-content: start;
+		padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+		border-radius: var(--radius-lg);
+		background: var(--white);
+	}
+
+	.access-card h2 {
+		font-size: var(--step-2);
+	}
+
+	.map-grid {
+		display: grid;
+		gap: var(--space-7);
+		align-items: center;
+	}
+
+	@media (min-width: 64em) {
+		.map-grid {
+			grid-template-columns: 1.15fr 1fr;
+		}
+	}
+
+	.directions {
+		display: grid;
+		gap: var(--space-4);
+		margin: 0;
+	}
+
+	.directions li {
+		display: flex;
+		gap: var(--space-4);
+		align-items: flex-start;
+	}
+
+	.directions h3 {
+		font-size: var(--step-0);
+		font-weight: 550;
+	}
+
+	.directions p {
+		color: var(--navy-700);
+		font-size: var(--step--1);
+	}
+
+	.block > .btn {
+		justify-self: start;
+	}
+
+	.team {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+	}
+
+	@media (min-width: 46em) {
+		.team {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 72em) {
+		.team {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.team-link {
+		display: flex;
+		align-items: center;
+		gap: var(--space-4);
+		padding: var(--space-4);
+		border-radius: var(--radius-lg);
+		border: 1px solid var(--line);
+		background: var(--white);
+		color: var(--navy);
+		text-decoration: none;
+		line-height: 1.35;
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+
+	.team-link:hover {
+		color: var(--navy);
+		border-color: var(--teal-300);
+		box-shadow: var(--shadow-2);
+		transform: translateY(-2px);
+	}
+
+	.team-link > span {
+		display: grid;
+		font-size: var(--step--1);
+	}
+
+	.team-link > span > span {
+		color: var(--muted);
+	}
+
+	.team-link .team-days {
+		color: var(--teal-700);
+		font-weight: 500;
+	}
+
+	.team-link :global(.team-avatar) {
+		width: 4rem;
+		height: 4rem;
+		border-radius: 50%;
+		object-fit: cover;
+		flex: none;
+	}
+</style>

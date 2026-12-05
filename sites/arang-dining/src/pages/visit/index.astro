@@ -1,0 +1,222 @@
+---
+import { faqNode, href } from "@showcase/seo";
+import Accordion from "../../components/Accordion.astro";
+import HoursList from "../../components/HoursList.astro";
+import Icon from "../../components/Icon.astro";
+import MapArt from "../../components/MapArt.astro";
+import PageHero from "../../components/PageHero.astro";
+import type { IconName } from "../../lib/icons";
+import { FAQ } from "../../data/faq";
+import { POLICIES, SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Visit", path: "/visit/" },
+];
+const description =
+	"Arang is at Jalan Senopati No. 41, Jakarta Selatan. Hours, valet parking for Rp 50.000, MRT directions, smart casual dress code and answers to common questions.";
+
+const travel: { icon: IconName; title: string; body: string }[] = [
+	{ icon: "car", title: "Valet", body: POLICIES.valet },
+	{ icon: "door", title: "Self-parking", body: "Senopati Square next door, Rp 5.000 per hour, open until 01:00. Walk out of the lobby and turn left." },
+	{ icon: "train", title: "MRT", body: "ASEAN station on the North-South line is 950 m away, about 12 minutes on foot along Jalan Senopati." },
+	{ icon: "phone", title: "Ride-hailing", body: "Set your drop-off to Arang Dining Room. Drivers can stop at our door; we call a car for you after dinner." },
+];
+
+const notes: { icon: IconName; title: string; body: string }[] = [
+	{ icon: "shirt", title: "Dress code", body: POLICIES.dress },
+	{ icon: "users", title: "Children", body: POLICIES.children },
+	{ icon: "wheelchair", title: "Access", body: "Step-free entrance from the valet bay, ground-floor dining room, terrace and accessible restroom." },
+	{ icon: "check", title: "Payment", body: `${SITE.payments.join(", ")}. ${SITE.pricesNote}` },
+];
+---
+
+<BaseLayout title="Visit: Hours, Parking and FAQ" description={description} pageType="ContactPage" crumbs={crumbs} jsonLd={[faqNode("/visit/", FAQ)]} image="dining-room" imageAlt="A warmly lit dining room with set tables">
+	<PageHero
+		crumbs={crumbs}
+		eyebrow="Visit"
+		title="Find us on"
+		accent="Jalan Senopati"
+		lead={`${SITE.address.streetAddress}, ${SITE.address.addressLocality} ${SITE.address.postalCode}. Dinner Tuesday to Sunday from 17:30, Sunday brunch from 11:00, closed Mondays. Valet at the door from 17:00.`}
+		photo="dining-room"
+		alt="A warmly lit dining room with set tables and glassware"
+		position="50% 60%"
+	>
+		<ul class="quick">
+			<li><Icon name="phone" /><a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a></li>
+			<li><Icon name="mail" /><a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
+		</ul>
+	</PageHero>
+
+	<section class="section" aria-labelledby="hours-title">
+		<div class="wrap visit-grid">
+			<div class="stack" style="--flow: var(--space-5)">
+				<p class="eyebrow">Hours</p>
+				<h2 id="hours-title">When the <em class="display-italic">coals are lit</em></h2>
+				<HoursList />
+				<p class="muted">Public holidays follow the same hours unless we post otherwise. On 24 and 31 December we serve a set dinner only.</p>
+				<a class="btn btn--ember" href={href("/reserve/")}>Book a table <Icon name="arrow" /></a>
+			</div>
+			<div class="stack" style="--flow: var(--space-4)">
+				<MapArt />
+				<address class="addr">
+					<Icon name="pin" />
+					<span>{SITE.address.streetAddress}<br />{SITE.address.addressLocality}, {SITE.address.addressRegion} {SITE.address.postalCode}</span>
+				</address>
+			</div>
+		</div>
+	</section>
+
+	<section class="section section--raised" aria-labelledby="travel-title">
+		<div class="wrap">
+			<div class="section-head">
+				<div>
+					<p class="eyebrow">Getting here</p>
+					<h2 id="travel-title">Parking, valet <em class="display-italic">and the MRT</em></h2>
+				</div>
+			</div>
+			<ul class="cards">
+				{
+					travel.map((card) => (
+						<li class="card" data-reveal>
+							<Icon name={card.icon} size={28} />
+							<h3>{card.title}</h3>
+							<p>{card.body}</p>
+						</li>
+					))
+				}
+			</ul>
+			<h2 class="sub">Good to know</h2>
+			<ul class="cards">
+				{
+					notes.map((card) => (
+						<li class="card" data-reveal>
+							<Icon name={card.icon} size={28} />
+							<h3>{card.title}</h3>
+							<p>{card.body}</p>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+	</section>
+
+	<section class="section" aria-labelledby="faq-title">
+		<div class="wrap faq-grid">
+			<div class="stack" style="--flow: var(--space-4)">
+				<p class="eyebrow">FAQ</p>
+				<h2 id="faq-title">Questions we <em class="display-italic">hear most</em></h2>
+				<p class="muted">Anything else? Message us on WhatsApp at {SITE.whatsapp} between 11:00 and 22:00.</p>
+			</div>
+			<Accordion items={FAQ} id="faq" />
+		</div>
+	</section>
+</BaseLayout>
+
+<style>
+	.quick {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-6);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.quick li {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		color: var(--brass);
+	}
+
+	.quick a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		color: var(--cream);
+	}
+
+	.visit-grid,
+	.faq-grid {
+		display: grid;
+		gap: var(--space-8);
+	}
+
+	@media (min-width: 900px) {
+		.visit-grid {
+			grid-template-columns: 1fr 1.2fr;
+			align-items: start;
+		}
+
+		.faq-grid {
+			grid-template-columns: 1fr 2fr;
+			align-items: start;
+		}
+	}
+
+	.addr {
+		display: flex;
+		gap: var(--space-3);
+		font-style: normal;
+		color: var(--cream-dim);
+	}
+
+	.addr :global(svg) {
+		flex: none;
+		margin-top: 4px;
+		color: var(--ember);
+	}
+
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: var(--space-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	@media (max-width: 1100px) {
+		.cards {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (max-width: 600px) {
+		.cards {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	.card {
+		display: grid;
+		align-content: start;
+		gap: var(--space-3);
+		padding: var(--space-5);
+		border: 1px solid rgb(201 164 106 / 0.2);
+		border-radius: var(--radius-3);
+		background: var(--char-850);
+		color: var(--brass);
+		transition: border-color var(--dur-2), transform var(--dur-2) var(--ease-out);
+	}
+
+	.card:hover {
+		border-color: rgb(201 164 106 / 0.5);
+	}
+
+	.card h3 {
+		color: var(--cream);
+		font-size: var(--step-1);
+	}
+
+	.card p {
+		color: var(--cream-dim);
+	}
+
+	.sub {
+		margin: var(--space-8) 0 var(--space-5);
+		font-size: var(--step-3);
+	}
+</style>

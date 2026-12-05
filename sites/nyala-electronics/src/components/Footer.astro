@@ -1,0 +1,249 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { CATEGORIES } from "../data/products";
+import { COURIERS, PAYMENT_METHODS, POLICY, SITE } from "../data/site";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+const year = 2026;
+---
+
+<footer class="site-footer">
+	<div class="container">
+		<div class="footer__top">
+			<div class="footer__brand">
+				<a href={href("/")} aria-label={`${SITE.name} home`} class="footer__logo"><Logo size="lg" /></a>
+				<p class="footer__tag">{SITE.tagline}</p>
+				<address>
+					<span><Icon name="pin" size={16} />{SITE.address.streetAddress}, Kebayoran Baru, {SITE.address.addressLocality} {SITE.address.postalCode}</span>
+					<span><Icon name="clock" size={16} />{SITE.hoursText}</span>
+					<a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}><Icon name="phone" size={16} />{SITE.telephone}</a>
+					<a href={`mailto:${SITE.email}`}><Icon name="mail" size={16} />{SITE.email}</a>
+				</address>
+			</div>
+			<nav class="footer__cols" aria-label="Footer">
+				<div>
+					<h2>Shop</h2>
+					<ul>
+						<li><a href={href("/shop/")}>All products</a></li>
+						{
+							CATEGORIES.map((category) => (
+								<li>
+									<a href={href(category.path)}>{category.name}</a>
+								</li>
+							))
+						}
+						<li><a href={href("/deals/")}>Deals</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Services</h2>
+					<ul>
+						<li><a href={href("/compare/")}>Compare</a></li>
+						<li><a href={href("/trade-in/")}>Trade-in estimate</a></li>
+						<li><a href={href("/track/")}>Track an order</a></li>
+						<li><a href={href("/cart/")}>Bag</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Support</h2>
+					<ul>
+						<li><a href={href("/support/#warranty")}>Register a warranty</a></li>
+						<li><a href={href("/support/#centres")}>Service centres</a></li>
+						<li><a href={href("/support/#faq")}>Delivery and returns</a></li>
+						<li><a href={href("/llms.txt")}>llms.txt</a></li>
+					</ul>
+				</div>
+			</nav>
+		</div>
+
+		<div class="footer__labels">
+			<div>
+				<h2 class="mono">Pay with</h2>
+				<ul>{PAYMENT_METHODS.map((method) => <li>{method.name}</li>)}</ul>
+			</div>
+			<div>
+				<h2 class="mono">Ship with</h2>
+				<ul>{COURIERS.map((courier) => <li>{courier.name}</li>)}</ul>
+			</div>
+			<div>
+				<h2 class="mono">Promises</h2>
+				<ul>
+					<li>{POLICY.warrantyHouseMonths / 12}-year warranty on Nyala</li>
+					<li>{POLICY.returnDays}-day returns</li>
+				</ul>
+			</div>
+		</div>
+
+		<div class="footer__base">
+			<p class="footer__demo"><Icon name="info" size={16} />{DEMO_NOTICE}</p>
+			<p class="mono">&copy; {year} {SITE.legalName}. A fictional company.</p>
+		</div>
+	</div>
+</footer>
+
+<style>
+	.site-footer {
+		margin-top: var(--section);
+		border-top: 1px solid var(--line);
+		background:
+			radial-gradient(80% 60% at 0% 0%, rgb(198 255 61 / 0.05), transparent 60%),
+			var(--bg-raised);
+		padding-block: var(--s-8) var(--s-6);
+	}
+
+	.footer__top {
+		display: grid;
+		gap: var(--s-7);
+	}
+
+	.footer__logo {
+		display: inline-flex;
+		text-decoration: none;
+	}
+
+	.footer__tag {
+		margin-top: var(--s-4);
+		font-family: var(--font-display);
+		font-size: var(--fs-xl);
+		font-weight: 500;
+		letter-spacing: -0.02em;
+		max-width: 18ch;
+	}
+
+	address {
+		display: grid;
+		gap: var(--s-2);
+		margin-top: var(--s-5);
+		font-style: normal;
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	address > * {
+		display: inline-flex;
+		align-items: flex-start;
+		gap: var(--s-2);
+		min-height: 28px;
+	}
+
+	address :global(svg) {
+		flex: none;
+		margin-top: 3px;
+		color: var(--lime);
+	}
+
+	address a {
+		text-decoration: none;
+		width: fit-content;
+		align-items: center;
+		min-height: 44px;
+	}
+
+	address a :global(svg) {
+		margin-top: 0;
+	}
+
+	address a:hover {
+		color: var(--lime);
+	}
+
+	.footer__cols {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: var(--s-6) var(--s-5);
+	}
+
+	.footer__cols h2,
+	.footer__labels h2 {
+		font-family: var(--font-mono);
+		font-size: var(--fs-xs);
+		font-weight: 500;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--text-3);
+		margin-bottom: var(--s-3);
+	}
+
+	.footer__cols ul {
+		list-style: none;
+		display: grid;
+	}
+
+	.footer__cols a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
+		color: var(--text-2);
+		text-decoration: none;
+		transition: color var(--dur-fast) var(--ease-out);
+	}
+
+	.footer__cols a:hover {
+		color: var(--lime);
+	}
+
+	.footer__labels {
+		display: grid;
+		gap: var(--s-5);
+		margin-top: var(--s-7);
+		padding-block: var(--s-5);
+		border-block: 1px solid var(--line);
+	}
+
+	.footer__labels ul {
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.footer__labels li {
+		padding: 6px 12px;
+		border-radius: var(--r-xs);
+		border: 1px solid var(--line-2);
+		font-family: var(--font-mono);
+		font-size: 0.8125rem;
+		color: var(--text-2);
+	}
+
+	.footer__base {
+		display: grid;
+		gap: var(--s-3);
+		padding-top: var(--s-5);
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.footer__demo {
+		display: flex;
+		gap: var(--s-2);
+		max-width: 80ch;
+	}
+
+	.footer__demo :global(svg) {
+		flex: none;
+		margin-top: 3px;
+		color: var(--cyan);
+	}
+
+	@media (min-width: 720px) {
+		.footer__cols {
+			grid-template-columns: repeat(3, 1fr);
+		}
+		.footer__labels {
+			grid-template-columns: repeat(3, auto);
+			justify-content: space-between;
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.footer__top {
+			grid-template-columns: 1.1fr 1fr;
+		}
+		.footer__base {
+			grid-template-columns: 1fr auto;
+			align-items: start;
+		}
+	}
+</style>

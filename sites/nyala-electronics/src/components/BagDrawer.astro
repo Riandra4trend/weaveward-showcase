@@ -1,0 +1,151 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { POLICY } from "../data/site";
+import Icon from "./Icon.astro";
+---
+
+<div class="drawer bag-drawer" id="bag-drawer" role="dialog" aria-labelledby="bag-drawer-title" hidden data-bag-drawer>
+	<div class="drawer__head">
+		<h2 id="bag-drawer-title">Your bag <span class="mono muted" data-bag-drawer-count></span></h2>
+		<button class="icon-btn" type="button" aria-label="Close bag" data-close-overlay><Icon name="close" /></button>
+	</div>
+	<div class="bag-drawer__ship" data-ship-progress hidden>
+		<p data-ship-text></p>
+		<div class="ship-bar" aria-hidden="true"><span data-ship-bar></span></div>
+	</div>
+	<div class="drawer__body">
+		<ul class="bag-drawer__list" data-bag-list></ul>
+		<div class="state bag-drawer__empty" data-bag-empty hidden>
+			<span class="state__icon"><Icon name="bag" /></span>
+			<h3>Your bag is empty</h3>
+			<p>New this month: Pulse Buds Pro and Orbit Watch 2, both with a 2-year warranty.</p>
+			<a class="btn btn--primary" href={href("/shop/")}>Browse the shop <Icon name="arrowRight" /></a>
+		</div>
+	</div>
+	<div class="drawer__foot" data-bag-foot hidden>
+		<dl class="bag-drawer__totals">
+			<div><dt>Subtotal</dt><dd class="price" data-bag-subtotal></dd></div>
+			<div class="bag-drawer__save" data-bag-savings-row hidden><dt>Deal savings</dt><dd class="price" data-bag-savings></dd></div>
+		</dl>
+		<p class="bag-drawer__note">Shipping and payment are chosen at checkout. Orders from {formatRupiah(POLICY.freeShippingFrom)} ship free with JNE REG or AnterAja.</p>
+		<div class="bag-drawer__cta">
+			<a class="btn" href={href("/cart/")}>View bag</a>
+			<a class="btn btn--primary" href={href("/checkout/")}>Checkout <Icon name="arrowRight" /></a>
+		</div>
+	</div>
+</div>
+
+<style>
+	.bag-drawer__ship {
+		padding: var(--s-3) var(--s-5) var(--s-4);
+		border-bottom: 1px solid var(--line);
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.bag-drawer__ship :global(strong) {
+		color: var(--text);
+	}
+
+	.ship-bar {
+		height: 6px;
+		margin-top: var(--s-2);
+		border-radius: 6px;
+		background: var(--surface-3);
+		overflow: hidden;
+	}
+
+	.ship-bar span {
+		display: block;
+		height: 100%;
+		width: 0;
+		border-radius: inherit;
+		background: linear-gradient(90deg, var(--cyan), var(--lime));
+		transition: width var(--dur-slow) var(--ease-out);
+	}
+
+	.bag-drawer__list {
+		list-style: none;
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.bag-drawer__list :global(li) {
+		display: grid;
+		grid-template-columns: 76px 1fr;
+		gap: var(--s-4);
+		padding-bottom: var(--s-4);
+		border-bottom: 1px solid var(--line);
+		animation: toast-in var(--dur-slow) var(--ease-out) both;
+	}
+
+	.bag-drawer__list :global(img) {
+		width: 76px;
+		height: 76px;
+		border-radius: var(--r-sm);
+		object-fit: cover;
+		background: var(--surface-2);
+	}
+
+	.bag-drawer__list :global(.bi-name) {
+		font-family: var(--font-display);
+		font-weight: 600;
+		text-decoration: none;
+		line-height: 1.3;
+	}
+
+	.bag-drawer__list :global(.bi-name:hover) {
+		color: var(--lime);
+	}
+
+	.bag-drawer__list :global(.bi-meta) {
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.bag-drawer__list :global(.bi-row) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+
+	.bag-drawer__empty {
+		border: 0;
+		background: none;
+	}
+
+	.bag-drawer__totals {
+		display: grid;
+		gap: var(--s-1);
+		margin: 0 0 var(--s-2);
+	}
+
+	.bag-drawer__totals div {
+		display: flex;
+		justify-content: space-between;
+		font-size: var(--fs-md);
+	}
+
+	.bag-drawer__totals dd {
+		margin: 0;
+	}
+
+	.bag-drawer__save {
+		color: var(--lime);
+		font-size: var(--fs-sm) !important;
+	}
+
+	.bag-drawer__note {
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+		margin-bottom: var(--s-4);
+	}
+
+	.bag-drawer__cta {
+		display: grid;
+		grid-template-columns: 1fr 1.4fr;
+		gap: var(--s-3);
+	}
+</style>

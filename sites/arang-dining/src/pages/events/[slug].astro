@@ -1,0 +1,325 @@
+---
+import { absoluteUrl, formatRupiah, href, nodeId } from "@showcase/seo";
+import { getImage } from "astro:assets";
+import EventCard from "../../components/EventCard.astro";
+import Icon from "../../components/Icon.astro";
+import PageHero from "../../components/PageHero.astro";
+import Photo from "../../components/Photo.astro";
+import { type ArangEvent, EVENTS } from "../../data/events";
+import { photo } from "../../data/photos";
+import { POLICIES, SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { seatingById } from "../../lib/reservations";
+import { eventNode } from "../../lib/schema";
+
+export function getStaticPaths() {
+	return EVENTS.map((event) => ({ params: { slug: event.slug }, props: { event } }));
+}
+
+interface Props {
+	event: ArangEvent;
+}
+
+const { event } = Astro.props;
+const path = `/events/${event.slug}/`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Events", path: "/events/" },
+	{ name: event.name, path },
+];
+const image = absoluteUrl((await getImage({ src: photo(event.photo), width: 1200, format: "jpg" })).src);
+const description = `${event.name} at Arang, ${event.recurring ? event.recurring.toLowerCase() : event.dateLabel}, ${event.start} to ${event.end}. ${formatRupiah(event.price)} ${event.priceNote.split(",")[0]}.`;
+const others = EVENTS.filter((e) => e.slug !== event.slug);
+const soldPct = Math.round(((event.seats - event.seatsLeft) / event.seats) * 100);
+---
+
+<BaseLayout title={event.name} description={description} pageType="WebPage" crumbs={crumbs} jsonLd={[eventNode(event, image)]} mainEntity={nodeId(path, "event")} image={event.photo} imageAlt={event.photoAlt}>
+	<PageHero crumbs={crumbs} eyebrow={event.kicker} title={event.name} lead={event.summary} photo={event.photo} alt={event.photoAlt} />
+
+	<section class="section event" aria-labelledby="about-title">
+		<div class="wrap event__grid">
+			<div class="event__main stack" style="--flow: var(--space-6)">
+				<div class="stack" style="--flow: var(--space-4)">
+					<h2 id="about-title">The evening</h2>
+					{event.description.map((p, i) => <p class={i === 0 ? "lead" : "muted"}>{p}</p>)}
+				</div>
+
+				<div class="gallery">
+					{event.gallery.map((g) => <Photo src={g.src} alt={g.alt} ratio="4/5" sizes="(max-width: 900px) 46vw, 28vw" />)}
+				</div>
+
+				<div>
+					<h2 class="h3">Programme</h2>
+					<ol class="programme">
+						{
+							event.programme.map((step) => (
+								<li>
+									<span class="programme__time">{step.time}</span>
+									<div>
+										<h3>{step.title}</h3>
+										<p class="muted">{step.detail}</p>
+									</div>
+								</li>
+							))
+						}
+					</ol>
+				</div>
+
+				<div class="two">
+					<div>
+						<h2 class="h3">Included</h2>
+						<ul class="ticks">{event.includes.map((i) => <li><Icon name="check" />{i}</li>)}</ul>
+					</div>
+					<div>
+						<h2 class="h3">Good to know</h2>
+						<ul class="ticks ticks--info">{event.goodToKnow.map((i) => <li><Icon name="info" />{i}</li>)}</ul>
+					</div>
+				</div>
+			</div>
+
+			<aside class="ticket-card" aria-labelledby="book-title">
+				<p class="eyebrow" id="book-title">Book seats</p>
+				<p class="ticket-card__price">{formatRupiah(event.price)}</p>
+				<p class="muted">{event.priceNote}</p>
+				<dl class="ticket-card__facts">
+					<div><dt><Icon name="calendar" />Date</dt><dd>{event.recurring ? event.recurring : event.dateLabel}</dd></div>
+					{event.recurring && <div><dt><Icon name="sparkle" />Next</dt><dd>{event.dateLabel}</dd></div>}
+					<div><dt><Icon name="clock" />Time</dt><dd>{event.start} to {event.end}</dd></div>
+					<div><dt><Icon name="door" />Seating</dt><dd>{seatingById(event.seating)?.name}</dd></div>
+					<div><dt><Icon name="users" />Host</dt><dd>{event.host}</dd></div>
+				</dl>
+				<div class="meter" role="img" aria-label={`${event.seatsLeft} of ${event.seats} seats left`}>
+					<div class="meter__bar"><span style={`width: ${soldPct}%`}></span></div>
+					<p><strong>{event.seatsLeft}</strong> of {event.seats} seats left</p>
+				</div>
+				<a class="btn btn--ember btn--block" href={href(`/reserve/?event=${event.slug}${event.recurring ? "&party=2" : ""}`)}>Reserve seats <Icon name="arrow" /></a>
+				<p class="hint">{POLICIES.cancel}</p>
+				<p class="hint">{SITE.address.streetAddress}</p>
+			</aside>
+		</div>
+	</section>
+
+	<section class="section section--raised" aria-labelledby="more-title">
+		<div class="wrap">
+			<div class="section-head">
+				<div>
+					<p class="eyebrow">Also coming up</p>
+					<h2 id="more-title">More nights <em class="display-italic">at Arang</em></h2>
+				</div>
+				<a class="text-link" href={href("/events/")}>All events <Icon name="arrow" /></a>
+			</div>
+			<div class="more">
+				{others.map((e) => <EventCard event={e} />)}
+			</div>
+		</div>
+	</section>
+</BaseLayout>
+
+<style>
+	.event__grid {
+		display: grid;
+		gap: var(--space-8);
+	}
+
+	@media (min-width: 1000px) {
+		.event__grid {
+			grid-template-columns: minmax(0, 1fr) 380px;
+			align-items: start;
+		}
+
+		.ticket-card {
+			position: sticky;
+			top: calc(var(--header-h) + var(--space-5));
+		}
+	}
+
+	@media (max-width: 999px) {
+		.ticket-card {
+			order: -1;
+		}
+	}
+
+	.h3 {
+		font-size: var(--step-3);
+		margin-bottom: var(--space-4);
+	}
+
+	.gallery {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-4);
+	}
+
+	.gallery :global(.photo) {
+		border-radius: var(--radius-3);
+	}
+
+	.gallery :global(.photo:nth-child(2)) {
+		margin-top: var(--space-8);
+	}
+
+	.programme {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-left: 1px solid rgb(201 164 106 / 0.4);
+	}
+
+	.programme li {
+		position: relative;
+		display: grid;
+		grid-template-columns: 96px 1fr;
+		gap: var(--space-4);
+		padding: var(--space-3) 0 var(--space-5) var(--space-5);
+	}
+
+	.programme li::before {
+		content: "";
+		position: absolute;
+		left: -6px;
+		top: 20px;
+		width: 11px;
+		height: 11px;
+		border-radius: 50%;
+		background: var(--ember);
+		box-shadow: 0 0 0 4px var(--char-950);
+	}
+
+	.programme__time {
+		font-family: var(--font-display);
+		font-style: italic;
+		font-size: var(--step-1);
+		color: var(--brass);
+	}
+
+	.programme h3 {
+		font-size: var(--step-1);
+		margin-bottom: var(--space-1);
+	}
+
+	@media (max-width: 520px) {
+		.programme li {
+			grid-template-columns: 1fr;
+			gap: var(--space-1);
+		}
+	}
+
+	.two {
+		display: grid;
+		gap: var(--space-6);
+	}
+
+	@media (min-width: 700px) {
+		.two {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.ticks {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		color: var(--cream-dim);
+	}
+
+	.ticks li {
+		display: flex;
+		gap: var(--space-3);
+	}
+
+	.ticks :global(svg) {
+		flex: none;
+		margin-top: 3px;
+		color: var(--ember);
+	}
+
+	.ticks--info :global(svg) {
+		color: var(--brass);
+	}
+
+	.ticket-card {
+		display: grid;
+		gap: var(--space-4);
+		padding: var(--space-6) var(--space-5);
+		border: var(--rule);
+		border-radius: var(--radius-3);
+		background: linear-gradient(180deg, rgb(226 104 60 / 0.12), transparent 40%), var(--char-900);
+		box-shadow: var(--shadow-2);
+	}
+
+	.ticket-card__price {
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		line-height: 1;
+		color: var(--brass);
+	}
+
+	.ticket-card__facts {
+		display: grid;
+		margin: 0;
+	}
+
+	.ticket-card__facts div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-4);
+		padding-block: var(--space-3);
+		border-bottom: 1px dotted rgb(201 164 106 / 0.35);
+	}
+
+	.ticket-card__facts dt {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		flex: none;
+		color: var(--smoke-300);
+	}
+
+	.ticket-card__facts dt :global(svg) {
+		color: var(--brass);
+	}
+
+	.ticket-card__facts dd {
+		margin: 0;
+		text-align: right;
+	}
+
+	.meter {
+		display: grid;
+		gap: var(--space-2);
+		font-size: var(--step--1);
+		color: var(--smoke-300);
+	}
+
+	.meter strong {
+		color: var(--ember);
+		font-size: var(--step-1);
+	}
+
+	.meter__bar {
+		height: 6px;
+		border-radius: var(--radius-pill);
+		background: var(--char-700);
+		overflow: hidden;
+	}
+
+	.meter__bar span {
+		display: block;
+		height: 100%;
+		background: linear-gradient(90deg, var(--brass), var(--ember));
+	}
+
+	.more {
+		display: grid;
+		gap: var(--space-5);
+		grid-template-columns: 1fr 1fr;
+	}
+
+	@media (max-width: 720px) {
+		.more {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

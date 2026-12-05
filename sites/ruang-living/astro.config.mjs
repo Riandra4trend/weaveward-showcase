@@ -13,4 +13,7 @@ export default defineConfig({
 	integrations: [sitemap({ filter: (page) => !PRIVATE_PAGES.test(page) })],
 	server: { port: 4414, host: "127.0.0.1" },
 	devToolbar: { enabled: false },
+	// model-viewer must share this project's pinned three (0.183) instead of the
+	// newer copy hoisted to the repository root for other projects.
+	vite: { resolve: { dedupe: ["three"] }, build: { chunkSizeWarningLimit: 1200 } },
 });

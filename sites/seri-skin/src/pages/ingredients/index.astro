@@ -1,0 +1,554 @@
+---
+import { absoluteUrl, breadcrumbNode, href, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { INGREDIENTS } from "../../data/ingredients";
+import { productPath, productsWithIngredient } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/ingredients/";
+const title = "Ingredient glossary, A to Z";
+const description = `What each of the ${INGREDIENTS.length} key ingredients in Seri Skin does, who it suits and which products contain it, from allantoin to zinc PCA.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Ingredients", path },
+];
+
+const sorted = [...INGREDIENTS].sort((a, b) => a.name.localeCompare(b.name));
+const entries = sorted.map((ingredient) => ({ ingredient, products: productsWithIngredient(ingredient.slug) }));
+const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const groups = letters
+	.map((letter) => ({ letter, items: entries.filter((entry) => entry.ingredient.name[0].toUpperCase() === letter) }))
+	.filter((group) => group.items.length);
+const present = new Set(groups.map((group) => group.letter));
+const localCount = INGREDIENTS.filter((item) => item.local).length;
+
+const termSetId = nodeId(path, "glossary");
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[
+		webPageNode({ path, name: title, description, hasBreadcrumb: true, mainEntity: termSetId }),
+		breadcrumbNode(path, crumbs),
+		{
+			"@type": "DefinedTermSet",
+			"@id": termSetId,
+			name: "Seri Skin ingredient glossary",
+			url: absoluteUrl(path),
+			hasDefinedTerm: sorted.map((ingredient) => ({
+				"@type": "DefinedTerm",
+				"@id": `${absoluteUrl(path)}#${ingredient.slug}`,
+				name: ingredient.name,
+				alternateName: ingredient.aka,
+				description: `${ingredient.does} Suits: ${ingredient.suits}`,
+				url: `${absoluteUrl(path)}#${ingredient.slug}`,
+				inDefinedTermSet: { "@id": termSetId },
+			})),
+		},
+	]}
+>
+	<main id="main" class="gloss">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="gloss__head">
+				<div>
+					<p class="eyebrow">Ingredient glossary</p>
+					<h1>Every ingredient, <em>explained</em> plainly</h1>
+				</div>
+				<div class="gloss__intro">
+					<p class="lede">
+						{INGREDIENTS.length} key ingredients from A to Z: what each one does for how skin looks and feels, who it suits, and which of our products contain it.
+						{localCount} are grown or sourced in Indonesia.
+					</p>
+				</div>
+			</header>
+
+			<div class="gloss__tools">
+				<div class="gloss__search">
+					<label for="gloss-q" class="visually-hidden">Search ingredients</label>
+					<Icon name="search" size={20} />
+					<input class="input" id="gloss-q" type="search" placeholder="Search, for example niacinamide, oily skin or pegagan" autocomplete="off" data-gloss-search />
+				</div>
+				<div class="gloss__toggle" role="group" aria-label="Show">
+					<button type="button" class="tpill" aria-pressed="true" data-gloss-scope="all">All</button>
+					<button type="button" class="tpill" aria-pressed="false" data-gloss-scope="local"><Icon name="pin" size={16} /> Grown in Indonesia</button>
+				</div>
+				<nav class="az" aria-label="Jump to letter">
+					<ul>
+						{
+							letters.map((letter) => (
+								<li>
+									{present.has(letter) ? (
+										<a href={`#letter-${letter}`} data-az={letter}>
+											{letter}
+										</a>
+									) : (
+										<span aria-hidden="true">{letter}</span>
+									)}
+								</li>
+							))
+						}
+					</ul>
+				</nav>
+			</div>
+
+			<p class="gloss__status" aria-live="polite" data-gloss-status>Showing all {INGREDIENTS.length} ingredients</p>
+
+			<div class="gloss__list" data-gloss-list>
+				{
+					groups.map((group) => (
+						<section class="letter" id={`letter-${group.letter}`} data-letter={group.letter} aria-label={`Ingredients starting with ${group.letter}`}>
+							<p class="letter__mark" aria-hidden="true">
+								{group.letter}
+							</p>
+							<div class="terms">
+								{group.items.map(({ ingredient, products }) => (
+									<div
+										class="term"
+										id={ingredient.slug}
+										data-term
+										data-local={ingredient.local ? "true" : "false"}
+										data-search={`${ingredient.name} ${ingredient.aka} ${ingredient.does} ${ingredient.suits} ${ingredient.local ?? ""}`.toLowerCase()}
+									>
+										<div class="term__head">
+											<h2 class="term__name">{ingredient.name}</h2>
+											<p class="term__aka">{ingredient.aka}</p>
+											{ingredient.local && (
+												<p class="term__local">
+													<Icon name="pin" size={15} /> {ingredient.local}
+												</p>
+											)}
+										</div>
+										<div class="term__body">
+											<div class="term__cols">
+												<div>
+													<h3 class="term__label">What it does</h3>
+													<p>{ingredient.does}</p>
+												</div>
+												<div>
+													<h3 class="term__label">Who it suits</h3>
+													<p>{ingredient.suits}</p>
+												</div>
+											</div>
+											<h3 class="term__label">Found in</h3>
+											{products.length ? (
+												<ul class="term__products">
+													{products.map((product) => (
+														<li>
+															<a href={href(productPath(product))}>{product.name}</a>
+														</li>
+													))}
+												</ul>
+											) : (
+												<p class="muted">Not in the current range; we keep the entry because customers ask about it.</p>
+											)}
+										</div>
+									</div>
+								))}
+							</div>
+						</section>
+					))
+				}
+			</div>
+
+			<div class="gloss__empty" data-gloss-empty hidden>
+				<p class="gloss__empty-title">No ingredient matches "<span data-gloss-term></span>"</p>
+				<p class="muted">Check the spelling, try the INCI name (such as Calophyllum for tamanu) or a skin type like dry or oily.</p>
+				<button type="button" class="btn btn--ghost btn--sm" data-gloss-clear>Clear search</button>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.gloss {
+		padding-top: var(--s-5);
+	}
+
+	.gloss__head {
+		display: grid;
+		gap: var(--s-4);
+		margin-top: var(--s-4);
+	}
+
+	@media (min-width: 1000px) {
+		.gloss__head {
+			grid-template-columns: 1.1fr 0.9fr;
+			align-items: end;
+			gap: var(--s-8);
+		}
+	}
+
+	.gloss__head h1 {
+		margin-top: var(--s-3);
+		font-size: var(--step-5);
+		max-width: 14ch;
+	}
+
+	.gloss__tools {
+		position: sticky;
+		top: var(--header-h);
+		z-index: 10;
+		display: grid;
+		gap: var(--s-3);
+		margin-top: var(--s-6);
+		padding-block: var(--s-4);
+		background: var(--cream);
+		border-bottom: 1px solid var(--line);
+	}
+
+	@media (min-width: 900px) {
+		.gloss__tools {
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: center;
+		}
+
+		.az {
+			grid-column: 1 / -1;
+		}
+	}
+
+	.gloss__search {
+		position: relative;
+	}
+
+	.gloss__search > svg {
+		position: absolute;
+		left: 1.1rem;
+		top: 50%;
+		transform: translateY(-50%);
+		color: var(--muted);
+	}
+
+	.gloss__search .input {
+		padding-left: 3rem;
+	}
+
+	.gloss__toggle {
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.tpill {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-height: 44px;
+		padding: 0 var(--s-4);
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--r-pill);
+		background: transparent;
+		white-space: nowrap;
+		transition: background-color var(--d-2) var(--ease-out), border-color var(--d-2) var(--ease-out);
+	}
+
+	.tpill:hover {
+		border-color: var(--ink);
+	}
+
+	.tpill[aria-pressed="true"] {
+		background: var(--ink);
+		border-color: var(--ink);
+		color: var(--cream);
+	}
+
+	.az ul {
+		display: flex;
+		gap: 2px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.az ul::-webkit-scrollbar {
+		display: none;
+	}
+
+	.az li {
+		flex: 1 0 auto;
+	}
+
+	.az a,
+	.az span {
+		display: grid;
+		place-items: center;
+		min-width: 32px;
+		height: 36px;
+		border-radius: var(--r-sm);
+		font-weight: 500;
+		text-decoration: none;
+	}
+
+	.az a:hover {
+		background: var(--blush);
+	}
+
+	.az a.is-dim {
+		color: var(--line-strong);
+		pointer-events: none;
+	}
+
+	.az span {
+		color: #b7a8a4;
+		font-weight: 400;
+	}
+
+	@media (max-width: 699px) {
+		.gloss__tools {
+			top: var(--header-h);
+		}
+
+		.az a,
+		.az span {
+			min-width: 36px;
+			height: 44px;
+		}
+
+		.az span {
+			display: none;
+		}
+	}
+
+	.gloss__status {
+		margin-top: var(--s-4);
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.letter {
+		display: grid;
+		gap: var(--s-4);
+		padding-block: var(--s-6);
+		border-bottom: 1px solid var(--line);
+		scroll-margin-top: calc(var(--header-h) + 180px);
+	}
+
+	.letter[hidden] {
+		display: none;
+	}
+
+	@media (min-width: 900px) {
+		.letter {
+			grid-template-columns: 120px minmax(0, 1fr);
+			gap: var(--s-6);
+		}
+	}
+
+	.letter__mark {
+		font-family: var(--font-display);
+		font-size: var(--step-6);
+		line-height: 0.8;
+		color: var(--sage);
+		font-style: italic;
+	}
+
+	.terms {
+		display: grid;
+		gap: var(--s-4);
+		margin: 0;
+	}
+
+	.term {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		border-radius: var(--r-xl);
+		background: var(--white);
+		box-shadow: var(--shadow-1);
+		scroll-margin-top: calc(var(--header-h) + 180px);
+		transition: box-shadow var(--d-3) var(--ease-out);
+	}
+
+	.term:target {
+		box-shadow: 0 0 0 2px var(--sage-deep), var(--shadow-2);
+	}
+
+	.term[hidden] {
+		display: none;
+	}
+
+	@media (min-width: 1000px) {
+		.term {
+			grid-template-columns: 240px minmax(0, 1fr);
+			gap: var(--s-6);
+			padding: var(--s-6);
+		}
+	}
+
+	.term__head {
+		display: grid;
+		gap: var(--s-1);
+		align-content: start;
+	}
+
+	.term__name {
+		font-family: var(--font-display);
+		font-weight: 400;
+		font-size: var(--step-3);
+		line-height: 1;
+	}
+
+	.term__aka {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.term__local {
+		display: inline-flex;
+		align-items: flex-start;
+		gap: var(--s-1);
+		justify-self: start;
+		margin-top: var(--s-2);
+		padding: 0.25rem 0.7rem;
+		border-radius: var(--r-pill);
+		background: var(--sage-soft);
+		font-size: 0.85rem;
+	}
+
+	.term__local svg {
+		flex: none;
+		margin-top: 3px;
+	}
+
+	.term__body {
+		margin: 0;
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.term__cols {
+		display: grid;
+		gap: var(--s-4);
+		margin-bottom: var(--s-3);
+	}
+
+	@media (min-width: 700px) {
+		.term__cols {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.term__label {
+		margin-bottom: var(--s-1);
+		font-size: 0.8rem;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--sage-deep);
+	}
+
+	.term__products {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.term__products a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 36px;
+		padding: 0 var(--s-4);
+		border-radius: var(--r-pill);
+		background: var(--blush);
+		font-size: var(--step--1);
+		text-decoration: none;
+		transition: background-color var(--d-2) var(--ease-out);
+	}
+
+	.term__products a:hover {
+		background: var(--blush-deep);
+	}
+
+	.term mark {
+		background: var(--blush-deep);
+		color: inherit;
+		border-radius: 4px;
+		padding: 0 2px;
+	}
+
+	.gloss__empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		margin-top: var(--s-5);
+		padding: var(--s-8) var(--s-5);
+		border-radius: var(--r-xl);
+		background: var(--sand);
+		text-align: center;
+	}
+
+	.gloss__empty[hidden] {
+		display: none;
+	}
+
+	.gloss__empty-title {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+	}
+</style>
+
+<script>
+	const input = document.querySelector<HTMLInputElement>("[data-gloss-search]")!;
+	const terms = Array.from(document.querySelectorAll<HTMLElement>("[data-term]"));
+	const letters = Array.from(document.querySelectorAll<HTMLElement>("[data-letter]"));
+	const status = document.querySelector<HTMLElement>("[data-gloss-status]")!;
+	const empty = document.querySelector<HTMLElement>("[data-gloss-empty]")!;
+	const termEcho = document.querySelector<HTMLElement>("[data-gloss-term]")!;
+	const scopes = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-gloss-scope]"));
+	const azLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-az]"));
+	let scope = "all";
+
+	function apply(): void {
+		const query = input.value.trim().toLowerCase();
+		const tokens = query.split(/\s+/).filter(Boolean);
+		let shown = 0;
+		for (const term of terms) {
+			const match = tokens.every((token) => (term.dataset.search ?? "").includes(token)) && (scope === "all" || term.dataset.local === "true");
+			term.hidden = !match;
+			if (match) shown += 1;
+		}
+		for (const letter of letters) {
+			const visible = Array.from(letter.querySelectorAll<HTMLElement>("[data-term]")).some((term) => !term.hidden);
+			letter.hidden = !visible;
+			azLinks.find((link) => link.dataset.az === letter.dataset.letter)?.classList.toggle("is-dim", !visible);
+		}
+		const filtered = tokens.length > 0 || scope !== "all";
+		status.textContent = filtered ? `${shown} of ${terms.length} ingredients match` : `Showing all ${terms.length} ingredients`;
+		empty.hidden = shown > 0;
+		termEcho.textContent = input.value.trim();
+		const params = new URLSearchParams(location.search);
+		if (query) params.set("q", input.value.trim());
+		else params.delete("q");
+		const qs = params.toString();
+		history.replaceState(null, "", `${location.pathname}${qs ? `?${qs}` : ""}${location.hash}`);
+	}
+
+	let timer = 0;
+	input.addEventListener("input", () => {
+		window.clearTimeout(timer);
+		timer = window.setTimeout(apply, 120);
+	});
+	scopes.forEach((button) =>
+		button.addEventListener("click", () => {
+			scope = button.dataset.glossScope ?? "all";
+			scopes.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+			apply();
+		}),
+	);
+	document.querySelector("[data-gloss-clear]")?.addEventListener("click", () => {
+		input.value = "";
+		apply();
+		input.focus();
+	});
+
+	const initial = new URLSearchParams(location.search).get("q");
+	if (initial) input.value = initial;
+	apply();
+</script>

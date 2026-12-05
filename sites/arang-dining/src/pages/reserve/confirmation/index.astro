@@ -1,0 +1,554 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import { POLICIES, SITE } from "../../../data/site";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Reserve", path: "/reserve/" },
+	{ name: "Confirmation", path: "/reserve/confirmation/" },
+];
+---
+
+<BaseLayout
+	title="Reservation Confirmed"
+	description="Your Arang Dining Room reservation summary with the 15-minute hold, the 24-hour cancellation policy and a calendar file to download."
+	pageType="WebPage"
+	crumbs={crumbs}
+	noindex
+	hideMobileBook
+	image="table-wine"
+>
+	<section class="confirm wrap">
+		<Breadcrumbs crumbs={crumbs} />
+		<h1 class="sr-only" data-h1>Your reservation</h1>
+
+		<div class="confirm__loading" data-view="loading">
+			<span class="spinner" aria-hidden="true"></span>
+			<p>Finding your reservation...</p>
+		</div>
+
+		<div class="confirm__state" data-view="missing" hidden>
+			<Icon name="calendar" size={36} />
+			<h2 class="confirm__title">We could not find that reservation</h2>
+			<p class="lead">Reservations made in this demo are kept in this browser only. The link may be from another device, or the booking was cancelled.</p>
+			<div class="confirm__actions">
+				<a class="btn btn--ember" href={href("/reserve/")}>Book a table</a>
+				<a class="btn" href={href("/visit/")}>Opening hours</a>
+			</div>
+		</div>
+
+		<div class="confirm__grid" data-view="found" hidden>
+			<div class="confirm__head">
+				<p class="eyebrow" data-status-eyebrow>Table held</p>
+				<h2 class="confirm__title" data-title>See you soon, <em class="display-italic" data-first-name></em></h2>
+				<p class="lead" data-lead>Your table is held under reference <strong data-ref></strong>. A confirmation would normally go to <span data-email></span>.</p>
+				<div class="demo-note" role="note">
+					<Icon name="info" />
+					<p><strong>This is a demo.</strong> {DEMO_NOTICE} Nothing was booked and no message was sent.</p>
+				</div>
+			</div>
+
+			<article class="ticket" aria-labelledby="ticket-title">
+				<div class="ticket__top">
+					<p class="ticket__brand">Arang <span>Dining Room</span></p>
+					<p class="ticket__ref" id="ticket-title">Reservation <strong data-ref></strong></p>
+				</div>
+				<p class="ticket__event" data-event hidden></p>
+				<dl class="ticket__grid">
+					<div><dt>Date</dt><dd data-f="date"></dd></div>
+					<div><dt>Time</dt><dd data-f="time"></dd></div>
+					<div><dt>Guests</dt><dd data-f="party"></dd></div>
+					<div><dt>Seating</dt><dd data-f="seating"></dd></div>
+					<div><dt>Occasion</dt><dd data-f="occasion"></dd></div>
+					<div><dt>Name</dt><dd data-f="name"></dd></div>
+					<div class="ticket__wide"><dt>Requests</dt><dd data-f="requests"></dd></div>
+				</dl>
+				<div class="ticket__perf" aria-hidden="true"></div>
+				<p class="ticket__address"><Icon name="pin" size={16} />{SITE.address.streetAddress}, {SITE.address.addressLocality}</p>
+				<div class="ticket__actions">
+					<button class="btn btn--ember" type="button" data-ics><Icon name="download" />Add to calendar (.ics)</button>
+					<button class="btn" type="button" data-cancel>Cancel reservation</button>
+				</div>
+			</article>
+
+			<div class="policies">
+				<div class="policy">
+					<Icon name="clock" size={24} />
+					<div>
+						<h3>15-minute hold</h3>
+						<p>{POLICIES.hold}</p>
+					</div>
+				</div>
+				<div class="policy">
+					<Icon name="calendar" size={24} />
+					<div>
+						<h3>24-hour cancellation</h3>
+						<p>{POLICIES.cancel}</p>
+					</div>
+				</div>
+				<div class="policy">
+					<Icon name="car" size={24} />
+					<div>
+						<h3>Getting here</h3>
+						<p>{POLICIES.valet} <a href={href("/visit/")}>Directions and dress code</a>.</p>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="confirm__state" data-view="cancelled" hidden>
+			<Icon name="checkCircle" size={36} />
+			<h2 class="confirm__title" tabindex="-1">Reservation cancelled</h2>
+			<p class="lead">The table is released and the time is open again for other guests. In this demo nothing was booked or charged.</p>
+			<div class="confirm__actions">
+				<a class="btn btn--ember" href={href("/reserve/")}>Book another time</a>
+				<a class="btn" href={href("/menu/")}>Browse the menu</a>
+			</div>
+		</div>
+	</section>
+
+	<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="cancel-title" data-cancel-dialog hidden>
+		<div class="dialog__scrim" data-dismiss></div>
+		<div class="dialog__panel">
+			<h2 id="cancel-title">Cancel this reservation?</h2>
+			<p class="muted">The table is released straight away. You can book again at any time.</p>
+			<div class="confirm__actions">
+				<button class="btn btn--ember" type="button" data-confirm-cancel>Yes, cancel it</button>
+				<button class="btn" type="button" data-dismiss>Keep my table</button>
+			</div>
+		</div>
+	</div>
+</BaseLayout>
+
+<style>
+	.confirm {
+		padding-top: calc(var(--header-h) + var(--space-5));
+		padding-bottom: var(--section);
+		min-height: 80vh;
+	}
+
+	.confirm__loading {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		padding-block: var(--space-8);
+		color: var(--smoke-300);
+	}
+
+	.confirm__loading[hidden] {
+		display: none;
+	}
+
+	.spinner {
+		width: 22px;
+		height: 22px;
+		border: 2px solid rgb(201 164 106 / 0.3);
+		border-top-color: var(--ember);
+		border-radius: 50%;
+		animation: spin 0.8s linear infinite;
+	}
+
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	.confirm__state {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-5);
+		max-width: 640px;
+		padding-block: var(--space-8);
+		color: var(--brass);
+	}
+
+	.confirm__state .lead {
+		color: var(--cream-dim);
+	}
+
+	.confirm__state[hidden],
+	.confirm__grid[hidden] {
+		display: none;
+	}
+
+	.confirm__title {
+		font-size: var(--step-4);
+		color: var(--cream);
+	}
+
+	.confirm__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+	}
+
+	.confirm__grid {
+		display: grid;
+		gap: var(--space-7);
+		padding-top: var(--space-6);
+	}
+
+	@media (min-width: 1000px) {
+		.confirm__grid {
+			grid-template-columns: 1fr 1fr;
+			align-items: start;
+		}
+
+		.policies {
+			grid-column: 1 / -1;
+		}
+	}
+
+	.confirm__head {
+		display: grid;
+		gap: var(--space-5);
+		align-content: start;
+	}
+
+	.confirm__head .lead strong {
+		color: var(--brass);
+		font-weight: 500;
+		letter-spacing: 0.06em;
+	}
+
+	.ticket {
+		position: relative;
+		display: grid;
+		gap: var(--space-5);
+		padding: var(--space-6) var(--space-5);
+		border-radius: var(--radius-3);
+		background:
+			radial-gradient(120% 70% at 100% 0%, rgb(226 104 60 / 0.18), transparent 60%),
+			var(--char-850);
+		border: var(--rule);
+		box-shadow: var(--shadow-2);
+		animation: rise var(--dur-3) var(--ease-out);
+	}
+
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(16px);
+		}
+	}
+
+	.ticket__top {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: var(--space-3);
+		padding-bottom: var(--space-4);
+		border-bottom: var(--rule);
+	}
+
+	.ticket__brand {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+	}
+
+	.ticket__brand span {
+		display: block;
+		font-family: var(--font-body);
+		font-size: 0.6875rem;
+		letter-spacing: 0.4em;
+		color: var(--brass);
+	}
+
+	.ticket__ref {
+		font-size: var(--step--1);
+		color: var(--smoke-300);
+	}
+
+	.ticket__ref strong {
+		color: var(--ember);
+		font-size: var(--step-1);
+		letter-spacing: 0.08em;
+	}
+
+	.ticket__event {
+		font-family: var(--font-display);
+		font-style: italic;
+		color: var(--ember);
+		font-size: var(--step-1);
+	}
+
+	.ticket__grid {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-4) var(--space-5);
+		margin: 0;
+	}
+
+	.ticket__grid dt {
+		font-size: 0.75rem;
+		letter-spacing: 0.18em;
+		text-transform: uppercase;
+		color: var(--brass);
+	}
+
+	.ticket__grid dd {
+		margin: var(--space-1) 0 0;
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		overflow-wrap: anywhere;
+	}
+
+	.ticket__wide {
+		grid-column: 1 / -1;
+	}
+
+	.ticket__wide dd {
+		font-family: var(--font-body);
+		font-size: 1rem;
+		color: var(--cream-dim);
+	}
+
+	.ticket__perf {
+		height: 1px;
+		margin-inline: calc(var(--space-5) * -1);
+		border-top: 2px dashed rgb(201 164 106 / 0.35);
+		position: relative;
+	}
+
+	.ticket__perf::before,
+	.ticket__perf::after {
+		content: "";
+		position: absolute;
+		top: -13px;
+		width: 24px;
+		height: 24px;
+		border-radius: 50%;
+		background: var(--char-950);
+	}
+
+	.ticket__perf::before {
+		left: -12px;
+	}
+
+	.ticket__perf::after {
+		right: -12px;
+	}
+
+	.ticket__address {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+		color: var(--smoke-300);
+		font-size: var(--step--1);
+	}
+
+	.ticket__address :global(svg) {
+		color: var(--ember);
+		flex: none;
+	}
+
+	.ticket__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+	}
+
+	@media (max-width: 520px) {
+		.ticket__actions .btn {
+			width: 100%;
+		}
+	}
+
+	.policies {
+		display: grid;
+		gap: var(--space-4);
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+	}
+
+	.policy {
+		display: flex;
+		gap: var(--space-4);
+		padding: var(--space-5);
+		border: 1px solid rgb(201 164 106 / 0.2);
+		border-radius: var(--radius-3);
+		background: var(--char-900);
+	}
+
+	.policy :global(svg) {
+		flex: none;
+		color: var(--ember);
+	}
+
+	.policy h3 {
+		font-size: var(--step-1);
+		margin-bottom: var(--space-2);
+	}
+
+	.policy p {
+		color: var(--cream-dim);
+	}
+
+	.dialog {
+		position: fixed;
+		inset: 0;
+		z-index: 110;
+		display: grid;
+		place-items: center;
+		padding: var(--gutter);
+	}
+
+	.dialog[hidden] {
+		display: none;
+	}
+
+	.dialog__scrim {
+		position: absolute;
+		inset: 0;
+		background: rgb(0 0 0 / 0.65);
+	}
+
+	.dialog__panel {
+		position: relative;
+		display: grid;
+		gap: var(--space-4);
+		width: min(100%, 460px);
+		padding: var(--space-6);
+		border: var(--rule);
+		border-radius: var(--radius-3);
+		background: var(--char-900);
+		box-shadow: var(--shadow-2);
+		animation: rise var(--dur-3) var(--ease-out);
+	}
+
+	.dialog__panel h2 {
+		font-size: var(--step-2);
+	}
+</style>
+
+<script>
+	import { formatLongDate, type Reservation, readReservations, seatingById, sittingMinutes, STORAGE_KEY, writeReservations } from "../../../lib/reservations";
+	import { SITE } from "../../../data/site";
+	import { EVENTS } from "../../../data/events";
+	import { toast, trapFocus } from "../../../lib/ui";
+
+	const h1 = document.querySelector<HTMLElement>("[data-h1]")!;
+	const id = new URLSearchParams(location.search).get("id");
+	let current: Reservation | undefined;
+	let cancelled = false;
+
+	const show = (view: string) => {
+		document.querySelectorAll<HTMLElement>("[data-view]").forEach((el) => (el.hidden = el.dataset.view !== view));
+	};
+	const set = (key: string, value: string) => {
+		const el = document.querySelector<HTMLElement>(`[data-f="${key}"]`);
+		if (el) el.textContent = value;
+	};
+
+	/** Renders from localStorage; runs again when another tab changes the reservations. */
+	function render() {
+		if (cancelled) return;
+		current = readReservations().find((r) => r.id === id);
+		const r = current;
+		if (!r) {
+			show("missing");
+			h1.textContent = "Reservation not found";
+			return;
+		}
+		h1.textContent = `Reservation ${r.id} confirmed`;
+		document.querySelectorAll<HTMLElement>("[data-ref]").forEach((el) => (el.textContent = r.id));
+		document.querySelector<HTMLElement>("[data-first-name]")!.textContent = `${r.name.split(" ")[0]}.`;
+		document.querySelector<HTMLElement>("[data-email]")!.textContent = r.email;
+		set("date", formatLongDate(r.date));
+		set("time", r.time);
+		set("party", `${r.party} ${r.party === 1 ? "guest" : "guests"}`);
+		set("seating", seatingById(r.seating)?.name ?? r.seating);
+		set("occasion", r.occasion);
+		set("name", r.name);
+		set("requests", r.requests || "No requests");
+		const event = EVENTS.find((e) => e.slug === r.event);
+		const eventEl = document.querySelector<HTMLElement>("[data-event]")!;
+		eventEl.hidden = !event;
+		eventEl.textContent = event?.name ?? "";
+		show("found");
+		document.title = `Reservation ${r.id} | ${SITE.name}`;
+	}
+
+	window.addEventListener("storage", (e) => {
+		if (e.key === STORAGE_KEY || e.key === null) render();
+	});
+	render();
+
+	document.querySelector("[data-ics]")!.addEventListener("click", () => {
+		const r = current;
+		if (!r) return;
+		const event = EVENTS.find((e) => e.slug === r.event);
+		const [y, m, d] = r.date.split("-").map(Number);
+		const [hh, mm] = r.time.split(":").map(Number);
+		// Jakarta is UTC+7 all year.
+		const start = new Date(Date.UTC(y, m - 1, d, hh - 7, mm));
+		const end = new Date(start.getTime() + sittingMinutes(r.seating, r.time) * 60000);
+		const stamp = (date: Date) => date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+		const escape = (s: string) => s.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, "\\n");
+		const address = `${SITE.address.streetAddress}, ${SITE.address.addressLocality} ${SITE.address.postalCode}`;
+		const ics = [
+			"BEGIN:VCALENDAR",
+			"VERSION:2.0",
+			"PRODID:-//Arang Dining Room//Reservations//EN",
+			"CALSCALE:GREGORIAN",
+			"METHOD:PUBLISH",
+			"BEGIN:VEVENT",
+			`UID:${r.id}@arang.example`,
+			`DTSTAMP:${stamp(new Date())}`,
+			`DTSTART:${stamp(start)}`,
+			`DTEND:${stamp(end)}`,
+			`SUMMARY:${escape(`${event ? event.name : "Table"} at ${SITE.name} (${r.party} ${r.party === 1 ? "guest" : "guests"})`)}`,
+			`LOCATION:${escape(address)}`,
+			`DESCRIPTION:${escape(`Reference ${r.id}. ${seatingById(r.seating)?.name}. Table held for 15 minutes; cancel free up to 24 hours ahead. Demo reservation: nothing was booked.`)}`,
+			"BEGIN:VALARM",
+			"TRIGGER:-PT2H",
+			"ACTION:DISPLAY",
+			"DESCRIPTION:Your Arang table is in 2 hours",
+			"END:VALARM",
+			"END:VEVENT",
+			"END:VCALENDAR",
+		].join("\r\n");
+		const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+		const a = Object.assign(document.createElement("a"), { href: url, download: `arang-${r.id}.ics` });
+		document.body.append(a);
+		a.click();
+		a.remove();
+		window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+		toast("Calendar file downloaded", "download");
+	});
+
+	const dialog = document.querySelector<HTMLElement>("[data-cancel-dialog]")!;
+	const opener = document.querySelector<HTMLButtonElement>("[data-cancel]")!;
+	let release: (() => void) | null = null;
+	const close = () => {
+		dialog.hidden = true;
+		release?.();
+		opener.focus();
+	};
+	opener.addEventListener("click", () => {
+		dialog.hidden = false;
+		release = trapFocus(dialog);
+		dialog.querySelector<HTMLElement>("[data-confirm-cancel]")?.focus();
+	});
+	dialog.querySelectorAll("[data-dismiss]").forEach((el) => el.addEventListener("click", close));
+	dialog.addEventListener("keydown", (e) => {
+		if (e.key === "Escape") close();
+	});
+	dialog.querySelector("[data-confirm-cancel]")!.addEventListener("click", () => {
+		if (!current) return;
+		writeReservations(readReservations().filter((item) => item.id !== current!.id));
+		cancelled = true;
+		dialog.hidden = true;
+		release?.();
+		show("cancelled");
+		h1.textContent = `Reservation ${current.id} cancelled`;
+		document.querySelector<HTMLElement>('[data-view="cancelled"] .confirm__title')?.focus();
+		toast("Reservation cancelled");
+	});
+</script>

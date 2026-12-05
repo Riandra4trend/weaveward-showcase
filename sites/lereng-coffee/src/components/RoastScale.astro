@@ -1,0 +1,73 @@
+---
+import { ROAST_LEVELS } from "../data/coffees";
+
+interface Props {
+	level: number;
+}
+const { level } = Astro.props;
+const shades = ["#c8955e", "#a8693c", "#7f4a2a", "#5a321d", "#3a2014"];
+const current = ROAST_LEVELS.find((roast) => roast.level === level)!;
+---
+
+<figure class="roast" aria-label={`Roast level: ${current.label}, ${level} of 5`}>
+	<div class="roast-track" aria-hidden="true">
+		{
+			ROAST_LEVELS.map((roast, index) => (
+				<div class:list={["roast-step", roast.level === level && "is-current"]}>
+					<svg viewBox="0 0 24 32" width="22" height="30">
+						<ellipse cx="12" cy="16" rx="9" ry="13" fill={shades[index]} />
+						<path d="M12 4c-3 5 3 9 0 12s3 8 0 12" fill="none" stroke="#2a1a12" stroke-opacity=".45" stroke-width="1.6" stroke-linecap="round" />
+					</svg>
+					<span>{roast.label}</span>
+				</div>
+			))
+		}
+	</div>
+	<figcaption class="sr-only">Roast level {current.label}</figcaption>
+</figure>
+
+<style>
+	.roast {
+		margin: 0;
+	}
+	.roast-track {
+		position: relative;
+		display: grid;
+		grid-template-columns: repeat(5, 1fr);
+		gap: 4px;
+		padding: 6px;
+		border-radius: var(--r-lg);
+		background: linear-gradient(90deg, #f1dfc4, #d9b48a 30%, #8f5a36 70%, #3a2014);
+	}
+	.roast-step {
+		display: grid;
+		justify-items: center;
+		gap: 4px;
+		padding: 10px 2px 8px;
+		border-radius: calc(var(--r-lg) - 6px);
+		--bean-opacity: 0.55;
+		transition: all var(--dur-3) var(--ease-out);
+	}
+	.roast-step span {
+		font-size: 0.75rem;
+		font-weight: 700;
+		text-align: center;
+		line-height: 1.15;
+		color: var(--brown);
+	}
+	.roast-step:nth-child(n + 4) span {
+		color: var(--cream);
+	}
+	.roast-step svg {
+		opacity: var(--bean-opacity);
+	}
+	.roast-step.is-current {
+		--bean-opacity: 1;
+		background: var(--paper);
+		box-shadow: var(--shadow-2);
+		transform: translateY(-2px);
+	}
+	.roast-step.is-current span {
+		color: var(--brown);
+	}
+</style>

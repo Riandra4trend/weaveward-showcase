@@ -1,0 +1,71 @@
+---
+/** "Open now until 20:00" or "Closed, opens Monday 08:00", computed in Jakarta time in the browser. */
+import type { Clinic } from "../data/clinics";
+
+interface Props {
+	clinic: Clinic;
+	class?: string;
+}
+
+const { clinic, class: className } = Astro.props;
+---
+
+<span class:list={["open-status", className]} data-open-status={JSON.stringify(clinic.hours)}>
+	<span class="dot" aria-hidden="true"></span><span class="label">{clinic.area} clinic hours</span>
+</span>
+
+<script>
+	import { DAY_NAMES } from "../data/clinics";
+	import { jakartaNow, toMinutes, weekday, addDays, isClosed } from "../lib/booking";
+
+	type Hours = { day: number; open: string; close: string };
+
+	document.querySelectorAll<HTMLElement>("[data-open-status]").forEach((element) => {
+		const hours = JSON.parse(element.dataset.openStatus ?? "[]") as Hours[];
+		const now = jakartaNow();
+		const today = hours.find((entry) => entry.day === weekday(now.date));
+		const label = element.querySelector(".label");
+		if (!label) return;
+		if (today && !isClosed(now.date) && now.minutes >= toMinutes(today.open) && now.minutes < toMinutes(today.close)) {
+			element.classList.add("is-open");
+			label.textContent = `Open now, until ${today.close}`;
+			return;
+		}
+		for (let offset = 0; offset < 8; offset += 1) {
+			const date = addDays(now.date, offset);
+			const entry = hours.find((candidate) => candidate.day === weekday(date));
+			if (!entry || isClosed(date)) continue;
+			if (offset === 0 && now.minutes >= toMinutes(entry.open)) continue;
+			const when = offset === 0 ? "today" : offset === 1 ? "tomorrow" : DAY_NAMES[weekday(date)];
+			label.textContent = `Closed now, opens ${when} ${entry.open}`;
+			return;
+		}
+	});
+</script>
+
+<style>
+	.open-status {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.375rem 0.875rem 0.375rem 0.75rem;
+		border-radius: var(--radius-pill);
+		background: var(--white);
+		color: var(--navy);
+		font-size: var(--step--1);
+		font-weight: 500;
+		box-shadow: var(--shadow-1);
+	}
+
+	.dot {
+		width: 0.625rem;
+		height: 0.625rem;
+		border-radius: 50%;
+		background: var(--coral);
+	}
+
+	.open-status.is-open .dot {
+		background: #12a150;
+		box-shadow: 0 0 0 4px rgba(18, 161, 80, 0.18);
+	}
+</style>

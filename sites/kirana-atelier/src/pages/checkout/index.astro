@@ -1,0 +1,1095 @@
+---
+import { breadcrumbNode, DEMO_NOTICE, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Ornament from "../../components/Ornament.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { CITIES } from "../../lib/shipping";
+
+const title = "Checkout";
+const description = "Complete your Kirana Atelier order: contact details, shipping address and courier, then payment by QRIS, virtual account, card, GoPay or OVO.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Bag", path: "/cart/" },
+	{ name: "Checkout", path: "/checkout/" },
+];
+const jsonLd = [webPageNode({ type: "CheckoutPage", path: "/checkout/", name: `${title} | Kirana Atelier`, description, hasBreadcrumb: true }), breadcrumbNode("/checkout/", crumbs)];
+
+const payments = [
+	{ id: "qris", label: "QRIS", note: "Scan with any banking or e-wallet app" },
+	{ id: "bca-va", label: "BCA Virtual Account", note: "Pay from BCA mobile, KlikBCA or an ATM" },
+	{ id: "mandiri-va", label: "Mandiri Virtual Account", note: "Pay from Livin' by Mandiri or an ATM" },
+	{ id: "card", label: "Credit or debit card", note: "Visa, Mastercard and JCB, with 3D Secure" },
+	{ id: "gopay", label: "GoPay", note: "Approve in your Gojek app" },
+	{ id: "ovo", label: "OVO", note: "Approve the push notification in OVO" },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<main id="main" class="co">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="co__head">
+				<h1 class="display">Checkout</h1>
+				<ol class="co__progress" aria-label="Checkout steps">
+					<li data-progress="contact" aria-current="step"><span>1</span> Contact</li>
+					<li data-progress="shipping"><span>2</span> Shipping</li>
+					<li data-progress="payment"><span>3</span> Payment</li>
+				</ol>
+			</header>
+
+			<div class="co__empty" data-co-empty hidden>
+				<Ornament kind="kawung-mark" class="co__empty-mark" />
+				<h2>Your bag is empty</h2>
+				<p>Add a piece to your bag to check out. Your bag is saved on this device.</p>
+				<a class="btn" href={href("/shop/")}>Shop the collection</a>
+			</div>
+
+			<div class="co__layout" data-co-layout>
+				<form class="co__form" novalidate data-co-form data-confirm={href("/checkout/confirmation/")}>
+					<section class="step is-active" data-step="contact" aria-labelledby="step-contact-title">
+						<header class="step__head">
+							<h2 id="step-contact-title"><span class="step__num">1</span> Contact</h2>
+							<button class="step__edit" type="button" data-edit="contact" hidden>Edit<span class="visually-hidden"> contact details</span></button>
+						</header>
+						<p class="step__summary" data-summary="contact" hidden></p>
+						<div class="step__body">
+							<div class="grid2">
+								<div class="field span2">
+									<label for="email">Email</label>
+									<input class="input" id="email" name="email" type="email" autocomplete="email" placeholder="name@company.co.id" aria-describedby="email-error" />
+									<p class="field-error" id="email-error"></p>
+								</div>
+								<div class="field">
+									<label for="name">Full name</label>
+									<input class="input" id="name" name="name" autocomplete="name" placeholder="Dita Anggraini" aria-describedby="name-error" />
+									<p class="field-error" id="name-error"></p>
+								</div>
+								<div class="field">
+									<label for="phone">Mobile number</label>
+									<input class="input" id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="0812 3456 7890" aria-describedby="phone-error phone-hint" />
+									<p class="field-hint" id="phone-hint">For courier updates by WhatsApp</p>
+									<p class="field-error" id="phone-error"></p>
+								</div>
+							</div>
+							<button class="btn btn--indigo step__next" type="button" data-next="contact">Continue to shipping</button>
+						</div>
+					</section>
+
+					<section class="step" data-step="shipping" aria-labelledby="step-shipping-title">
+						<header class="step__head">
+							<h2 id="step-shipping-title"><span class="step__num">2</span> Shipping</h2>
+							<button class="step__edit" type="button" data-edit="shipping" hidden>Edit<span class="visually-hidden"> shipping details</span></button>
+						</header>
+						<p class="step__summary" data-summary="shipping" hidden></p>
+						<div class="step__body" inert>
+							<div class="grid2">
+								<div class="field span2">
+									<label for="address">Street address</label>
+									<input class="input" id="address" name="address" autocomplete="street-address" placeholder="Jalan Kemang Raya No. 12, RT 04 RW 02" aria-describedby="address-error" />
+									<p class="field-error" id="address-error"></p>
+								</div>
+								<div class="field">
+									<label for="city">City</label>
+									<select class="select" id="city" name="city" autocomplete="address-level2" aria-describedby="city-error">
+										<option value="">Choose your city</option>
+										{CITIES.map((city) => <option value={city.name}>{city.name}</option>)}
+									</select>
+									<p class="field-error" id="city-error"></p>
+								</div>
+								<div class="field">
+									<label for="postcode">Postal code</label>
+									<input class="input" id="postcode" name="postcode" autocomplete="postal-code" inputmode="numeric" maxlength="5" placeholder="12730" aria-describedby="postcode-error" />
+									<p class="field-error" id="postcode-error"></p>
+								</div>
+								<div class="field span2">
+									<label for="notes">Notes for the courier <span class="muted">(optional)</span></label>
+									<input class="input" id="notes" name="notes" placeholder="Leave with the satpam at the lobby" />
+								</div>
+							</div>
+							<fieldset class="couriers" aria-describedby="courier-error">
+								<legend>Courier</legend>
+								<p class="couriers__empty muted" data-courier-empty>Choose your city to see couriers and delivery dates.</p>
+								<div class="couriers__list" data-courier-list></div>
+								<p class="field-error" id="courier-error"></p>
+							</fieldset>
+							<button class="btn btn--indigo step__next" type="button" data-next="shipping">Continue to payment</button>
+						</div>
+					</section>
+
+					<section class="step" data-step="payment" aria-labelledby="step-payment-title">
+						<header class="step__head">
+							<h2 id="step-payment-title"><span class="step__num">3</span> Payment</h2>
+						</header>
+						<div class="step__body" inert>
+							<fieldset class="pay" aria-describedby="payment-error">
+								<legend class="visually-hidden">Payment method</legend>
+								{
+									payments.map((method, index) => (
+										<label class="pay__option">
+											<input type="radio" name="payment" value={method.id} checked={index === 0} />
+											<span class="pay__radio" aria-hidden="true" />
+											<span class="pay__text">
+												<strong>{method.label}</strong>
+												<span>{method.note}</span>
+											</span>
+											<span class="pay__tag">{method.label.split(" ")[0]}</span>
+										</label>
+									))
+								}
+								<p class="field-error" id="payment-error"></p>
+							</fieldset>
+
+							<div class="pay__extra" data-pay-extra="card" hidden>
+								<div class="grid2">
+									<div class="field span2">
+										<label for="card-number">Card number</label>
+										<input class="input" id="card-number" name="cardNumber" inputmode="numeric" autocomplete="cc-number" placeholder="4111 1111 1111 1111" aria-describedby="card-number-error" />
+										<p class="field-error" id="card-number-error"></p>
+									</div>
+									<div class="field">
+										<label for="card-expiry">Expiry (MM/YY)</label>
+										<input class="input" id="card-expiry" name="cardExpiry" inputmode="numeric" autocomplete="cc-exp" placeholder="08/29" maxlength="5" aria-describedby="card-expiry-error" />
+										<p class="field-error" id="card-expiry-error"></p>
+									</div>
+									<div class="field">
+										<label for="card-cvc">Security code</label>
+										<input class="input" id="card-cvc" name="cardCvc" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4" aria-describedby="card-cvc-error" />
+										<p class="field-error" id="card-cvc-error"></p>
+									</div>
+								</div>
+							</div>
+							<div class="pay__extra" data-pay-extra="ovo" hidden>
+								<div class="field">
+									<label for="ovo-phone">OVO number</label>
+									<input class="input" id="ovo-phone" name="ovoPhone" type="tel" inputmode="tel" placeholder="0812 3456 7890" aria-describedby="ovo-phone-error" />
+									<p class="field-error" id="ovo-phone-error"></p>
+								</div>
+							</div>
+							<p class="pay__note" data-pay-note></p>
+
+							<div class="demo-note">
+								<Icon name="info" size={20} />
+								<p>{DEMO_NOTICE} Placing this order shows a confirmation only.</p>
+							</div>
+							<button class="btn btn--indigo btn--block co__place" type="submit" data-place>
+								<Icon name="lock" size={18} />
+								<span data-place-label>Place order</span>
+							</button>
+							<p class="co__terms muted">By placing your order you agree to our 14-day returns policy described in <a href={href("/help/#returns")}>Help</a>.</p>
+						</div>
+					</section>
+				</form>
+
+				<aside class="co__summary" aria-labelledby="co-summary-title">
+					<div class="co__summary-head">
+						<h2 id="co-summary-title">Your order</h2>
+						<a href={href("/cart/")}>Edit bag</a>
+					</div>
+					<ul class="co__lines" data-co-lines></ul>
+					<dl class="co__rows">
+						<div><dt>Subtotal</dt><dd data-co-subtotal></dd></div>
+						<div data-co-discount-row hidden><dt>Promo <span data-co-promo></span></dt><dd class="co__minus" data-co-discount></dd></div>
+						<div data-co-gift-row hidden><dt>Gift wrap</dt><dd data-co-gift></dd></div>
+						<div><dt>Shipping</dt><dd data-co-shipping>Choose a courier</dd></div>
+						<div class="co__total"><dt>Total</dt><dd data-co-total></dd></div>
+					</dl>
+					<p class="co__arrival" data-co-arrival hidden><Icon name="truck" size={18} /> <span></span></p>
+				</aside>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { POLICY } from "../../data/site";
+	import { BAG_KEY, clearBag, escapeHtml, itemBySku, readBag, rupiah, saveOrder, totals, variantThumb, type OrderRecord } from "../../lib/bag";
+	import { arrivalWindow, COURIERS, couriersFor, shippingPrice, zoneFor } from "../../lib/shipping";
+
+	const DRAFT_KEY = "kirana:checkout";
+	const STEPS = ["contact", "shipping", "payment"] as const;
+	type Step = (typeof STEPS)[number];
+
+	const form = document.querySelector<HTMLFormElement>("[data-co-form]")!;
+	const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement;
+	const courierList = document.querySelector<HTMLElement>("[data-courier-list]")!;
+	const courierEmpty = document.querySelector<HTMLElement>("[data-courier-empty]")!;
+	const payNote = document.querySelector<HTMLElement>("[data-pay-note]")!;
+	const placeLabel = document.querySelector<HTMLElement>("[data-place-label]")!;
+	let completed = new Set<Step>();
+
+	/* Draft persistence so a refresh keeps what was typed */
+	const DRAFT_FIELDS = ["email", "name", "phone", "address", "city", "postcode", "notes"];
+	try {
+		const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "{}") as Record<string, string>;
+		for (const name of DRAFT_FIELDS) if (draft[name]) field(name).value = draft[name];
+		if (!draft.city) {
+			const city = localStorage.getItem("kirana:city");
+			if (city && zoneFor(city) !== null) field("city").value = city;
+		}
+		if (draft.courier) form.dataset.courier = draft.courier;
+	} catch {
+		/* A corrupt draft is ignored. */
+	}
+	const saveDraft = () => {
+		const draft: Record<string, string> = {};
+		for (const name of DRAFT_FIELDS) draft[name] = field(name).value;
+		const courier = form.querySelector<HTMLInputElement>('input[name="courier"]:checked');
+		if (courier) draft.courier = courier.value;
+		localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+	};
+	form.addEventListener("input", saveDraft);
+	form.addEventListener("change", saveDraft);
+
+	/* Validation */
+	const setError = (name: string, message: string) => {
+		const input = field(name);
+		const error = document.getElementById(`${input.id}-error`);
+		if (error) error.textContent = message;
+		if (message) input.setAttribute("aria-invalid", "true");
+		else input.removeAttribute("aria-invalid");
+		return !message;
+	};
+	const digits = (value: string) => value.replace(/[\s-]/g, "");
+	const validPhone = (value: string) => /^(\+62|62|0)8[1-9]\d{6,10}$/.test(digits(value));
+	const luhn = (value: string) => {
+		let sum = 0;
+		let double = false;
+		for (let i = value.length - 1; i >= 0; i -= 1) {
+			let digit = Number(value[i]);
+			if (double) {
+				digit *= 2;
+				if (digit > 9) digit -= 9;
+			}
+			sum += digit;
+			double = !double;
+		}
+		return sum % 10 === 0;
+	};
+
+	const validators: Record<Step, () => boolean> = {
+		contact: () => {
+			const email = field("email").value.trim();
+			const name = field("name").value.trim();
+			const phone = field("phone").value.trim();
+			const results = [
+				setError("email", !email ? "Enter your email so we can send the order confirmation." : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? "Check your email address, for example name@gmail.com." : ""),
+				setError("name", name.length < 3 ? "Enter the full name of the person receiving the parcel." : ""),
+				setError("phone", !phone ? "Enter a mobile number for courier updates." : !validPhone(phone) ? "Use an Indonesian mobile number such as 0812 3456 7890 or +62 812 3456 7890." : ""),
+			];
+			return results.every(Boolean);
+		},
+		shipping: () => {
+			const address = field("address").value.trim();
+			const city = field("city").value;
+			const postcode = field("postcode").value.trim();
+			const courier = form.querySelector<HTMLInputElement>('input[name="courier"]:checked');
+			const courierError = document.getElementById("courier-error")!;
+			courierError.textContent = city && !courier ? "Choose how you would like your order delivered." : "";
+			const results = [
+				setError("address", address.length < 8 ? "Enter your street, building and house number." : ""),
+				setError("city", !city ? "Choose the city we are delivering to." : ""),
+				setError("postcode", !/^\d{5}$/.test(postcode) ? "Postal codes in Indonesia have five digits, for example 12730." : ""),
+				Boolean(courier) || !city,
+			];
+			return results.every(Boolean) && Boolean(courier);
+		},
+		payment: () => {
+			const method = (form.querySelector<HTMLInputElement>('input[name="payment"]:checked')?.value ?? "") as string;
+			if (method === "card") {
+				const number = digits(field("cardNumber").value);
+				const expiry = field("cardExpiry").value.trim();
+				const cvc = field("cardCvc").value.trim();
+				const [mm, yy] = expiry.split("/").map(Number);
+				const now = new Date();
+				const expired = !mm || !yy || mm < 1 || mm > 12 || 2000 + yy < now.getFullYear() || (2000 + yy === now.getFullYear() && mm < now.getMonth() + 1);
+				return [
+					setError("cardNumber", !/^\d{13,19}$/.test(number) || !luhn(number) ? "Check the card number; it should be 13 to 19 digits." : ""),
+					setError("cardExpiry", !/^\d{2}\/\d{2}$/.test(expiry) ? "Enter the expiry as MM/YY, for example 08/29." : expired ? "This card has expired." : ""),
+					setError("cardCvc", !/^\d{3,4}$/.test(cvc) ? "Enter the 3 or 4 digit code on the back of the card." : ""),
+				].every(Boolean);
+			}
+			if (method === "ovo") return setError("ovoPhone", !validPhone(field("ovoPhone").value) ? "Enter the mobile number registered to your OVO account." : "");
+			return Boolean(method);
+		},
+	};
+
+	const focusFirstError = (step: Step) => {
+		document.querySelector<HTMLElement>(`[data-step="${step}"] [aria-invalid="true"]`)?.focus();
+	};
+
+	/* Step navigation */
+	const summaries: Record<string, () => string> = {
+		contact: () => `${escapeHtml(field("name").value.trim())} · ${escapeHtml(field("email").value.trim())} · ${escapeHtml(field("phone").value.trim())}`,
+		shipping: () => {
+			const courier = COURIERS.find((entry) => entry.id === form.querySelector<HTMLInputElement>('input[name="courier"]:checked')?.value);
+			return `${escapeHtml(field("address").value.trim())}, ${escapeHtml(field("city").value)} ${escapeHtml(field("postcode").value.trim())} · ${courier?.name ?? ""}`;
+		},
+	};
+
+	const open = (step: Step, focus = true) => {
+		STEPS.forEach((name) => {
+			const section = document.querySelector<HTMLElement>(`[data-step="${name}"]`)!;
+			const active = name === step;
+			section.classList.toggle("is-active", active);
+			section.classList.toggle("is-done", completed.has(name) && !active);
+			section.querySelector<HTMLElement>(".step__body")!.toggleAttribute("inert", !active);
+			const summary = section.querySelector<HTMLElement>("[data-summary]");
+			const edit = section.querySelector<HTMLElement>("[data-edit]");
+			if (summary) {
+				summary.hidden = active || !completed.has(name);
+				if (!summary.hidden) summary.innerHTML = summaries[name]();
+			}
+			if (edit) edit.hidden = active || !completed.has(name);
+			const progress = document.querySelector<HTMLElement>(`[data-progress="${name}"]`)!;
+			if (active) progress.setAttribute("aria-current", "step");
+			else progress.removeAttribute("aria-current");
+			progress.classList.toggle("is-done", completed.has(name));
+		});
+		if (focus) {
+			const section = document.querySelector<HTMLElement>(`[data-step="${step}"]`)!;
+			const top = section.getBoundingClientRect().top;
+			if (top < 80 || top > window.innerHeight * 0.6) {
+				section.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+			}
+			window.setTimeout(() => section.querySelector<HTMLElement>("input:not([type=radio]), select, input[type=radio]:checked")?.focus({ preventScroll: true }), 300);
+		}
+	};
+
+	document.querySelectorAll<HTMLButtonElement>("[data-next]").forEach((button) =>
+		button.addEventListener("click", () => {
+			const step = button.dataset.next as Step;
+			if (!validators[step]()) return focusFirstError(step);
+			completed.add(step);
+			open(STEPS[STEPS.indexOf(step) + 1]);
+		}),
+	);
+	document.querySelectorAll<HTMLButtonElement>("[data-edit]").forEach((button) => button.addEventListener("click", () => open(button.dataset.edit as Step)));
+
+	/* Live validation once a field has been touched */
+	form.addEventListener("focusout", (event) => {
+		const input = event.target as HTMLInputElement;
+		if (!input.name || input.type === "radio" || !input.value) return;
+		const step = input.closest<HTMLElement>("[data-step]")?.dataset.step as Step | undefined;
+		if (step && input.getAttribute("aria-invalid") === "true") validators[step]();
+	});
+
+	/* Couriers depend on the city */
+	const renderCouriers = () => {
+		const city = field("city").value;
+		const zone = zoneFor(city);
+		const sum = totals(readBag());
+		const options = couriersFor(city);
+		courierEmpty.hidden = options.length > 0;
+		const previous = form.querySelector<HTMLInputElement>('input[name="courier"]:checked')?.value ?? form.dataset.courier;
+		courierList.innerHTML = options
+			.map(({ courier, rate }, index) => {
+				const cost = zone === null ? 0 : shippingPrice(courier, zone, sum.merchandise, POLICY.freeShippingThreshold);
+				const checked = previous ? previous === courier.id : index === 0;
+				return `<label class="courier">
+					<input type="radio" name="courier" value="${courier.id}" ${checked ? "checked" : ""} />
+					<span class="pay__radio" aria-hidden="true"></span>
+					<span class="courier__text"><strong>${courier.name}</strong><span>${courier.note} · arrives ${arrivalWindow(rate.days)}</span></span>
+					<span class="courier__cost">${cost === 0 ? "Free" : rupiah(cost)}</span>
+				</label>`;
+			})
+			.join("");
+		if (options.length && !form.querySelector('input[name="courier"]:checked')) (courierList.querySelector("input") as HTMLInputElement).checked = true;
+		renderSummary();
+	};
+	field("city").addEventListener("change", () => {
+		setError("city", "");
+		renderCouriers();
+	});
+	courierList.addEventListener("change", () => {
+		document.getElementById("courier-error")!.textContent = "";
+		renderSummary();
+	});
+
+	/* Payment extras */
+	const payCopy: Record<string, string> = {
+		qris: "After you place the order, a QRIS code appears with a 15-minute timer.",
+		"bca-va": "You receive a BCA virtual account number valid for 24 hours.",
+		"mandiri-va": "You receive a Mandiri virtual account number valid for 24 hours.",
+		card: "Your card is charged once the order is confirmed.",
+		gopay: "You are sent to the Gojek app to approve the payment.",
+		ovo: "We send a payment request to your OVO app; approve it within 60 seconds.",
+	};
+	const renderPayment = () => {
+		const method = form.querySelector<HTMLInputElement>('input[name="payment"]:checked')?.value ?? "qris";
+		document.querySelectorAll<HTMLElement>("[data-pay-extra]").forEach((node) => (node.hidden = node.dataset.payExtra !== method));
+		payNote.textContent = payCopy[method] ?? "";
+	};
+	form.querySelectorAll('input[name="payment"]').forEach((input) => input.addEventListener("change", renderPayment));
+	field("cardNumber").addEventListener("input", (event) => {
+		const input = event.target as HTMLInputElement;
+		input.value = digits(input.value).replace(/\D/g, "").slice(0, 19).replace(/(\d{4})(?=\d)/g, "$1 ");
+	});
+	field("cardExpiry").addEventListener("input", (event) => {
+		const input = event.target as HTMLInputElement;
+		const raw = input.value.replace(/\D/g, "").slice(0, 4);
+		input.value = raw.length > 2 ? `${raw.slice(0, 2)}/${raw.slice(2)}` : raw;
+	});
+
+	/* Summary */
+	function currentShipping() {
+		const city = field("city").value;
+		const zone = zoneFor(city);
+		const courierId = form.querySelector<HTMLInputElement>('input[name="courier"]:checked')?.value;
+		const courier = COURIERS.find((entry) => entry.id === courierId);
+		if (zone === null || !courier || !courier.rates[zone]) return null;
+		const sum = totals(readBag());
+		return { courier, cost: shippingPrice(courier, zone, sum.merchandise, POLICY.freeShippingThreshold), arrival: arrivalWindow(courier.rates[zone]!.days) };
+	}
+
+	function renderSummary() {
+		const state = readBag();
+		const sum = totals(state);
+		document.querySelector<HTMLElement>("[data-co-lines]")!.innerHTML = state.lines
+			.map((line) => {
+				const item = itemBySku(line.sku);
+				if (!item) return "";
+				const meta = [line.variant, line.size !== "One size" ? `Size ${line.size}` : "One size"].filter(Boolean).join(" · ");
+				return `<li><span class="co__thumb"><img src="${variantThumb(item, line.variant)}" alt="" width="56" height="70" /><span class="co__qty">${line.qty}</span></span><span class="co__line-text"><span class="co__line-name">${escapeHtml(item.name)}</span><span class="co__line-meta">${escapeHtml(meta)}</span></span><span class="co__line-price">${rupiah(item.price * line.qty)}</span></li>`;
+			})
+			.join("");
+		const ship = currentShipping();
+		document.querySelector<HTMLElement>("[data-co-subtotal]")!.textContent = rupiah(sum.subtotal);
+		document.querySelector<HTMLElement>("[data-co-discount-row]")!.hidden = sum.discount === 0;
+		document.querySelector<HTMLElement>("[data-co-promo]")!.textContent = state.promo ?? "";
+		document.querySelector<HTMLElement>("[data-co-discount]")!.textContent = `minus ${rupiah(sum.discount)}`;
+		document.querySelector<HTMLElement>("[data-co-gift-row]")!.hidden = sum.giftWrap === 0;
+		document.querySelector<HTMLElement>("[data-co-gift]")!.textContent = rupiah(sum.giftWrap);
+		document.querySelector<HTMLElement>("[data-co-shipping]")!.textContent = ship ? (ship.cost === 0 ? `Free, ${ship.courier.name}` : `${rupiah(ship.cost)}, ${ship.courier.name}`) : "Choose a courier";
+		const total = sum.total + (ship?.cost ?? 0);
+		document.querySelector<HTMLElement>("[data-co-total]")!.textContent = rupiah(total);
+		placeLabel.textContent = `Place order, ${rupiah(total)}`;
+		const arrival = document.querySelector<HTMLElement>("[data-co-arrival]")!;
+		arrival.hidden = !ship;
+		if (ship) arrival.querySelector("span")!.textContent = `Arrives ${ship.arrival} to ${field("city").value}`;
+	}
+
+	/* Place order */
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		for (const step of STEPS) {
+			if (!validators[step]()) {
+				open(step);
+				window.setTimeout(() => focusFirstError(step), 320);
+				return;
+			}
+			completed.add(step);
+		}
+		const state = readBag();
+		const sum = totals(state);
+		const ship = currentShipping()!;
+		const method = form.querySelector<HTMLInputElement>('input[name="payment"]:checked')!;
+		const methodLabel = method.closest("label")?.querySelector("strong")?.textContent ?? method.value;
+		const now = new Date();
+		const stamp = `${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}`;
+		const number = `KA-${stamp}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+		const detail: Record<string, string> = {
+			qris: "QRIS code shown after confirmation",
+			"bca-va": `BCA virtual account 39012 ${String(Math.floor(10000000 + Math.random() * 89999999))}`,
+			"mandiri-va": `Mandiri virtual account 88908 ${String(Math.floor(10000000 + Math.random() * 89999999))}`,
+			card: `Card ending ${digits(field("cardNumber").value).slice(-4)}`,
+			gopay: "GoPay approval in the Gojek app",
+			ovo: `OVO request to ${field("ovoPhone").value.trim()}`,
+		};
+		const order: OrderRecord = {
+			number,
+			placedAt: now.toISOString(),
+			email: field("email").value.trim(),
+			phone: field("phone").value.trim(),
+			name: field("name").value.trim(),
+			address: field("address").value.trim(),
+			city: field("city").value,
+			postcode: field("postcode").value.trim(),
+			courier: ship.courier.name,
+			arrival: ship.arrival,
+			payment: methodLabel,
+			paymentDetail: detail[method.value] ?? "",
+			lines: state.lines.map((line) => {
+				const item = itemBySku(line.sku)!;
+				return { ...line, name: item.name, price: item.price, thumb: variantThumb(item, line.variant), url: item.url };
+			}),
+			subtotal: sum.subtotal,
+			discount: sum.discount,
+			giftWrap: sum.giftWrap,
+			shipping: ship.cost,
+			total: sum.total + ship.cost,
+			promo: state.promo,
+		};
+		saveOrder(order);
+		clearBag();
+		localStorage.removeItem(DRAFT_KEY);
+		const button = document.querySelector<HTMLButtonElement>("[data-place]")!;
+		button.disabled = true;
+		placeLabel.textContent = "Confirming your order";
+		window.setTimeout(() => location.assign(form.dataset.confirm ?? "confirmation/"), 450);
+	});
+
+	/* Shows the empty state or the form; reruns when the bag changes in another tab. */
+	let booted = false;
+	const boot = () => {
+		const count = totals(readBag()).count;
+		document.querySelector<HTMLElement>("[data-co-empty]")!.hidden = count > 0;
+		document.querySelector<HTMLElement>("[data-co-layout]")!.hidden = count === 0;
+		document.querySelector<HTMLElement>(".co__progress")!.hidden = count === 0;
+		if (!count) return;
+		renderCouriers();
+		renderPayment();
+		renderSummary();
+		if (!booted) open("contact", false);
+		booted = true;
+	};
+	boot();
+	window.addEventListener("storage", (event) => {
+		if (event.key === null || event.key === BAG_KEY) boot();
+	});
+</script>
+
+<style>
+	.co__head {
+		display: grid;
+		gap: var(--s-4);
+		padding-block: var(--s-6);
+	}
+
+	.co__head h1 {
+		font-size: var(--step-5);
+	}
+
+	@media (min-width: 64rem) {
+		.co__head {
+			grid-template-columns: 1fr auto;
+			align-items: end;
+		}
+	}
+
+	.co__progress {
+		display: flex;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.co__progress[hidden] {
+		display: none;
+	}
+
+	.co__progress li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.co__progress li + li::before {
+		content: "";
+		width: clamp(1rem, 4vw, 3rem);
+		height: 1px;
+		background: var(--rule-strong);
+	}
+
+	.co__progress span {
+		display: grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		border: 1px solid var(--rule-strong);
+		border-radius: 50%;
+		font-size: var(--step--2);
+		font-weight: 700;
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			color var(--dur-2) var(--ease-out);
+	}
+
+	.co__progress li[aria-current="step"] {
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	.co__progress li[aria-current="step"] span {
+		background: var(--ink);
+		border-color: var(--ink);
+		color: var(--paper);
+	}
+
+	.co__progress li.is-done span {
+		background: var(--success);
+		border-color: var(--success);
+		color: var(--paper);
+	}
+
+	.co__empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		padding: var(--s-9) var(--s-5);
+		border: 1px solid var(--rule);
+		background: var(--paper-light);
+		text-align: center;
+	}
+
+	.co__empty[hidden] {
+		display: none;
+	}
+
+	.co__empty :global(.co__empty-mark) {
+		width: 64px;
+		height: 64px;
+		color: var(--soga);
+	}
+
+	.co__empty h2 {
+		font-size: var(--step-4);
+	}
+
+	.co__layout {
+		display: grid;
+		gap: var(--s-7);
+	}
+
+	.co__layout[hidden] {
+		display: none;
+	}
+
+	@media (min-width: 64rem) {
+		.co__layout {
+			grid-template-columns: minmax(0, 1fr) 26rem;
+			gap: var(--s-8);
+			align-items: start;
+		}
+	}
+
+	.co__form {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.step {
+		border: 1px solid var(--rule);
+		background: var(--paper-light);
+		transition: border-color var(--dur-2) var(--ease-out);
+		scroll-margin-top: calc(var(--header-h) + var(--s-4));
+	}
+
+	.step.is-active {
+		border-color: var(--ink);
+	}
+
+	.step__head {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-4) var(--s-5);
+	}
+
+	.step__head h2 {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		font-size: var(--step-2);
+	}
+
+	.step__num {
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border-radius: 50%;
+		background: var(--paper-deep);
+		font-family: var(--font-ui);
+		font-size: var(--step--1);
+		font-weight: 700;
+	}
+
+	.step.is-active .step__num {
+		background: var(--ink);
+		color: var(--paper);
+	}
+
+	.step.is-done .step__num {
+		background: var(--success);
+		color: var(--paper);
+	}
+
+	.step__edit {
+		min-height: 2.75rem;
+		padding: 0 var(--s-2);
+		border: 0;
+		background: none;
+		font-size: var(--step--1);
+		font-weight: 600;
+		text-decoration: underline;
+	}
+
+	.step__summary {
+		padding: 0 var(--s-5) var(--s-4) calc(var(--s-5) + 2rem + var(--s-3));
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.step__body {
+		display: none;
+		padding: 0 var(--s-5) var(--s-5);
+	}
+
+	.step.is-active .step__body {
+		display: grid;
+		gap: var(--s-5);
+		animation: step-in var(--dur-3) var(--ease-out);
+	}
+
+	@keyframes step-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
+
+	.grid2 {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	@media (min-width: 40rem) {
+		.grid2 {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.span2 {
+			grid-column: 1 / -1;
+		}
+	}
+
+	.step__next {
+		justify-self: start;
+	}
+
+	@media (max-width: 39.99rem) {
+		.step__next {
+			width: 100%;
+		}
+	}
+
+	.couriers,
+	.pay {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-width: 0;
+	}
+
+	.couriers legend {
+		margin-bottom: var(--s-2);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	.couriers__empty[hidden] {
+		display: none;
+	}
+
+	.couriers__list {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.couriers :global(.courier),
+	.pay__option {
+		position: relative;
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 3.5rem;
+		padding: var(--s-3) var(--s-4);
+		border: 1px solid var(--rule-strong);
+		border-radius: var(--r-1);
+		background: var(--paper);
+		cursor: pointer;
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			background-color var(--dur-1) var(--ease-out);
+	}
+
+	.couriers :global(.courier:hover),
+	.pay__option:hover {
+		border-color: var(--ink);
+	}
+
+	.couriers :global(.courier input),
+	.pay__option input {
+		position: absolute;
+		opacity: 0;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		cursor: pointer;
+	}
+
+	.couriers :global(.courier:has(input:checked)),
+	.pay__option:has(input:checked) {
+		border-color: var(--indigo);
+		background: var(--indigo-mist);
+		box-shadow: inset 0 0 0 1px var(--indigo);
+	}
+
+	.couriers :global(.courier:has(input:focus-visible)),
+	.pay__option:has(input:focus-visible) {
+		outline: 2px solid var(--indigo);
+		outline-offset: 2px;
+	}
+
+	.couriers :global(.pay__radio),
+	.pay__radio {
+		width: 1.25rem;
+		height: 1.25rem;
+		border: 1.5px solid var(--ink-soft);
+		border-radius: 50%;
+		background: var(--paper);
+		transition: box-shadow var(--dur-1) var(--ease-out);
+	}
+
+	.couriers :global(.courier:has(input:checked) .pay__radio),
+	.pay__option:has(input:checked) .pay__radio {
+		border-color: var(--indigo);
+		box-shadow: inset 0 0 0 4px var(--indigo);
+	}
+
+	.couriers :global(.courier__text),
+	.pay__text {
+		display: grid;
+		gap: 2px;
+		font-size: var(--step--1);
+	}
+
+	.couriers :global(.courier__text strong),
+	.pay__text strong {
+		font-size: var(--step-0);
+	}
+
+	.couriers :global(.courier__text span),
+	.pay__text span {
+		color: var(--ink-soft);
+	}
+
+	.couriers :global(.courier__cost) {
+		font-weight: 700;
+		font-size: var(--step--1);
+	}
+
+	.pay__tag {
+		padding: 2px var(--s-2);
+		border: 1px solid var(--rule-strong);
+		border-radius: var(--r-1);
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+
+	@media (max-width: 30rem) {
+		.pay__tag {
+			display: none;
+		}
+
+		.pay__option {
+			grid-template-columns: auto 1fr;
+		}
+	}
+
+	.pay__extra[hidden] {
+		display: none;
+	}
+
+	.pay__extra {
+		padding: var(--s-4);
+		border-left: 2px solid var(--indigo);
+		background: var(--paper);
+		animation: step-in var(--dur-3) var(--ease-out);
+	}
+
+	.pay__note {
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.demo-note {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		padding: var(--s-4);
+		background: var(--soga-pale);
+		font-size: var(--step--1);
+	}
+
+	.demo-note :global(.icon) {
+		flex: none;
+		color: var(--soga-text);
+	}
+
+	.co__place {
+		min-height: 3.5rem;
+	}
+
+	.co__terms {
+		font-size: var(--step--1);
+	}
+
+	.co__summary {
+		padding: var(--s-5);
+		background: var(--paper-deep);
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	@media (min-width: 64rem) {
+		.co__summary {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-5));
+			order: 2;
+			padding: var(--s-6);
+		}
+	}
+
+	@media (max-width: 63.99rem) {
+		.co__summary {
+			order: -1;
+		}
+	}
+
+	.co__summary-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+	}
+
+	.co__summary-head h2 {
+		font-size: var(--step-3);
+	}
+
+	.co__summary-head a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	.co__lines {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.co__lines :global(li) {
+		display: grid;
+		grid-template-columns: 56px 1fr auto;
+		gap: var(--s-3);
+		align-items: center;
+		font-size: var(--step--1);
+	}
+
+	.co__lines :global(.co__thumb) {
+		position: relative;
+	}
+
+	.co__lines :global(.co__thumb img) {
+		width: 56px;
+		height: 70px;
+		object-fit: cover;
+	}
+
+	.co__lines :global(.co__qty) {
+		position: absolute;
+		top: -6px;
+		right: -6px;
+		display: grid;
+		place-items: center;
+		min-width: 1.25rem;
+		height: 1.25rem;
+		border-radius: var(--r-pill);
+		background: var(--ink);
+		color: var(--paper);
+		font-size: 0.6875rem;
+		font-weight: 700;
+	}
+
+	.co__lines :global(.co__line-text) {
+		display: grid;
+	}
+
+	.co__lines :global(.co__line-name) {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		line-height: 1.15;
+	}
+
+	.co__lines :global(.co__line-meta) {
+		color: var(--ink-muted);
+	}
+
+	.co__lines :global(.co__line-price) {
+		font-weight: 600;
+	}
+
+	.co__rows {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--rule-strong);
+		font-size: var(--step--1);
+	}
+
+	.co__rows div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+
+	.co__rows div[hidden] {
+		display: none;
+	}
+
+	.co__rows dd {
+		margin: 0;
+		text-align: right;
+	}
+
+	.co__minus {
+		color: var(--success);
+	}
+
+	.co__total {
+		margin-top: var(--s-2);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--rule-strong);
+		font-size: var(--step-1);
+		font-weight: 700;
+	}
+
+	.co__arrival {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+		color: var(--success);
+	}
+
+	.co__arrival[hidden] {
+		display: none;
+	}
+</style>

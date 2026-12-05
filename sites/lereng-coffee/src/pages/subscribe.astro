@@ -1,0 +1,688 @@
+---
+import { faqNode, formatRupiah, href, nodeId, productNode, webPageNode } from "@showcase/seo";
+import BagArt from "../components/BagArt.astro";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Contour from "../components/Contour.astro";
+import Icon from "../components/Icon.astro";
+import { bagColor, COFFEES, roastLabel } from "../data/coffees";
+import { FAQ } from "../data/content";
+import { originByKey } from "../data/origins";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { photo } from "../lib/photos";
+import { BEAN_SIZES, coffeePrice, FREQUENCIES, GRINDS, grindFee, ROASTERS_CHOICE_BASE, subscriptionPrice } from "../lib/pricing";
+
+const title = "Coffee Subscription Builder";
+const description =
+	"Build a Lereng coffee subscription: roaster's choice or your favourite, 200 g to 1 kg, any grind, every 1, 2 or 4 weeks. Save 10 to 15 percent, free shipping.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Subscribe", path: "/subscribe/" },
+];
+const beans = COFFEES.filter((coffee) => coffee.kind === "beans");
+const subFaq = FAQ.find((group) => group.title === "Subscriptions")!.items;
+const from = subscriptionPrice(ROASTERS_CHOICE_BASE, "200g", "whole", 4);
+const options = [
+	{ slug: "roasters-choice", name: "Roaster's choice", price: ROASTERS_CHOICE_BASE, color: "#2a1a12", note: "A different origin every delivery" },
+	...beans.map((coffee) => ({
+		slug: coffee.slug,
+		name: coffee.name,
+		price: coffee.price,
+		color: bagColor(coffee),
+		note: `${coffee.origins.map((key) => originByKey[key].name).join(" + ")} · ${roastLabel(coffee.roast)}`,
+	})),
+];
+const jsonLd = [
+	webPageNode({ path: "/subscribe/", name: title, description, hasBreadcrumb: true, mainEntity: nodeId("/subscribe/", "product") }),
+	productNode({
+		path: "/subscribe/",
+		name: "Lereng coffee subscription",
+		description: "Freshly roasted Indonesian single origin coffee delivered every 1, 2 or 4 weeks, with free shipping and 10 to 15 percent off every bag.",
+		images: [photo("beans-dark").src],
+		sku: "LRG-SUBSCRIPTION",
+		brand: "Lereng Coffee Roasters",
+		category: "Coffee subscription",
+		price: from.perDelivery,
+		priceValidUntil: "2027-12-31",
+		offerExtra: {
+			priceSpecification: FREQUENCIES.map((frequency) => ({
+				"@type": "UnitPriceSpecification",
+				price: subscriptionPrice(ROASTERS_CHOICE_BASE, "200g", "whole", frequency.key).perDelivery,
+				priceCurrency: "IDR",
+				name: `Roaster's choice 200 g, ${frequency.label.toLowerCase()}`,
+				billingDuration: `P${frequency.key}W`,
+			})),
+		},
+	}),
+	faqNode("/subscribe/", subFaq),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} crumbs={crumbs}>
+	<main id="main">
+		<section class="sub-hero on-dark">
+			<div class="contour-bg"><Contour seed={52} color="#f4ecdf" opacity={0.12} width={1600} height={600} hills={[{ x: 0.85, y: 0.3, rings: 20, step: 24 }]} /></div>
+			<div class="container sub-hero-inner">
+				<Breadcrumbs crumbs={crumbs} tone="light" />
+				<h1>Build your <span class="wonk">subscription</span></h1>
+				<p class="lede">
+					Fresh coffee every 1, 2 or 4 weeks, roasted on the day it ships. Save 10 to 15 percent on every bag, free shipping on every delivery, pause or cancel any time. From {formatRupiah(from.perDelivery)} per delivery.
+				</p>
+			</div>
+		</section>
+
+		<div class="container builder">
+			<form class="builder-form" data-builder novalidate>
+				<fieldset class="b-step">
+					<legend><span class="b-num">1</span> Choose your coffee</legend>
+					<div class="coffee-options">
+						{
+							options.map((option, index) => (
+								<label class:list={["co-opt", index === 0 && "co-feature"]}>
+									<input type="radio" name="coffee" value={option.slug} checked={index === 0} data-price={option.price} data-name={option.name} data-color={option.color} />
+									<span class="co-dot" style={`background:${option.color}`} aria-hidden="true" />
+									<span class="co-text">
+										<strong>{option.name}</strong>
+										<small>{option.note}</small>
+									</span>
+									<span class="co-price">{formatRupiah(option.price)}<small>/200 g</small></span>
+								</label>
+							))
+						}
+					</div>
+				</fieldset>
+
+				<fieldset class="b-step seg-step">
+					<legend><span class="b-num">2</span> Bag size</legend>
+					<div class="seg">
+						{
+							BEAN_SIZES.map((size, index) => (
+								<label>
+									<input type="radio" name="size" value={size.key} checked={index === 0} />
+									<span>{size.label}</span>
+									<small>{size.note}</small>
+								</label>
+							))
+						}
+					</div>
+				</fieldset>
+
+				<fieldset class="b-step seg-step">
+					<legend><span class="b-num">3</span> Grind</legend>
+					<div class="seg">
+						{
+							GRINDS.map((grind, index) => (
+								<label>
+									<input type="radio" name="grind" value={grind.key} checked={index === 0} />
+									<span>{grind.label}</span>
+									<small data-fee={grind.key}>{grind.fee ? `+ ${formatRupiah(grindFee(grind.key, "200g"))}` : grind.note}</small>
+								</label>
+							))
+						}
+					</div>
+				</fieldset>
+
+				<fieldset class="b-step seg-step">
+					<legend><span class="b-num">4</span> How often</legend>
+					<div class="seg freq-seg">
+						{
+							FREQUENCIES.map((frequency) => (
+								<label>
+									<input type="radio" name="frequency" value={frequency.key} checked={frequency.key === 2} />
+									<span>{frequency.label}</span>
+									<small>Save {Math.round(frequency.discount * 100)}%</small>
+								</label>
+							))
+						}
+					</div>
+				</fieldset>
+			</form>
+
+			<aside class="summary" aria-labelledby="summary-title" data-summary>
+				<div class="sum-card">
+					<div class="sum-art">
+						<div class="sum-art-item" data-art="roasters-choice">
+							<svg viewBox="0 0 240 320" role="img" aria-label="Roaster's choice coffee bag">
+								<ellipse cx="120" cy="298" rx="88" ry="9" fill="#2a1a12" opacity="0.16" />
+								<path d="M44 46 C44 40 48 36 54 36 H186 C192 36 196 40 196 46 L204 270 C204 280 198 286 188 286 H52 C42 286 36 280 36 270 Z" fill="#2a1a12" />
+								<g fill="none" stroke="#e0a345" stroke-width="1.2" opacity=".55">
+									<path d="M50 120c30-20 60-40 90-30s40 30 56 24" /><path d="M46 140c30-18 64-36 94-26s40 28 58 22" /><path d="M44 160c32-16 66-32 96-22s40 26 60 20" />
+								</g>
+								<rect x="58" y="176" width="124" height="84" rx="14" fill="#f4ecdf" />
+								<text x="120" y="196" text-anchor="middle" style="font: 700 9px var(--font-body); letter-spacing: .32em" fill="#2a1a12">LERENG</text>
+								<text x="120" y="224" text-anchor="middle" style="font: 600 22px var(--font-display); font-variation-settings: 'SOFT' 100, 'WONK' 1" fill="#a8431f">Roaster's</text>
+								<text x="120" y="246" text-anchor="middle" style="font: italic 15px var(--font-display)" fill="#43291d">choice</text>
+							</svg>
+						</div>
+						{
+							beans.map((coffee) => (
+								<div class="sum-art-item" data-art={coffee.slug} hidden>
+									<BagArt coffee={coffee} labelled />
+								</div>
+							))
+						}
+					</div>
+					<h2 id="summary-title">Your subscription</h2>
+					<dl class="sum-list">
+						<div><dt>Coffee</dt><dd data-sum="coffee">Roaster's choice</dd></div>
+						<div><dt>Bag</dt><dd data-sum="size">200 g</dd></div>
+						<div><dt>Grind</dt><dd data-sum="grind">Whole bean</dd></div>
+						<div><dt>Delivery</dt><dd data-sum="frequency">Every 2 weeks</dd></div>
+						<div><dt>First roast</dt><dd data-sum="first">Tuesday</dd></div>
+					</dl>
+					<div class="sum-price">
+						<p class="sum-full"><s data-sum="full">{formatRupiah(coffeePrice(ROASTERS_CHOICE_BASE, "200g"))}</s> <span class="badge badge-leaf" data-sum="discount">Save 12%</span></p>
+						<p class="sum-per"><span class="price" data-sum="per">{formatRupiah(subscriptionPrice(ROASTERS_CHOICE_BASE, "200g", "whole", 2).perDelivery)}</span> <span>per delivery</span></p>
+						<p class="sum-save" data-sum="save" aria-live="polite">You save Rp 14.000 per delivery</p>
+						<p class="sum-ship"><Icon name="truck" size={16} /> Free shipping on every delivery</p>
+					</div>
+					<button class="btn btn-clay btn-block" type="button" data-sub-add><Icon name="repeat" size={18} /> <span data-sub-label>Add subscription to bag</span></button>
+					<p class="sum-note">You pay for the first delivery at checkout. Skip, pause or cancel any time before a roast day.</p>
+				</div>
+			</aside>
+		</div>
+
+		<section class="section how" aria-labelledby="how-title">
+			<div class="container">
+				<h2 id="how-title">How it works</h2>
+				<ol class="how-grid">
+					<li><Icon name="sparkle" size={28} /><h3>Pick once</h3><p>Choose a coffee or let our head roaster pick a different origin each time, following your roast preference.</p></li>
+					<li><Icon name="flame" size={28} /><h3>Roasted on ship day</h3><p>We roast your coffee on Tuesday or Friday and ship it the same afternoon with JNE, free of charge.</p></li>
+					<li><Icon name="calendar" size={28} /><h3>Stay in control</h3><p>Change coffee, skip a delivery, pause or cancel from the link in every shipping email. No minimum, no fee.</p></li>
+				</ol>
+			</div>
+		</section>
+
+		<section class="section sub-faq" aria-labelledby="sub-faq-title">
+			<div class="container faq-grid">
+				<div>
+					<p class="eyebrow">Questions</p>
+					<h2 id="sub-faq-title">Subscription FAQ</h2>
+					<p class="muted">More answers on our <a class="text-link" href={href("/faq/")}>FAQ page</a>.</p>
+				</div>
+				<div class="faq-list">
+					{
+						subFaq.map((item, index) => (
+							<div class="acc">
+								<h3>
+									<button type="button" aria-expanded={index === 0 ? "true" : "false"} aria-controls={`sfaq-${index}`} data-acc>
+										{item.question}
+										<Icon name="chevronDown" size={20} />
+									</button>
+								</h3>
+								<div class="acc-panel" id={`sfaq-${index}`} hidden={index !== 0}>
+									<p>{item.answer}</p>
+								</div>
+							</div>
+						))
+					}
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.sub-hero {
+		position: relative;
+		overflow: hidden;
+		background: var(--leaf-deep);
+		color: var(--on-dark);
+		padding-block: var(--space-5) var(--space-9);
+	}
+	.sub-hero-inner {
+		position: relative;
+	}
+	.sub-hero h1 {
+		color: var(--cream);
+		margin-block: var(--space-5) var(--space-4);
+	}
+	.sub-hero .lede {
+		color: #e4ebe1;
+	}
+	.builder {
+		display: grid;
+		grid-template-columns: 1fr 400px;
+		gap: var(--space-7);
+		align-items: start;
+		margin-top: calc(var(--space-8) * -1);
+		position: relative;
+		padding-bottom: var(--space-8);
+	}
+	.builder-form {
+		display: grid;
+		gap: var(--space-5);
+	}
+	.b-step {
+		margin: 0;
+		padding: var(--space-6);
+		border: 1px solid var(--line);
+		border-radius: var(--r-xl);
+		background: var(--paper);
+		min-width: 0;
+	}
+	.b-step:first-child {
+		box-shadow: var(--shadow-2);
+	}
+	.b-step legend {
+		float: left;
+		width: 100%;
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 1;
+		font-size: var(--step-2);
+		font-weight: 560;
+		margin-bottom: var(--space-5);
+		padding: 0;
+	}
+	.b-step legend + * {
+		clear: both;
+	}
+	.b-num {
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 50%;
+		background: var(--brown);
+		color: var(--cream);
+		font-family: var(--font-body);
+		font-size: 1rem;
+		font-weight: 700;
+	}
+	.coffee-options {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-2);
+	}
+	.co-opt {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		min-height: 64px;
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--r-md);
+		border: 1.5px solid var(--line-strong);
+		background: #fff;
+		cursor: pointer;
+		transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out);
+	}
+	.co-opt:hover {
+		border-color: var(--brown);
+	}
+	.co-opt:active {
+		transform: scale(0.99);
+	}
+	.co-opt input {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		margin: 0;
+		cursor: pointer;
+	}
+	.co-opt:has(input:focus-visible) {
+		outline: 3px solid var(--clay);
+		outline-offset: 2px;
+	}
+	.co-opt:has(input:checked) {
+		border-color: var(--brown);
+		background: var(--cream);
+		box-shadow: inset 0 0 0 1px var(--brown);
+	}
+	.co-feature {
+		grid-column: 1 / -1;
+		min-height: 76px;
+		background: var(--sand);
+	}
+	.co-dot {
+		flex: none;
+		width: 18px;
+		height: 24px;
+		border-radius: 4px 4px 6px 6px;
+	}
+	.co-text {
+		flex: 1;
+		display: grid;
+		line-height: 1.3;
+		min-width: 0;
+	}
+	.co-text small {
+		color: var(--muted);
+		font-size: 0.8125rem;
+	}
+	.co-price {
+		font-weight: 700;
+		font-size: var(--step--1);
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+	}
+	.co-price small {
+		display: block;
+		font-weight: 500;
+		color: var(--muted);
+	}
+	.seg-step .seg label {
+		flex: 1 1 140px;
+	}
+
+	/* Summary */
+	.summary {
+		position: sticky;
+		top: 96px;
+	}
+	.sum-card {
+		padding: var(--space-6);
+		border-radius: var(--r-xl);
+		background: var(--paper);
+		box-shadow: var(--shadow-3);
+		border: 1px solid var(--line);
+	}
+	.sum-art {
+		display: grid;
+		place-items: center;
+		height: 210px;
+		margin: calc(var(--space-6) * -1) calc(var(--space-6) * -1) var(--space-5);
+		border-radius: var(--r-xl) var(--r-xl) 0 0;
+		background: var(--cream-2);
+		overflow: hidden;
+	}
+	.sum-art-item {
+		width: 120px;
+		animation: bag-in var(--dur-3) var(--ease-spring);
+	}
+	.sum-art-item[hidden] {
+		display: none;
+	}
+	@keyframes bag-in {
+		from {
+			opacity: 0;
+			transform: translateY(14px) rotate(-6deg);
+		}
+	}
+	.sum-card h2 {
+		font-size: var(--step-2);
+		margin-bottom: var(--space-4);
+	}
+	.sum-list {
+		margin: 0 0 var(--space-5);
+		display: grid;
+	}
+	.sum-list div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-4);
+		padding-block: var(--space-2);
+		border-bottom: 1px dashed var(--line-strong);
+	}
+	.sum-list dt {
+		color: var(--muted);
+	}
+	.sum-list dd {
+		margin: 0;
+		font-weight: 600;
+		text-align: right;
+	}
+	.sum-price {
+		margin-bottom: var(--space-5);
+	}
+	.sum-full {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		color: var(--muted);
+	}
+	.sum-per {
+		display: flex;
+		align-items: baseline;
+		gap: var(--space-2);
+		margin-top: var(--space-1);
+	}
+	.sum-per .price {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 1;
+		font-size: var(--step-4);
+		font-weight: 600;
+	}
+	.sum-save {
+		color: var(--leaf);
+		font-weight: 700;
+	}
+	.sum-ship {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		margin-top: var(--space-2);
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.sum-card .btn:global(.is-added) {
+		--btn-bg: var(--leaf);
+	}
+	.sum-note {
+		margin-top: var(--space-3);
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	/* How */
+	.how {
+		background: var(--paper);
+	}
+	.how h2 {
+		margin-bottom: var(--space-6);
+	}
+	.how-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--space-5);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.how-grid li {
+		padding: var(--space-6);
+		border-radius: var(--r-lg);
+		background: var(--cream);
+	}
+	.how-grid :global(svg) {
+		color: var(--clay-ink);
+		margin-bottom: var(--space-4);
+	}
+	.how-grid h3 {
+		margin-bottom: var(--space-2);
+	}
+	.how-grid p {
+		color: var(--muted);
+	}
+
+	/* FAQ */
+	.faq-grid {
+		display: grid;
+		grid-template-columns: 1fr 1.6fr;
+		gap: var(--space-7);
+	}
+	.faq-grid h2 {
+		margin-bottom: var(--space-3);
+	}
+	.acc {
+		border-bottom: 1px solid var(--line);
+	}
+	.acc h3 {
+		font-family: var(--font-body);
+		font-size: var(--step-1);
+		font-weight: 600;
+		letter-spacing: 0;
+	}
+	.acc button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+		width: 100%;
+		min-height: 64px;
+		padding: var(--space-3) 0;
+		border: 0;
+		background: none;
+		text-align: left;
+		font-weight: 600;
+	}
+	.acc button:hover {
+		color: var(--clay-ink);
+	}
+	.acc button :global(svg) {
+		flex: none;
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.acc button[aria-expanded="true"] :global(svg) {
+		transform: rotate(180deg);
+	}
+	.acc-panel {
+		padding-bottom: var(--space-5);
+		color: var(--muted);
+		max-width: 62ch;
+	}
+
+	@media (max-width: 1100px) {
+		.builder {
+			grid-template-columns: 1fr;
+		}
+		.summary {
+			position: static;
+		}
+		.sum-card {
+			display: grid;
+			grid-template-columns: 200px 1fr;
+			column-gap: var(--space-6);
+		}
+		.sum-art {
+			grid-row: span 5;
+			height: auto;
+			margin: 0;
+			border-radius: var(--r-lg);
+		}
+	}
+	@media (max-width: 760px) {
+		.coffee-options {
+			grid-template-columns: 1fr;
+		}
+		.b-step {
+			padding: var(--space-5);
+		}
+		.sum-card {
+			display: block;
+			padding: var(--space-5);
+		}
+		.sum-art {
+			height: 180px;
+			margin: calc(var(--space-5) * -1) calc(var(--space-5) * -1) var(--space-5);
+			border-radius: var(--r-xl) var(--r-xl) 0 0;
+		}
+		.how-grid,
+		.faq-grid {
+			grid-template-columns: 1fr;
+		}
+		.faq-grid {
+			gap: var(--space-4);
+		}
+	}
+</style>
+
+<script>
+	import { formatRupiah, href } from "@showcase/seo";
+	import { sizeLabel, grindLabel } from "../lib/lines";
+	import { type BeanSize, FREQUENCIES, type Frequency, type Grind, grindFee, subscriptionPrice } from "../lib/pricing";
+	import { addLine, bumpBag, showToast } from "../scripts/cart";
+
+	const form = document.querySelector<HTMLFormElement>("[data-builder]")!;
+	const sum = (key: string) => document.querySelector<HTMLElement>(`[data-sum="${key}"]`)!;
+	const addBtn = document.querySelector<HTMLButtonElement>("[data-sub-add]")!;
+	const addLabel = document.querySelector<HTMLElement>("[data-sub-label]")!;
+
+	const preset = new URLSearchParams(location.search).get("coffee");
+	if (preset) {
+		const input = form.querySelector<HTMLInputElement>(`input[name="coffee"][value="${CSS.escape(preset)}"]`);
+		if (input) input.checked = true;
+	}
+
+	/** The next Tuesday or Friday roast day after today. */
+	function nextRoastDay() {
+		const date = new Date();
+		date.setHours(12, 0, 0, 0);
+		for (let i = 1; i <= 7; i += 1) {
+			const candidate = new Date(date);
+			candidate.setDate(date.getDate() + i);
+			if (candidate.getDay() === 2 || candidate.getDay() === 5) {
+				return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" }).format(candidate);
+			}
+		}
+		return "Next roast day";
+	}
+
+	function state() {
+		const coffee = form.querySelector<HTMLInputElement>('input[name="coffee"]:checked')!;
+		const size = (form.querySelector<HTMLInputElement>('input[name="size"]:checked')?.value ?? "200g") as BeanSize;
+		const grind = (form.querySelector<HTMLInputElement>('input[name="grind"]:checked')?.value ?? "whole") as Grind;
+		const frequency = Number(form.querySelector<HTMLInputElement>('input[name="frequency"]:checked')?.value ?? 2) as Frequency;
+		return { coffee, size, grind, frequency };
+	}
+
+	function render() {
+		const { coffee, size, grind, frequency } = state();
+		const price = subscriptionPrice(Number(coffee.dataset.price), size, grind, frequency);
+		const plan = FREQUENCIES.find((option) => option.key === frequency)!;
+		sum("coffee").textContent = coffee.dataset.name ?? "";
+		sum("size").textContent = sizeLabel(size);
+		sum("grind").textContent = grind === "whole" ? "Whole bean" : grindLabel(grind);
+		sum("frequency").textContent = plan.label;
+		sum("first").textContent = nextRoastDay();
+		sum("full").textContent = formatRupiah(price.full);
+		sum("discount").textContent = `Save ${Math.round(price.discount * 100)}%`;
+		sum("per").textContent = formatRupiah(price.perDelivery);
+		sum("save").textContent = `You save ${formatRupiah(price.saving)} per delivery, ${formatRupiah(price.savingPerYear)} a year`;
+		document.querySelectorAll<HTMLElement>("[data-art]").forEach((art) => (art.hidden = art.dataset.art !== coffee.value));
+		form.querySelectorAll<HTMLElement>("[data-fee]").forEach((fee) => {
+			const amount = grindFee(fee.dataset.fee as Grind, size);
+			if (amount) fee.textContent = `+ ${formatRupiah(amount)}`;
+		});
+	}
+
+	addBtn.addEventListener("click", () => {
+		const { coffee, size, grind, frequency } = state();
+		const price = subscriptionPrice(Number(coffee.dataset.price), size, grind, frequency);
+		const plan = FREQUENCIES.find((option) => option.key === frequency)!;
+		const variant = `${sizeLabel(size)}, ${grind === "whole" ? "whole bean" : `${grindLabel(grind)} grind`}, ${plan.label.toLowerCase()}`;
+		addLine({
+			id: `sub:${coffee.value}:${size}:${grind}:${frequency}`,
+			kind: "subscription",
+			slug: coffee.value,
+			name: `Subscription: ${coffee.dataset.name}`,
+			variant,
+			unitPrice: price.perDelivery,
+			fullPrice: price.full,
+			qty: 1,
+			href: href(`/subscribe/?coffee=${coffee.value}`),
+			color: coffee.dataset.color,
+		});
+		bumpBag();
+		showToast({ title: "Subscription added", text: variant, actionHref: href("/cart/"), actionLabel: "View bag" });
+		addBtn.classList.add("is-added");
+		addLabel.textContent = "Added to your bag";
+		setTimeout(() => {
+			addBtn.classList.remove("is-added");
+			addLabel.textContent = "Add subscription to bag";
+		}, 1800);
+	});
+
+	form.addEventListener("change", render);
+	render();
+
+	document.querySelectorAll<HTMLButtonElement>("[data-acc]").forEach((button) =>
+		button.addEventListener("click", () => {
+			const open = button.getAttribute("aria-expanded") === "true";
+			button.setAttribute("aria-expanded", String(!open));
+			document.getElementById(button.getAttribute("aria-controls")!)!.hidden = open;
+		}),
+	);
+</script>

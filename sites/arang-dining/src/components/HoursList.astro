@@ -1,0 +1,82 @@
+---
+import { HOURS } from "../data/site";
+---
+
+<dl class="hours" data-hours>
+	{
+		HOURS.map((period) => (
+			<div class="hours__row" data-days={period.days.join(",")}>
+				<dt>
+					{period.label}
+					{period.note && <span>{period.note}</span>}
+				</dt>
+				<dd>
+					{period.opens} to {period.closes === "24:00" ? "00:00" : period.closes}
+				</dd>
+			</div>
+		))
+	}
+	<div class="hours__row hours__row--closed" data-days="Monday">
+		<dt>Monday<span>Closed all day</span></dt>
+		<dd>Closed</dd>
+	</div>
+</dl>
+
+<style>
+	.hours {
+		display: grid;
+		margin: 0;
+	}
+
+	.hours__row {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: var(--space-4);
+		padding-block: var(--space-3);
+		border-bottom: 1px dotted rgb(201 164 106 / 0.35);
+	}
+
+	dt {
+		display: grid;
+		font-weight: 500;
+	}
+
+	dt span {
+		font-weight: 380;
+		font-size: var(--step--1);
+		color: var(--smoke-400);
+	}
+
+	dd {
+		margin: 0;
+		font-variant-numeric: tabular-nums;
+		color: var(--brass);
+		white-space: nowrap;
+	}
+
+	.hours__row--closed dd {
+		color: var(--smoke-400);
+	}
+
+	.hours__row.is-today dt::after {
+		content: "Today";
+		justify-self: start;
+		margin-top: var(--space-1);
+		padding: 0 8px;
+		border-radius: var(--radius-pill);
+		background: var(--ember);
+		color: var(--char-950);
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+</style>
+
+<script>
+	const day = new Intl.DateTimeFormat("en-US", { weekday: "long" }).format(new Date());
+	document.querySelectorAll<HTMLElement>("[data-hours] .hours__row").forEach((row) => {
+		if (row.dataset.days?.split(",").includes(day)) row.classList.add("is-today");
+	});
+</script>

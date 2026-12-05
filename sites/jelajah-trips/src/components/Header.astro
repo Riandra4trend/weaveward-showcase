@@ -1,0 +1,340 @@
+---
+import { href } from "@showcase/seo";
+import { DESTINATIONS } from "../data/destinations";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+const path = Astro.url.pathname;
+const links = [
+	{ label: "Destinations", path: "/destinations/" },
+	{ label: "Experiences", path: "/experiences/" },
+	{ label: "Trip planner", path: "/planner/" },
+	{ label: "Help", path: "/help/" },
+];
+const isCurrent = (target: string) => path.startsWith(href(target));
+---
+
+<header class="site-header">
+	<div class="wrap bar">
+		<a class="brand" href={href("/")} aria-label="Jelajah Trips home"><Logo /></a>
+		<nav class="main-nav" aria-label="Main">
+			<ul>
+				{
+					links.map((link) => (
+						<li>
+							<a href={href(link.path)} aria-current={isCurrent(link.path) ? "page" : undefined}>
+								{link.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+		<div class="actions">
+			<a class="saved-link" href={href("/wishlist/")} aria-label="Saved trips">
+				<Icon name="heart" />
+				<span class="saved-label">Saved</span>
+				<span class="count" data-saved-count hidden>0</span>
+			</a>
+			<a class="btn btn--sun btn--sm find" href={href("/experiences/")}><Icon name="search" />Find a trip</a>
+			<button class="icon-btn menu-btn" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="site-drawer" data-drawer-open>
+				<Icon name="menu" />
+			</button>
+		</div>
+	</div>
+</header>
+
+<dialog class="drawer" id="site-drawer" aria-label="Menu" data-drawer>
+	<div class="drawer-inner">
+		<div class="drawer-top">
+			<Logo />
+			<button class="icon-btn" type="button" aria-label="Close menu" data-drawer-close><Icon name="x" /></button>
+		</div>
+		<nav aria-label="Mobile">
+			<ul class="drawer-links">
+				{
+					links.map((link) => (
+						<li>
+							<a href={href(link.path)} aria-current={isCurrent(link.path) ? "page" : undefined}>
+								{link.label}
+								<Icon name="arrow-right" />
+							</a>
+						</li>
+					))
+				}
+				<li>
+					<a href={href("/wishlist/")}>Saved trips <Icon name="arrow-right" /></a>
+				</li>
+			</ul>
+		</nav>
+		<p class="drawer-label">Where to?</p>
+		<ul class="drawer-dest">
+			{
+				DESTINATIONS.map((item) => (
+					<li>
+						<a href={href(`/destinations/${item.slug}/`)}>{item.name}</a>
+					</li>
+				))
+			}
+		</ul>
+		<p class="drawer-note">Chat with us every day, 06:00 to 22:00 WIB</p>
+	</div>
+</dialog>
+
+<style>
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 50;
+		background: rgb(245 239 228 / 0.88);
+		backdrop-filter: saturate(1.4) blur(14px);
+		-webkit-backdrop-filter: saturate(1.4) blur(14px);
+		border-bottom: 1px solid rgb(217 205 183 / 0.7);
+	}
+
+	.bar {
+		display: flex;
+		align-items: center;
+		gap: var(--s-5);
+		height: var(--header-h);
+	}
+
+	.brand {
+		text-decoration: none;
+		display: inline-flex;
+		min-height: 44px;
+		align-items: center;
+	}
+
+	.main-nav {
+		margin-left: auto;
+	}
+
+	.main-nav ul {
+		display: flex;
+		gap: var(--s-1);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.main-nav a {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 var(--s-3);
+		border-radius: var(--r-pill);
+		font-weight: 600;
+		color: var(--jungle-900);
+		text-decoration: none;
+		transition: background-color var(--fast) var(--ease-out);
+	}
+
+	.main-nav a:hover {
+		background: var(--sand-200);
+	}
+
+	.main-nav a[aria-current="page"]::after {
+		content: "";
+		position: absolute;
+		left: var(--s-3);
+		right: var(--s-3);
+		bottom: 6px;
+		border-top: 2.5px dashed var(--sunrise);
+	}
+
+	.actions {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.saved-link {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 44px;
+		padding: 0 var(--s-3);
+		border-radius: var(--r-pill);
+		color: var(--jungle-900);
+		font-weight: 600;
+		text-decoration: none;
+		transition: background-color var(--fast) var(--ease-out);
+	}
+
+	.saved-link:hover {
+		background: var(--sand-200);
+	}
+
+	.saved-link :global(svg) {
+		width: 20px;
+		height: 20px;
+	}
+
+	.count {
+		display: inline-grid;
+		place-items: center;
+		min-width: 22px;
+		height: 22px;
+		padding: 0 6px;
+		border-radius: var(--r-pill);
+		background: var(--sunrise);
+		color: var(--jungle-900);
+		font-size: 0.75rem;
+		font-weight: 750;
+	}
+
+	.count.is-bumped {
+		animation: bump var(--slow) var(--ease-out);
+	}
+
+	@keyframes bump {
+		40% {
+			transform: scale(1.35);
+		}
+	}
+
+	.menu-btn {
+		display: none;
+	}
+
+	@media (max-width: 1023px) {
+		.main-nav,
+		.find {
+			display: none;
+		}
+
+		.actions {
+			margin-left: auto;
+		}
+
+		.menu-btn {
+			display: inline-grid;
+		}
+	}
+
+	@media (max-width: 520px) {
+		.saved-label {
+			display: none;
+		}
+	}
+
+	/* drawer */
+	.drawer {
+		width: min(420px, 100vw);
+		max-width: 100vw;
+		height: 100dvh;
+		max-height: 100dvh;
+		margin: 0 0 0 auto;
+		padding: 0;
+		border: 0;
+		background: var(--sand);
+		color: var(--ink);
+		box-shadow: var(--shadow-3);
+	}
+
+	.drawer::backdrop {
+		background: rgb(11 42 31 / 0.5);
+	}
+
+	.drawer[open] {
+		animation: drawer-in var(--slow) var(--ease-out);
+	}
+
+	.drawer[open]::backdrop {
+		animation: fade-in var(--slow) var(--ease-out);
+	}
+
+	@keyframes drawer-in {
+		from {
+			transform: translateX(100%);
+		}
+	}
+
+	@keyframes fade-in {
+		from {
+			opacity: 0;
+		}
+	}
+
+	.drawer-inner {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-5);
+		min-height: 100%;
+		padding: var(--s-4) var(--s-5) var(--s-6);
+	}
+
+	.drawer-top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.drawer-links {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--line);
+	}
+
+	.drawer-links a {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 60px;
+		border-bottom: 1px solid var(--line);
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-weight: 700;
+		color: var(--jungle-900);
+		text-decoration: none;
+	}
+
+	.drawer-links a[aria-current="page"] {
+		color: var(--sunrise-ink);
+	}
+
+	.drawer-links :global(svg) {
+		width: 22px;
+		height: 22px;
+		color: var(--sunrise);
+	}
+
+	.drawer-label {
+		font-size: var(--step--1);
+		font-weight: 650;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--sunrise-ink);
+	}
+
+	.drawer-dest {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: calc(-1 * var(--s-3)) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.drawer-dest a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 var(--s-4);
+		border: 1.5px solid var(--line);
+		border-radius: var(--r-pill);
+		background: var(--sand-50);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.drawer-note {
+		margin-top: auto;
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+</style>

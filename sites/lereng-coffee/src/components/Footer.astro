@@ -1,0 +1,209 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { CAFE, SITE } from "../data/site";
+import Contour from "./Contour.astro";
+import Logo from "./Logo.astro";
+
+const columns = [
+	{
+		title: "Shop",
+		links: [
+			{ label: "All coffee", path: "/shop/?type=beans" },
+			{ label: "Drip bags", path: "/shop/?type=dripbag" },
+			{ label: "Brewing gear", path: "/shop/?type=gear" },
+			{ label: "Subscriptions", path: "/subscribe/" },
+			{ label: "Find your coffee", path: "/quiz/" },
+		],
+	},
+	{
+		title: "Learn",
+		links: [
+			{ label: "Origins map", path: "/origins/" },
+			{ label: "Brew guides", path: "/brew/" },
+			{ label: "V60 recipe", path: "/brew/v60/" },
+			{ label: "French press recipe", path: "/brew/french-press/" },
+			{ label: "Kopi tubruk recipe", path: "/brew/tubruk/" },
+		],
+	},
+	{
+		title: "Help",
+		links: [
+			{ label: "FAQ", path: "/faq/" },
+			{ label: "Shipping and returns", path: "/faq/#orders-and-shipping" },
+			{ label: "Roastery cafe", path: "/cafe/" },
+			{ label: "Your bag", path: "/cart/" },
+		],
+	},
+];
+---
+
+<footer class="site-footer on-dark">
+	<div class="contour-bg">
+		<Contour seed={41} color="#f4ecdf" opacity={0.08} width={1600} height={700} hills={[{ x: 0.85, y: 0.2, rings: 18, step: 30 }, { x: 0.1, y: 1, rings: 14, step: 34 }]} />
+	</div>
+	<div class="container footer-grid">
+		<div class="footer-brand">
+			<a href={href("/")} class="footer-logo" aria-label="Lereng Coffee Roasters home"><Logo tone="light" /></a>
+			<p>{SITE.tagline}</p>
+			<address>
+				{SITE.address.streetAddress}, {SITE.address.addressLocality} {SITE.address.postalCode}<br />
+				<a href={`mailto:${SITE.email}`}>{SITE.email}</a><br />
+				<a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a>
+			</address>
+			<p class="footer-hours">Cafe open daily from {CAFE.hours[0].opens}. Roasting {CAFE.roastDays}.</p>
+		</div>
+		{
+			columns.map((column) => (
+				<nav class="footer-col" aria-label={column.title}>
+					<h2>{column.title}</h2>
+					<ul>
+						{column.links.map((link) => (
+							<li>
+								<a href={href(link.path)}>{link.label}</a>
+							</li>
+						))}
+					</ul>
+				</nav>
+			))
+		}
+	</div>
+	<div class="container footer-pay">
+		<div>
+			<h2>We ship with</h2>
+			<ul class="label-row"><li>JNE</li><li>SiCepat</li><li>GoSend Instant (Bandung)</li></ul>
+		</div>
+		<div>
+			<h2>Pay with</h2>
+			<ul class="label-row"><li>QRIS</li><li>BCA VA</li><li>Mandiri VA</li><li>BNI VA</li><li>GoPay</li><li>OVO</li><li>DANA</li><li>ShopeePay</li></ul>
+		</div>
+	</div>
+	<div class="container footer-base">
+		<p class="demo-notice">{DEMO_NOTICE}</p>
+		<p>&copy; 2026 Lereng Coffee Roasters, Bandung. A Weaveward showcase project.</p>
+	</div>
+</footer>
+
+<style>
+	.site-footer {
+		position: relative;
+		overflow: hidden;
+		background: var(--brown);
+		color: var(--on-dark);
+		padding-block: var(--space-9) var(--space-6);
+		margin-top: 0;
+	}
+	.footer-grid {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1.6fr repeat(3, 1fr);
+		gap: var(--space-7);
+	}
+	.footer-logo {
+		display: inline-block;
+		text-decoration: none;
+		margin-bottom: var(--space-5);
+	}
+	.footer-brand p {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 1;
+		font-size: var(--step-2);
+		line-height: 1.2;
+		max-width: 24ch;
+	}
+	.footer-brand address {
+		font-style: normal;
+		margin-top: var(--space-5);
+		color: var(--on-dark-muted);
+		line-height: 1.9;
+	}
+	.footer-brand address a {
+		color: var(--on-dark);
+		display: inline-block;
+		padding-block: 2px;
+	}
+	.footer-brand .footer-hours {
+		font-family: var(--font-body);
+		font-size: var(--step--1);
+		color: var(--on-dark-muted);
+		margin-top: var(--space-3);
+	}
+	h2 {
+		font-family: var(--font-body);
+		font-size: 0.8125rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--honey);
+		margin-bottom: var(--space-4);
+	}
+	.footer-col ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 2px;
+	}
+	.footer-col a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
+		color: var(--on-dark);
+		text-decoration: none;
+		transition: color var(--dur-1) var(--ease-out), transform var(--dur-2) var(--ease-out);
+	}
+	.footer-col a:hover {
+		color: var(--honey);
+		transform: translateX(3px);
+	}
+	.footer-pay {
+		position: relative;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-6) var(--space-8);
+		margin-top: var(--space-8);
+		padding-top: var(--space-6);
+		border-top: 1px solid rgb(244 236 223 / 0.16);
+	}
+	.label-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.label-row li {
+		padding: 6px 12px;
+		border-radius: var(--r-sm);
+		border: 1px solid rgb(244 236 223 / 0.25);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+	.footer-base {
+		position: relative;
+		display: grid;
+		gap: var(--space-2);
+		margin-top: var(--space-6);
+		padding-top: var(--space-5);
+		border-top: 1px solid rgb(244 236 223 / 0.16);
+		color: var(--on-dark-muted);
+		font-size: var(--step--1);
+	}
+	.demo-notice {
+		color: var(--on-dark);
+	}
+	@media (max-width: 1000px) {
+		.footer-grid {
+			grid-template-columns: repeat(3, 1fr);
+		}
+		.footer-brand {
+			grid-column: 1 / -1;
+		}
+	}
+	@media (max-width: 560px) {
+		.footer-grid {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--space-6) var(--space-5);
+		}
+	}
+</style>

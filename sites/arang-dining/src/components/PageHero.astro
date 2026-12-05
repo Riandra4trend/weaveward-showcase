@@ -1,0 +1,100 @@
+---
+import type { Crumb } from "@showcase/seo";
+import Breadcrumbs from "./Breadcrumbs.astro";
+import Photo from "./Photo.astro";
+
+interface Props {
+	crumbs: Crumb[];
+	eyebrow: string;
+	title: string;
+	/** Words set in brass italic after the title. */
+	accent?: string;
+	lead: string;
+	photo?: string;
+	alt?: string;
+	position?: string;
+	/** A shorter band for utility pages such as the booking flow. */
+	compact?: boolean;
+}
+
+const { crumbs, eyebrow, title, accent, lead, photo, alt = "", position, compact = false } = Astro.props;
+---
+
+<section class:list={["page-hero", { "page-hero--compact": compact, "page-hero--photo": photo }]}>
+	{
+		photo && (
+			<div class="page-hero__media">
+				<Photo src={photo} alt={alt} position={position} sizes="100vw" widths={[640, 1024, 1600, 2000]} eager />
+			</div>
+		)
+	}
+	<div class="page-hero__body wrap">
+		<Breadcrumbs crumbs={crumbs} />
+		<p class="eyebrow">{eyebrow}</p>
+		<h1>
+			{title}
+			{accent && <em class="display-italic"> {accent}</em>}
+		</h1>
+		<p class="lead">{lead}</p>
+		<slot />
+	</div>
+</section>
+
+<style>
+	.page-hero {
+		position: relative;
+		display: flex;
+		align-items: flex-end;
+		min-height: clamp(420px, 62vh, 640px);
+		padding-top: calc(var(--header-h) + var(--space-6));
+		padding-bottom: var(--space-8);
+		isolation: isolate;
+		background: radial-gradient(80% 120% at 85% 0%, rgb(226 104 60 / 0.16), transparent 60%), var(--char-950);
+	}
+
+	.page-hero--compact {
+		min-height: 0;
+		padding-bottom: var(--space-7);
+	}
+
+	.page-hero__media {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+	}
+
+	.page-hero__media :global(.photo) {
+		height: 100%;
+	}
+
+	.page-hero__media::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background:
+			linear-gradient(90deg, rgb(18 16 16 / 0.92) 0%, rgb(18 16 16 / 0.6) 45%, rgb(18 16 16 / 0.15) 100%),
+			linear-gradient(0deg, var(--char-950) 0%, rgb(18 16 16 / 0) 45%);
+	}
+
+	@media (max-width: 720px) {
+		.page-hero__media::after {
+			background: linear-gradient(0deg, var(--char-950) 8%, rgb(18 16 16 / 0.78) 55%, rgb(18 16 16 / 0.45) 100%);
+		}
+	}
+
+	.page-hero__body {
+		display: grid;
+		gap: var(--space-4);
+		justify-items: start;
+	}
+
+	.page-hero__body h1 {
+		max-width: 16ch;
+		font-size: clamp(2.5rem, 1.6rem + 4vw, 5rem);
+	}
+
+	.page-hero--compact h1 {
+		font-size: var(--step-4);
+		max-width: 22ch;
+	}
+</style>

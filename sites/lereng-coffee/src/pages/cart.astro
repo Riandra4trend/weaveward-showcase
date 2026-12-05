@@ -1,0 +1,573 @@
+---
+import { formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import ProductCard from "../components/ProductCard.astro";
+import { COFFEES } from "../data/coffees";
+import { POLICIES } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const title = "Your Bag";
+const description = "Review the coffee, drip bags, gear and subscriptions in your Lereng bag, change quantities and continue to checkout.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Bag", path: "/cart/" },
+];
+const suggestions = [...COFFEES].filter((coffee) => coffee.kind === "beans").sort((a, b) => b.rating.count - a.rating.count).slice(0, 3);
+const jsonLd = [webPageNode({ path: "/cart/", name: title, description, hasBreadcrumb: true })];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} crumbs={crumbs} noindex>
+	<main id="main" data-free-from={POLICIES.freeShippingFrom}>
+		<div class="container page-top">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1 class="cart-title">Your bag <span class="cart-count" data-cart-count></span></h1>
+		</div>
+
+		<div class="container cart-layout" data-cart-layout>
+			<section class="lines-wrap" aria-label="Items in your bag">
+				<ul class="lines" data-lines aria-busy="true">
+					{
+						[0, 1].map(() => (
+							<li class="line skeleton" aria-hidden="true">
+								<span class="sk sk-thumb" />
+								<span class="sk-col">
+									<span class="sk sk-line" />
+									<span class="sk sk-line short" />
+								</span>
+							</li>
+						))
+					}
+				</ul>
+				<a class="arrow-link back-link" href={href("/shop/")}><Icon name="arrowLeft" size={18} /> Keep shopping</a>
+			</section>
+
+			<aside class="summary" aria-labelledby="summary-title" data-summary>
+				<h2 id="summary-title">Order summary</h2>
+				<div class="free-ship" data-free>
+					<p data-free-text>Add {formatRupiah(POLICIES.freeShippingFrom)} for free JNE shipping</p>
+					<div class="free-bar" aria-hidden="true"><span data-free-bar></span></div>
+				</div>
+				<dl class="totals">
+					<div><dt>Subtotal</dt><dd data-subtotal>Rp 0</dd></div>
+					<div data-sub-saving-row hidden><dt>Subscription savings</dt><dd class="saving" data-sub-saving>Rp 0</dd></div>
+					<div><dt>Shipping</dt><dd data-shipping>Chosen at checkout</dd></div>
+					<div class="grand"><dt>Estimated total</dt><dd data-total>Rp 0</dd></div>
+				</dl>
+				<a class="btn btn-clay btn-block" href={href("/checkout/")} data-checkout><Icon name="lock" size={18} /> Go to checkout</a>
+				<ul class="pay-labels" aria-label="Payment methods">
+					<li>QRIS</li><li>Virtual account</li><li>GoPay</li><li>OVO</li><li>DANA</li>
+				</ul>
+				<p class="hint">Couriers: JNE, SiCepat, or GoSend Instant within Bandung.</p>
+			</aside>
+		</div>
+
+		<section class="container empty" data-empty hidden aria-labelledby="empty-title">
+			<svg viewBox="0 0 220 160" aria-hidden="true" class="empty-art">
+				<g fill="none" stroke="#c2552d" stroke-width="1.6" opacity=".5">
+					<path d="M0 130c30-6 50-40 80-60s60-20 80 0 30 40 60 44" /><path d="M0 145c30-4 50-30 80-46s60-16 80 0 30 32 60 36" />
+				</g>
+				<path d="M80 50h60l-4 76a6 6 0 0 1-6 6H90a6 6 0 0 1-6-6L80 50Z" fill="#ebdfcc" stroke="#2a1a12" stroke-width="2.5" />
+				<path d="M96 60V44a14 14 0 0 1 28 0v16" fill="none" stroke="#2a1a12" stroke-width="2.5" stroke-linecap="round" />
+				<path d="M98 92c4 4 20 4 24 0" fill="none" stroke="#2a1a12" stroke-width="2.5" stroke-linecap="round" />
+			</svg>
+			<h2 id="empty-title">Your bag is empty</h2>
+			<p>Nothing roasting for you yet. Start with a bestseller, or answer three questions and we will pick for you.</p>
+			<div class="empty-cta">
+				<a class="btn btn-clay" href={href("/shop/")}>Shop coffee</a>
+				<a class="btn btn-ghost" href={href("/quiz/")}><Icon name="sparkle" size={18} /> Find your coffee</a>
+			</div>
+			<div class="suggest">
+				<h3>Most reordered this month</h3>
+				<div class="suggest-grid">
+					{suggestions.map((coffee) => <ProductCard coffee={coffee} headingLevel="h3" />)}
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.cart-title {
+		font-size: var(--step-5);
+		margin-block: var(--space-4) var(--space-6);
+		display: flex;
+		align-items: baseline;
+		gap: var(--space-3);
+	}
+	.cart-count {
+		font-family: var(--font-body);
+		font-size: var(--step-1);
+		font-weight: 500;
+		color: var(--muted);
+	}
+	.cart-layout {
+		display: grid;
+		grid-template-columns: 1fr 380px;
+		gap: var(--space-7);
+		align-items: start;
+		padding-bottom: var(--section);
+	}
+	.cart-layout[hidden] {
+		display: none;
+	}
+	.lines {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--line);
+	}
+	.lines :global(.line) {
+		display: grid;
+		grid-template-columns: 88px 1fr auto;
+		gap: var(--space-4) var(--space-5);
+		align-items: center;
+		padding: var(--space-5) 0;
+		border-bottom: 1px solid var(--line);
+		transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out);
+	}
+	.lines :global(.line.is-leaving) {
+		opacity: 0;
+		transform: translateX(-16px);
+	}
+	.lines :global(.thumb) {
+		width: 88px;
+		height: 88px;
+		border-radius: var(--r-md);
+		overflow: hidden;
+		background: var(--cream-2);
+		display: grid;
+		place-items: center;
+	}
+	.lines :global(.thumb img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.lines :global(.thumb svg) {
+		width: 76px;
+		height: 76px;
+	}
+	.lines :global(.thumb-sub) {
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 100%;
+		background: var(--leaf);
+		color: #fff;
+	}
+	.lines :global(.l-info) {
+		display: grid;
+		gap: 4px;
+		min-width: 0;
+	}
+	.lines :global(.l-name) {
+		font-weight: 700;
+		font-size: var(--step-1);
+		text-decoration: none;
+		line-height: 1.25;
+		display: inline-block;
+		padding-block: 4px;
+		justify-self: start;
+	}
+	.lines :global(.l-name:hover) {
+		color: var(--clay-ink);
+		text-decoration: underline;
+	}
+	.lines :global(.l-variant) {
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+	.lines :global(.l-tag) {
+		justify-self: start;
+	}
+	.lines :global(.l-controls) {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		margin-top: var(--space-2);
+	}
+	.lines :global(.qty) {
+		display: flex;
+		align-items: center;
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--r-pill);
+		background: #fff;
+	}
+	.lines :global(.qty button) {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border: 0;
+		background: transparent;
+		border-radius: var(--r-pill);
+	}
+	.lines :global(.qty button:hover) {
+		background: var(--cream);
+	}
+	.lines :global(.qty button:disabled) {
+		opacity: 0.35;
+		cursor: not-allowed;
+	}
+	.lines :global(.qty output) {
+		min-width: 2ch;
+		text-align: center;
+		font-weight: 700;
+	}
+	.lines :global(.l-remove) {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 44px;
+		padding: 0 var(--space-3);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: none;
+		color: var(--muted);
+		font-weight: 600;
+		font-size: var(--step--1);
+	}
+	.lines :global(.l-remove:hover) {
+		color: var(--danger);
+		background: var(--paper);
+	}
+	.lines :global(.l-price) {
+		text-align: right;
+		font-weight: 700;
+		font-size: var(--step-1);
+		font-variant-numeric: tabular-nums;
+	}
+	.lines :global(.l-price small) {
+		display: block;
+		font-weight: 500;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.lines :global(.l-price s) {
+		display: block;
+		font-weight: 500;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.skeleton {
+		display: grid;
+		grid-template-columns: 88px 1fr;
+		gap: var(--space-5);
+		padding: var(--space-5) 0;
+	}
+	.sk {
+		display: block;
+		border-radius: var(--r-sm);
+		background: linear-gradient(90deg, var(--cream-2), var(--paper), var(--cream-2));
+		background-size: 200% 100%;
+		animation: shimmer 1.2s linear infinite;
+	}
+	.sk-thumb {
+		width: 88px;
+		height: 88px;
+		border-radius: var(--r-md);
+	}
+	.sk-col {
+		display: grid;
+		gap: var(--space-2);
+		align-content: center;
+	}
+	.sk-line {
+		height: 16px;
+		width: 60%;
+	}
+	.sk-line.short {
+		width: 35%;
+	}
+	@keyframes shimmer {
+		to {
+			background-position: -200% 0;
+		}
+	}
+	.back-link {
+		margin-top: var(--space-5);
+	}
+
+	.summary {
+		position: sticky;
+		top: 100px;
+		padding: var(--space-6);
+		border-radius: var(--r-xl);
+		background: var(--paper);
+		border: 1px solid var(--line);
+		box-shadow: var(--shadow-2);
+	}
+	.summary h2 {
+		font-size: var(--step-2);
+		margin-bottom: var(--space-4);
+	}
+	.free-ship {
+		padding: var(--space-4);
+		border-radius: var(--r-md);
+		background: var(--leaf-soft);
+		margin-bottom: var(--space-4);
+	}
+	.free-ship p {
+		font-weight: 600;
+		font-size: var(--step--1);
+		color: var(--leaf-deep);
+		margin-bottom: var(--space-2);
+	}
+	.free-bar {
+		height: 8px;
+		border-radius: 4px;
+		background: rgb(63 107 76 / 0.2);
+		overflow: hidden;
+	}
+	.free-bar span {
+		display: block;
+		height: 100%;
+		width: 0;
+		background: var(--leaf);
+		border-radius: 4px;
+		transition: width 600ms var(--ease-out);
+	}
+	.totals {
+		margin: 0 0 var(--space-5);
+	}
+	.totals div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding-block: var(--space-2);
+	}
+	.totals div[hidden] {
+		display: none;
+	}
+	.totals dt {
+		color: var(--muted);
+	}
+	.totals dd {
+		margin: 0;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+	}
+	.totals .saving {
+		color: var(--leaf);
+	}
+	.totals .grand {
+		margin-top: var(--space-2);
+		padding-top: var(--space-4);
+		border-top: 1px solid var(--line);
+	}
+	.totals .grand dt {
+		color: var(--brown);
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	.totals .grand dd {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+	}
+	.pay-labels {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		list-style: none;
+		margin: var(--space-4) 0 var(--space-2);
+		padding: 0;
+	}
+	.pay-labels li {
+		padding: 4px 10px;
+		border-radius: var(--r-sm);
+		border: 1px solid var(--line-strong);
+		font-size: 0.8125rem;
+		font-weight: 600;
+	}
+	.empty {
+		display: grid;
+		justify-items: center;
+		text-align: center;
+		gap: var(--space-4);
+		padding-bottom: var(--section);
+	}
+	.empty[hidden] {
+		display: none;
+	}
+	.empty-art {
+		width: 220px;
+	}
+	.empty p {
+		max-width: 46ch;
+		color: var(--muted);
+	}
+	.empty-cta {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--space-3);
+	}
+	.suggest {
+		width: 100%;
+		margin-top: var(--space-8);
+		text-align: left;
+	}
+	.suggest h3 {
+		font-size: var(--step-3);
+		margin-bottom: var(--space-5);
+	}
+	.suggest-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--space-5);
+	}
+	@media (max-width: 1000px) {
+		.cart-layout {
+			grid-template-columns: 1fr;
+		}
+		.summary {
+			position: static;
+		}
+		.suggest-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+		.suggest-grid > :global(:nth-child(3)) {
+			display: none;
+		}
+	}
+	@media (max-width: 600px) {
+		.lines :global(.line) {
+			grid-template-columns: 72px 1fr;
+		}
+		.lines :global(.thumb) {
+			width: 72px;
+			height: 72px;
+		}
+		.lines :global(.l-price) {
+			grid-column: 2;
+			text-align: left;
+		}
+		.summary {
+			padding: var(--space-5);
+		}
+		.suggest-grid {
+			grid-template-columns: 1fr;
+		}
+		.suggest-grid > :global(:nth-child(3)) {
+			display: flex;
+		}
+	}
+</style>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import { cartCount, cartSubtotal, type CartLine, escapeHtml, icon, MAX_QTY, readCart, removeLine, setQty, showToast, addLine, thumbHtml } from "../scripts/cart";
+
+	const main = document.querySelector<HTMLElement>("[data-free-from]")!;
+	const freeFrom = Number(main.dataset.freeFrom);
+	const list = document.querySelector<HTMLElement>("[data-lines]")!;
+	const layout = document.querySelector<HTMLElement>("[data-cart-layout]")!;
+	const empty = document.querySelector<HTMLElement>("[data-empty]")!;
+	const countEl = document.querySelector<HTMLElement>("[data-cart-count]")!;
+	const el = (key: string) => document.querySelector<HTMLElement>(`[data-${key}]`)!;
+
+	function lineHtml(line: CartLine) {
+		const sub = line.kind === "subscription";
+		return `
+			<li class="line" data-id="${escapeHtml(line.id)}">
+				<span class="thumb">${thumbHtml(line)}</span>
+				<div class="l-info">
+					<a class="l-name" href="${escapeHtml(line.href)}">${escapeHtml(line.name)}</a>
+					<span class="l-variant">${escapeHtml(line.variant)}</span>
+					${sub ? `<span class="badge badge-leaf l-tag">Free shipping, cancel any time</span>` : ""}
+					<div class="l-controls">
+						${
+							sub
+								? ""
+								: `<div class="qty" role="group" aria-label="Quantity of ${escapeHtml(line.name)}">
+							<button type="button" data-dec aria-label="Decrease quantity" ${line.qty <= 1 ? "" : ""}>${icon("minus", 16)}</button>
+							<output aria-live="polite">${line.qty}</output>
+							<button type="button" data-inc aria-label="Increase quantity" ${line.qty >= MAX_QTY ? "disabled" : ""}>${icon("plus", 16)}</button>
+						</div>`
+						}
+						<button type="button" class="l-remove" data-remove aria-label="Remove ${escapeHtml(line.name)} from bag">${icon("trash", 16)} Remove</button>
+					</div>
+				</div>
+				<p class="l-price">${formatRupiah(line.unitPrice * line.qty)}${
+					sub ? `<small>per delivery</small>${line.fullPrice ? `<s>${formatRupiah(line.fullPrice)}</s>` : ""}` : line.qty > 1 ? `<small>${formatRupiah(line.unitPrice)} each</small>` : ""
+				}</p>
+			</li>`;
+	}
+
+	function render() {
+		const lines = readCart();
+		list.setAttribute("aria-busy", "false");
+		const count = cartCount(lines);
+		countEl.textContent = count ? `(${count} ${count === 1 ? "item" : "items"})` : "";
+		layout.hidden = lines.length === 0;
+		empty.hidden = lines.length > 0;
+		if (!lines.length) return;
+		list.innerHTML = lines.map(lineHtml).join("");
+
+		const subtotal = cartSubtotal(lines);
+		const saving = lines.reduce((sum, line) => sum + (line.fullPrice ? (line.fullPrice - line.unitPrice) * line.qty : 0), 0);
+		const onlySubs = lines.every((line) => line.kind === "subscription");
+		el("subtotal").textContent = formatRupiah(subtotal);
+		el("sub-saving").textContent = `- ${formatRupiah(saving)}`;
+		el("sub-saving-row").hidden = saving === 0;
+		el("total").textContent = formatRupiah(subtotal);
+		const left = Math.max(0, freeFrom - subtotal);
+		el("free-text").textContent = onlySubs
+			? "Subscriptions always ship free"
+			: left > 0
+				? `Add ${formatRupiah(left)} more for free JNE shipping`
+				: "You have free JNE shipping";
+		el("free-bar").style.width = `${onlySubs ? 100 : Math.min(100, (subtotal / freeFrom) * 100)}%`;
+		el("shipping").textContent = onlySubs ? "Free" : left > 0 ? "From Rp 18.000" : "Free with JNE";
+	}
+
+	list.addEventListener("click", (event) => {
+		const target = event.target as Element;
+		const row = target.closest<HTMLElement>(".line");
+		if (!row) return;
+		const id = row.dataset.id!;
+		const line = readCart().find((candidate) => candidate.id === id);
+		if (!line) return;
+		if (target.closest("[data-inc]")) {
+			setQty(id, line.qty + 1);
+			render();
+			list.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"] [data-inc]`)?.focus();
+		} else if (target.closest("[data-dec]")) {
+			if (line.qty <= 1) return remove(row, line);
+			setQty(id, line.qty - 1);
+			render();
+			list.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"] [data-dec]`)?.focus();
+		} else if (target.closest("[data-remove]")) {
+			remove(row, line);
+		}
+	});
+
+	function remove(row: HTMLElement, line: CartLine) {
+		row.classList.add("is-leaving");
+		setTimeout(() => {
+			removeLine(line.id);
+			render();
+			const next = list.querySelector<HTMLElement>(".l-name") ?? document.querySelector<HTMLElement>("[data-empty] a");
+			next?.focus();
+		}, 250);
+		showToast({ title: `${line.name} removed`, text: line.variant, tone: "info" });
+		const region = document.getElementById("toast-region");
+		const undo = document.createElement("button");
+		undo.type = "button";
+		undo.className = "toast-action";
+		undo.textContent = "Undo";
+		undo.addEventListener("click", () => {
+			addLine(line);
+			render();
+			undo.closest(".toast")?.remove();
+		});
+		const toast = region?.lastElementChild;
+		toast?.querySelector(".toast-close")?.before(undo);
+	}
+
+	render();
+	document.addEventListener("cart:change", render);
+	window.addEventListener("storage", render);
+</script>

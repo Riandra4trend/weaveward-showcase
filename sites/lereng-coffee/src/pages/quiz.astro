@@ -1,0 +1,723 @@
+---
+import { formatRupiah, href, webPageNode } from "@showcase/seo";
+import BagArt from "../components/BagArt.astro";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Contour from "../components/Contour.astro";
+import FlavourIcon from "../components/FlavourIcon.astro";
+import Icon from "../components/Icon.astro";
+import { bagColor, COFFEES, FLAVOURS, roastLabel } from "../data/coffees";
+import { originByKey } from "../data/origins";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import type { IconName } from "../lib/icons";
+
+const title = "Find Your Coffee: a 3 Question Quiz";
+const description =
+	"Answer three questions about how you brew, the flavours you like and whether you add milk, and we match you with the right Lereng single origin coffee.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Find your coffee", path: "/quiz/" },
+];
+const methods: { value: string; label: string; note: string; icon: IconName }[] = [
+	{ value: "v60", label: "V60 or pour-over", note: "Cone or flat bottom dripper", icon: "drop" },
+	{ value: "french", label: "French press", note: "Or cold brew in a jar", icon: "cup" },
+	{ value: "espresso", label: "Espresso or moka pot", note: "Machine, moka or AeroPress", icon: "flame" },
+	{ value: "tubruk", label: "Kopi tubruk", note: "Grounds straight in the glass", icon: "timer" },
+	{ value: "drip", label: "No gear at all", note: "Drip bags at home or work", icon: "gift" },
+];
+const milkOptions = [
+	{ value: "black", label: "Black, always", note: "I want to taste the origin" },
+	{ value: "milk", label: "With milk", note: "Latte, flat white, kopi susu" },
+	{ value: "both", label: "Depends on the day", note: "Black in the morning, milk later" },
+];
+const data = COFFEES.map((coffee) => ({
+	slug: coffee.slug,
+	name: coffee.name,
+	kind: coffee.kind,
+	roast: coffee.roast,
+	flavours: coffee.flavours,
+	profile: coffee.profile,
+	process: coffee.process,
+	popularity: coffee.rating.count,
+	price: coffee.price,
+	color: bagColor(coffee),
+	origin: coffee.origins.map((key) => originByKey[key].name).join(" and "),
+}));
+const jsonLd = [webPageNode({ path: "/quiz/", name: title, description, hasBreadcrumb: true })];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} crumbs={crumbs}>
+	<main id="main" class="quiz-page">
+		<div class="contour-bg"><Contour seed={27} color="#2a1a12" opacity={0.1} width={1600} height={1000} hills={[{ x: 0.15, y: 0.3, rings: 20, step: 26 }, { x: 0.9, y: 0.85, rings: 16, step: 28 }]} /></div>
+		<div class="container quiz-wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<div class="quiz-intro">
+				<h1>Find your <span class="wonk">coffee</span></h1>
+				<p class="lede">Three questions, about thirty seconds. We match you with one of our 16 coffees and tell you how to grind it.</p>
+			</div>
+
+			<div class="quiz-card" data-quiz>
+				<div class="quiz-progress">
+					<p class="qp-label" aria-live="polite" data-step-label>Question 1 of 3</p>
+					<div class="qp-track" aria-hidden="true"><span data-progress style="width:33%"></span></div>
+				</div>
+
+				<form data-quiz-form novalidate>
+					<fieldset class="q-step is-active" data-step="1">
+						<legend><span class="q-title" tabindex="-1">How do you brew at home?</span></legend>
+						<div class="q-options q-methods">
+							{
+								methods.map((method) => (
+									<label class="q-opt">
+										<input type="radio" name="method" value={method.value} />
+										<span class="q-icon">
+											<Icon name={method.icon} size={24} />
+										</span>
+										<span class="q-text">
+											<strong>{method.label}</strong>
+											<small>{method.note}</small>
+										</span>
+										<span class="q-tick" aria-hidden="true">
+											<Icon name="check" size={16} />
+										</span>
+									</label>
+								))
+							}
+						</div>
+					</fieldset>
+
+					<fieldset class="q-step" data-step="2" hidden>
+						<legend><span class="q-title" tabindex="-1">Which flavours make you smile? <small>Pick one or two</small></span></legend>
+						<div class="q-options q-flavours">
+							{
+								FLAVOURS.map((flavour) => (
+									<label class="q-opt">
+										<input type="checkbox" name="flavour" value={flavour.key} />
+										<span class="q-icon q-icon-flavour">
+											<FlavourIcon flavour={flavour.key} size={30} />
+										</span>
+										<span class="q-text">
+											<strong>{flavour.label}</strong>
+											<small>{flavour.note}</small>
+										</span>
+										<span class="q-tick" aria-hidden="true">
+											<Icon name="check" size={16} />
+										</span>
+									</label>
+								))
+							}
+						</div>
+						<p class="q-hint" data-flavour-hint aria-live="polite"></p>
+					</fieldset>
+
+					<fieldset class="q-step" data-step="3" hidden>
+						<legend><span class="q-title" tabindex="-1">How do you take it?</span></legend>
+						<div class="q-options q-milk">
+							{
+								milkOptions.map((option) => (
+									<label class="q-opt">
+										<input type="radio" name="milk" value={option.value} />
+										<span class="q-text">
+											<strong>{option.label}</strong>
+											<small>{option.note}</small>
+										</span>
+										<span class="q-tick" aria-hidden="true">
+											<Icon name="check" size={16} />
+										</span>
+									</label>
+								))
+							}
+						</div>
+					</fieldset>
+
+					<div class="q-nav" data-nav>
+						<button class="btn btn-ghost" type="button" data-back hidden><Icon name="arrowLeft" size={18} /> Back</button>
+						<p class="q-error" role="alert" data-error></p>
+						<button class="btn btn-clay" type="submit" data-next>Next <Icon name="arrowRight" size={18} /></button>
+					</div>
+				</form>
+
+				<section class="result" data-result hidden aria-labelledby="result-title" tabindex="-1">
+					<p class="eyebrow">Your match</p>
+					<h2 id="result-title" class="sr-only">Your coffee match</h2>
+					<div class="r-panels">
+						{
+							COFFEES.map((coffee) => (
+								<article class="r-panel" data-panel={coffee.slug} hidden style={`--tint:${bagColor(coffee)}`}>
+									<div class="r-art">
+										<BagArt coffee={coffee} labelled />
+									</div>
+									<div class="r-copy">
+										<h3>{coffee.name}</h3>
+										<p class="r-short">{coffee.short}.</p>
+										<ul class="chip-row">
+											{coffee.notes.slice(0, 3).map((note) => (
+												<li class="chip">{note}</li>
+											))}
+										</ul>
+										<p class="r-meta">
+											{coffee.process} · {roastLabel(coffee.roast)} roast · from {formatRupiah(coffee.price)}
+										</p>
+									</div>
+								</article>
+							))
+						}
+					</div>
+					<ul class="r-why" data-why></ul>
+					<div class="r-actions">
+						<button class="btn btn-clay" type="button" data-result-add><Icon name="bag" size={18} /> <span data-result-add-label>Add to bag</span></button>
+						<a class="btn btn-ghost" href={href("/shop/")} data-result-link>See the coffee</a>
+					</div>
+					<div class="r-alts">
+						<p class="r-alts-title">Also a good fit</p>
+						<ul data-alts></ul>
+					</div>
+					<div class="r-foot">
+						<a class="arrow-link" href={href("/brew/")} data-guide-link>Brew guide for your method <Icon name="arrowRight" size={18} /></a>
+						<button class="btn btn-ghost btn-sm" type="button" data-restart><Icon name="reset" size={16} /> Start again</button>
+					</div>
+				</section>
+			</div>
+		</div>
+		<script type="application/json" id="quiz-data" is:inline set:html={JSON.stringify(data)} />
+	</main>
+</BaseLayout>
+
+<style>
+	.quiz-page {
+		position: relative;
+		overflow: hidden;
+		padding-bottom: var(--section);
+	}
+	.quiz-wrap {
+		position: relative;
+		max-width: 920px;
+		padding-top: var(--space-5);
+	}
+	.quiz-intro {
+		text-align: center;
+		margin-block: var(--space-6) var(--space-7);
+	}
+	.quiz-intro .lede {
+		margin-inline: auto;
+		margin-top: var(--space-4);
+	}
+	.quiz-card {
+		background: var(--paper);
+		border-radius: var(--r-xl);
+		box-shadow: var(--shadow-3);
+		padding: clamp(var(--space-5), 4vw, var(--space-8));
+		border: 1px solid var(--line);
+	}
+	.quiz-progress {
+		margin-bottom: var(--space-6);
+	}
+	.qp-label {
+		font-weight: 700;
+		font-size: var(--step--1);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--clay-ink);
+		margin-bottom: var(--space-2);
+	}
+	.qp-track {
+		height: 6px;
+		border-radius: 3px;
+		background: var(--line);
+		overflow: hidden;
+	}
+	.qp-track span {
+		display: block;
+		height: 100%;
+		background: var(--clay);
+		border-radius: 3px;
+		transition: width var(--dur-3) var(--ease-out);
+	}
+	.q-step {
+		border: 0;
+		margin: 0;
+		padding: 0;
+		min-width: 0;
+	}
+	.q-step[hidden] {
+		display: none;
+	}
+	.q-step.is-active {
+		animation: step-in var(--dur-3) var(--ease-out);
+	}
+	@keyframes step-in {
+		from {
+			opacity: 0;
+			transform: translateX(24px);
+		}
+	}
+	.q-step legend {
+		padding: 0;
+		margin-bottom: var(--space-5);
+	}
+	.q-title {
+		display: block;
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 1;
+		font-size: var(--step-3);
+		font-weight: 560;
+		line-height: 1.15;
+	}
+	.q-title:focus {
+		outline: none;
+	}
+	.q-title small {
+		display: block;
+		font-family: var(--font-body);
+		font-size: var(--step--1);
+		font-weight: 500;
+		color: var(--muted);
+		margin-top: var(--space-2);
+	}
+	.q-options {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: var(--space-3);
+	}
+	.q-milk {
+		grid-template-columns: repeat(3, 1fr);
+	}
+	.q-opt {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		min-height: 72px;
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--r-lg);
+		border: 1.5px solid var(--line-strong);
+		background: #fff;
+		cursor: pointer;
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			background-color var(--dur-2) var(--ease-out),
+			transform var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out);
+	}
+	.q-opt:hover {
+		border-color: var(--brown);
+		box-shadow: var(--shadow-1);
+	}
+	.q-opt:active {
+		transform: scale(0.985);
+	}
+	.q-opt input {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		margin: 0;
+		cursor: pointer;
+	}
+	.q-opt:has(input:focus-visible) {
+		outline: 3px solid var(--clay);
+		outline-offset: 2px;
+	}
+	.q-opt:has(input:checked) {
+		border-color: var(--brown);
+		background: var(--cream);
+		box-shadow: inset 0 0 0 1px var(--brown);
+	}
+	.q-opt:has(input:disabled) {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+	.q-icon {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border-radius: var(--r-md);
+		background: var(--clay-soft);
+		color: var(--clay-deep);
+	}
+	.q-icon-flavour {
+		background: var(--cream);
+	}
+	.q-text {
+		display: grid;
+		flex: 1;
+		line-height: 1.3;
+	}
+	.q-text small {
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+	.q-tick {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 26px;
+		height: 26px;
+		border-radius: 50%;
+		border: 1.5px solid var(--line-strong);
+		color: transparent;
+		transition: all var(--dur-2) var(--ease-spring);
+	}
+	.q-opt:has(input:checked) .q-tick {
+		background: var(--leaf);
+		border-color: var(--leaf);
+		color: #fff;
+		transform: scale(1.1);
+	}
+	.q-hint {
+		min-height: 1.5em;
+		margin-top: var(--space-3);
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+	.q-nav {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		margin-top: var(--space-6);
+		padding-top: var(--space-5);
+		border-top: 1px solid var(--line);
+	}
+	.q-nav [data-back][hidden] {
+		display: none;
+	}
+	.q-nav [data-next] {
+		margin-left: auto;
+	}
+	.q-error {
+		color: var(--danger);
+		font-weight: 600;
+		font-size: var(--step--1);
+	}
+
+	/* Result */
+	.result {
+		animation: step-in var(--dur-3) var(--ease-out);
+	}
+	.result:focus {
+		outline: none;
+	}
+	.r-panel {
+		display: grid;
+		grid-template-columns: 220px 1fr;
+		gap: var(--space-6);
+		align-items: center;
+	}
+	.r-panel[hidden] {
+		display: none;
+	}
+	.r-art {
+		padding: var(--space-5) var(--space-6);
+		border-radius: var(--r-lg);
+		background: color-mix(in srgb, var(--tint) 14%, var(--cream));
+		animation: bag-drop 600ms var(--ease-spring);
+	}
+	@keyframes bag-drop {
+		from {
+			transform: translateY(-20px) rotate(-8deg);
+			opacity: 0;
+		}
+	}
+	.r-copy h3 {
+		font-size: var(--step-4);
+		margin-bottom: var(--space-2);
+	}
+	.r-short {
+		font-size: var(--step-1);
+		color: var(--muted);
+		margin-bottom: var(--space-4);
+	}
+	.r-meta {
+		margin-top: var(--space-4);
+		font-weight: 600;
+	}
+	.r-why {
+		list-style: none;
+		margin: var(--space-6) 0;
+		padding: var(--space-5);
+		border-radius: var(--r-lg);
+		background: var(--cream);
+		display: grid;
+		gap: var(--space-2);
+	}
+	.r-why :global(li) {
+		display: flex;
+		gap: var(--space-3);
+	}
+	.r-why :global(svg) {
+		flex: none;
+		color: var(--leaf);
+		margin-top: 3px;
+	}
+	.r-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+	}
+	.r-actions .btn:global(.is-added) {
+		--btn-bg: var(--leaf);
+	}
+	.r-alts {
+		margin-top: var(--space-6);
+	}
+	.r-alts-title {
+		font-weight: 700;
+		margin-bottom: var(--space-3);
+	}
+	.r-alts ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-3);
+	}
+	.r-alts :global(a) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		min-height: 56px;
+		padding: var(--space-3) var(--space-4);
+		border-radius: var(--r-md);
+		border: 1.5px solid var(--line-strong);
+		text-decoration: none;
+		transition: border-color var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out);
+	}
+	.r-alts :global(a:hover) {
+		border-color: var(--brown);
+		background: #fff;
+	}
+	.r-alts :global(small) {
+		display: block;
+		color: var(--muted);
+	}
+	.r-foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+		margin-top: var(--space-6);
+		padding-top: var(--space-5);
+		border-top: 1px solid var(--line);
+	}
+	@media (max-width: 760px) {
+		.q-options,
+		.q-milk {
+			grid-template-columns: 1fr;
+		}
+		.r-panel {
+			grid-template-columns: 1fr;
+			gap: var(--space-5);
+		}
+		.r-art {
+			max-width: 220px;
+		}
+		.r-alts ul {
+			grid-template-columns: 1fr;
+		}
+		.quiz-intro {
+			text-align: left;
+			margin-block: var(--space-4) var(--space-5);
+		}
+		.quiz-intro .lede {
+			margin-inline: 0;
+		}
+	}
+</style>
+
+<script>
+	import { formatRupiah, href } from "@showcase/seo";
+	import { coffeeLine } from "../lib/lines";
+	import type { Grind } from "../lib/pricing";
+	import { addLine, bumpBag, icon, showToast } from "../scripts/cart";
+
+	interface QuizCoffee {
+		slug: string;
+		name: string;
+		kind: "beans" | "dripbag";
+		roast: number;
+		flavours: string[];
+		profile: { acidity: number; sweetness: number; body: number; bitterness: number };
+		process: string;
+		popularity: number;
+		price: number;
+		color: string;
+		origin: string;
+	}
+
+	const coffees = JSON.parse(document.getElementById("quiz-data")!.textContent ?? "[]") as QuizCoffee[];
+	const form = document.querySelector<HTMLFormElement>("[data-quiz-form]")!;
+	const steps = Array.from(form.querySelectorAll<HTMLElement>("[data-step]"));
+	const backBtn = form.querySelector<HTMLButtonElement>("[data-back]")!;
+	const nextBtn = form.querySelector<HTMLButtonElement>("[data-next]")!;
+	const errorEl = form.querySelector<HTMLElement>("[data-error]")!;
+	const label = document.querySelector<HTMLElement>("[data-step-label]")!;
+	const progress = document.querySelector<HTMLElement>("[data-progress]")!;
+	const result = document.querySelector<HTMLElement>("[data-result]")!;
+	const flavourHint = form.querySelector<HTMLElement>("[data-flavour-hint]")!;
+	let step = 1;
+
+	const METHOD_TEXT: Record<string, string> = {
+		v60: "pour-over",
+		french: "French press",
+		espresso: "espresso and moka pot",
+		tubruk: "kopi tubruk",
+		drip: "brewing without gear",
+	};
+	const GRIND_FOR: Record<string, Grind> = { v60: "v60", french: "french", espresso: "espresso", tubruk: "espresso", drip: "whole" };
+	const GUIDE_FOR: Record<string, string> = { v60: "v60", french: "french-press", espresso: "tubruk", tubruk: "tubruk", drip: "v60" };
+	const FLAVOUR_TEXT: Record<string, string> = {
+		fruity: "fruit",
+		citrus: "citrus",
+		floral: "florals",
+		chocolate: "chocolate",
+		nutty: "nuts and caramel",
+		spice: "spice",
+	};
+
+	const value = (name: string) => form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? "";
+	const flavours = () => Array.from(form.querySelectorAll<HTMLInputElement>('input[name="flavour"]:checked')).map((input) => input.value);
+
+	function show(next: number) {
+		step = next;
+		steps.forEach((el) => {
+			const active = Number(el.dataset.step) === step;
+			el.hidden = !active;
+			el.classList.toggle("is-active", active);
+		});
+		backBtn.hidden = step === 1;
+		nextBtn.innerHTML = step === 3 ? `Show my coffee ${icon("sparkle", 18)}` : `Next ${icon("arrowRight", 18)}`;
+		label.textContent = `Question ${step} of 3`;
+		progress.style.width = `${(step / 3) * 100}%`;
+		errorEl.textContent = "";
+		steps[step - 1]?.querySelector<HTMLElement>(".q-title")?.focus();
+	}
+
+	function valid() {
+		if (step === 1 && !value("method")) return "Pick how you brew to continue.";
+		if (step === 2 && flavours().length === 0) return "Pick at least one flavour family.";
+		if (step === 3 && !value("milk")) return "Tell us how you take your coffee.";
+		return "";
+	}
+
+	function score(coffee: QuizCoffee, method: string, picks: string[], milk: string) {
+		let total = 0;
+		if (method === "drip") total += coffee.kind === "dripbag" ? 6 : -2;
+		else if (coffee.kind === "dripbag") total -= 20;
+		if (method === "v60") total += coffee.roast <= 2 ? 2.5 : coffee.roast === 3 ? 1 : -1;
+		if (method === "french") total += coffee.roast >= 3 && coffee.roast <= 4 ? 1.5 : 0.5;
+		if (method === "french" && coffee.profile.body >= 4) total += 1;
+		if (method === "espresso") total += coffee.roast >= 4 ? 2.5 : coffee.roast === 3 ? 1 : -1.5;
+		if (method === "tubruk") total += coffee.roast >= 4 ? 3 : coffee.roast === 3 ? 0.5 : -2;
+		total += coffee.flavours.filter((flavour) => picks.includes(flavour)).length * 3;
+		if (milk === "milk") total += (coffee.profile.body >= 4 ? 2 : 0) + (coffee.profile.bitterness >= 3 ? 1 : 0) - (coffee.profile.acidity >= 4 ? 2 : 0);
+		if (milk === "black") total += (coffee.profile.sweetness >= 4 ? 1 : 0) + (coffee.profile.acidity >= 3 ? 1 : 0);
+		if (milk === "both") total += coffee.profile.body >= 3 && coffee.profile.acidity <= 4 ? 1 : 0;
+		return total + coffee.popularity / 1000;
+	}
+
+	function finish() {
+		const method = value("method");
+		const picks = flavours();
+		const milk = value("milk");
+		const ranked = [...coffees].sort((a, b) => score(b, method, picks, milk) - score(a, method, picks, milk));
+		const [best, ...rest] = ranked;
+		if (!best) return;
+		const grind = GRIND_FOR[method] ?? "whole";
+		const size = best.kind === "dripbag" ? "box10" : "200g";
+
+		document.querySelectorAll<HTMLElement>("[data-panel]").forEach((panel) => (panel.hidden = panel.dataset.panel !== best.slug));
+
+		const shared = best.flavours.filter((flavour) => picks.includes(flavour)).map((flavour) => FLAVOUR_TEXT[flavour]);
+		const why = [
+			shared.length ? `It brings the ${shared.join(" and ")} you asked for.` : `Its ${best.flavours.map((f) => FLAVOUR_TEXT[f]).slice(0, 2).join(" and ")} notes are a close cousin of what you picked.`,
+			best.kind === "dripbag"
+				? "It comes in single cup drip bags: tear, hang on your cup, pour."
+				: `Roasted ${best.roast <= 2 ? "light to keep it bright" : best.roast === 3 ? "medium for balance" : "medium-dark for body"}, which suits ${METHOD_TEXT[method]}.`,
+			milk === "milk"
+				? best.profile.body >= 4
+					? "It has the body to stand up to milk and palm sugar."
+					: "It is gentle with milk; use a slightly stronger ratio."
+				: milk === "black"
+					? "Sweet enough to enjoy black, with nothing to hide."
+					: "Works black in the morning and with milk in the afternoon.",
+			grind === "whole" ? "No grinder needed." : `We will grind it for ${METHOD_TEXT[method]} on roast day, or choose whole bean on the product page.`,
+		];
+		const whyEl = result.querySelector<HTMLElement>("[data-why]")!;
+		whyEl.innerHTML = "";
+		for (const reason of why) {
+			const li = document.createElement("li");
+			li.innerHTML = icon("check", 18);
+			li.append(document.createTextNode(reason));
+			whyEl.append(li);
+		}
+
+		const link = result.querySelector<HTMLAnchorElement>("[data-result-link]")!;
+		link.href = `${href(`/coffee/${best.slug}/`)}?size=${size}&grind=${grind}`;
+		link.textContent = `See ${best.name}`;
+		result.querySelector<HTMLAnchorElement>("[data-guide-link]")!.href = href(`/brew/${GUIDE_FOR[method] ?? "v60"}/`);
+
+		const addBtn = result.querySelector<HTMLButtonElement>("[data-result-add]")!;
+		const addLabel = result.querySelector<HTMLElement>("[data-result-add-label]")!;
+		const line = coffeeLine({ slug: best.slug, name: best.name, kind: best.kind, price: best.price, color: best.color }, size, grind);
+		addLabel.textContent = `Add ${line.variant} · ${formatRupiah(line.unitPrice)}`;
+		addBtn.onclick = () => {
+			addLine(line);
+			bumpBag();
+			showToast({ title: `${line.name} added`, text: line.variant, actionHref: href("/cart/"), actionLabel: "View bag" });
+			addBtn.classList.add("is-added");
+			setTimeout(() => addBtn.classList.remove("is-added"), 1600);
+		};
+
+		const alts = result.querySelector<HTMLElement>("[data-alts]")!;
+		alts.innerHTML = "";
+		for (const alt of rest.filter((candidate) => (method === "drip") === (candidate.kind === "dripbag") || method === "drip").slice(0, 2)) {
+			const li = document.createElement("li");
+			const a = document.createElement("a");
+			a.href = href(`/coffee/${alt.slug}/`);
+			a.innerHTML = `<span><strong></strong><small></small></span>${icon("arrowRight", 18)}`;
+			a.querySelector("strong")!.textContent = alt.name;
+			a.querySelector("small")!.textContent = `${alt.origin} · ${alt.process}`;
+			li.append(a);
+			alts.append(li);
+		}
+
+		form.hidden = true;
+		document.querySelector<HTMLElement>(".quiz-progress")!.hidden = true;
+		result.hidden = false;
+		result.focus();
+		sessionStorage.setItem("lereng-quiz", JSON.stringify({ method, picks, milk }));
+	}
+
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const message = valid();
+		errorEl.textContent = message;
+		if (message) return;
+		if (step < 3) show(step + 1);
+		else finish();
+	});
+	backBtn.addEventListener("click", () => show(Math.max(1, step - 1)));
+	form.addEventListener("change", (event) => {
+		errorEl.textContent = "";
+		const target = event.target as HTMLInputElement;
+		if (target.name === "flavour") {
+			const picked = flavours();
+			form.querySelectorAll<HTMLInputElement>('input[name="flavour"]').forEach((input) => {
+				input.disabled = picked.length >= 2 && !input.checked;
+			});
+			flavourHint.textContent = picked.length >= 2 ? "Two picked. Untick one to change." : "";
+		}
+	});
+	result.querySelector("[data-restart]")?.addEventListener("click", () => {
+		form.reset();
+		form.querySelectorAll<HTMLInputElement>("input").forEach((input) => (input.disabled = false));
+		flavourHint.textContent = "";
+		result.hidden = true;
+		form.hidden = false;
+		document.querySelector<HTMLElement>(".quiz-progress")!.hidden = false;
+		show(1);
+	});
+</script>

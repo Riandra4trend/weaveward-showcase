@@ -1,0 +1,320 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const path = "/checkout/confirmation/";
+const title = "Order confirmation";
+const description = "Your Seri Skin demo order summary. This is a concept store: nothing was ordered, charged or shipped.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Bag", path: "/cart/" },
+	{ name: "Confirmation", path },
+];
+---
+
+<BaseLayout title={title} description={description} noindex jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}>
+	<main id="main" class="confirm" data-confirm>
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+
+			<section class="confirm__hero">
+				<svg class="confirm__art" viewBox="0 0 160 160" aria-hidden="true">
+					<circle cx="80" cy="80" r="76" fill="#F6E3DD"></circle>
+					<circle cx="80" cy="80" r="52" fill="#9CB59A"></circle>
+					<path d="m58 81 15 15 30-32" fill="none" stroke="#2B2024" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" class="confirm__tick"></path>
+					<circle cx="134" cy="30" r="8" fill="#F3EDE4"></circle>
+					<circle cx="22" cy="126" r="6" fill="#9CB59A"></circle>
+				</svg>
+				<p class="eyebrow" data-c-eyebrow>Demo order received</p>
+				<h1 data-c-title>Thank you, your <em>routine</em> is on its way</h1>
+				<p class="confirm__notice"><Icon name="info" size={20} /> <span><strong>Nothing was ordered, charged or shipped.</strong> Seri Skin is a Weaveward concept store, so this page shows what a customer would see after paying.</span></p>
+			</section>
+
+			<div class="confirm__grid" data-c-order hidden>
+				<section class="ocard" aria-labelledby="order-title">
+					<div class="ocard__head">
+						<h2 id="order-title">Order <span data-c-number></span></h2>
+						<p class="muted" data-c-date></p>
+					</div>
+					<ul class="lines" data-c-lines></ul>
+					<p class="ocard__samples" data-c-samples></p>
+					<dl class="ocard__rows">
+						<div><dt>Subtotal</dt><dd class="price" data-c-subtotal></dd></div>
+						<div><dt>Shipping</dt><dd class="price" data-c-shipping></dd></div>
+						<div class="ocard__total"><dt>Total</dt><dd class="price" data-c-total></dd></div>
+					</dl>
+				</section>
+
+				<div class="confirm__side">
+					<section class="ocard" aria-labelledby="next-title">
+						<h2 id="next-title">What would happen next</h2>
+						<ol class="timeline">
+							<li class="is-done"><span><Icon name="check" size={14} /></span><div><strong>Payment instructions</strong><p data-c-payment></p></div></li>
+							<li><span>2</span><div><strong>Packed in Jakarta</strong><p>Orders before 14.00 WIB leave the warehouse the same day.</p></div></li>
+							<li><span>3</span><div><strong>On its way</strong><p data-c-courier></p></div></li>
+						</ol>
+					</section>
+					<section class="ocard" aria-labelledby="ship-title">
+						<h2 id="ship-title">Delivering to</h2>
+						<p data-c-name></p>
+						<p class="muted" data-c-address></p>
+						<p class="muted" data-c-contact></p>
+					</section>
+				</div>
+			</div>
+
+			<div class="confirm__none" data-c-none hidden>
+				<h2>No recent order <em>found</em></h2>
+				<p class="muted">Order details stay in this browser tab only. Start a new order from your bag or the shop.</p>
+			</div>
+
+			<div class="confirm__actions">
+				<a class="btn" href={href("/shop/")}>Keep browsing</a>
+				<a class="btn btn--ghost" href={href("/journal/building-a-simple-routine/")}>Read: building a simple routine</a>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.confirm {
+		padding-top: var(--s-5);
+	}
+
+	.confirm__hero {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		max-width: 760px;
+		margin: var(--s-6) auto 0;
+		text-align: center;
+	}
+
+	.confirm__art {
+		width: 140px;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.confirm__tick {
+			stroke-dasharray: 80;
+			stroke-dashoffset: 80;
+			animation: draw 600ms 200ms var(--ease-out) forwards;
+		}
+	}
+
+	@keyframes draw {
+		to {
+			stroke-dashoffset: 0;
+		}
+	}
+
+	.confirm__hero h1 {
+		font-size: var(--step-5);
+	}
+
+	.confirm__notice {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--sand);
+		text-align: left;
+		font-size: var(--step--1);
+	}
+
+	.confirm__notice svg {
+		flex: none;
+		margin-top: 2px;
+		color: var(--sage-deep);
+	}
+
+	.confirm__notice strong {
+		font-weight: 600;
+	}
+
+	.confirm__grid {
+		display: grid;
+		gap: var(--s-5);
+		margin-top: var(--s-7);
+	}
+
+	.confirm__grid[hidden],
+	.confirm__none[hidden] {
+		display: none;
+	}
+
+	@media (min-width: 900px) {
+		.confirm__grid {
+			grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+			align-items: start;
+		}
+	}
+
+	.confirm__side {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.ocard {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-5);
+		border-radius: var(--r-xl);
+		background: var(--white);
+		box-shadow: var(--shadow-1);
+	}
+
+	@media (min-width: 700px) {
+		.ocard {
+			padding: var(--s-6);
+		}
+	}
+
+	.ocard h2 {
+		font-size: var(--step-3);
+	}
+
+	.ocard__head {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: var(--s-2);
+	}
+
+	.ocard__samples {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.ocard__rows {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--line);
+	}
+
+	.ocard__rows div {
+		display: flex;
+		justify-content: space-between;
+	}
+
+	.ocard__rows dt {
+		color: var(--muted);
+	}
+
+	.ocard__rows dd {
+		margin: 0;
+	}
+
+	.ocard__total {
+		padding-top: var(--s-2);
+		font-size: var(--step-1);
+	}
+
+	.ocard__total dt {
+		color: var(--ink) !important;
+	}
+
+	.timeline {
+		display: grid;
+		gap: var(--s-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.timeline li {
+		display: flex;
+		gap: var(--s-3);
+	}
+
+	.timeline li > span {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 30px;
+		height: 30px;
+		border-radius: 50%;
+		background: var(--sand);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	.timeline li.is-done > span {
+		background: var(--sage);
+	}
+
+	.timeline strong {
+		font-weight: 500;
+	}
+
+	.timeline p {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.confirm__none {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		margin-top: var(--s-7);
+		padding: var(--s-7) var(--s-5);
+		border-radius: var(--r-xl);
+		background: var(--sand);
+		text-align: center;
+	}
+
+	.confirm__none h2 {
+		font-size: var(--step-4);
+	}
+
+	.confirm__actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+		margin-top: var(--s-7);
+	}
+</style>
+
+<script>
+	import { escapeHtml, readOrder, rupiah } from "../../../lib/bag";
+	import { lineHtml } from "../../../lib/render";
+
+	const root = document.querySelector<HTMLElement>("[data-confirm]")!;
+	const q = (selector: string) => root.querySelector<HTMLElement>(selector)!;
+
+	function render(): void {
+		const order = readOrder();
+		q("[data-c-order]").hidden = !order;
+		q("[data-c-none]").hidden = Boolean(order);
+		if (!order) {
+			q("[data-c-eyebrow]").textContent = "Order confirmation";
+			q("[data-c-title]").innerHTML = "This is where your <em>order</em> would appear";
+			return;
+		}
+		q("[data-c-eyebrow]").textContent = "Demo order received";
+		const first = order.name.split(" ")[0];
+		q("[data-c-title]").innerHTML = `Thank you, ${escapeHtml(first)}. Your <em>routine</em> is on its way`;
+		q("[data-c-number]").textContent = order.number;
+		q("[data-c-date]").textContent = new Date(order.placedAt).toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+		q("[data-c-lines]").innerHTML = order.lines.map((line) => lineHtml(line, { editable: false })).join("");
+		q("[data-c-samples]").textContent = order.samples.length ? `Free samples: ${order.samples.join(" and ")}` : "No free samples were chosen for this order.";
+		q("[data-c-subtotal]").textContent = rupiah(order.subtotal);
+		q("[data-c-shipping]").textContent = order.shipping ? rupiah(order.shipping) : "Free";
+		q("[data-c-total]").textContent = rupiah(order.total);
+		q("[data-c-payment]").textContent = `A real order would now show ${order.payment} payment instructions. In this demo nothing is charged.`;
+		q("[data-c-courier]").textContent = `${order.courier}, ${order.courierEta.toLowerCase()}.`;
+		q("[data-c-name]").textContent = order.name;
+		q("[data-c-address]").textContent = order.address;
+		q("[data-c-contact]").textContent = `${order.phone}, ${order.email}`;
+	}
+
+	document.addEventListener("order:change", render);
+	render();
+</script>

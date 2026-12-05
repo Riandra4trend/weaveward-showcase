@@ -1,0 +1,186 @@
+---
+import { breadcrumbNode, faqNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import FaqList from "../components/FaqList.astro";
+import Icon from "../components/Icon.astro";
+import { FAQS, type Faq } from "../data/faqs";
+import { SITE } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const path = "/faq/";
+const title = "FAQ: Sugar, Shipping and Stockists | Kala Sparkling";
+const description =
+	"Answers about Kala Sparkling: sugar and calories per can, ingredients, shelf life, shipping costs, payment methods, damaged cans, stockists and wholesale.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "FAQ", path },
+];
+const topics: Faq["topic"][] = ["The drink", "Orders and delivery", "Stockists and wholesale"];
+const slug = (topic: string) => topic.toLowerCase().replace(/[^a-z]+/g, "-");
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs), faqNode(path, FAQS)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<header class="page-hero faq-hero">
+			<div class="container">
+				<Breadcrumbs crumbs={crumbs} />
+				<h1>Questions, answered</h1>
+				<p class="lede">
+					Kala has 4 to 7 g of sugar and 25 to 40 kcal per 330 ml can, no sweeteners and no caffeine. Shipping is Rp 20.000 on Java,
+					Rp 35.000 elsewhere and free from Rp 200.000.
+				</p>
+			</div>
+		</header>
+
+		<div class="container faq-layout">
+			<nav class="faq-nav" aria-label="FAQ topics">
+				<ul>
+					{
+						topics.map((topic) => (
+							<li>
+								<a href={`#${slug(topic)}`}>{topic}</a>
+							</li>
+						))
+					}
+				</ul>
+				<div class="faq-contact card">
+					<h2>Still curious?</h2>
+					<p>Our team answers {SITE.serviceHours}.</p>
+					<a class="text-link" href={`mailto:${SITE.email}`}><Icon name="arrow-up-right" size={18} /> {SITE.email}</a>
+					<a class="text-link" href={`tel:${SITE.telephone.replaceAll(" ", "")}`}><Icon name="arrow-up-right" size={18} /> {SITE.telephone}</a>
+				</div>
+			</nav>
+
+			<div class="faq-topics">
+				{
+					topics.map((topic) => (
+						<section id={slug(topic)} class="faq-topic" aria-labelledby={`${slug(topic)}-title`}>
+							<h2 id={`${slug(topic)}-title`}>{topic}</h2>
+							<FaqList items={FAQS.filter((faq) => faq.topic === topic)} idPrefix={slug(topic)} />
+						</section>
+					))
+				}
+				<p class="faq-more">
+					Looking for a flavour's ingredients? Every flavour page lists them in full, for example <a href={href("/flavors/rosella/")}>Rosella</a>.
+				</p>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.faq-hero {
+		background: radial-gradient(50% 80% at 85% 20%, rgb(246 195 51 / 0.14), transparent 70%);
+	}
+
+	.faq-layout {
+		display: grid;
+		grid-template-columns: 280px minmax(0, 1fr);
+		gap: var(--s-8);
+		align-items: start;
+		padding-bottom: var(--section);
+	}
+
+	.faq-nav {
+		position: sticky;
+		top: calc(var(--header-h) + 24px);
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.faq-nav ul {
+		list-style: none;
+		display: grid;
+		gap: 2px;
+		border-left: 2px solid var(--line);
+	}
+
+	.faq-nav a {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		padding-left: var(--s-4);
+		margin-left: -2px;
+		border-left: 2px solid transparent;
+		font-weight: 600;
+		color: var(--text-2);
+		text-decoration: none;
+		transition:
+			color var(--dur-2) var(--ease-out),
+			border-color var(--dur-2) var(--ease-out);
+	}
+
+	.faq-nav a:hover {
+		color: var(--text);
+		border-color: var(--accent);
+	}
+
+	.faq-contact {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-5);
+	}
+
+	.faq-contact h2 {
+		font-size: var(--step-2);
+	}
+
+	.faq-contact p {
+		color: var(--text-2);
+		font-size: var(--step--1);
+	}
+
+	.faq-topics {
+		display: grid;
+		gap: var(--s-8);
+	}
+
+	.faq-topic {
+		scroll-margin-top: calc(var(--header-h) + 24px);
+	}
+
+	.faq-topic h2 {
+		margin-bottom: var(--s-4);
+		font-size: var(--step-4);
+	}
+
+	.faq-more {
+		color: var(--text-2);
+	}
+
+	.faq-more a {
+		display: inline-block;
+		font-weight: 700;
+		color: var(--text);
+	}
+
+	@media (max-width: 1023px) {
+		.faq-layout {
+			grid-template-columns: 1fr;
+			gap: var(--s-6);
+		}
+
+		.faq-nav {
+			position: static;
+		}
+
+		.faq-nav ul {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--s-2);
+			border: 0;
+		}
+
+		.faq-nav a {
+			margin: 0;
+			padding: 8px 16px;
+			border: 1.5px solid var(--line-strong);
+			border-radius: var(--r-pill);
+		}
+
+		.faq-contact {
+			order: 2;
+		}
+	}
+</style>

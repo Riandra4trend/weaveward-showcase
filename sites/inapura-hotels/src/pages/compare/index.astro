@@ -1,0 +1,434 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { AMENITIES } from "../../data/amenities";
+import { clientHotels, HOTELS, imageUrl } from "../../data/catalog";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/compare/";
+const title = "Compare hotels and rooms side by side";
+const description = "Put up to three Inapura hotels or rooms side by side: all-in price, guest scores, cancellation dates, breakfast, distance and amenities in one table.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Compare", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+
+const extra = Object.fromEntries(HOTELS.map((hotel) => [hotel.slug, { travellers: hotel.travellers, highlight: hotel.highlights[0] ?? "" }]));
+const amenityLabels = Object.fromEntries(Object.entries(AMENITIES).map(([key, value]) => [key, value.label]));
+const sampleSlugs = ["sayan-terrace-ubud", "taman-wangi-villas", "rumah-padi-ubud"];
+const sample = await Promise.all(
+	sampleSlugs.map(async (slug) => {
+		const hotel = HOTELS.find((entry) => entry.slug === slug)!;
+		return { hotel: slug, name: hotel.name, photo: await imageUrl(hotel.photos[0]!.key, 160) };
+	}),
+);
+const data = { hotels: await clientHotels(), extra, amenityLabels };
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} hideTray>
+	<main id="main" class="container compare-page">
+		<Breadcrumbs crumbs={crumbs} />
+		<header class="cmp-head">
+			<div>
+				<h1>Compare side by side</h1>
+				<p class="lede" data-cmp-stay>All-in prices for your last search. Up to three hotels or rooms.</p>
+			</div>
+			<div class="cmp-tools" data-cmp-tools hidden>
+				<label class="check diff-toggle"><input type="checkbox" data-diff /> <span>Only show differences</span></label>
+				<button type="button" class="btn btn-ghost btn-sm" data-cmp-clear><Icon name="trash" size={16} /> Clear all</button>
+			</div>
+		</header>
+
+		<div class="cmp-loading" data-cmp-loading aria-hidden="true">
+			{Array.from({ length: 3 }, () => <div class="skeleton cmp-skel" />)}
+		</div>
+
+		<div class="cmp-scroll" data-cmp-table hidden></div>
+
+		<div class="empty" data-cmp-empty hidden>
+			<svg class="empty-art" viewBox="0 0 120 90" aria-hidden="true">
+				<rect x="6" y="14" width="32" height="62" rx="8" fill="#EDF5F8" stroke="#0B4F6C" stroke-width="3" />
+				<rect x="44" y="14" width="32" height="62" rx="8" fill="#fff" stroke="#0B4F6C" stroke-width="3" stroke-dasharray="6 5" />
+				<rect x="82" y="14" width="32" height="62" rx="8" fill="#fff" stroke="#FF6F59" stroke-width="3" stroke-dasharray="6 5" />
+				<path d="M98 38v14M91 45h14" stroke="#FF6F59" stroke-width="3" stroke-linecap="round" />
+			</svg>
+			<h2>Nothing to compare yet</h2>
+			<p>Tick <strong>Compare</strong> on any hotel card, or on a room inside a hotel page, and it lands here. You can mix hotels and single rooms.</p>
+			<div class="empty-actions">
+				<a class="btn" href={href("/search/")}><Icon name="search" size={18} /> Find stays to compare</a>
+				<button type="button" class="btn btn-ghost" data-sample={JSON.stringify(sample)}>Try three Ubud stays</button>
+			</div>
+		</div>
+		<p class="cmp-note muted"><Icon name="info" size={16} /> Your compare list is kept in this browser only.</p>
+		<script type="application/json" id="compare-data" set:html={JSON.stringify(data)} />
+	</main>
+</BaseLayout>
+
+<script>
+	import { href } from "@showcase/seo";
+	import type { ClientHotel } from "../../data/catalog";
+	import { icon } from "../../lib/icons";
+	import { cancellationSummary, quote, ratePlans, rupiah } from "../../lib/pricing";
+	import { scoreWord } from "../../lib/reviews";
+	import { guestsLabel, stayLabel, stayParams } from "../../lib/search-state";
+	import { getCompare, KEYS, onStore, writeJSON, type CompareItem } from "../../lib/store";
+	import { currentStay } from "../../scripts/search-bar";
+	import { escapeHtml } from "../../scripts/ui";
+
+	interface Data {
+		hotels: ClientHotel[];
+		extra: Record<string, { travellers: Record<string, { score: number; count: number }>; highlight: string }>;
+		amenityLabels: Record<string, string>;
+	}
+	const data = JSON.parse(document.getElementById("compare-data")!.textContent!) as Data;
+	const bySlug = new Map(data.hotels.map((hotel) => [hotel.slug, hotel]));
+	const table = document.querySelector<HTMLElement>("[data-cmp-table]")!;
+	const empty = document.querySelector<HTMLElement>("[data-cmp-empty]")!;
+	const tools = document.querySelector<HTMLElement>("[data-cmp-tools]")!;
+	const diff = document.querySelector<HTMLInputElement>("[data-diff]")!;
+	const stay = currentStay();
+	const TYPE_LABEL: Record<string, string> = { family: "Families", couple: "Couples", solo: "Solo", business: "Business" };
+	document.querySelector("[data-cmp-stay]")!.textContent = `All-in prices for ${stayLabel(stay)}, ${guestsLabel(stay)}. Change dates on the search page and they follow you here.`;
+
+	interface Column {
+		item: CompareItem;
+		hotel: ClientHotel;
+		room: ClientHotel["rooms"][number];
+		isRoom: boolean;
+		perNight: number;
+		total: number;
+		cancel: string;
+		free: boolean;
+		best: string;
+	}
+
+	function columns(): Column[] {
+		return getCompare()
+			.map((item) => {
+				const hotel = bySlug.get(item.hotel);
+				if (!hotel) return null;
+				const rooms = [...hotel.rooms].sort((a, b) => a.baseRate - b.baseRate);
+				const room = (item.room && hotel.rooms.find((entry) => entry.id === item.room)) || rooms.find((entry) => entry.maxGuests * stay.rooms >= stay.adults + stay.children) || rooms[0]!;
+				const plan = ratePlans(hotel)[0]!;
+				const q = quote({ hotel, baseRate: room.baseRate, plan, checkIn: stay.checkIn, checkOut: stay.checkOut, rooms: stay.rooms, adults: stay.adults, children: stay.children });
+				const cancel = cancellationSummary(hotel.cancellation, true, stay.checkIn);
+				const travellers = data.extra[hotel.slug]?.travellers ?? {};
+				const best = Object.entries(travellers).sort((a, b) => b[1].score - a[1].score)[0];
+				return { item, hotel, room, isRoom: !!item.room, perNight: q.perNight, total: q.total, cancel: cancel.text, free: cancel.free, best: best ? `${TYPE_LABEL[best[0]]} (${best[1].score.toFixed(1)})` : "" };
+			})
+			.filter((column): column is Column => column !== null);
+	}
+
+	function render(): void {
+		document.querySelector<HTMLElement>("[data-cmp-loading]")!.hidden = true;
+		const cols = columns();
+		empty.hidden = cols.length > 0;
+		table.hidden = cols.length === 0;
+		tools.hidden = cols.length === 0;
+		if (!cols.length) return;
+		const low = Math.min(...cols.map((col) => col.perNight));
+		const top = Math.max(...cols.map((col) => col.hotel.rating));
+		const params = stayParams({ ...stay, q: "", region: "", area: "" });
+		const amenities = [...new Set(cols.flatMap((col) => col.hotel.amenities))];
+		const bar = (value: number, best: boolean) => `<span class="mbar${best ? " is-best" : ""}"><span style="width:${value * 10}%"></span></span><strong>${value.toFixed(1)}</strong>`;
+		const rows: { label: string; cells: string[]; raw: string[]; group?: string }[] = [];
+		const add = (label: string, cells: string[], raw = cells, group?: string) => rows.push({ label, cells, raw, group });
+
+		add("All-in per night", cols.map((col) => `<span class="cmp-price">${rupiah(col.perNight)}</span>${col.perNight === low && cols.length > 1 ? `<span class="badge badge-green">Lowest price</span>` : ""}`), cols.map((col) => String(col.perNight)), "Price");
+		add("All-in total", cols.map((col) => `${rupiah(col.total)}<span class="muted cell-sub">tax and service included</span>`), cols.map((col) => String(col.total)));
+		add("Free cancellation", cols.map((col) => `<span class="${col.free ? "ok" : "warn"}">${icon(col.free ? "circle-check" : "info", 16)} ${escapeHtml(col.cancel)}</span>`), cols.map((col) => col.cancel));
+		add("Pay at the hotel", cols.map((col) => (col.hotel.payAtHotel ? `<span class="ok">${icon("check", 16)} Yes</span>` : `<span class="muted">${icon("x", 16)} No</span>`)), cols.map((col) => String(col.hotel.payAtHotel)));
+		add("Breakfast", cols.map((col) => (col.hotel.breakfastIncluded ? `<span class="ok">${icon("coffee", 16)} Included</span>` : `Optional, ${rupiah(Math.round((col.hotel.breakfastPerPerson * 1.21) / 1000) * 1000)} pp`)), cols.map((col) => String(col.hotel.breakfastIncluded)));
+		add("Guest score", cols.map((col) => `<span class="score score-sm">${col.hotel.rating.toFixed(1)}</span> ${scoreWord(col.hotel.rating)}${col.hotel.rating === top && cols.length > 1 ? ` <span class="badge">Top rated</span>` : ""}<span class="muted cell-sub">${col.hotel.reviewCount.toLocaleString("en-US")} reviews</span>`), cols.map((col) => String(col.hotel.rating)), "Reviews");
+		for (const key of ["cleanliness", "location", "service", "value"] as const) {
+			const best = Math.max(...cols.map((col) => col.hotel.scores[key]));
+			add(key[0]!.toUpperCase() + key.slice(1), cols.map((col) => bar(col.hotel.scores[key], cols.length > 1 && col.hotel.scores[key] === best)), cols.map((col) => String(col.hotel.scores[key])));
+		}
+		add("Loved most by", cols.map((col) => escapeHtml(col.best)));
+		add("Room", cols.map((col) => `<strong>${escapeHtml(col.room.name)}</strong><span class="muted cell-sub">${col.isRoom ? "The room you picked" : "Cheapest room that fits your group"}</span>`), cols.map((col) => col.room.name), "Room and location");
+		add("Beds and size", cols.map((col) => `${escapeHtml(col.room.bed)}, ${col.room.sizeM2} m&sup2;`), cols.map((col) => `${col.room.bed}${col.room.sizeM2}`));
+		add("Sleeps", cols.map((col) => `Up to ${col.room.maxGuests}`), cols.map((col) => String(col.room.maxGuests)));
+		add("View", cols.map((col) => escapeHtml(col.room.view)));
+		add("Area", cols.map((col) => `${escapeHtml(col.hotel.areaName)}, ${escapeHtml(col.hotel.regionName)}`));
+		add("Distance", cols.map((col) => `${col.hotel.distanceKm} km from ${escapeHtml(col.hotel.reference)}`));
+		add("Check-in, check-out", cols.map((col) => `${col.hotel.checkIn} / ${col.hotel.checkOut} ${col.hotel.tz}`));
+		for (const key of amenities) {
+			add(data.amenityLabels[key] ?? key, cols.map((col) => (col.hotel.amenities.includes(key) ? `<span class="ok">${icon("check", 18)}<span class="visually-hidden">Yes</span></span>` : `<span class="muted">${icon("minus", 18)}<span class="visually-hidden">No</span></span>`)), cols.map((col) => String(col.hotel.amenities.includes(key))), key === amenities[0] ? "Amenities" : undefined);
+		}
+
+		const head = cols
+			.map((col) => {
+				const link = col.isRoom
+					? `${href("/booking/")}?hotel=${col.hotel.slug}&room=${col.room.id}&plan=${ratePlans(col.hotel)[0]!.id}&${params}`
+					: `${href(`/hotels/${col.hotel.slug}/`)}?${params}#rooms`;
+				return `<th scope="col" class="cmp-col"><div class="cmp-card"><img src="${col.isRoom ? col.room.photo : col.hotel.photo}" alt="${escapeHtml(col.isRoom ? col.room.photoAlt : col.hotel.photoAlt)}" width="320" height="200" loading="lazy"><button type="button" class="cmp-remove" data-remove='${escapeHtml(JSON.stringify({ hotel: col.item.hotel, room: col.item.room ?? "" }))}' aria-label="Remove ${escapeHtml(col.item.name)}">${icon("x", 16)}</button><span class="cmp-kind">${col.isRoom ? "Room" : col.hotel.type} &middot; ${col.hotel.stars}-star</span><a class="cmp-name" href="${href(`/hotels/${col.hotel.slug}/`)}?${params}">${escapeHtml(col.isRoom ? `${col.room.name}` : col.hotel.name)}</a>${col.isRoom ? `<span class="muted cell-sub">${escapeHtml(col.hotel.name)}</span>` : ""}<a class="btn btn-cta btn-sm" href="${link}">${col.isRoom ? "Reserve" : "See rooms"}</a></div></th>`;
+			})
+			.join("");
+		const filler = cols.length < 3 ? `<th scope="col" class="cmp-col cmp-add"><a href="${href("/search/")}?${params}" class="cmp-add-link">${icon("plus", 22)}<span>Add ${cols.length === 1 ? "another stay" : "a third stay"}</span></a></th>` : "";
+		const body = rows
+			.map((row) => {
+				const same = row.raw.every((value) => value === row.raw[0]);
+				const groupRow = row.group ? `<tr class="cmp-group"><th scope="rowgroup" colspan="${cols.length + 1 + (filler ? 1 : 0)}">${row.group}</th></tr>` : "";
+				return `${groupRow}<tr class="${same && cols.length > 1 ? "is-same" : ""}"><th scope="row">${escapeHtml(row.label)}</th>${row.cells.map((cell) => `<td>${cell}</td>`).join("")}${filler ? "<td></td>" : ""}</tr>`;
+			})
+			.join("");
+		table.innerHTML = `<table class="cmp-table${diff.checked ? " only-diff" : ""}"><caption class="visually-hidden">Comparison of ${cols.length} stays</caption><thead><tr><th scope="col" class="cmp-corner"><span>${cols.length} of 3</span></th>${head}${filler}</tr></thead><tbody>${body}</tbody></table>`;
+	}
+
+	table.addEventListener("click", (event) => {
+		const button = (event.target as HTMLElement).closest<HTMLElement>("[data-remove]");
+		if (!button) return;
+		const target = JSON.parse(button.dataset.remove ?? "{}") as { hotel: string; room: string };
+		writeJSON(
+			KEYS.compare,
+			getCompare().filter((entry) => !(entry.hotel === target.hotel && (entry.room ?? "") === target.room)),
+		);
+	});
+	document.querySelector("[data-cmp-clear]")!.addEventListener("click", () => writeJSON(KEYS.compare, []));
+	document.querySelector<HTMLButtonElement>("[data-sample]")!.addEventListener("click", (event) => {
+		writeJSON(KEYS.compare, JSON.parse((event.currentTarget as HTMLElement).dataset.sample ?? "[]"));
+	});
+	diff.addEventListener("change", () => table.querySelector("table")?.classList.toggle("only-diff", diff.checked));
+	onStore([KEYS.compare], render);
+	render();
+</script>
+
+<style>
+	.compare-page {
+		padding-block: var(--s-5) var(--s-8);
+	}
+	.cmp-head {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: end;
+		gap: var(--s-4);
+		margin: var(--s-4) 0 var(--s-5);
+	}
+	.cmp-head .lede {
+		margin-top: var(--s-2);
+		max-width: 44rem;
+	}
+	.cmp-tools {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+	}
+	.cmp-tools[hidden],
+	.cmp-scroll[hidden],
+	.empty[hidden],
+	.cmp-loading[hidden] {
+		display: none;
+	}
+	.diff-toggle {
+		font-weight: 600;
+		font-size: var(--step--1);
+	}
+	.cmp-loading {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-4);
+	}
+	.cmp-skel {
+		height: 22rem;
+		border-radius: var(--r-lg);
+	}
+	.cmp-scroll {
+		/* Positioned so visually hidden labels in cells stay inside the scroll box. */
+		position: relative;
+		overflow-x: auto;
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--white);
+	}
+	.cmp-scroll :global(table) {
+		width: 100%;
+		border-collapse: separate;
+		border-spacing: 0;
+		min-width: 46rem;
+		table-layout: fixed;
+	}
+	.cmp-scroll :global(th),
+	.cmp-scroll :global(td) {
+		padding: var(--s-3) var(--s-4);
+		text-align: left;
+		vertical-align: top;
+		border-bottom: 1px solid var(--line);
+		font-size: var(--step--1);
+	}
+	.cmp-scroll :global(tbody th) {
+		position: sticky;
+		left: 0;
+		z-index: 1;
+		width: 12rem;
+		background: var(--sand-50);
+		font-weight: 600;
+		color: var(--text-2);
+	}
+	.cmp-scroll :global(.cmp-corner) {
+		width: 12rem;
+		position: sticky;
+		left: 0;
+		z-index: 2;
+		background: var(--sand-50);
+		vertical-align: bottom;
+		color: var(--muted);
+		font-weight: 600;
+	}
+	.cmp-scroll :global(.cmp-group th) {
+		position: static;
+		background: var(--teal-50);
+		color: var(--teal-800);
+		font-size: 0.75rem;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		font-weight: 700;
+		padding-block: var(--s-2);
+	}
+	.cmp-scroll :global(.only-diff tr.is-same) {
+		display: none;
+	}
+	.cmp-scroll :global(.cmp-card) {
+		position: relative;
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+	}
+	.cmp-scroll :global(.cmp-card img) {
+		width: 100%;
+		aspect-ratio: 16 / 10;
+		object-fit: cover;
+		border-radius: var(--r-md);
+	}
+	.cmp-scroll :global(.cmp-remove) {
+		position: absolute;
+		right: var(--s-2);
+		top: var(--s-2);
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		border: 0;
+		border-radius: 50%;
+		background: rgb(255 255 255 / 0.95);
+		box-shadow: var(--e-1);
+		color: var(--ink-900);
+	}
+	.cmp-scroll :global(.cmp-remove:hover) {
+		color: var(--red-700);
+	}
+	.cmp-scroll :global(.cmp-kind) {
+		font-size: 0.75rem;
+		font-weight: 650;
+		color: var(--coral-700);
+	}
+	.cmp-scroll :global(.cmp-name) {
+		font-size: var(--step-1);
+		font-weight: 680;
+		color: var(--ink-900);
+		text-decoration: none;
+		line-height: 1.2;
+	}
+	.cmp-scroll :global(.cmp-name:hover) {
+		color: var(--teal-700);
+	}
+	.cmp-scroll :global(.cmp-price) {
+		display: block;
+		font-size: var(--step-2);
+		font-weight: 750;
+		color: var(--ink-900);
+		letter-spacing: -0.02em;
+	}
+	.cmp-scroll :global(.cell-sub) {
+		display: block;
+		font-size: 0.8125rem;
+	}
+	.cmp-scroll :global(.ok) {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		color: var(--green-700);
+		font-weight: 600;
+	}
+	.cmp-scroll :global(.warn) {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		color: var(--amber-700);
+		font-weight: 600;
+	}
+	.cmp-scroll :global(.score-sm) {
+		min-width: 2.3rem;
+		height: 2rem;
+		font-size: 0.875rem;
+	}
+	.cmp-scroll :global(.mbar) {
+		display: inline-block;
+		width: calc(100% - 3rem);
+		max-width: 9rem;
+		height: 8px;
+		border-radius: var(--r-pill);
+		background: var(--sand-200);
+		overflow: hidden;
+		vertical-align: middle;
+		margin-right: var(--s-2);
+	}
+	.cmp-scroll :global(.mbar span) {
+		display: block;
+		height: 100%;
+		background: var(--teal-500);
+	}
+	.cmp-scroll :global(.mbar.is-best span) {
+		background: var(--green-700);
+	}
+	.cmp-scroll :global(.cmp-add) {
+		vertical-align: middle;
+	}
+	.cmp-scroll :global(.cmp-add-link) {
+		display: grid;
+		place-items: center;
+		gap: var(--s-2);
+		min-height: 14rem;
+		border: 2px dashed var(--line-strong);
+		border-radius: var(--r-md);
+		color: var(--teal-700);
+		font-weight: 650;
+		text-decoration: none;
+		align-content: center;
+	}
+	.cmp-scroll :global(.cmp-add-link:hover) {
+		border-color: var(--teal-500);
+		background: var(--teal-50);
+	}
+	.cmp-scroll :global(.badge) {
+		margin-top: var(--s-1);
+	}
+	.empty-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		justify-content: center;
+		margin-top: var(--s-2);
+	}
+	.cmp-note {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-top: var(--s-4);
+		font-size: var(--step--1);
+	}
+	@media (max-width: 640px) {
+		.cmp-scroll :global(table) {
+			min-width: 40rem;
+		}
+		.cmp-scroll :global(tbody th),
+		.cmp-scroll :global(.cmp-corner) {
+			width: 7.5rem;
+		}
+		.cmp-loading {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

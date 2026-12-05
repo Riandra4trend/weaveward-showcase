@@ -1,0 +1,341 @@
+---
+import { href } from "@showcase/seo";
+import { CLOSED_NOTE, NAV, SITE } from "../data/site";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+const current = Astro.url.pathname;
+const isCurrent = (path: string) => current.startsWith(href(path));
+---
+
+<header class="site-header" data-header>
+	<div class="site-header__inner">
+		<a class="site-header__brand" href={href("/")} aria-label={`${SITE.name}, home`}>
+			<Logo />
+		</a>
+		<nav class="site-nav" aria-label="Main">
+			<ul>
+				{
+					NAV.map((link) => (
+						<li>
+							<a href={href(link.path)} aria-current={isCurrent(link.path) ? "page" : undefined}>
+								{link.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+		<div class="site-header__actions">
+			<a class="btn btn--ember site-header__book" href={href("/reserve/")}>Book a table</a>
+			<button class="menu-toggle" type="button" aria-expanded="false" aria-controls="drawer" data-drawer-open>
+				<Icon name="menu" size={24} />
+				<span class="sr-only">Open menu</span>
+			</button>
+		</div>
+	</div>
+</header>
+
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Site menu" data-drawer hidden>
+	<div class="drawer__scrim" data-drawer-close></div>
+	<div class="drawer__panel">
+		<div class="drawer__top">
+			<Logo />
+			<button class="drawer__close" type="button" data-drawer-close>
+				<Icon name="close" size={24} />
+				<span class="sr-only">Close menu</span>
+			</button>
+		</div>
+		<nav aria-label="Mobile">
+			<ul class="drawer__links">
+				<li><a href={href("/")} aria-current={current === href("/") ? "page" : undefined}>Home</a></li>
+				{
+					NAV.map((link) => (
+						<li>
+							<a href={href(link.path)} aria-current={isCurrent(link.path) ? "page" : undefined}>
+								{link.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+		<div class="drawer__foot">
+			<a class="btn btn--ember btn--block" href={href("/reserve/")}>Book a table</a>
+			<p class="muted">
+				{SITE.address.streetAddress}<br />Dinner from 17:30, Tuesday to Sunday. {CLOSED_NOTE}.
+			</p>
+		</div>
+	</div>
+</div>
+
+<style>
+	.site-header {
+		position: fixed;
+		inset: 0 0 auto;
+		z-index: 60;
+		height: var(--header-h);
+		transition: background var(--dur-3) var(--ease-out), border-color var(--dur-3) var(--ease-out), backdrop-filter var(--dur-3);
+		border-bottom: 1px solid transparent;
+		background: linear-gradient(180deg, rgb(18 16 16 / 0.75), rgb(18 16 16 / 0));
+	}
+
+	.site-header.is-solid {
+		background: rgb(18 16 16 / 0.88);
+		backdrop-filter: blur(14px) saturate(1.2);
+		border-bottom-color: rgb(201 164 106 / 0.2);
+	}
+
+	.site-header__inner {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-5);
+		height: 100%;
+		width: min(100% - 2 * var(--gutter), 1440px);
+		margin-inline: auto;
+	}
+
+	.site-header__brand {
+		display: inline-flex;
+		min-height: 44px;
+		align-items: center;
+		text-decoration: none;
+	}
+
+	.site-nav ul {
+		display: flex;
+		gap: clamp(1rem, 1.6vw, 2rem);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.site-nav a {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		font-size: 0.9375rem;
+		letter-spacing: 0.06em;
+		text-decoration: none;
+		color: var(--cream-dim);
+	}
+
+	.site-nav a::after {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 8px;
+		height: 1px;
+		background: var(--brass);
+		transform: scaleX(0);
+		transform-origin: left;
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+
+	.site-nav a:hover,
+	.site-nav a[aria-current="page"] {
+		color: var(--cream);
+	}
+
+	.site-nav a:hover::after,
+	.site-nav a[aria-current="page"]::after {
+		transform: scaleX(1);
+	}
+
+	.site-header__actions {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+	}
+
+	.site-header__book {
+		min-height: 44px;
+	}
+
+	.menu-toggle,
+	.drawer__close {
+		display: none;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border: 1px solid rgb(242 233 220 / 0.25);
+		border-radius: 50%;
+		background: rgb(18 16 16 / 0.4);
+		color: var(--cream);
+		cursor: pointer;
+		transition: border-color var(--dur-1), background var(--dur-1), transform var(--dur-1);
+	}
+
+	.menu-toggle:hover,
+	.drawer__close:hover {
+		border-color: var(--brass);
+	}
+
+	.menu-toggle:active,
+	.drawer__close:active {
+		transform: scale(0.94);
+	}
+
+	.drawer__close {
+		display: grid;
+	}
+
+	@media (max-width: 1180px) {
+		.site-nav {
+			display: none;
+		}
+
+		.menu-toggle {
+			display: grid;
+		}
+	}
+
+	@media (max-width: 560px) {
+		.site-header__book {
+			display: none;
+		}
+	}
+
+	.drawer {
+		position: fixed;
+		inset: 0;
+		z-index: 100;
+	}
+
+	.drawer[hidden] {
+		display: none;
+	}
+
+	.drawer__scrim {
+		position: absolute;
+		inset: 0;
+		background: rgb(0 0 0 / 0.6);
+		animation: fade-in var(--dur-3) var(--ease-out);
+	}
+
+	.drawer__panel {
+		position: absolute;
+		inset: 0 0 0 auto;
+		width: min(100%, 440px);
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-6);
+		padding: var(--space-4) var(--gutter) calc(var(--space-6) + env(safe-area-inset-bottom));
+		background: var(--char-900);
+		border-left: var(--rule);
+		overflow-y: auto;
+		animation: slide-in var(--dur-3) var(--ease-out);
+	}
+
+	.drawer.is-closing .drawer__panel {
+		animation: slide-out var(--dur-2) var(--ease-in-out) forwards;
+	}
+
+	.drawer.is-closing .drawer__scrim {
+		animation: fade-out var(--dur-2) var(--ease-in-out) forwards;
+	}
+
+	.drawer__top {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		min-height: calc(var(--header-h) - var(--space-4));
+	}
+
+	.drawer__links {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: var(--rule-soft);
+	}
+
+	.drawer__links a {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 60px;
+		border-bottom: var(--rule-soft);
+		font-family: var(--font-display);
+		font-size: 1.75rem;
+		text-decoration: none;
+	}
+
+	.drawer__links a[aria-current="page"] {
+		color: var(--brass);
+		font-style: italic;
+	}
+
+	.drawer__foot {
+		display: grid;
+		gap: var(--space-4);
+		margin-top: auto;
+	}
+
+	@keyframes slide-in {
+		from {
+			transform: translateX(100%);
+		}
+	}
+
+	@keyframes slide-out {
+		to {
+			transform: translateX(100%);
+		}
+	}
+
+	@keyframes fade-in {
+		from {
+			opacity: 0;
+		}
+	}
+
+	@keyframes fade-out {
+		to {
+			opacity: 0;
+		}
+	}
+</style>
+
+<script>
+	import { trapFocus } from "../lib/ui";
+
+	const header = document.querySelector<HTMLElement>("[data-header]")!;
+	const onScroll = () => header.classList.toggle("is-solid", window.scrollY > 24);
+	onScroll();
+	window.addEventListener("scroll", onScroll, { passive: true });
+
+	const drawer = document.querySelector<HTMLElement>("[data-drawer]")!;
+	const opener = document.querySelector<HTMLButtonElement>("[data-drawer-open]")!;
+	let release: (() => void) | null = null;
+
+	const close = () => {
+		if (drawer.hidden) return;
+		const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const finish = () => {
+			drawer.hidden = true;
+			drawer.classList.remove("is-closing");
+			document.body.style.overflow = "";
+			opener.setAttribute("aria-expanded", "false");
+			release?.();
+			opener.focus();
+		};
+		if (reduced) return finish();
+		drawer.classList.add("is-closing");
+		window.setTimeout(finish, 240);
+	};
+
+	opener.addEventListener("click", () => {
+		drawer.hidden = false;
+		document.body.style.overflow = "hidden";
+		opener.setAttribute("aria-expanded", "true");
+		release = trapFocus(drawer);
+		drawer.querySelector<HTMLElement>(".drawer__close")?.focus();
+	});
+	drawer.querySelectorAll("[data-drawer-close]").forEach((el) => el.addEventListener("click", close));
+	drawer.addEventListener("keydown", (event) => {
+		if (event.key === "Escape") close();
+	});
+</script>

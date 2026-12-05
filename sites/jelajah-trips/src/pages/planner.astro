@@ -1,0 +1,601 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { clientTrips } from "../lib/catalog";
+
+const path = "/planner/";
+const title = "Trip Planner";
+const description = "Arrange your saved Jelajah trips into days, see overlaps and travel time between islands, total the cost for your group and export it all to your calendar.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Trip planner", path },
+];
+const trips = await clientTrips();
+const jsonLd = [webPageNode({ path, name: `${title} | Jelajah Trips`, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<main id="main" class="wrap page">
+		<Breadcrumbs crumbs={crumbs} />
+		<header class="head">
+			<div>
+				<p class="eyebrow">From saved trips to a day-by-day plan</p>
+				<h1>Trip planner</h1>
+				<p class="lede">Your saved trips, laid out in days. We check every departure for seats, flag overlaps and leave time to get between islands. Times are local to each trip.</p>
+			</div>
+		</header>
+
+		<form class="settings" data-settings>
+			<label class="field">
+				<span class="label">First day</span>
+				<input class="input" type="date" name="start" required data-start />
+			</label>
+			<label class="field">
+				<span class="label">Adults</span>
+				<select class="select" name="adult" data-adult>
+					{[1, 2, 3, 4, 5, 6].map((n) => <option value={n} selected={n === 2}>{n}</option>)}
+				</select>
+			</label>
+			<label class="field">
+				<span class="label">Children (4 to 11)</span>
+				<select class="select" name="child" data-child>
+					{[0, 1, 2, 3, 4].map((n) => <option value={n}>{n}</option>)}
+				</select>
+			</label>
+			<div class="settings-actions">
+				<button class="btn btn--ghost" type="button" data-arrange><Icon name="refresh" />Auto-arrange</button>
+				<button class="btn" type="button" data-export><Icon name="download" />Export .ics</button>
+			</div>
+		</form>
+
+		<div class="layout" data-planner hidden>
+			<section class="days" aria-label="Your days" data-days></section>
+			<aside class="side">
+				<div class="summary">
+					<h2>Trip total</h2>
+					<p class="total" data-total></p>
+					<p class="muted" data-total-sub></p>
+					<ul class="lines" data-lines></ul>
+					<div class="status" data-status role="status"></div>
+				</div>
+				<div class="unscheduled" data-unscheduled-box>
+					<h2>Saved, not planned</h2>
+					<ul data-unscheduled></ul>
+				</div>
+				<a class="btn btn--ghost btn--block" href={href("/experiences/")}><Icon name="plus" />Save more trips</a>
+			</aside>
+		</div>
+
+		<div class="empty" data-empty hidden>
+			<svg class="empty-art" viewBox="0 0 120 120" aria-hidden="true">
+				<circle cx="60" cy="60" r="56" fill="#ede3d1"></circle>
+				<rect x="28" y="34" width="64" height="56" rx="10" fill="#fbf8f2" stroke="#123d2e" stroke-width="4"></rect>
+				<path d="M28 50h64M44 28v12M76 28v12" stroke="#123d2e" stroke-width="4" stroke-linecap="round"></path>
+				<path d="M40 66c8-6 14 4 22-2s12-2 18 4" fill="none" stroke="#f26b1d" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 6"></path>
+			</svg>
+			<h2>Save a few trips to start planning</h2>
+			<p>Tap the heart on any trip. The planner puts them in order along a sensible route, checks seats for your group and warns when there isn't time to get from one to the next.</p>
+			<div class="actions">
+				<a class="btn btn--sun" href={href("/experiences/")}>Browse experiences</a>
+				<button class="btn btn--ghost" type="button" data-sample>Try a sample Java week</button>
+			</div>
+		</div>
+	</main>
+	<script type="application/json" id="trip-data" set:html={JSON.stringify(trips)} />
+</BaseLayout>
+
+<script>
+	import "../scripts/planner";
+</script>
+
+<style>
+	.page {
+		padding-top: var(--s-5);
+	}
+
+	.head {
+		margin: var(--s-4) 0 var(--s-5);
+	}
+
+	.lede {
+		margin-top: var(--s-3);
+	}
+
+	.settings {
+		display: grid;
+		grid-template-columns: 200px 120px 170px 1fr;
+		gap: var(--s-4);
+		align-items: end;
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--sand-50);
+		border: 1px solid var(--line);
+	}
+
+	.settings-actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: var(--s-2);
+	}
+
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 340px;
+		gap: var(--s-6);
+		align-items: start;
+		margin-top: var(--s-6);
+	}
+
+	.layout[hidden] {
+		display: none;
+	}
+
+	.days {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.days :global(.day) {
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+
+	.days :global(.day.is-free) {
+		background: transparent;
+		border-style: dashed;
+		border-width: 1.5px;
+	}
+
+	.days :global(.day-head) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-2) var(--s-3);
+		margin-bottom: var(--s-3);
+	}
+
+	.days :global(.day-head h2) {
+		font-size: var(--step-2);
+	}
+
+	.days :global(.day-date) {
+		color: var(--muted);
+		font-weight: 600;
+	}
+
+	.days :global(.day-place) {
+		margin-left: auto;
+	}
+
+	.days :global(.free-note) {
+		color: var(--muted);
+	}
+
+	/* hour strip */
+	.days :global(.strip) {
+		position: relative;
+		height: 44px;
+		margin: var(--s-2) 0 var(--s-5);
+		border-radius: var(--r-sm);
+		background:
+			repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--line) calc(25% - 1px) 25%),
+			var(--sand-50);
+	}
+
+	.days :global(.strip .night) {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		background: rgb(18 61 46 / 0.06);
+	}
+
+	.days :global(.strip .blk) {
+		position: absolute;
+		top: 6px;
+		bottom: 6px;
+		display: flex;
+		align-items: center;
+		min-width: 6px;
+		padding: 0 8px;
+		overflow: hidden;
+		border-radius: 6px;
+		background: var(--jungle);
+		color: var(--sand);
+		font-size: 0.75rem;
+		font-weight: 650;
+		white-space: nowrap;
+	}
+
+	.days :global(.strip .blk.alt) {
+		background: var(--jungle-500);
+	}
+
+	.days :global(.strip .blk.bad) {
+		background: repeating-linear-gradient(135deg, var(--danger) 0 6px, #c83a2e 6px 12px);
+	}
+
+	.days :global(.strip .ticks) {
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: -22px;
+		display: flex;
+		justify-content: space-between;
+		font-size: 0.75rem;
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.days :global(.items) {
+		display: grid;
+		gap: var(--s-3);
+		margin: var(--s-6) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.days :global(.item) {
+		display: grid;
+		grid-template-columns: 96px 1fr auto;
+		gap: var(--s-4);
+		align-items: start;
+		padding: var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--sand-50);
+		border: 1px solid var(--line);
+		animation: item-in var(--slow) var(--ease-out);
+	}
+
+	@keyframes item-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
+
+	.days :global(.item img) {
+		width: 96px;
+		height: 80px;
+		object-fit: cover;
+		border-radius: var(--r-sm) var(--r-sm) var(--r-sm) 28px;
+	}
+
+	.days :global(.item-time) {
+		font-family: var(--font-display);
+		font-weight: 750;
+		color: var(--sunrise-ink);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.days :global(.item h3) {
+		font-size: var(--step-1);
+		line-height: 1.2;
+	}
+
+	.days :global(.item h3 a) {
+		color: var(--jungle-900);
+		text-decoration: none;
+	}
+
+	.days :global(.item h3 a:hover) {
+		text-decoration: underline;
+		text-decoration-color: var(--sunrise);
+	}
+
+	.days :global(.item-meta) {
+		color: var(--muted);
+		font-size: 0.875rem;
+	}
+
+	.days :global(.item-ctrl) {
+		display: grid;
+		justify-items: end;
+		gap: var(--s-2);
+	}
+
+	.days :global(.item-ctrl .row) {
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.days :global(.item-ctrl select) {
+		min-height: 44px;
+		padding: 6px 30px 6px 10px;
+		background-position: right 6px center;
+		font-size: 0.9375rem;
+		width: auto;
+	}
+
+	.days :global(.item-price) {
+		font-weight: 700;
+		color: var(--jungle-900);
+	}
+
+	.days :global(.item-actions) {
+		display: flex;
+		gap: var(--s-1);
+	}
+
+	.days :global(.mini) {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		min-height: 44px;
+		padding: 0 10px;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: none;
+		color: var(--jungle);
+		font-weight: 650;
+		font-size: 0.875rem;
+		text-decoration: none;
+	}
+
+	.days :global(.mini:hover) {
+		background: var(--sand-200);
+	}
+
+	.days :global(.mini.danger) {
+		color: var(--danger);
+	}
+
+	.days :global(.mini svg) {
+		width: 16px;
+		height: 16px;
+	}
+
+	.days :global(.warn) {
+		grid-column: 1 / -1;
+		display: flex;
+		gap: var(--s-2);
+		padding: 10px 12px;
+		border-radius: var(--r-sm);
+		font-weight: 550;
+		font-size: 0.9375rem;
+	}
+
+	.days :global(.warn svg) {
+		flex: none;
+		width: 18px;
+		height: 18px;
+		margin-top: 2px;
+	}
+
+	.days :global(.warn.warn--warn) {
+		background: var(--warn-bg);
+		color: var(--warn-ink);
+	}
+
+	.days :global(.warn.warn--error) {
+		background: var(--danger-bg);
+		color: var(--danger);
+	}
+
+	.days :global(.travel) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin: var(--s-2) 0 0 var(--s-3);
+		padding-left: var(--s-4);
+		border-left: 2px dashed var(--sunrise);
+		color: var(--muted);
+		font-size: 0.875rem;
+		min-height: 32px;
+	}
+
+	.days :global(.travel svg) {
+		width: 16px;
+		height: 16px;
+		color: var(--sunrise-ink);
+	}
+
+	.days :global(.add-day) {
+		justify-self: start;
+	}
+
+	/* side */
+	.side {
+		position: sticky;
+		top: calc(var(--header-h) + 16px);
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.summary,
+	.unscheduled {
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+
+	.summary {
+		background: var(--jungle);
+		color: var(--sand);
+		border-color: var(--jungle);
+	}
+
+	.summary h2,
+	.unscheduled h2 {
+		font-size: var(--step-1);
+		margin-bottom: var(--s-2);
+	}
+
+	.summary h2 {
+		color: var(--sand);
+	}
+
+	.total {
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		font-weight: 800;
+		line-height: 1;
+		color: var(--sunrise-soft);
+	}
+
+	.summary .muted {
+		color: #d8d2c4;
+		margin-top: var(--s-2);
+		font-size: 0.9375rem;
+	}
+
+	.lines {
+		display: grid;
+		gap: 4px;
+		margin: var(--s-4) 0 0;
+		padding: var(--s-3) 0 0;
+		list-style: none;
+		border-top: 1px dashed rgb(245 239 228 / 0.3);
+		font-size: 0.875rem;
+	}
+
+	.lines :global(li) {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+
+	.lines :global(li span:first-child) {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.status:not(:empty) {
+		margin-top: var(--s-4);
+	}
+
+	.status :global(p) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding: 10px 12px;
+		border-radius: var(--r-sm);
+		font-weight: 600;
+		font-size: 0.9375rem;
+	}
+
+	.status :global(p svg) {
+		flex: none;
+		width: 18px;
+		height: 18px;
+	}
+
+	.status :global(.ok) {
+		background: rgb(226 242 232 / 0.15);
+		color: #bfe6cd;
+	}
+
+	.status :global(.bad) {
+		background: var(--warn-bg);
+		color: var(--warn-ink);
+	}
+
+	.unscheduled ul {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.unscheduled :global(li) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		font-size: 0.9375rem;
+		font-weight: 600;
+	}
+
+	.unscheduled :global(.none) {
+		color: var(--muted);
+		font-weight: 500;
+	}
+
+	@media (max-width: 1279px) {
+		.settings {
+			grid-template-columns: 1fr 1fr 1fr;
+		}
+
+		.settings-actions {
+			grid-column: 1 / -1;
+			justify-content: flex-start;
+		}
+	}
+
+	@media (max-width: 1023px) {
+		.layout {
+			grid-template-columns: 1fr;
+		}
+
+		.side {
+			position: static;
+			grid-template-columns: 1fr 1fr;
+			align-items: start;
+		}
+
+		.side > .btn {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (max-width: 743px) {
+		.settings {
+			grid-template-columns: 1fr 1fr;
+			padding: var(--s-4);
+		}
+
+		.settings .field:first-child {
+			grid-column: 1 / -1;
+		}
+
+		.settings-actions {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.settings-actions .btn {
+			padding: 0 var(--s-3);
+		}
+
+		.side {
+			grid-template-columns: 1fr;
+		}
+
+		.days :global(.day) {
+			padding: var(--s-4);
+		}
+
+		.days :global(.item) {
+			grid-template-columns: 72px 1fr;
+			gap: var(--s-3);
+		}
+
+		.days :global(.item img) {
+			width: 72px;
+			height: 64px;
+		}
+
+		.days :global(.item-ctrl) {
+			grid-column: 1 / -1;
+			justify-items: stretch;
+			padding-top: var(--s-2);
+			border-top: 1px dashed var(--line);
+		}
+
+		.days :global(.item-ctrl .row) {
+			justify-content: space-between;
+			align-items: center;
+		}
+
+		.days :global(.strip .blk) {
+			font-size: 0;
+			padding: 0;
+		}
+	}
+</style>

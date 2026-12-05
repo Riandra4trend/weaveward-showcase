@@ -1,0 +1,646 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Catalog from "../../components/Catalog.astro";
+import Icon from "../../components/Icon.astro";
+import { CITIES, COURIERS, PAYMENTS } from "../../data/checkout";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/checkout/";
+const title = "Checkout | Kala Sparkling";
+const description = "Enter your delivery address, choose JNE, SiCepat or GoSend and pay with QRIS, a virtual account or an e-wallet.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Bag", path: "/cart/" },
+	{ name: "Checkout", path },
+];
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	noindex
+	jsonLd={[webPageNode({ type: "CheckoutPage", path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}
+>
+	<main id="main" class="container checkout-page">
+		<Breadcrumbs crumbs={crumbs} />
+		<h1>Checkout</h1>
+		<p class="checkout-page__demo"><Icon name="info" size={18} /> Demo store: placing an order charges nothing and ships nothing.</p>
+
+		<div class="checkout" data-checkout data-state="loading">
+			<div class="state checkout__empty">
+				<span class="state__icon"><Icon name="bag" size={32} /></span>
+				<h2>Nothing to check out yet</h2>
+				<p>Your bag is empty. Add a few cans first, then come back here to choose delivery and payment.</p>
+				<a class="btn btn--primary" href={href("/shop/")}>Go to the shop <Icon name="arrow-right" size={18} class="icon--nudge" /></a>
+			</div>
+
+			<form class="checkout__form" novalidate data-form>
+				<div class="error-summary" role="alert" tabindex="-1" data-error-summary hidden>
+					<h2><Icon name="alert" size={20} /> Please check <span data-error-count></span></h2>
+					<ul data-error-list></ul>
+				</div>
+
+				<fieldset class="panel">
+					<legend><span class="panel__num">1</span> Contact</legend>
+					<div class="grid-2">
+						<div class="field">
+							<label for="name">Full name</label>
+							<input id="name" name="name" autocomplete="name" required aria-describedby="name-error" />
+							<p class="error" id="name-error" data-error-for="name"></p>
+						</div>
+						<div class="field">
+							<label for="phone">WhatsApp number</label>
+							<input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="0812 3456 7890" required aria-describedby="phone-hint phone-error" />
+							<p class="hint" id="phone-hint">For courier updates, starting with 08 or +62</p>
+							<p class="error" id="phone-error" data-error-for="phone"></p>
+						</div>
+					</div>
+					<div class="field">
+						<label for="email">Email</label>
+						<input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-error" />
+						<p class="error" id="email-error" data-error-for="email"></p>
+					</div>
+				</fieldset>
+
+				<fieldset class="panel">
+					<legend><span class="panel__num">2</span> Delivery address</legend>
+					<div class="field">
+						<label for="address">Street address</label>
+						<input id="address" name="address" autocomplete="street-address" placeholder="Jl. Braga No. 10, RT 02 / RW 05" required aria-describedby="address-error" />
+						<p class="error" id="address-error" data-error-for="address"></p>
+					</div>
+					<div class="grid-2">
+						<div class="field">
+							<label for="city">City</label>
+							<select id="city" name="city" required aria-describedby="city-error">
+								<option value="">Choose a city</option>
+								<optgroup label="Java">
+									{CITIES.filter((city) => city.zone === "java").map((city) => <option value={city.name} data-zone={city.zone}>{city.name}</option>)}
+								</optgroup>
+								<optgroup label="Outside Java">
+									{CITIES.filter((city) => city.zone === "outer").map((city) => <option value={city.name} data-zone={city.zone}>{city.name}</option>)}
+								</optgroup>
+							</select>
+							<p class="error" id="city-error" data-error-for="city"></p>
+						</div>
+						<div class="field">
+							<label for="postal">Postal code</label>
+							<input id="postal" name="postal" inputmode="numeric" autocomplete="postal-code" maxlength="5" required aria-describedby="postal-error" />
+							<p class="error" id="postal-error" data-error-for="postal"></p>
+						</div>
+					</div>
+					<div class="field">
+						<label for="notes">Notes for the courier <span class="optional">(optional)</span></label>
+						<textarea id="notes" name="notes" rows="2" placeholder="Leave with the security post if nobody is home"></textarea>
+					</div>
+				</fieldset>
+
+				<fieldset class="panel" aria-describedby="courier-error">
+					<legend><span class="panel__num">3</span> Courier</legend>
+					<div class="options">
+						{
+							COURIERS.map((courier, index) => (
+								<label class="option" data-courier={courier.id}>
+									<input type="radio" name="courier" value={courier.id} checked={index === 0} />
+									<span class="option__body">
+										<span class="option__name">{courier.name}</span>
+										<span class="option__note">{courier.eta}</span>
+									</span>
+									<span class="option__price" data-courier-price={courier.id}></span>
+								</label>
+							))
+						}
+					</div>
+					<p class="error" id="courier-error" data-error-for="courier"></p>
+				</fieldset>
+
+				<fieldset class="panel">
+					<legend><span class="panel__num">4</span> Payment</legend>
+					<div class="options options--pay">
+						{
+							PAYMENTS.map((payment, index) => (
+								<label class="option">
+									<input type="radio" name="payment" value={payment.id} checked={index === 0} />
+									<span class="option__body">
+										<span class="option__name">{payment.name}</span>
+										<span class="option__note">{payment.note}</span>
+									</span>
+								</label>
+							))
+						}
+					</div>
+				</fieldset>
+
+				<button class="btn btn--primary btn--block place" type="submit" data-place>
+					<span class="place__spinner" aria-hidden="true"></span>
+					<span data-place-label>Place order</span>
+					<span data-place-total></span>
+				</button>
+				<p class="checkout__fine">By placing the order you agree that this is a demo: no payment is taken and no cans are shipped.</p>
+			</form>
+
+			<aside class="checkout__summary card" aria-labelledby="order-title">
+				<h2 id="order-title">Your order</h2>
+				<ul class="mini-lines" data-mini-lines></ul>
+				<dl class="summary__rows">
+					<div><dt>Subtotal</dt><dd data-subtotal></dd></div>
+					<div><dt>Shipping <span data-ship-name></span></dt><dd data-shipping></dd></div>
+					<div class="summary__total"><dt>Total</dt><dd data-total></dd></div>
+				</dl>
+				<a class="text-link" href={href("/cart/")}><Icon name="arrow-left" size={18} /> Edit bag</a>
+			</aside>
+		</div>
+		<Catalog />
+	</main>
+</BaseLayout>
+
+<script>
+	import { formatRupiah, href } from "@showcase/seo";
+	import { ORDER_KEY, type PlacedOrder } from "../../data/checkout";
+	import { shippingFor } from "../../data/products";
+	import { POLICY } from "../../data/site";
+	import { cartItems, cartSubtotal, clearCart } from "../../scripts/cart";
+	import { escapeHtml, readCatalog } from "../../scripts/catalog";
+
+	const root = document.querySelector<HTMLElement>("[data-checkout]");
+	const form = document.querySelector<HTMLFormElement>("[data-form]");
+	const catalog = readCatalog();
+	const set = (selector: string, text: string) => {
+		const node = document.querySelector(selector);
+		if (node) node.textContent = text;
+	};
+	const field = (name: string) => form?.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | null;
+
+	function zone(): "java" | "outer" | "sameday" {
+		const courier = (form?.elements.namedItem("courier") as RadioNodeList | null)?.value;
+		if (courier === "gosend") return "sameday";
+		const select = field("city") as HTMLSelectElement | null;
+		return select?.selectedOptions[0]?.dataset.zone === "outer" ? "outer" : "java";
+	}
+
+	function render() {
+		if (!root) return;
+		const items = cartItems();
+		root.dataset.state = items.length ? "filled" : "empty";
+		if (!items.length) return;
+
+		const city = field("city")?.value ?? "";
+		const sameDayOk = !city || (POLICY.sameDayCities as readonly string[]).includes(city);
+		const gosend = form?.querySelector<HTMLInputElement>("input[value=gosend]");
+		if (gosend) {
+			gosend.disabled = !sameDayOk;
+			gosend.closest("label")?.classList.toggle("is-disabled", !sameDayOk);
+			if (!sameDayOk && gosend.checked) {
+				const jne = form?.querySelector<HTMLInputElement>("input[value=jne]");
+				if (jne) jne.checked = true;
+			}
+		}
+
+		const subtotal = cartSubtotal();
+		const shipping = shippingFor(subtotal, zone());
+		const regular = shippingFor(subtotal, zone() === "outer" ? "outer" : "java");
+		document.querySelectorAll<HTMLElement>("[data-courier-price]").forEach((node) => {
+			const value = node.dataset.courierPrice === "gosend" ? POLICY.sameDay : regular;
+			node.textContent = value ? formatRupiah(value) : "Free";
+		});
+		const list = document.querySelector("[data-mini-lines]");
+		if (list) {
+			list.innerHTML = items
+				.map((item) => {
+					const entry = catalog[item.id];
+					return `<li style="--c:${entry?.color ?? "#fff"}"><img src="${entry?.image ?? ""}" alt="" width="40" height="64" /><span><strong>${item.qty} x ${escapeHtml(item.product.name)}</strong><small>${escapeHtml(item.product.detail)}</small></span><span>${formatRupiah(item.total)}</span></li>`;
+				})
+				.join("");
+		}
+		const courierName = form?.querySelector<HTMLInputElement>("input[name=courier]:checked")?.closest("label")?.querySelector(".option__name")?.textContent ?? "";
+		set("[data-ship-name]", courierName ? `(${courierName})` : "");
+		set("[data-subtotal]", formatRupiah(subtotal));
+		set("[data-shipping]", shipping ? formatRupiah(shipping) : "Free");
+		set("[data-total]", formatRupiah(subtotal + shipping));
+		set("[data-place-total]", formatRupiah(subtotal + shipping));
+	}
+
+	const rules: Record<string, (value: string) => string> = {
+		name: (value) => (value.trim().length >= 3 ? "" : "Enter your full name, as the courier should ask for it."),
+		phone: (value) => (/^(\+62|62|0)8\d{7,11}$/.test(value.replace(/[\s-]/g, "")) ? "" : "Enter an Indonesian mobile number, for example 0812 3456 7890."),
+		email: (value) => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim()) ? "" : "Enter an email address like nama@contoh.id."),
+		address: (value) => (value.trim().length >= 8 ? "" : "Enter the street, number and RT/RW so the courier can find you."),
+		city: (value) => (value ? "" : "Choose the city for delivery."),
+		postal: (value) => (/^\d{5}$/.test(value.trim()) ? "" : "Postal codes in Indonesia have 5 digits."),
+	};
+	const labels: Record<string, string> = { name: "Full name", phone: "WhatsApp number", email: "Email", address: "Street address", city: "City", postal: "Postal code" };
+
+	function validate(name: string): string {
+		const input = field(name);
+		const rule = rules[name];
+		if (!input || !rule) return "";
+		const message = rule(input.value);
+		input.setAttribute("aria-invalid", String(!!message));
+		set(`[data-error-for="${name}"]`, message);
+		return message;
+	}
+
+	Object.keys(rules).forEach((name) => {
+		const input = field(name);
+		input?.addEventListener("blur", () => {
+			if (input.value) validate(name);
+		});
+		input?.addEventListener("input", () => {
+			if (input.getAttribute("aria-invalid") === "true") validate(name);
+		});
+	});
+
+	form?.addEventListener("change", render);
+
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const errors = Object.keys(rules)
+			.map((name) => ({ name, message: validate(name) }))
+			.filter((entry) => entry.message);
+		const summary = document.querySelector<HTMLElement>("[data-error-summary]");
+		const list = document.querySelector("[data-error-list]");
+		if (errors.length && summary && list) {
+			set("[data-error-count]", `${errors.length} field${errors.length > 1 ? "s" : ""}`);
+			list.innerHTML = errors.map((error) => `<li><a href="#${error.name}">${labels[error.name]}: ${escapeHtml(error.message)}</a></li>`).join("");
+			summary.hidden = false;
+			summary.focus();
+			return;
+		}
+		if (summary) summary.hidden = true;
+
+		const items = cartItems();
+		if (!items.length || !form) return;
+		const data = new FormData(form);
+		const subtotal = cartSubtotal();
+		const shipping = shippingFor(subtotal, zone());
+		const courier = form.querySelector<HTMLInputElement>("input[name=courier]:checked")?.closest("label")?.querySelector(".option__name")?.textContent ?? "";
+		const payment = form.querySelector<HTMLInputElement>("input[name=payment]:checked")?.closest("label")?.querySelector(".option__name")?.textContent ?? "";
+		const now = new Date();
+		const order: PlacedOrder = {
+			number: `KALA-${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, "0")}-${Math.floor(1000 + Math.random() * 9000)}`,
+			placedAt: now.toISOString(),
+			name: String(data.get("name") ?? "").trim(),
+			email: String(data.get("email") ?? "").trim(),
+			city: String(data.get("city") ?? ""),
+			courier,
+			payment,
+			items: items.map((item) => ({ id: item.id, name: item.product.name, detail: item.product.detail, qty: item.qty, total: item.total })),
+			subtotal,
+			shipping,
+			total: subtotal + shipping,
+		};
+		const button = document.querySelector<HTMLButtonElement>("[data-place]");
+		button?.classList.add("is-busy");
+		if (button) button.disabled = true;
+		set("[data-place-label]", "Placing order");
+		window.setTimeout(() => {
+			localStorage.setItem(ORDER_KEY, JSON.stringify(order));
+			clearCart();
+			window.location.assign(href("/checkout/confirmation/"));
+		}, 900);
+	});
+
+	window.addEventListener("storage", render);
+	render();
+</script>
+
+<style>
+	.checkout-page {
+		padding-block: var(--s-5) var(--section);
+	}
+
+	.checkout-page h1 {
+		margin-top: var(--s-5);
+		font-size: var(--step-5);
+	}
+
+	.checkout-page__demo {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: var(--s-4);
+		padding: 8px 14px;
+		border-radius: var(--r-pill);
+		background: var(--surface-2);
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+
+	.checkout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 400px;
+		gap: var(--s-6);
+		align-items: start;
+		margin-top: var(--s-6);
+	}
+
+	.checkout__empty {
+		display: none;
+		grid-column: 1 / -1;
+	}
+
+	.checkout[data-state="empty"] .checkout__empty {
+		display: grid;
+	}
+
+	.checkout[data-state="empty"] .checkout__form,
+	.checkout[data-state="empty"] .checkout__summary {
+		display: none;
+	}
+
+	.checkout[data-state="loading"] .checkout__summary {
+		opacity: 0.4;
+	}
+
+	.checkout__form {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.panel {
+		display: grid;
+		gap: var(--s-4);
+		margin: 0;
+		padding: var(--s-6) var(--s-5) var(--s-5);
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		background: var(--surface);
+	}
+
+	.panel legend {
+		float: left;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		margin-bottom: var(--s-2);
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		text-transform: uppercase;
+	}
+
+	.panel legend + * {
+		clear: both;
+	}
+
+	.panel__num {
+		display: grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		border-radius: 50%;
+		background: var(--accent);
+		color: var(--accent-ink);
+		font-family: var(--font-body);
+		font-size: 0.9375rem;
+		font-weight: 700;
+	}
+
+	.grid-2 {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-4);
+	}
+
+	.optional {
+		font-weight: 400;
+		color: var(--text-3);
+	}
+
+	.options {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.options--pay {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.option {
+		position: relative;
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 64px;
+		padding: 12px 16px;
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--r-md);
+		cursor: pointer;
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			background-color var(--dur-2) var(--ease-out);
+	}
+
+	.option:hover {
+		border-color: rgb(255 255 255 / 0.5);
+	}
+
+	.option:has(input:checked) {
+		border-color: var(--accent);
+		background: color-mix(in srgb, var(--accent) 10%, transparent);
+	}
+
+	.option:has(input:focus-visible) {
+		outline: 3px solid var(--accent);
+		outline-offset: 2px;
+	}
+
+	.option input {
+		width: 24px;
+		height: 24px;
+		margin: 0;
+		accent-color: var(--accent);
+	}
+
+	.option__body {
+		display: grid;
+	}
+
+	.option__name {
+		font-weight: 700;
+	}
+
+	.option__note {
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+
+	.option__price {
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.option:global(.is-disabled) {
+		opacity: 0.45;
+		cursor: not-allowed;
+	}
+
+	.error-summary {
+		padding: var(--s-5);
+		border: 2px solid var(--danger);
+		border-radius: var(--r-lg);
+		background: rgb(255 107 107 / 0.08);
+	}
+
+	.error-summary h2 {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-family: var(--font-body);
+		font-size: var(--step-1);
+		font-weight: 700;
+		text-transform: none;
+		color: var(--danger);
+	}
+
+	.error-summary ul {
+		margin-top: var(--s-3);
+		padding-left: var(--s-5);
+	}
+
+	.error-summary a {
+		display: inline-block;
+		padding-block: 4px;
+	}
+
+	.place {
+		min-height: 60px;
+		justify-content: space-between;
+		font-size: var(--step-1);
+	}
+
+	.place [data-place-label] {
+		margin-right: auto;
+	}
+
+	.place__spinner {
+		display: none;
+		width: 18px;
+		height: 18px;
+		border-radius: 50%;
+		border: 2px solid rgb(0 0 0 / 0.2);
+		border-top-color: var(--accent-ink);
+		animation: spin 800ms linear infinite;
+	}
+
+	.place:global(.is-busy) .place__spinner {
+		display: block;
+	}
+
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	.checkout__fine {
+		font-size: var(--step--1);
+		color: var(--text-3);
+	}
+
+	.checkout__summary {
+		position: sticky;
+		top: calc(var(--header-h) + 16px);
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-6);
+		transition: opacity var(--dur-3) var(--ease-out);
+	}
+
+	.checkout__summary h2 {
+		font-size: var(--step-3);
+	}
+
+	.mini-lines {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.mini-lines :global(li) {
+		display: grid;
+		grid-template-columns: 40px 1fr auto;
+		align-items: center;
+		gap: var(--s-3);
+		font-size: 0.9375rem;
+	}
+
+	.mini-lines :global(img) {
+		height: 64px;
+		width: 40px;
+		object-fit: contain;
+	}
+
+	.mini-lines :global(small) {
+		display: block;
+		color: var(--text-2);
+		font-size: 0.8125rem;
+	}
+
+	.summary__rows {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+	}
+
+	.summary__rows div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-4);
+	}
+
+	.summary__rows dt {
+		color: var(--text-2);
+	}
+
+	.summary__rows dd {
+		margin: 0;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.summary__total {
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--line-strong);
+	}
+
+	.summary__total dt {
+		color: var(--text) !important;
+		font-weight: 700;
+	}
+
+	.summary__total dd {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		font-weight: 400 !important;
+	}
+
+	@media (max-width: 1023px) {
+		.checkout {
+			grid-template-columns: 1fr;
+		}
+
+		.checkout__summary {
+			position: static;
+			grid-row: 1;
+		}
+	}
+
+	@media (max-width: 699px) {
+		.grid-2,
+		.options--pay {
+			grid-template-columns: 1fr;
+		}
+
+		.panel {
+			padding: var(--s-5) var(--s-4) var(--s-4);
+		}
+
+		.checkout__summary {
+			padding: var(--s-5);
+		}
+	}
+</style>

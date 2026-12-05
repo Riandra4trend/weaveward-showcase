@@ -1,20 +1,30 @@
 ---
 import { href, type JsonLdNode, organizationNode, websiteNode } from "@showcase/seo";
 import SeoHead from "@showcase/seo/SeoHead.astro";
+import CompareTray from "../components/CompareTray.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import { DESTINATIONS } from "../data/destinations";
 import { SITE } from "../data/site";
+import "../styles/global.css";
 
 interface Props {
 	title: string;
 	description: string;
-	/** This page's graph nodes; the layout adds Organization and WebSite. */
+	/** This page's graph nodes; the layout adds the TravelAgency and WebSite. */
 	jsonLd?: JsonLdNode[];
 	image?: string;
 	imageAlt?: string;
 	type?: "website" | "article" | "product";
 	noindex?: boolean;
+	/** Hide the floating compare tray (compare and booking pages). */
+	hideTray?: boolean;
+	/** Extra class on <body>, for page-level layout tweaks. */
+	bodyClass?: string;
 }
 
-const { title, description, jsonLd = [], ...seo } = Astro.props;
+const { title, description, jsonLd = [], hideTray = false, bodyClass, ...seo } = Astro.props;
+const fullTitle = title.endsWith(`| ${SITE.name}`) ? title : `${title} | ${SITE.name}`;
 
 const siteNodes: JsonLdNode[] = [
 	organizationNode({
@@ -25,8 +35,14 @@ const siteNodes: JsonLdNode[] = [
 		email: SITE.email,
 		telephone: SITE.telephone,
 		address: SITE.address,
+		extra: {
+			areaServed: DESTINATIONS.map((dest) => ({ "@type": "Place", name: `${dest.name}, ${dest.province}, Indonesia` })),
+			currenciesAccepted: "IDR",
+			paymentAccepted: "Credit card, debit card, bank virtual account, QRIS, pay at hotel",
+			openingHours: "Mo-Su 07:00-23:00",
+		},
 	}),
-	websiteNode({ name: SITE.name, description: SITE.description }),
+	websiteNode({ name: SITE.name, description: SITE.description, searchPath: "/search/?q={search_term_string}" }),
 ];
 ---
 
@@ -34,10 +50,10 @@ const siteNodes: JsonLdNode[] = [
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
 		<SeoHead
-			title={title}
+			title={fullTitle}
 			description={description}
 			siteName={SITE.name}
 			jsonLd={[...siteNodes, ...jsonLd]}
@@ -45,8 +61,15 @@ const siteNodes: JsonLdNode[] = [
 			{...seo}
 		/>
 	</head>
-	<body>
+	<body class={bodyClass}>
 		<a class="skip-link" href="#main">Skip to content</a>
+		<Header />
 		<slot />
+		<Footer />
+		{!hideTray && <CompareTray />}
+		<div class="toast-region" data-toasts role="status" aria-live="polite"></div>
+		<script>
+			import "../scripts/ui";
+		</script>
 	</body>
 </html>

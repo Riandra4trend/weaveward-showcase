@@ -1,14 +1,1099 @@
 ---
-import { webPageNode } from "@showcase/seo";
-import BaseLayout from "../layouts/BaseLayout.astro";
+import { href, itemListNode, webPageNode } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import Icon from "../components/Icon.astro";
+import SearchBar from "../components/SearchBar.astro";
+import { DESTINATIONS, HOTELS, areaOf, destination, fromPrice, hotelBySlug, hotelsIn, imageUrl, regionLowest } from "../data/catalog";
+import { photo } from "../data/photos";
 import { SITE } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import type { Hotel } from "../data/types";
+import { addDays, cancellationStages, DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, defaultDates, formatDay, quote, ratePlans, rupiah, todayISO } from "../lib/pricing";
+import { icon } from "../lib/icons";
 
-const title = `${SITE.name}`;
-const description = SITE.description || "Replace this description.";
+const title = "Indonesian hotels at the price you actually pay";
+const description =
+	"Book 24 hotels in Bali, Jakarta, Yogyakarta, Lombok and Labuan Bajo with all-in prices including 21% tax and service, dated free cancellation and no fake urgency.";
+
+/* The receipt on the hero: a real quote from the catalogue for the default stay, so the claim is checkable. */
+const today = todayISO();
+const stay = defaultDates(today);
+const hasFreeWindow = (hotel: Hotel) => addDays(stay.checkIn, -hotel.cancellation.freeDays) >= today;
+const receiptHotel =
+	[...hotelsIn("labuan-bajo")].sort((a, b) => b.stars - a.stars).find(hasFreeWindow) ??
+	[...HOTELS].sort((a, b) => b.stars - a.stars).find(hasFreeWindow) ??
+	hotelBySlug("bajo-bay-resort");
+const receiptRoom = [...receiptHotel.rooms].sort((a, b) => a.baseRate - b.baseRate)[0]!;
+const receiptPlan = ratePlans(receiptHotel)[0]!;
+const receipt = quote({ hotel: receiptHotel, baseRate: receiptRoom.baseRate, plan: receiptPlan, checkIn: stay.checkIn, checkOut: stay.checkOut, rooms: 1, adults: 2, children: 0 });
+const receiptStages = cancellationStages(receiptHotel.cancellation, true, stay.checkIn, receipt, today);
+
+/* Bento of destinations: Bali leads, then by number of stays. */
+const destinations = DESTINATIONS.map((dest) => ({ dest, count: hotelsIn(dest.slug).length, from: regionLowest(dest.slug) }));
+
+/* Honest deals: the saver rates with the largest real difference to the flexible rate, on the default dates. */
+const deals = HOTELS.map((hotel) => {
+	const room = [...hotel.rooms].sort((a, b) => a.baseRate - b.baseRate)[0]!;
+	const plans = ratePlans(hotel);
+	const flex = plans.find((plan) => plan.id === "bb-flex")!;
+	const saver = plans.find((plan) => plan.id === "bb-saver")!;
+	const args = { hotel, baseRate: room.baseRate, checkIn: DEFAULT_CHECK_IN, checkOut: DEFAULT_CHECK_OUT, rooms: 1, adults: 2, children: 0 };
+	const flexQuote = quote({ ...args, plan: flex });
+	const saverQuote = quote({ ...args, plan: saver });
+	return { hotel, room, flexQuote, saverQuote, saving: flexQuote.total - saverQuote.total };
+})
+	.sort((a, b) => b.hotel.saverDiscount - a.hotel.saverDiscount || b.hotel.rating - a.hotel.rating)
+	.filter((deal, index, list) => list.findIndex((other) => other.hotel.region === deal.hotel.region) === index)
+	.slice(0, 4);
+
+/* The timeline sample: a hotel with all three stages, for a stay a month from today. */
+const sampleHotel = HOTELS.find((hotel) => hotel.cancellation.freeDays - hotel.cancellation.partialDays >= 3) ?? receiptHotel;
+const sampleIn = addDays(today, 30);
+const sampleQuote = quote({ hotel: sampleHotel, baseRate: sampleHotel.rooms[0]!.baseRate, plan: ratePlans(sampleHotel)[0]!, checkIn: sampleIn, checkOut: addDays(sampleIn, 3), rooms: 1, adults: 2, children: 0 });
+const sampleStages = cancellationStages(sampleHotel.cancellation, true, sampleIn, sampleQuote, today);
+const sampleTz = destination(sampleHotel.region).timezone;
+
+const reasons = [
+	{ icon: "receipt", title: "All-in prices by default", text: "The 21 percent tax and service is in every price you see, per night or for the whole stay. The total on the card is the total at checkout." },
+	{ icon: "shield", title: "No fake urgency", text: "No countdown clocks and no \u201cbooked 12 times today\u201d. We only say rooms are scarce when the hotel's own inventory says so." },
+	{ icon: "calendar", title: "A cancellation timeline on every rate", text: "Each rate shows the exact date free cancellation ends, what a late cancellation costs and when the stay becomes non-refundable." },
+	{ icon: "compare", title: "Compare up to three, side by side", text: "Put hotels or individual rooms next to each other: all-in price, scores, cancellation, breakfast and distance in one table." },
+	{ icon: "tag", title: "Cheaper dates, shown plainly", text: "Every hotel has a price calendar for the weeks around your dates, so a Sunday arrival that saves Rp 400.000 is easy to spot." },
+	{ icon: "thumbs", title: "Reviews you can read quickly", text: "Scores for cleanliness, location, service and value, filters for families, couples, solo and business guests, and what guests mention most." },
+] as const;
+
+const heroImage = photo("hero-padar");
+const newsletterFacts = ["One email a month, on the 1st", "Real price drops, never countdowns", "Unsubscribe in one click"];
+
+const jsonLd = [
+	webPageNode({ path: "/", name: `${SITE.name}: ${title}`, description, image: (await imageUrl("hero-padar", 1200)) }),
+	itemListNode(
+		"/",
+		DESTINATIONS.map((dest) => ({ name: `Hotels in ${dest.name}`, path: `/destinations/${dest.slug}/` })),
+		"Popular destinations",
+	),
+];
 ---
 
-<BaseLayout title={title} description={description} jsonLd={[webPageNode({ path: "/", name: title, description })]}>
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={await imageUrl("hero-padar", 1200)} imageAlt="Padar Island bays in Labuan Bajo">
 	<main id="main">
-		<h1>{SITE.name}</h1>
+		<section class="hero" aria-labelledby="hero-title">
+			<div class="hero-media">
+				<Picture
+					src={heroImage}
+					formats={["avif", "webp"]}
+					widths={[640, 960, 1440, 2000]}
+					sizes="(max-width: 760px) 100vw, min(100vw, 1440px)"
+					alt="Three curved bays and green ridges of Padar Island, a short boat ride from Labuan Bajo"
+					loading="eager"
+					fetchpriority="high"
+					class="hero-img"
+				/>
+				<div class="hero-shade"></div>
+				<div class="container hero-copy">
+					<p class="hero-kicker"><Icon name="shield" size={18} /> 24 hand-checked stays in 8 destinations</p>
+					<h1 id="hero-title">Stay well in Indonesia. <span>Pay exactly what you see.</span></h1>
+					<p class="hero-lede">Every price includes the 21 percent tax and service. Every rate shows when free cancellation ends. No countdowns, ever.</p>
+				</div>
+				<aside class="receipt" aria-label="Example all-in price">
+					<p class="receipt-head"><Icon name="receipt" size={18} /> How a price reads on Inapura</p>
+					<p class="receipt-hotel">{receiptHotel.name}, {receiptRoom.name}</p>
+					<p class="receipt-dates">{formatDay(stay.checkIn)} to {formatDay(stay.checkOut)}, {receipt.nights} nights, 2 adults</p>
+					<dl>
+						<div><dt>Room rate</dt><dd>{rupiah(receipt.preTax)}</dd></div>
+						<div><dt>Tax and service, 21%</dt><dd>{rupiah(receipt.tax)}</dd></div>
+						<div class="receipt-total"><dt>You pay</dt><dd>{rupiah(receipt.total)}</dd></div>
+					</dl>
+					<p class="receipt-free"><Icon name="circle-check" size={16} /> {receiptStages[0]?.kind === "free" ? `Free cancellation until ${formatDay(receiptStages[0].until!)}` : receiptStages[0]?.title}</p>
+				</aside>
+				<p class="hero-caption"><Icon name="pin" size={14} /> Padar Island, Labuan Bajo &middot; 8&deg;39&prime;S 119&deg;35&prime;E</p>
+			</div>
+			<div class="container hero-search">
+				<SearchBar id="hero-search" />
+				<ul class="trust-row" aria-label="Our promises">
+					<li><Icon name="receipt" size={18} /> All-in prices</li>
+					<li><Icon name="calendar" size={18} /> Dated free cancellation</li>
+					<li><Icon name="shield" size={18} /> No fake urgency</li>
+					<li><Icon name="wallet" size={18} /> QRIS, virtual account or pay at hotel</li>
+				</ul>
+			</div>
+		</section>
+
+		<section class="section recent-wrap" aria-labelledby="recent-title" data-recent hidden>
+			<div class="container">
+				<div class="recent-head">
+					<h2 id="recent-title" class="recent-title"><Icon name="history" size={22} /> Pick up where you left off</h2>
+					<button type="button" class="link-btn" data-recent-clear>Clear history</button>
+				</div>
+				<div class="recent-grid">
+					<div>
+						<p class="recent-label">Recently viewed</p>
+						<ul class="recent-list" data-recent-list></ul>
+					</div>
+					<div>
+						<p class="recent-label">Saved searches</p>
+						<ul class="saved-list" data-saved-list></ul>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section" aria-labelledby="dest-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Popular destinations</p>
+						<h2 id="dest-title">Where Indonesia is travelling this season</h2>
+						<p>Prices are the lowest all-in rate per night for two adults on {formatDay(DEFAULT_CHECK_IN)} to {formatDay(DEFAULT_CHECK_OUT)}, tax and service included.</p>
+					</div>
+					<a class="btn btn-ghost" href={href("/destinations/")}>All destination guides <Icon name="arrow-right" size={18} /></a>
+				</div>
+				<ul class="bento">
+					{
+						destinations.map(({ dest, count, from }, index) => (
+							<li class:list={["bento-item", `bento-${index}`]}>
+								<a href={href(`/destinations/${dest.slug}/`)} class="dest-card">
+									<Picture
+										src={photo(dest.photo.key)}
+										formats={["avif", "webp"]}
+										widths={[400, 720, 1080]}
+										sizes={index === 0 ? "(max-width: 760px) 100vw, 50vw" : "(max-width: 760px) 50vw, 25vw"}
+										alt={dest.photo.alt}
+										class="dest-img"
+									/>
+									<span class="dest-body">
+										<span class="dest-name">{dest.name}</span>
+										<span class="dest-meta">
+											{count} stays &middot; from <strong>{rupiah(from)}</strong> a night
+										</span>
+									</span>
+									<span class="dest-go" aria-hidden="true">
+										<Fragment set:html={icon("arrow-right", 18)} />
+									</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section deals" aria-labelledby="deals-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Honest deals</p>
+						<h2 id="deals-title">Real savings, with the catch written down</h2>
+						<p>A deal on Inapura is a saver rate with breakfast: cheaper because it is non-refundable. No inflated "was" prices; we compare it with the same room's flexible rate on the same dates.</p>
+					</div>
+				</div>
+				<ul class="deal-grid">
+					{
+						deals.map((deal) => (
+							<li class="deal">
+								<a href={href(`/hotels/${deal.hotel.slug}/`)} class="deal-link">
+									<span class="deal-media">
+										<Picture src={photo(deal.hotel.photos[0]!.key)} formats={["avif", "webp"]} widths={[360, 640]} sizes="(max-width: 760px) 100vw, 25vw" alt={deal.hotel.photos[0]!.alt} class="deal-img" />
+										<span class="badge badge-coral deal-badge">Save {rupiah(deal.saving)}</span>
+									</span>
+									<span class="deal-body">
+										<span class="deal-place">
+											{areaOf(deal.hotel.region, deal.hotel.area).name}, {destination(deal.hotel.region).name}
+										</span>
+										<span class="deal-name">{deal.hotel.name}</span>
+										<span class="deal-room">{deal.room.name}, breakfast for 2, {deal.saverQuote.nights} nights</span>
+										<span class="deal-prices">
+											<span class="deal-flex">
+												Flexible <s>{rupiah(deal.flexQuote.total)}</s>
+											</span>
+											<span class="deal-saver">{rupiah(deal.saverQuote.total)}</span>
+											<span class="deal-note">all-in total, saver rate</span>
+										</span>
+										<span class="deal-catch">
+											<Fragment set:html={icon("info", 16)} />
+											The catch: non-refundable, paid at booking.
+										</span>
+									</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section why" id="why" aria-labelledby="why-title">
+			<div class="container why-grid">
+				<div class="why-intro">
+					<p class="eyebrow">Why Inapura</p>
+					<h2 id="why-title">Booking a hotel should not feel like a magic trick</h2>
+					<p class="lede">We built Inapura after one too many checkouts where the price jumped by a fifth at the last step. Here is what we do differently.</p>
+					<div class="timeline-sample card" aria-label="Example cancellation timeline">
+						<p class="ts-title">Cancellation timeline, as shown on every rate</p>
+						<ol class="ts">
+							{
+								sampleStages.map((stage) => (
+									<li class={`ts-${stage.kind}`}>
+										<span class="ts-dot" />
+										<span class="ts-text">
+											<strong>{stage.title}</strong>
+											<span>{stage.until ? `Until ${formatDay(stage.until)}, 23:59 ${sampleTz}` : "Until check-in"}</span>
+										</span>
+									</li>
+								))
+							}
+						</ol>
+					</div>
+				</div>
+				<ul class="reasons">
+					{
+						reasons.map((reason) => (
+							<li class="reason">
+								<span class="reason-icon">
+									<Fragment set:html={icon(reason.icon, 22)} />
+								</span>
+								<h3>{reason.title}</h3>
+								<p>{reason.text}</p>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section newsletter-wrap" aria-labelledby="news-title">
+			<div class="container">
+				<div class="newsletter">
+					<div class="news-copy">
+						<h2 id="news-title">Price drops for the places you care about</h2>
+						<p>Tell us where you are going and we will email when an all-in price falls. That is the whole newsletter.</p>
+						<ul>
+							{
+								newsletterFacts.map((fact) => (
+									<li>
+										<Fragment set:html={icon("check", 18)} /> {fact}
+									</li>
+								))
+							}
+						</ul>
+					</div>
+					<form class="news-form" data-newsletter novalidate>
+						<div class="field">
+							<label for="news-email">Email address</label>
+							<input class="input" id="news-email" name="email" type="email" autocomplete="email" placeholder="nama@email.example" required aria-describedby="news-error" />
+							<p class="field-error" id="news-error"><Icon name="circle-x" size={16} /> <span>Enter an email address like nama@email.example</span></p>
+						</div>
+						<div class="field">
+							<label for="news-dest">Destination</label>
+							<select class="select" id="news-dest" name="destination">
+								<option value="">Anywhere in Indonesia</option>
+								{DESTINATIONS.map((dest) => <option value={dest.slug}>{dest.name}</option>)}
+							</select>
+						</div>
+						<button class="btn btn-cta btn-block" type="submit">Get price alerts</button>
+						<p class="news-success" data-news-success hidden><Icon name="circle-check" size={20} /> <span></span></p>
+					</form>
+				</div>
+			</div>
+		</section>
 	</main>
+	<script type="application/json" id="recent-data" set:html={JSON.stringify(Object.fromEntries(await Promise.all(HOTELS.map(async (hotel) => [hotel.slug, { name: hotel.name, place: `${areaOf(hotel.region, hotel.area).name}, ${destination(hotel.region).name}`, photo: await imageUrl(hotel.photos[0]!.key, 240), from: fromPrice(hotel).perNight }])))) } />
 </BaseLayout>
+
+<script>
+	import { href } from "@showcase/seo";
+	import { icon } from "../lib/icons";
+	import { rupiah } from "../lib/pricing";
+	import { KEYS, readJSON, writeJSON, type SavedSearch } from "../lib/store";
+	import { escapeHtml } from "../scripts/ui";
+
+	type Recent = Record<string, { name: string; place: string; photo: string; from: number }>;
+	const data = JSON.parse(document.getElementById("recent-data")?.textContent ?? "{}") as Recent;
+	const section = document.querySelector<HTMLElement>("[data-recent]")!;
+
+	function renderRecent(): void {
+		const recent = readJSON<string[]>(KEYS.recent, []).filter((slug) => data[slug]).slice(0, 4);
+		const saved = readJSON<SavedSearch[]>(KEYS.saved, []).slice(0, 4);
+		section.hidden = !recent.length && !saved.length;
+		section.querySelector("[data-recent-list]")!.innerHTML = recent.length
+			? recent
+					.map((slug) => {
+						const hotel = data[slug]!;
+						return `<li><a class="recent-card" href="${href(`/hotels/${slug}/`)}"><img src="${hotel.photo}" alt="" width="72" height="72" loading="lazy"><span><strong>${escapeHtml(hotel.name)}</strong><span>${escapeHtml(hotel.place)}</span><span class="recent-from">from ${rupiah(hotel.from)} a night</span></span></a></li>`;
+					})
+					.join("")
+			: `<li class="recent-none">Hotels you open will appear here.</li>`;
+		section.querySelector("[data-saved-list]")!.innerHTML = saved.length
+			? saved
+					.map(
+						(entry) =>
+							`<li><a class="saved-card" href="${href("/search/")}?${escapeHtml(entry.query)}">${icon("bookmark", 18)}<span>${escapeHtml(entry.label)}</span>${icon("arrow-right", 16)}</a></li>`,
+					)
+					.join("")
+			: `<li class="recent-none">Save a search from the results page to come back to it in one tap.</li>`;
+	}
+	section.querySelector("[data-recent-clear]")?.addEventListener("click", () => {
+		writeJSON(KEYS.recent, []);
+		writeJSON(KEYS.saved, []);
+		renderRecent();
+	});
+	renderRecent();
+
+	const form = document.querySelector<HTMLFormElement>("[data-newsletter]")!;
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const email = form.querySelector<HTMLInputElement>("#news-email")!;
+		const field = email.closest(".field")!;
+		const valid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim());
+		field.classList.toggle("has-error", !valid);
+		email.setAttribute("aria-invalid", String(!valid));
+		if (!valid) {
+			email.focus();
+			return;
+		}
+		const select = form.querySelector<HTMLSelectElement>("#news-dest")!;
+		const where = select.value ? select.selectedOptions[0]!.textContent : "anywhere in Indonesia";
+		const success = form.querySelector<HTMLElement>("[data-news-success]")!;
+		success.querySelector("span")!.textContent = `Done. We would email ${email.value.trim()} about price drops in ${where}. This is a demo, so no email is sent.`;
+		success.hidden = false;
+		form.reset();
+	});
+</script>
+
+<style>
+	/* ---------- hero ---------- */
+	.hero {
+		position: relative;
+		padding-top: var(--s-4);
+	}
+	.hero-media {
+		position: relative;
+		width: min(100% - 2 * var(--s-4), 1440px);
+		margin-inline: auto;
+		height: clamp(34rem, 72vh, 44rem);
+		border-radius: var(--r-xl);
+		overflow: hidden;
+		isolation: isolate;
+	}
+	.hero-media :global(picture),
+	.hero-media :global(.hero-img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: 50% 60%;
+		z-index: -2;
+	}
+	.hero-shade {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background:
+			linear-gradient(180deg, rgb(5 37 53 / 0.1) 0%, rgb(5 37 53 / 0) 30%, rgb(5 37 53 / 0.55) 72%, rgb(5 37 53 / 0.85) 100%),
+			linear-gradient(90deg, rgb(5 37 53 / 0.55) 0%, rgb(5 37 53 / 0) 60%);
+	}
+	.hero-copy {
+		position: absolute;
+		inset: auto 0 7.5rem 0;
+		color: var(--white);
+	}
+	.hero-kicker {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding: 0.35rem 0.85rem;
+		border-radius: var(--r-pill);
+		background: rgb(255 255 255 / 0.16);
+		backdrop-filter: blur(8px);
+		font-weight: 560;
+		font-size: var(--step--1);
+		margin-bottom: var(--s-4);
+	}
+	.hero h1 {
+		font-size: var(--step-5);
+		max-width: 15ch;
+		line-height: 1.02;
+		letter-spacing: -0.045em;
+	}
+	.hero h1 span {
+		display: block;
+		color: #ffd2c9;
+	}
+	.hero-lede {
+		margin-top: var(--s-4);
+		max-width: 34rem;
+		font-size: var(--step-1);
+		color: rgb(255 255 255 / 0.92);
+	}
+	.receipt {
+		position: absolute;
+		top: var(--s-6);
+		right: var(--s-6);
+		width: 20rem;
+		padding: var(--s-4) var(--s-5);
+		background: rgb(255 255 255 / 0.96);
+		border-radius: var(--r-lg);
+		box-shadow: var(--e-3);
+		font-size: var(--step--1);
+		transform: rotate(1.5deg);
+		animation: receipt-in 700ms var(--ease-out) 200ms both;
+	}
+	@keyframes receipt-in {
+		from {
+			transform: rotate(4deg) translateY(16px);
+			opacity: 0;
+		}
+	}
+	.receipt::after {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: -7px;
+		height: 8px;
+		background: radial-gradient(circle at 6px -2px, transparent 6px, rgb(255 255 255 / 0.96) 6.5px) 0 0 / 12px 8px repeat-x;
+	}
+	.receipt-head {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		color: var(--coral-700);
+		font-weight: 650;
+		margin-bottom: var(--s-2);
+	}
+	.receipt-hotel {
+		font-weight: 650;
+		font-size: var(--step-0);
+	}
+	.receipt-dates {
+		color: var(--muted);
+	}
+	.receipt dl {
+		margin: var(--s-3) 0 var(--s-2);
+		display: grid;
+		gap: var(--s-1);
+		border-top: 1px dashed var(--line-strong);
+		padding-top: var(--s-3);
+	}
+	.receipt dl div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+	.receipt dd {
+		margin: 0;
+		font-variant-numeric: tabular-nums;
+		font-weight: 560;
+	}
+	.receipt-total {
+		border-top: 1px solid var(--line);
+		padding-top: var(--s-2);
+		margin-top: var(--s-1);
+		font-size: var(--step-0);
+		font-weight: 700;
+	}
+	.receipt-total dd {
+		font-weight: 750;
+		color: var(--teal-800);
+	}
+	.receipt-free {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		color: var(--green-700);
+		font-weight: 600;
+	}
+	.hero-caption {
+		position: absolute;
+		right: var(--s-6);
+		bottom: 7.5rem;
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+		color: rgb(255 255 255 / 0.9);
+		font-size: 0.8125rem;
+		font-weight: 500;
+		letter-spacing: 0.02em;
+	}
+	.hero-search {
+		position: relative;
+		margin-top: -5.25rem;
+		z-index: 5;
+	}
+	.trust-row {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-2) var(--s-6);
+		list-style: none;
+		margin: var(--s-5) 0 0;
+		padding: 0;
+		color: var(--teal-800);
+		font-weight: 560;
+		font-size: var(--step--1);
+	}
+	.trust-row li {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	/* ---------- recent ---------- */
+	.recent-wrap {
+		padding-block: var(--s-7) 0;
+	}
+	.recent-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: var(--s-4);
+		margin-bottom: var(--s-4);
+	}
+	.recent-title {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		font-size: var(--step-2);
+	}
+	.recent-grid {
+		display: grid;
+		grid-template-columns: 2fr 1fr;
+		gap: var(--s-6);
+	}
+	.recent-label {
+		font-size: var(--step--1);
+		font-weight: 650;
+		color: var(--muted);
+		margin-bottom: var(--s-3);
+	}
+	.recent-list {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: var(--s-3);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.saved-list {
+		display: grid;
+		gap: var(--s-2);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.recent-list :global(.recent-card) {
+		display: flex;
+		gap: var(--s-3);
+		align-items: center;
+		padding: var(--s-2);
+		background: var(--white);
+		border: 1px solid var(--line);
+		border-radius: var(--r-md);
+		color: var(--ink-900);
+		text-decoration: none;
+		transition: box-shadow var(--d-med) var(--ease-out), transform var(--d-med) var(--ease-out);
+	}
+	.recent-list :global(.recent-card:hover) {
+		box-shadow: var(--e-2);
+		transform: translateY(-2px);
+	}
+	.recent-list :global(img) {
+		width: 72px;
+		height: 72px;
+		object-fit: cover;
+		border-radius: var(--r-sm);
+	}
+	.recent-list :global(.recent-card > span) {
+		display: grid;
+		line-height: 1.35;
+		font-size: var(--step--1);
+	}
+	.recent-list :global(strong) {
+		font-size: var(--step-0);
+	}
+	.recent-list :global(.recent-from) {
+		color: var(--teal-700);
+		font-weight: 600;
+	}
+	.saved-list :global(.saved-card) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 3.25rem;
+		padding: var(--s-2) var(--s-4);
+		background: var(--white);
+		border: 1px solid var(--line);
+		border-radius: var(--r-md);
+		color: var(--ink-900);
+		font-weight: 560;
+		text-decoration: none;
+	}
+	.saved-list :global(.saved-card span) {
+		flex: 1;
+	}
+	.saved-list :global(.saved-card:hover) {
+		border-color: var(--teal-200);
+		background: var(--teal-50);
+	}
+	:global(.recent-none) {
+		color: var(--muted);
+		font-size: var(--step--1);
+		padding: var(--s-3);
+		border: 1px dashed var(--line-strong);
+		border-radius: var(--r-md);
+	}
+
+	/* ---------- destinations bento ---------- */
+	.bento {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		grid-auto-rows: 15rem;
+		gap: var(--s-4);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.bento-0 {
+		grid-column: span 2;
+		grid-row: span 2;
+	}
+	.bento-3 {
+		grid-column: span 2;
+	}
+	.dest-card {
+		position: relative;
+		display: block;
+		height: 100%;
+		border-radius: var(--r-lg);
+		overflow: hidden;
+		color: var(--white);
+		text-decoration: none;
+		isolation: isolate;
+	}
+	.dest-card :global(picture),
+	.dest-card :global(.dest-img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		z-index: -2;
+		transition: transform 600ms var(--ease-out);
+	}
+	.dest-card::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: linear-gradient(180deg, rgb(5 37 53 / 0) 40%, rgb(5 37 53 / 0.82) 100%);
+	}
+	.dest-card:hover :global(.dest-img) {
+		transform: scale(1.05);
+	}
+	.dest-card:hover {
+		color: var(--white);
+	}
+	.dest-body {
+		position: absolute;
+		left: var(--s-5);
+		right: 4rem;
+		bottom: var(--s-4);
+		display: grid;
+	}
+	.dest-name {
+		font-size: var(--step-2);
+		font-weight: 700;
+		letter-spacing: -0.03em;
+	}
+	.bento-0 .dest-name {
+		font-size: var(--step-4);
+	}
+	.dest-meta {
+		font-size: var(--step--1);
+		color: rgb(255 255 255 / 0.92);
+	}
+	.dest-go {
+		position: absolute;
+		right: var(--s-4);
+		bottom: var(--s-4);
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 50%;
+		background: var(--white);
+		color: var(--teal-800);
+		transition: transform var(--d-med) var(--ease-out), background-color var(--d-med) var(--ease-out);
+	}
+	.dest-card:hover .dest-go {
+		transform: translateX(3px);
+		background: var(--coral-500);
+		color: var(--ink-900);
+	}
+
+	/* ---------- deals ---------- */
+	.deals {
+		background: var(--white);
+	}
+	.deal-grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: var(--s-5);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.deal-link {
+		display: grid;
+		height: 100%;
+		grid-template-rows: auto 1fr;
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		overflow: hidden;
+		color: var(--ink-900);
+		text-decoration: none;
+		background: var(--sand-50);
+		transition: box-shadow var(--d-med) var(--ease-out), transform var(--d-med) var(--ease-out);
+	}
+	.deal-link:hover {
+		box-shadow: var(--e-2);
+		transform: translateY(-3px);
+		color: var(--ink-900);
+	}
+	.deal-media {
+		position: relative;
+		aspect-ratio: 4 / 3;
+		overflow: hidden;
+	}
+	.deal-media :global(.deal-img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.deal-badge {
+		position: absolute;
+		left: var(--s-3);
+		top: var(--s-3);
+		background: var(--white);
+		box-shadow: var(--e-1);
+	}
+	.deal-body {
+		display: grid;
+		align-content: start;
+		gap: var(--s-1);
+		padding: var(--s-4) var(--s-4) var(--s-5);
+	}
+	.deal-place {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.deal-name {
+		font-size: var(--step-1);
+		font-weight: 680;
+		letter-spacing: -0.015em;
+	}
+	.deal-room {
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+	.deal-prices {
+		display: grid;
+		margin-top: var(--s-3);
+	}
+	.deal-flex {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.deal-saver {
+		font-size: var(--step-2);
+		font-weight: 750;
+		color: var(--teal-800);
+		letter-spacing: -0.02em;
+	}
+	.deal-note {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.deal-catch {
+		display: flex;
+		gap: var(--s-2);
+		margin-top: var(--s-3);
+		padding-top: var(--s-3);
+		border-top: 1px dashed var(--line-strong);
+		font-size: var(--step--1);
+		color: var(--amber-700);
+		font-weight: 560;
+	}
+
+	/* ---------- why ---------- */
+	.why-grid {
+		display: grid;
+		grid-template-columns: 0.9fr 1.3fr;
+		gap: var(--s-8);
+		align-items: start;
+	}
+	.why-intro {
+		position: sticky;
+		top: calc(var(--header-h) + var(--s-6));
+	}
+	.why-intro .lede {
+		margin-top: var(--s-4);
+	}
+	.timeline-sample {
+		margin-top: var(--s-6);
+		padding: var(--s-5);
+	}
+	.ts-title {
+		font-size: var(--step--1);
+		font-weight: 650;
+		color: var(--muted);
+		margin-bottom: var(--s-4);
+	}
+	.ts {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-2);
+	}
+	.ts li {
+		display: grid;
+		gap: var(--s-2);
+	}
+	.ts-dot {
+		height: 6px;
+		border-radius: var(--r-pill);
+	}
+	.ts-free .ts-dot {
+		background: var(--green-700);
+	}
+	.ts-partial .ts-dot {
+		background: #d99a2b;
+	}
+	.ts-none .ts-dot {
+		background: var(--red-700);
+	}
+	.ts-text {
+		display: grid;
+		font-size: var(--step--1);
+		line-height: 1.35;
+	}
+	.ts-text span {
+		color: var(--muted);
+	}
+	.reasons {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-5);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.reason {
+		padding: var(--s-5);
+		background: var(--white);
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+	}
+	.reason-icon {
+		display: grid;
+		place-items: center;
+		width: 3rem;
+		height: 3rem;
+		border-radius: var(--r-md);
+		background: var(--teal-50);
+		color: var(--teal-700);
+		margin-bottom: var(--s-4);
+	}
+	.reason h3 {
+		margin-bottom: var(--s-2);
+	}
+	.reason p {
+		color: var(--text-2);
+	}
+
+	/* ---------- newsletter ---------- */
+	.newsletter-wrap {
+		padding-top: 0;
+	}
+	.newsletter {
+		display: grid;
+		grid-template-columns: 1.2fr 1fr;
+		gap: var(--s-7);
+		padding: clamp(var(--s-6), 5vw, var(--s-8));
+		border-radius: var(--r-xl);
+		background:
+			radial-gradient(circle at 100% 0%, rgb(255 111 89 / 0.28), transparent 45%),
+			var(--teal-800);
+		color: var(--white);
+	}
+	.news-copy h2 {
+		font-size: var(--step-3);
+	}
+	.news-copy p {
+		margin-top: var(--s-3);
+		color: rgb(255 255 255 / 0.88);
+		font-size: var(--step-1);
+	}
+	.news-copy ul {
+		list-style: none;
+		margin: var(--s-5) 0 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-2);
+	}
+	.news-copy li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-weight: 520;
+	}
+	.news-copy li :global(.icon) {
+		color: #ffb4a6;
+	}
+	.news-form {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+		padding: var(--s-5);
+		background: var(--white);
+		color: var(--ink-900);
+		border-radius: var(--r-lg);
+	}
+	.news-success {
+		display: flex;
+		gap: var(--s-2);
+		padding: var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--green-50);
+		color: var(--green-700);
+		font-weight: 560;
+		font-size: var(--step--1);
+		animation: pop-in var(--d-med) var(--ease-out);
+	}
+	.news-success[hidden] {
+		display: none;
+	}
+
+	@media (max-width: 1100px) {
+		.receipt {
+			width: 17.5rem;
+			top: var(--s-5);
+			right: var(--s-5);
+		}
+		.deal-grid {
+			grid-template-columns: repeat(2, 1fr);
+		}
+		.why-grid {
+			grid-template-columns: 1fr;
+			gap: var(--s-6);
+		}
+		.why-intro {
+			position: static;
+		}
+	}
+	@media (max-width: 900px) {
+		.hero-media {
+			height: 36rem;
+		}
+		.hero-copy {
+			bottom: auto;
+			top: var(--s-7);
+		}
+		.receipt {
+			top: auto;
+			bottom: 7.25rem;
+			right: var(--s-5);
+		}
+		.hero-caption {
+			display: none;
+		}
+		.hero-search {
+			margin-top: -4.5rem;
+		}
+		.bento {
+			grid-template-columns: repeat(2, 1fr);
+			grid-auto-rows: 13rem;
+		}
+		.bento-0 {
+			grid-column: span 2;
+			grid-row: span 1;
+			height: 18rem;
+		}
+		.bento-0,
+		.bento-3 {
+			grid-column: span 2;
+		}
+		.recent-grid {
+			grid-template-columns: 1fr;
+		}
+		.newsletter {
+			grid-template-columns: 1fr;
+			gap: var(--s-5);
+		}
+	}
+	@media (max-width: 640px) {
+		.hero {
+			padding-top: 0;
+		}
+		.hero-media {
+			width: 100%;
+			border-radius: 0;
+			height: auto;
+			min-height: 34rem;
+			display: flex;
+			flex-direction: column;
+			justify-content: space-between;
+			padding-bottom: 5rem;
+		}
+		.hero-copy {
+			position: relative;
+			inset: auto;
+			padding-top: var(--s-6);
+		}
+		.receipt {
+			position: relative;
+			inset: auto;
+			margin: var(--s-6) var(--s-4) 0 auto;
+			width: min(19rem, calc(100% - 2rem));
+		}
+		.hero-search {
+			margin-top: -3.5rem;
+		}
+		.trust-row {
+			justify-content: flex-start;
+			gap: var(--s-2) var(--s-4);
+		}
+		.bento {
+			grid-auto-rows: 11rem;
+			gap: var(--s-3);
+		}
+		.bento-0 {
+			height: 15rem;
+		}
+		.dest-body {
+			left: var(--s-4);
+			right: var(--s-4);
+		}
+		.dest-go {
+			display: none;
+		}
+		.deal-grid,
+		.reasons,
+		.recent-list {
+			grid-template-columns: 1fr;
+		}
+		.ts {
+			grid-template-columns: 1fr;
+		}
+		.ts li {
+			grid-template-columns: 6px 1fr;
+			gap: var(--s-3);
+		}
+		.ts-dot {
+			height: auto;
+		}
+	}
+</style>

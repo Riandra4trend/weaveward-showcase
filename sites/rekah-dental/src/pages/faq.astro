@@ -1,0 +1,285 @@
+---
+import { faqNode, href, webPageNode } from "@showcase/seo";
+import CtaBand from "../components/CtaBand.astro";
+import Faq from "../components/Faq.astro";
+import Icon from "../components/Icon.astro";
+import PageHead from "../components/PageHead.astro";
+import { FAQ_GROUPS } from "../data/faq";
+import { SITE, telHref } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const path = "/faq/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "FAQ", path },
+];
+const title = "Frequently asked questions";
+const description =
+	"Answers about booking, prices, payment, insurance claims, children's visits and dental emergencies at Rekah Dental in Kemang, Jakarta and Dago, Bandung.";
+const allItems = FAQ_GROUPS.flatMap((group) => group.items);
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	path={path}
+	crumbs={crumbs}
+	jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true }), faqNode(path, allItems)]}
+>
+	<main id="main">
+		<PageHead
+			crumbs={crumbs}
+			eyebrow="FAQ"
+			title="Questions patients ask us"
+			lede={`${allItems.length} answers about booking, prices, insurance, children and emergencies. Can't find yours? Call ${SITE.telephone}.`}
+		>
+			<div class="search">
+				<label for="faq-search" class="visually-hidden">Search questions</label>
+				<Icon name="search" size={20} />
+				<input id="faq-search" type="search" placeholder="Search, for example insurance or Sunday" autocomplete="off" data-faq-search />
+			</div>
+		</PageHead>
+
+		<section class="section" aria-label="Answers">
+			<div class="container layout">
+				<nav class="topics" aria-label="Topics">
+					<ul role="list">
+						{
+							FAQ_GROUPS.map((group) => (
+								<li>
+									<a href={`#${group.id}`}>
+										{group.title}
+										<span>{group.items.length}</span>
+									</a>
+								</li>
+							))
+						}
+					</ul>
+				</nav>
+				<div class="groups">
+					<p class="result" aria-live="polite" data-faq-result></p>
+					{
+						FAQ_GROUPS.map((group) => (
+							<section class="group" id={group.id} aria-labelledby={`${group.id}-title`} data-faq-group>
+								<h2 id={`${group.id}-title`}>{group.title}</h2>
+								<Faq items={group.items} id={`faq-${group.id}`} />
+							</section>
+						))
+					}
+					<div class="empty" hidden data-faq-empty>
+						<Icon name="chat" size={32} />
+						<h2>No matching questions</h2>
+						<p>Try a different word, or ask us directly. We usually reply within one working day.</p>
+						<div class="empty-actions">
+							<a class="btn" href={href("/contact/")}>Send a question</a>
+							<a class="btn btn--secondary" href={telHref(SITE.telephone)}><Icon name="phone" />{SITE.telephone}</a>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<CtaBand illustration="calendar" />
+	</main>
+</BaseLayout>
+
+<script>
+	const input = document.querySelector<HTMLInputElement>("[data-faq-search]");
+	const groups = document.querySelectorAll<HTMLElement>("[data-faq-group]");
+	const empty = document.querySelector<HTMLElement>("[data-faq-empty]");
+	const result = document.querySelector<HTMLElement>("[data-faq-result]");
+
+	input?.addEventListener("input", () => {
+		const query = input.value.trim().toLowerCase();
+		let total = 0;
+		groups.forEach((group) => {
+			let shown = 0;
+			group.querySelectorAll<HTMLElement>(".faq-item").forEach((item) => {
+				const match = !query || (item.textContent ?? "").toLowerCase().includes(query);
+				item.hidden = !match;
+				if (match) shown += 1;
+			});
+			group.hidden = shown === 0;
+			total += shown;
+		});
+		if (empty) empty.hidden = total > 0;
+		if (result) result.textContent = query ? `${total} ${total === 1 ? "answer" : "answers"} for "${input.value.trim()}"` : "";
+	});
+</script>
+
+<style>
+	.search {
+		position: relative;
+		width: min(100%, 32rem);
+		margin-top: var(--space-2);
+	}
+
+	.search :global(svg) {
+		position: absolute;
+		left: 1.125rem;
+		top: 50%;
+		transform: translateY(-50%);
+		color: var(--teal-600);
+		pointer-events: none;
+	}
+
+	.search input {
+		width: 100%;
+		min-height: 3.5rem;
+		padding: 0.75rem 1.25rem 0.75rem 3.25rem;
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--radius-pill);
+		background: var(--white);
+		font-size: var(--step-0);
+		box-shadow: var(--shadow-1);
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-1) var(--ease-out);
+	}
+
+	.search input:hover {
+		border-color: var(--teal-500);
+	}
+
+	.search input:focus-visible {
+		outline: none;
+		border-color: var(--teal-600);
+		box-shadow: 0 0 0 4px var(--teal-100);
+		border-radius: var(--radius-pill);
+	}
+
+	.layout {
+		display: grid;
+		gap: var(--space-6);
+	}
+
+	.layout > * {
+		min-width: 0;
+	}
+
+	@media (min-width: 64em) {
+		.layout {
+			grid-template-columns: 16rem minmax(0, 1fr);
+			gap: var(--space-8);
+			align-items: start;
+		}
+
+		.topics {
+			position: sticky;
+			top: calc(var(--header-h) + 1.5rem);
+		}
+	}
+
+	.topics ul {
+		display: flex;
+		gap: var(--space-2);
+		margin: 0;
+		overflow-x: auto;
+		margin-inline: calc(-1 * var(--gutter));
+		padding: 0.25rem var(--gutter);
+		scrollbar-width: none;
+	}
+
+	@media (min-width: 64em) {
+		.topics ul {
+			display: grid;
+			margin: 0;
+			padding: 0;
+			overflow: visible;
+		}
+	}
+
+	.topics a {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		min-height: 2.75rem;
+		padding: 0.5rem 1rem;
+		border-radius: var(--radius-pill);
+		background: var(--sky);
+		color: var(--navy);
+		text-decoration: none;
+		white-space: nowrap;
+		font-size: var(--step--1);
+	}
+
+	@media (min-width: 64em) {
+		.topics a {
+			background: none;
+			border-radius: var(--radius-sm);
+		}
+	}
+
+	.topics a:hover {
+		background: var(--teal-100);
+		color: var(--teal-900);
+	}
+
+	.topics a span {
+		display: grid;
+		place-items: center;
+		min-width: 1.5rem;
+		height: 1.5rem;
+		border-radius: var(--radius-pill);
+		background: var(--white);
+		font-size: 0.8125rem;
+		color: var(--teal-800);
+	}
+
+	.groups {
+		display: grid;
+		gap: var(--space-7);
+		min-width: 0;
+	}
+
+	.result:empty {
+		display: none;
+	}
+
+	.result {
+		color: var(--muted);
+	}
+
+	.group {
+		display: grid;
+		gap: var(--space-4);
+	}
+
+	.group[hidden] {
+		display: none;
+	}
+
+	.group h2 {
+		font-size: var(--step-2);
+	}
+
+	.empty {
+		display: grid;
+		gap: var(--space-3);
+		justify-items: start;
+		padding: var(--space-7) var(--space-6);
+		border-radius: var(--radius-lg);
+		border: 1.5px dashed var(--teal-300);
+		background: var(--sky-50);
+	}
+
+	.empty[hidden] {
+		display: none;
+	}
+
+	.empty :global(svg) {
+		color: var(--teal-600);
+	}
+
+	.empty h2 {
+		font-size: var(--step-2);
+	}
+
+	.empty-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		margin-top: var(--space-2);
+	}
+</style>

@@ -1,0 +1,25 @@
+---
+/** Embeds the catalogue as JSON for the bag, checkout and planner scripts. */
+import { href } from "@showcase/seo";
+import type { CatalogItem } from "../lib/cart";
+import { categoryLabel, PRODUCTS, productPath } from "../data/products";
+import { productImage, webpUrl } from "../lib/media";
+
+const items: CatalogItem[] = await Promise.all(
+	PRODUCTS.map(async (product) => ({
+		slug: product.slug,
+		name: product.name,
+		price: product.price,
+		image: await webpUrl(productImage(product), 240),
+		photo: !product.model,
+		url: href(productPath(product)),
+		category: categoryLabel(product.category),
+		delivery: product.delivery,
+		assembly: product.assembly.needed,
+		leadTime: product.leadTime,
+		variants: (product.variants ?? []).map((variant) => ({ name: variant.name, label: variant.label })),
+	})),
+);
+---
+
+<script id="catalog-data" type="application/json" is:inline set:html={JSON.stringify(items).replace(/</g, "\\u003c")} />

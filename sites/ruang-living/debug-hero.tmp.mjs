@@ -1,0 +1,14 @@
+import { launchBrowser } from "../../scripts/lib/browser.mjs";
+import { startStaticServer } from "../../scripts/lib/static-server.mjs";
+const BASE = "/weaveward-showcase/ruang-living/";
+const server = await startStaticServer([{ prefix: BASE, dir: "dist" }]);
+const browser = await launchBrowser();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+page.on("console", (m) => console.log("console", m.type(), m.text().slice(0, 300)));
+page.on("pageerror", (e) => console.log("pageerror", e.message));
+await page.goto(`${server.origin}${BASE}`, { waitUntil: "networkidle" });
+await page.waitForSelector("[data-hero-stage].is-ready", { timeout: 120000 }).catch(() => console.log("not ready"));
+await page.waitForTimeout(3000);
+console.log(await page.evaluate(() => [...document.querySelectorAll("[data-hotspot]")].map(e => e.style.transform + " " + getComputedStyle(e).visibility + " " + getComputedStyle(e.firstElementChild).opacity + " " + JSON.stringify(e.getBoundingClientRect()))));
+await page.screenshot({ path: "../../.qa/sheets/ruang-debug.jpg", type: "jpeg", quality: 70 });
+await browser.close(); await server.close();

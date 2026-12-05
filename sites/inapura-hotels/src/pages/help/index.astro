@@ -1,0 +1,267 @@
+---
+import { breadcrumbNode, faqNode, href, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Faq from "../../components/Faq.astro";
+import Icon from "../../components/Icon.astro";
+import { HELP_TOPICS } from "../../data/help";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/help/";
+const title = "Help centre: prices, payment and cancellation";
+const description = "Answers about all-in prices, paying by QRIS, virtual account or at the hotel, cancellation timelines, check-in and reviews on Inapura.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Help centre", path },
+];
+const all = HELP_TOPICS.flatMap((topic) => topic.items);
+const jsonLd = [
+	webPageNode({ path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId(path, "faq") }),
+	breadcrumbNode(path, crumbs),
+	faqNode(path, all),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<section class="help-hero">
+			<div class="container">
+				<Breadcrumbs crumbs={crumbs} />
+				<h1>How can we help?</h1>
+				<p class="lede">Short, straight answers. Every price on Inapura already includes the 21 percent tax and service, and every rate shows its cancellation dates before you book.</p>
+				<div class="help-search">
+					<label for="help-q" class="visually-hidden">Search the help centre</label>
+					<Icon name="search" size={20} />
+					<input id="help-q" class="input" type="search" placeholder="Search, for example refund, QRIS or deposit" autocomplete="off" data-help-search />
+				</div>
+				<p class="help-result muted" data-help-result aria-live="polite"></p>
+			</div>
+		</section>
+
+		<div class="container help-grid">
+			<nav class="topics" aria-label="Help topics">
+				<ul>
+					{
+						HELP_TOPICS.map((topic) => (
+							<li>
+								<a href={`#${topic.id}`}>
+									<Icon name={topic.icon} size={18} /> {topic.title}
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</nav>
+			<div class="topic-list">
+				{
+					HELP_TOPICS.map((topic) => (
+						<section id={topic.id} class="topic" aria-labelledby={`${topic.id}-title`} data-topic>
+							<h2 id={`${topic.id}-title`}>
+								<span class="topic-icon">
+									<Icon name={topic.icon} size={20} />
+								</span>
+								{topic.title}
+							</h2>
+							<Faq items={topic.items} id={`help-${topic.id}`} />
+						</section>
+					))
+				}
+				<div class="empty" data-help-empty hidden>
+					<h2>No answer matches that search</h2>
+					<p>Try a shorter word such as refund, deposit or breakfast, or contact the support team below.</p>
+				</div>
+				<section class="contact" aria-labelledby="contact-title">
+					<h2 id="contact-title">Still stuck? Talk to a person</h2>
+					<p class="muted">{SITE.hours}.</p>
+					<ul class="contact-grid">
+						<li class="card"><Icon name="mail" size={22} /><strong>Email</strong><a href={`mailto:${SITE.email}`}>{SITE.email}</a><span class="muted">Replies within 4 hours</span></li>
+						<li class="card"><Icon name="phone" size={22} /><strong>Phone</strong><a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a><span class="muted">Bahasa Indonesia and English</span></li>
+						<li class="card"><Icon name="calendar" size={22} /><strong>Your bookings</strong><a href={href("/trips/")}>Open My trips</a><span class="muted">Cancel or check refund amounts</span></li>
+					</ul>
+				</section>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	const input = document.querySelector<HTMLInputElement>("[data-help-search]")!;
+	const result = document.querySelector<HTMLElement>("[data-help-result]")!;
+	const empty = document.querySelector<HTMLElement>("[data-help-empty]")!;
+	input.addEventListener("input", () => {
+		const query = input.value.trim().toLowerCase();
+		let shown = 0;
+		for (const topic of document.querySelectorAll<HTMLElement>("[data-topic]")) {
+			let inTopic = 0;
+			for (const item of topic.querySelectorAll<HTMLElement>(".faq-item")) {
+				const match = !query || (item.textContent ?? "").toLowerCase().includes(query);
+				item.hidden = !match;
+				if (match) inTopic += 1;
+				const button = item.querySelector<HTMLButtonElement>("[aria-expanded]")!;
+				const panel = document.getElementById(button.getAttribute("aria-controls") ?? "")!;
+				if (query && match) {
+					button.setAttribute("aria-expanded", "true");
+					panel.hidden = false;
+				}
+			}
+			topic.hidden = inTopic === 0;
+			shown += inTopic;
+		}
+		empty.hidden = shown > 0;
+		result.textContent = query ? `${shown} answer${shown === 1 ? "" : "s"} match \u201c${input.value.trim()}\u201d` : "";
+	});
+</script>
+
+<style>
+	.help-hero {
+		padding-block: var(--s-6) var(--s-7);
+		background: radial-gradient(circle at 90% 10%, rgb(255 111 89 / 0.14), transparent 40%), var(--white);
+		border-bottom: 1px solid var(--line);
+	}
+	.help-hero h1 {
+		margin-top: var(--s-4);
+	}
+	.help-hero .lede {
+		margin-top: var(--s-3);
+		max-width: 44rem;
+	}
+	.help-search {
+		position: relative;
+		margin-top: var(--s-5);
+		max-width: 40rem;
+		color: var(--teal-700);
+	}
+	.help-search :global(.icon) {
+		position: absolute;
+		left: 1rem;
+		top: 50%;
+		transform: translateY(-50%);
+	}
+	.help-search .input {
+		min-height: 3.5rem;
+		padding-left: 3rem;
+		border-radius: var(--r-pill);
+		font-size: 1.0625rem;
+	}
+	.help-result {
+		margin-top: var(--s-2);
+		min-height: 1.5rem;
+	}
+	.help-grid {
+		display: grid;
+		grid-template-columns: 16rem 1fr;
+		gap: var(--s-7);
+		padding-block: var(--s-7) var(--s-8);
+		align-items: start;
+	}
+	.topics {
+		position: sticky;
+		top: calc(var(--header-h) + var(--s-4));
+	}
+	.topics ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-1);
+	}
+	.topics a {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 2.75rem;
+		padding: 0 var(--s-3);
+		border-radius: var(--r-sm);
+		color: var(--ink-700);
+		font-weight: 560;
+		text-decoration: none;
+	}
+	.topics a:hover {
+		background: var(--white);
+		color: var(--teal-800);
+	}
+	.topics :global(.icon) {
+		color: var(--teal-700);
+	}
+	.topic-list {
+		display: grid;
+		gap: var(--s-7);
+		min-width: 0;
+	}
+	.topic[hidden] {
+		display: none;
+	}
+	.topic h2 {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		font-size: var(--step-2);
+		margin-bottom: var(--s-4);
+	}
+	.topic-icon {
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: var(--r-sm);
+		background: var(--teal-50);
+		color: var(--teal-700);
+	}
+	.topic :global(.faq-item[hidden]) {
+		display: none;
+	}
+	.contact h2 {
+		font-size: var(--step-2);
+	}
+	.contact-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-4);
+		list-style: none;
+		margin: var(--s-4) 0 0;
+		padding: 0;
+	}
+	.contact-grid li {
+		display: grid;
+		gap: var(--s-1);
+		padding: var(--s-5);
+		font-size: var(--step--1);
+	}
+	.contact-grid :global(.icon) {
+		color: var(--coral-700);
+		margin-bottom: var(--s-2);
+	}
+	.contact-grid strong {
+		font-size: var(--step-0);
+	}
+	.contact-grid a {
+		font-weight: 600;
+		word-break: break-word;
+		min-height: 1.75rem;
+	}
+	.empty[hidden] {
+		display: none;
+	}
+	@media (max-width: 900px) {
+		.help-grid {
+			grid-template-columns: 1fr;
+			gap: var(--s-5);
+		}
+		.topics {
+			position: static;
+		}
+		.topics ul {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--s-2);
+		}
+		.topics a {
+			background: var(--white);
+			border: 1px solid var(--line);
+			border-radius: var(--r-pill);
+		}
+		.contact-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

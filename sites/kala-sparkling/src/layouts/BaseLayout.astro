@@ -1,6 +1,9 @@
 ---
+import "../styles/global.css";
 import { href, type JsonLdNode, organizationNode, websiteNode } from "@showcase/seo";
 import SeoHead from "@showcase/seo/SeoHead.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
 import { SITE } from "../data/site";
 
 interface Props {
@@ -12,9 +15,14 @@ interface Props {
 	imageAlt?: string;
 	type?: "website" | "article" | "product";
 	noindex?: boolean;
+	/** Header floats over a full-bleed first screen. */
+	overlayHeader?: boolean;
+	/** Page accent, for example a flavour colour, and the ink that reads on it. */
+	accent?: { color: string; ink: string };
 }
 
-const { title, description, jsonLd = [], ...seo } = Astro.props;
+const { title, description, jsonLd = [], overlayHeader = false, accent, ...seo } = Astro.props;
+const fullTitle = title.includes(SITE.name) ? title : `${title} | ${SITE.name}`;
 
 const siteNodes: JsonLdNode[] = [
 	organizationNode({
@@ -25,19 +33,40 @@ const siteNodes: JsonLdNode[] = [
 		email: SITE.email,
 		telephone: SITE.telephone,
 		address: SITE.address,
+		extra: { foundingDate: SITE.founded, slogan: SITE.tagline },
 	}),
 	websiteNode({ name: SITE.name, description: SITE.description }),
 ];
+const style = accent ? `--accent:${accent.color};--accent-ink:${accent.ink}` : undefined;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" style={style}>
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<script is:inline>
+			// Decide before first paint whether the 3D scenes run: WebGL must work and motion must be welcome.
+			(() => {
+				const root = document.documentElement;
+				root.classList.add("js");
+				let ok = false;
+				if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+					try {
+						const canvas = document.createElement("canvas");
+						const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+						ok = !!gl;
+						gl?.getExtension("WEBGL_lose_context")?.loseContext();
+					} catch {
+						ok = false;
+					}
+				}
+				root.classList.add(ok ? "has-3d" : "no-3d");
+			})();
+		</script>
 		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
 		<SeoHead
-			title={title}
+			title={fullTitle}
 			description={description}
 			siteName={SITE.name}
 			jsonLd={[...siteNodes, ...jsonLd]}
@@ -47,6 +76,12 @@ const siteNodes: JsonLdNode[] = [
 	</head>
 	<body>
 		<a class="skip-link" href="#main">Skip to content</a>
+		<Header overlay={overlayHeader} />
 		<slot />
+		<Footer />
+		<div class="toast-region" data-toasts role="status" aria-live="polite"></div>
+		<script>
+			import "../scripts/ui";
+		</script>
 	</body>
 </html>

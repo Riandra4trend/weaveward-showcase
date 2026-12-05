@@ -1,0 +1,1032 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { thumb } from "../../data/photos";
+import { CATEGORIES, getCategory, PRODUCTS, productPath, productsIn } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { defaultVariant, variantPrice, variantStock } from "../../lib/catalog";
+import { COMPARE_MAX } from "../../lib/store";
+
+const path = "/compare/";
+const title = "Compare products";
+const description =
+	"Compare up to three Nyala, Ombak Acoustics and Kilat Labs products side by side: price, battery, warranty and every spec, with differences highlighted.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Compare", path },
+];
+
+const catalogue = await Promise.all(
+	PRODUCTS.map(async (product) => {
+		const ref = defaultVariant(product);
+		const regular = variantPrice(product, ref);
+		const productHref = href(productPath(product));
+		const image = await thumb(product.photos[0]!.src);
+		const stock = variantStock(product, ref);
+		return {
+			slug: product.slug,
+			name: product.name,
+			brand: product.brand,
+			category: getCategory(product.category).name,
+			categoryKey: product.category,
+			kind: product.kind,
+			path: productHref,
+			image,
+			price: regular,
+			rating: product.rating,
+			reviewCount: product.reviewCount,
+			warrantyMonths: product.warrantyMonths,
+			batteryLabel: product.batteryLabel,
+			keySpecs: product.keySpecs,
+			specs: product.specs,
+			colours: product.colours.map((colour) => colour.name),
+			inStock: stock > 0,
+			payload: JSON.stringify({
+				slug: product.slug,
+				name: product.name,
+				brand: product.brand,
+				path: productHref,
+				image,
+				colour: product.colours[ref.colour]!.name,
+				option: product.option?.values[ref.option]?.label,
+				unitPrice: regular,
+				regularPrice: regular,
+				maxQty: stock,
+				warrantyMonths: product.warrantyMonths,
+			}),
+		};
+	}),
+);
+
+const catalogueJson = JSON.stringify(catalogue).replace(/</g, "\\u003c");
+const groups = CATEGORIES.map((category) => ({ name: category.name, products: productsIn(category.key).map((product) => ({ slug: product.slug, name: product.name })) }));
+const groupsJson = JSON.stringify(groups).replace(/</g, "\\u003c");
+---
+
+<BaseLayout title={title} description={description} jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}>
+	<main id="main">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="page-head cmp-head">
+				<p class="eyebrow">Compare</p>
+				<h1>Compare products</h1>
+				<p class="lede">
+					Put up to {COMPARE_MAX} products side by side: price, rating, warranty, battery life and every listed spec. Rows that differ get a lime marker, and "Only show differences"
+					hides the rest.
+				</p>
+			</header>
+		</div>
+
+		<section class="container cmp" aria-labelledby="cmp-title" data-compare-root>
+			<h2 id="cmp-title" class="visually-hidden">Your comparison</h2>
+
+			<div class="cmp-loading" data-compare-loading aria-hidden="true">
+				<div class="cmp-slots">
+					<div class="skeleton cmp-skel"></div>
+					<div class="skeleton cmp-skel"></div>
+					<div class="skeleton cmp-skel"></div>
+				</div>
+				<div class="skeleton cmp-skel cmp-skel--table"></div>
+			</div>
+
+			<div class="state cmp-empty" hidden data-compare-empty>
+				<span class="state__icon">
+					<Icon name="compare" />
+				</span>
+				<h3>Nothing to compare yet</h3>
+				<p>
+					Tap the compare button on any product card to add it here, up to {COMPARE_MAX} at a time. You see price, battery, warranty and every spec in one table, with the
+					differences marked.
+				</p>
+				<div class="cmp-empty__actions">
+					<button class="btn btn--primary" type="button" data-compare-sample>
+						<Icon name="sparkle" size={18} />
+						Try a sample comparison
+					</button>
+					<a class="btn btn--ghost" href={href("/shop/")}>Browse all products</a>
+				</div>
+				<p class="cmp-empty__hint">The sample puts Pulse Buds Pro, Pulse Buds Lite and Aura ANC Over-Ear side by side.</p>
+				<ul class="cmp-empty__cats" role="list" aria-label="Shop by category">
+					{
+						CATEGORIES.map((category) => (
+							<li>
+								<a class="chip" href={href(category.path)}>
+									{category.name} <span class="mono">{productsIn(category.key).length}</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+
+			<div class="cmp-view" hidden data-compare-view>
+				<ul class="cmp-slots" role="list" aria-label="Products in this comparison" data-compare-slots></ul>
+
+				<div class="notice cmp-one" hidden data-compare-one>
+					<Icon name="info" />
+					<p>Add a second product to see what differs. Pick one from the list in the empty slot, or use the compare button on any product card.</p>
+				</div>
+
+				<div class="cmp-toolbar">
+					<label class="cmp-switch">
+						<input type="checkbox" role="switch" data-compare-diff />
+						<span class="cmp-switch__label">Only show differences</span>
+					</label>
+					<p class="cmp-note" aria-live="polite" data-compare-note></p>
+					<button class="text-btn cmp-clear" type="button" data-compare-clear>
+						<Icon name="trash" size={16} />
+						Clear all
+					</button>
+				</div>
+
+				<div class="cmp-table-wrap" role="region" aria-label="Comparison table, scrolls sideways" tabindex="0" data-compare-scroll>
+					<table class="cmp-table" data-compare-table></table>
+				</div>
+			</div>
+		</section>
+
+		<section class="section cmp-tips" aria-labelledby="tips-title">
+			<div class="container cmp-tips__grid">
+				<div>
+					<p class="eyebrow eyebrow--cyan">How to read it</p>
+					<h2 id="tips-title">Specs as each brand states them</h2>
+				</div>
+				<ul class="cmp-tips__list" role="list">
+					<li>
+						<Icon name="battery" size={20} />
+						<span>Battery figures are the maker's tested numbers at the settings shown, such as ANC on or backlight off.</span>
+					</li>
+					<li>
+						<Icon name="shield" size={20} />
+						<span>Warranty is 24 months on Nyala products and 12 months on Ombak Acoustics and Kilat Labs, counted from delivery.</span>
+					</li>
+					<li>
+						<Icon name="tag" size={20} />
+						<span>Prices include any deal live right now and switch back automatically when it ends.</span>
+					</li>
+				</ul>
+			</div>
+		</section>
+		<script is:inline type="application/json" id="compare-data" set:html={catalogueJson} />
+		<script is:inline type="application/json" id="compare-groups" set:html={groupsJson} />
+	</main>
+</BaseLayout>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import { liveDeal } from "../../data/deals";
+	import { iconSvg } from "../../lib/icons";
+	import { COMPARE_EVENT, COMPARE_MAX, getCompare, setCompare, toast } from "../../lib/store";
+
+	interface CompareProduct {
+		slug: string;
+		name: string;
+		brand: string;
+		category: string;
+		categoryKey: string;
+		kind: string;
+		path: string;
+		image: string;
+		price: number;
+		rating: number;
+		reviewCount: number;
+		warrantyMonths: number;
+		batteryLabel: string | null;
+		keySpecs: { name: string; value: string }[];
+		specs: { group: string; items: [string, string][] }[];
+		colours: string[];
+		inStock: boolean;
+		payload: string;
+	}
+
+	interface Row {
+		label: string;
+		/** Plain values used to detect differences; null means not listed. */
+		values: (string | null)[];
+		/** Optional rich cells; falls back to the escaped plain value. */
+		cells?: string[];
+	}
+
+	const SAMPLE = ["nyala-pulse-buds-pro", "nyala-pulse-buds-lite", "nyala-aura-anc"];
+	const catalogue = JSON.parse(document.getElementById("compare-data")?.textContent ?? "[]") as CompareProduct[];
+	const groups = JSON.parse(document.getElementById("compare-groups")?.textContent ?? "[]") as { name: string; products: { slug: string; name: string }[] }[];
+	const bySlug = new Map(catalogue.map((product) => [product.slug, product]));
+
+	const loading = document.querySelector<HTMLElement>("[data-compare-loading]")!;
+	const empty = document.querySelector<HTMLElement>("[data-compare-empty]")!;
+	const view = document.querySelector<HTMLElement>("[data-compare-view]")!;
+	const slots = document.querySelector<HTMLElement>("[data-compare-slots]")!;
+	const table = document.querySelector<HTMLTableElement>("[data-compare-table]")!;
+	const diffToggle = document.querySelector<HTMLInputElement>("[data-compare-diff]")!;
+	const note = document.querySelector<HTMLElement>("[data-compare-note]")!;
+	const oneNotice = document.querySelector<HTMLElement>("[data-compare-one]")!;
+
+	const collapsed = new Set<string>();
+
+	const esc = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+	const missing = '<span class="cmp-missing">Not listed</span>';
+
+	function chosen(): CompareProduct[] {
+		return getCompare()
+			.map((slug) => bySlug.get(slug))
+			.filter((product): product is CompareProduct => Boolean(product));
+	}
+
+	function priceHtml(product: CompareProduct): string {
+		const deal = liveDeal(product.slug);
+		if (!deal) return `<span class="price">${formatRupiah(product.price)}</span>`;
+		return `<span class="price cmp-deal">${formatRupiah(product.price - deal.discount)}</span> <span class="price-was"><span class="visually-hidden">Was </span>${formatRupiah(product.price)}</span>`;
+	}
+
+	function currentPrice(product: CompareProduct): number {
+		return product.price - (liveDeal(product.slug)?.discount ?? 0);
+	}
+
+	function slotHtml(product: CompareProduct, index: number): string {
+		return `<li class="cmp-slot">
+			<button class="icon-btn cmp-slot__remove" type="button" data-remove="${esc(product.slug)}" aria-label="Remove ${esc(product.name)} from compare">${iconSvg("close", 18)}</button>
+			<img class="cmp-slot__img" src="${esc(product.image)}" alt="" width="240" height="240" loading="${index === 0 ? "eager" : "lazy"}" decoding="async" />
+			<div class="cmp-slot__body">
+				<p class="cmp-slot__brand mono">${esc(product.brand)}</p>
+				<h3 class="cmp-slot__name"><a href="${esc(product.path)}">${esc(product.name)}</a></h3>
+				<p class="cmp-slot__kind">${esc(product.kind)}</p>
+				<p class="cmp-slot__price">${priceHtml(product)}</p>
+				<p class="cmp-slot__rating"><span class="stars" style="--rating: ${product.rating}" aria-hidden="true"></span><span class="mono">${product.rating.toFixed(1)}</span><span class="visually-hidden"> out of 5 from ${product.reviewCount} reviews</span></p>
+				<button class="btn btn--primary btn--sm cmp-slot__add" type="button" data-quick-add="${esc(product.payload)}" ${product.inStock ? "" : "disabled"} aria-label="${product.inStock ? `Add ${esc(product.name)} to bag` : `${esc(product.name)} is sold out`}">${iconSvg("bag", 16)}<span>${product.inStock ? "Add to bag" : "Sold out"}</span></button>
+			</div>
+		</li>`;
+	}
+
+	function emptySlotHtml(index: number, taken: string[]): string {
+		const id = `cmp-add-${index}`;
+		const options = groups
+			.map(
+				(group) =>
+					`<optgroup label="${esc(group.name)}">${group.products
+						.map((product) => `<option value="${esc(product.slug)}" ${taken.includes(product.slug) ? "disabled" : ""}>${esc(product.name)}</option>`)
+						.join("")}</optgroup>`,
+			)
+			.join("");
+		return `<li class="cmp-slot cmp-slot--empty">
+			<span class="cmp-slot__plus" aria-hidden="true">${iconSvg("plus", 22)}</span>
+			<label class="label" for="${id}">Add a product</label>
+			<select class="select" id="${id}" data-add-select><option value="">Choose a product</option>${options}</select>
+			<p class="cmp-slot__hint">Slot ${index + 1} of ${COMPARE_MAX}</p>
+		</li>`;
+	}
+
+	function buildGroups(products: CompareProduct[]): { name: string; rows: Row[] }[] {
+		const overview: Row[] = [
+			{
+				label: "Price",
+				values: products.map((product) => String(currentPrice(product))),
+				cells: products.map(priceHtml),
+			},
+			{
+				label: "Rating",
+				values: products.map((product) => product.rating.toFixed(1)),
+				cells: products.map(
+					(product) =>
+						`<span class="cmp-rating"><span class="stars" style="--rating: ${product.rating}" aria-hidden="true"></span><span class="mono">${product.rating.toFixed(1)}</span><span class="cmp-muted">${product.reviewCount.toLocaleString("en-US")} reviews</span></span>`,
+				),
+			},
+			{ label: "Brand", values: products.map((product) => product.brand) },
+			{ label: "Category", values: products.map((product) => product.category) },
+			{ label: "Warranty", values: products.map((product) => `${product.warrantyMonths} months`) },
+			{ label: "Battery life", values: products.map((product) => product.batteryLabel) },
+			{ label: "Colours", values: products.map((product) => product.colours.join(", ")) },
+		];
+
+		const order: { name: string; labels: string[] }[] = [];
+		products.forEach((product) =>
+			product.specs.forEach((spec) => {
+				let group = order.find((entry) => entry.name === spec.group);
+				if (!group) {
+					group = { name: spec.group, labels: [] };
+					order.push(group);
+				}
+				spec.items.forEach(([label]) => {
+					if (!group!.labels.includes(label)) group!.labels.push(label);
+				});
+			}),
+		);
+
+		return [
+			{ name: "Overview", rows: overview },
+			...order.map((group) => ({
+				name: group.name,
+				rows: group.labels.map((label) => ({
+					label,
+					values: products.map((product) => product.specs.find((spec) => spec.group === group.name)?.items.find(([key]) => key === label)?.[1] ?? null),
+				})),
+			})),
+		];
+	}
+
+	function isDiff(row: Row): boolean {
+		if (row.values.length < 2) return false;
+		const normalised = row.values.map((value) => (value === null ? "\u0000" : value.trim().toLowerCase()));
+		return new Set(normalised).size > 1;
+	}
+
+	function renderTable(products: CompareProduct[]): void {
+		const onlyDiff = diffToggle.checked && products.length > 1;
+		let hidden = 0;
+		const colgroup = `<colgroup><col class="cmp-col-label" />${products.map(() => '<col class="cmp-col" />').join("")}</colgroup>`;
+		const head = `<thead><tr><th scope="col" class="cmp-label"><span class="visually-hidden">Specification</span></th>${products
+			.map((product) => `<th scope="col" class="cmp-th"><span class="mono">${esc(product.brand)}</span>${esc(product.name)}</th>`)
+			.join("")}</tr></thead>`;
+
+		const bodies = buildGroups(products)
+			.map((group, groupIndex) => {
+				const rows = group.rows.map((row) => ({ row, diff: isDiff(row) }));
+				const visible = rows.filter(({ diff }) => !onlyDiff || diff);
+				hidden += rows.length - visible.length;
+				if (!visible.length) return "";
+				const key = group.name;
+				const open = !collapsed.has(key);
+				const id = `cmp-group-${groupIndex}`;
+				const diffCount = rows.filter(({ diff }) => diff).length;
+				const header = `<tr class="cmp-group"><th scope="colgroup" colspan="${products.length + 1}"><button type="button" class="cmp-group__btn" aria-expanded="${open}" aria-controls="${id}" data-group="${esc(key)}">${iconSvg("chevronDown", 18)}<span>${esc(group.name)}</span><span class="cmp-group__meta mono">${rows.length} rows${products.length > 1 ? `, ${diffCount} differ` : ""}</span></button></th></tr>`;
+				const body = visible
+					.map(({ row, diff }) => {
+						const cells = row.values
+							.map((value, index) => {
+								const content = row.cells?.[index] ?? (value === null ? missing : esc(value));
+								return `<td>${content}</td>`;
+							})
+							.join("");
+						return `<tr class="cmp-row${diff ? " is-diff" : ""}"><th scope="row">${esc(row.label)}${diff ? '<span class="visually-hidden"> (differs)</span>' : ""}</th>${cells}</tr>`;
+					})
+					.join("");
+				return `<tbody class="cmp-tbody">${header}</tbody><tbody class="cmp-tbody" id="${id}" ${open ? "" : "hidden"}>${body}</tbody>`;
+			})
+			.join("");
+
+		table.style.setProperty("--cols", String(products.length));
+		table.innerHTML = `<caption class="visually-hidden">Comparison of ${products.map((product) => esc(product.name)).join(", ")}</caption>${colgroup}${head}${bodies}`;
+		note.textContent = onlyDiff ? (hidden ? `${hidden} identical row${hidden === 1 ? "" : "s"} hidden` : "Every row differs") : "";
+	}
+
+	function syncUrl(slugs: string[]): void {
+		const url = new URL(location.href);
+		if (slugs.length) url.searchParams.set("ids", slugs.join(","));
+		else url.searchParams.delete("ids");
+		history.replaceState(history.state, "", url.toString().replace(/%2C/g, ","));
+	}
+
+	function render(): void {
+		const products = chosen();
+		const slugs = products.map((product) => product.slug);
+		loading.hidden = true;
+		syncUrl(slugs);
+		empty.hidden = products.length > 0;
+		view.hidden = products.length === 0;
+		if (!products.length) return;
+
+		const emptySlots = Array.from({ length: COMPARE_MAX - products.length }, (_, index) => emptySlotHtml(products.length + index, slugs));
+		slots.innerHTML = products.map(slotHtml).join("") + emptySlots.join("");
+		slots.style.setProperty("--visible", String(Math.min(COMPARE_MAX, products.length + 1)));
+		oneNotice.hidden = products.length !== 1;
+		diffToggle.disabled = products.length < 2;
+		renderTable(products);
+	}
+
+	slots.addEventListener("click", (event) => {
+		const remove = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-remove]");
+		if (!remove) return;
+		const before = getCompare();
+		const slug = remove.dataset.remove ?? "";
+		const name = bySlug.get(slug)?.name ?? "Product";
+		setCompare(before.filter((entry) => entry !== slug));
+		toast({ title: "Removed from compare", body: name, tone: "info", icon: "compare", action: { label: "Undo", onClick: () => setCompare(before) } });
+		(slots.querySelector<HTMLElement>("[data-remove]") ?? slots.querySelector<HTMLElement>("[data-add-select]") ?? document.querySelector<HTMLElement>("[data-compare-sample]"))?.focus();
+	});
+
+	slots.addEventListener("change", (event) => {
+		const select = (event.target as HTMLElement).closest<HTMLSelectElement>("[data-add-select]");
+		if (!select?.value) return;
+		const slug = select.value;
+		setCompare([...getCompare(), slug]);
+		toast({ title: "Added to compare", body: bySlug.get(slug)?.name ?? "", icon: "compare" });
+	});
+
+	table.addEventListener("click", (event) => {
+		const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-group]");
+		if (!button) return;
+		const key = button.dataset.group ?? "";
+		const open = button.getAttribute("aria-expanded") !== "true";
+		if (open) collapsed.delete(key);
+		else collapsed.add(key);
+		button.setAttribute("aria-expanded", String(open));
+		const body = document.getElementById(button.getAttribute("aria-controls") ?? "");
+		if (body) body.hidden = !open;
+	});
+
+	diffToggle.addEventListener("change", () => renderTable(chosen()));
+
+	document.querySelector("[data-compare-clear]")?.addEventListener("click", () => {
+		const before = getCompare();
+		setCompare([]);
+		toast({ title: "Comparison cleared", tone: "info", icon: "compare", action: { label: "Undo", onClick: () => setCompare(before) } });
+		document.querySelector<HTMLElement>("[data-compare-sample]")?.focus();
+	});
+
+	document.querySelector("[data-compare-sample]")?.addEventListener("click", () => setCompare(SAMPLE));
+
+	window.addEventListener(COMPARE_EVENT, render);
+	window.addEventListener("storage", (event) => {
+		if (event.key === "nyala:compare") render();
+	});
+
+	/* ?ids= wins over the stored list, so a shared link shows the same comparison. */
+	const fromUrl = (new URLSearchParams(location.search).get("ids") ?? "")
+		.split(",")
+		.map((slug) => slug.trim())
+		.filter((slug) => bySlug.has(slug));
+	if (fromUrl.length) setCompare(fromUrl);
+	else render();
+</script>
+
+<style>
+	.cmp-head {
+		border-bottom: 0;
+		padding-bottom: var(--s-5);
+	}
+
+	.cmp {
+		display: grid;
+		gap: var(--s-5);
+		padding-bottom: var(--s-7);
+	}
+
+	/* loading */
+	.cmp-loading {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.cmp-skel {
+		height: 220px;
+		border-radius: var(--r-lg);
+	}
+
+	.cmp-skel--table {
+		height: 420px;
+	}
+
+	/* empty */
+	.cmp-empty {
+		padding-block: var(--s-8);
+		background:
+			radial-gradient(60% 80% at 50% 0%, rgb(198 255 61 / 0.07), transparent 70%),
+			var(--bg-raised);
+	}
+
+	.cmp-empty__actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+		margin-top: var(--s-3);
+	}
+
+	.cmp-empty__hint {
+		font-size: var(--fs-sm);
+	}
+
+	.cmp-empty__cats {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-2);
+		margin-top: var(--s-3);
+		list-style: none;
+	}
+
+	.cmp-empty__cats .mono {
+		font-size: var(--fs-xs);
+		color: var(--text-2);
+	}
+
+	/* slots */
+	.cmp-view {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.cmp-slots {
+		display: grid;
+		grid-template-columns: repeat(var(--visible, 3), minmax(0, 1fr));
+		gap: var(--s-3);
+		list-style: none;
+	}
+
+	.cmp-slots :global(.cmp-slot) {
+		position: relative;
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		min-width: 0;
+		padding: var(--s-3);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--surface);
+		transition:
+			border-color var(--dur) var(--ease-out),
+			box-shadow var(--dur) var(--ease-out);
+	}
+
+	.cmp-slots :global(.cmp-slot:not(.cmp-slot--empty):hover) {
+		border-color: var(--lime-line);
+		box-shadow: 0 0 0 1px rgb(198 255 61 / 0.14), 0 14px 36px rgb(0 0 0 / 0.4);
+	}
+
+	.cmp-slots :global(.cmp-slot__remove) {
+		position: absolute;
+		z-index: 1;
+		top: 6px;
+		right: 6px;
+		background: rgb(10 11 13 / 0.7);
+		backdrop-filter: blur(6px);
+	}
+
+	.cmp-slots :global(.cmp-slot__remove:hover) {
+		border-color: var(--danger);
+		color: var(--danger);
+	}
+
+	.cmp-slots :global(.cmp-slot__img) {
+		width: 100%;
+		aspect-ratio: 1;
+		border-radius: var(--r-md);
+		object-fit: cover;
+		background: var(--surface-2);
+	}
+
+	.cmp-slots :global(.cmp-slot__body) {
+		display: grid;
+		gap: 4px;
+		min-width: 0;
+	}
+
+	.cmp-slots :global(.cmp-slot__brand) {
+		font-size: 0.75rem;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--text-3);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.cmp-slots :global(.cmp-slot__name) {
+		font-size: var(--fs-base);
+		line-height: 1.25;
+	}
+
+	.cmp-slots :global(.cmp-slot__name a) {
+		text-decoration: none;
+	}
+
+	.cmp-slots :global(.cmp-slot__name a:hover) {
+		color: var(--lime);
+	}
+
+	.cmp-slots :global(.cmp-slot__kind) {
+		display: none;
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.cmp-slots :global(.cmp-slot__price) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 var(--s-2);
+		font-size: var(--fs-sm);
+	}
+
+	.cmp-slots :global(.cmp-slot__rating) {
+		display: none;
+		align-items: center;
+		gap: 6px;
+		font-size: var(--fs-sm);
+	}
+
+	.cmp-slots :global(.cmp-slot__add) {
+		margin-top: var(--s-2);
+		min-height: 44px;
+		padding: 0 var(--s-3);
+	}
+
+	.cmp-slots :global(.cmp-slot__add span) {
+		display: none;
+	}
+
+	.cmp-slots :global(.cmp-slot--empty) {
+		align-content: center;
+		justify-items: start;
+		border-style: dashed;
+		border-color: var(--line-2);
+		background: var(--bg-raised);
+	}
+
+	.cmp-slots :global(.cmp-slot--empty ~ .cmp-slot--empty) {
+		display: none;
+	}
+
+	.cmp-slots :global(.cmp-slot--empty .select) {
+		font-size: var(--fs-sm);
+		padding-left: var(--s-3);
+		padding-right: 36px;
+		background-position: right 10px center;
+	}
+
+	.cmp-slots :global(.cmp-slot__plus) {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: var(--r-md);
+		background: var(--surface-2);
+		color: var(--lime);
+	}
+
+	.cmp-slots :global(.cmp-slot__hint) {
+		font-size: var(--fs-xs);
+		color: var(--text-2);
+	}
+
+	:global(.cmp-deal) {
+		color: var(--lime);
+	}
+
+	@media (min-width: 720px) {
+		.cmp-slots {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--s-4);
+		}
+		.cmp-slots :global(.cmp-slot) {
+			padding: var(--s-4);
+		}
+		.cmp-slots :global(.cmp-slot--empty ~ .cmp-slot--empty) {
+			display: grid;
+		}
+		.cmp-slots :global(.cmp-slot__kind),
+		.cmp-slots :global(.cmp-slot__rating) {
+			display: flex;
+		}
+		.cmp-slots :global(.cmp-slot__name) {
+			font-size: var(--fs-md);
+		}
+		.cmp-slots :global(.cmp-slot__price) {
+			font-size: var(--fs-md);
+		}
+		.cmp-slots :global(.cmp-slot__add) {
+			justify-self: start;
+			padding: 0 var(--s-4);
+		}
+		.cmp-slots :global(.cmp-slot__add span) {
+			display: inline;
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.cmp-slots :global(.cmp-slot:not(.cmp-slot--empty)) {
+			grid-template-columns: 120px minmax(0, 1fr);
+			gap: var(--s-4);
+			align-items: start;
+		}
+		.cmp-slots :global(.cmp-slot--empty) {
+			min-height: 168px;
+		}
+		.cmp-slots :global(.cmp-slot__body) {
+			padding-right: 36px;
+		}
+	}
+
+	/* toolbar */
+	.cmp-toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-5);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--bg-raised);
+	}
+
+	.cmp-switch {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 44px;
+		cursor: pointer;
+		font-weight: 600;
+	}
+
+	.cmp-switch input {
+		appearance: none;
+		position: relative;
+		flex: none;
+		width: 44px;
+		height: 26px;
+		margin: 0;
+		border-radius: var(--r-pill);
+		border: 1px solid var(--line-3);
+		background: var(--surface-3);
+		cursor: pointer;
+		transition:
+			background-color var(--dur) var(--ease-out),
+			border-color var(--dur) var(--ease-out);
+	}
+
+	.cmp-switch input::after {
+		content: "";
+		position: absolute;
+		top: 3px;
+		left: 3px;
+		width: 18px;
+		height: 18px;
+		border-radius: 50%;
+		background: var(--text);
+		transition: transform var(--dur) var(--ease-spring);
+	}
+
+	.cmp-switch input:checked {
+		background: var(--lime);
+		border-color: var(--lime);
+	}
+
+	.cmp-switch input:checked::after {
+		transform: translateX(18px);
+		background: var(--on-lime);
+	}
+
+	.cmp-switch input:focus-visible {
+		outline: 2px solid var(--cyan);
+		outline-offset: 2px;
+	}
+
+	.cmp-switch:hover input:not(:disabled) {
+		border-color: var(--lime-line);
+	}
+
+	.cmp-switch:active input:not(:disabled)::after {
+		width: 22px;
+	}
+
+	.cmp-switch:has(input:disabled) {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+
+	.cmp-note {
+		font-size: var(--fs-sm);
+		color: var(--lime);
+	}
+
+	.cmp-note:empty {
+		display: none;
+	}
+
+	.cmp-clear {
+		margin-left: auto;
+		min-height: 44px;
+	}
+
+	/* table */
+	.cmp-table-wrap {
+		overflow-x: auto;
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--surface);
+	}
+
+	.cmp-table-wrap:focus-visible {
+		outline: 2px solid var(--cyan);
+		outline-offset: 2px;
+	}
+
+	.cmp-table {
+		--label-w: 128px;
+		width: 100%;
+		min-width: calc(var(--label-w) + var(--cols, 1) * 150px);
+		table-layout: fixed;
+		font-size: var(--fs-sm);
+	}
+
+	.cmp-table :global(.cmp-col-label) {
+		width: var(--label-w);
+	}
+
+	.cmp-table :global(th),
+	.cmp-table :global(td) {
+		padding: var(--s-3);
+		text-align: left;
+		vertical-align: top;
+		border-bottom: 1px solid var(--line);
+		overflow-wrap: anywhere;
+	}
+
+	.cmp-table :global(td + td),
+	.cmp-table :global(th + td),
+	.cmp-table :global(.cmp-th) {
+		border-left: 1px solid var(--line);
+	}
+
+	.cmp-table :global(thead th) {
+		background: var(--surface-2);
+		font-family: var(--font-display);
+		font-size: var(--fs-base);
+		font-weight: 600;
+		line-height: 1.25;
+	}
+
+	.cmp-table :global(.cmp-th .mono) {
+		display: block;
+		margin-bottom: 2px;
+		font-family: var(--font-mono);
+		font-size: 0.6875rem;
+		font-weight: 500;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--text-3);
+	}
+
+	/* sticky label column */
+	.cmp-table :global(thead th:first-child),
+	.cmp-table :global(.cmp-row > th) {
+		position: sticky;
+		left: 0;
+		z-index: 1;
+		box-shadow: 1px 0 0 var(--line-2);
+	}
+
+	.cmp-table :global(.cmp-row > th) {
+		background: var(--surface);
+		color: var(--text-2);
+		font-weight: 500;
+	}
+
+	.cmp-table :global(.cmp-row td) {
+		color: var(--text);
+	}
+
+	.cmp-table :global(.cmp-row:hover > *) {
+		background-color: var(--surface-2);
+	}
+
+	.cmp-table :global(.cmp-row.is-diff > th) {
+		background: linear-gradient(rgb(198 255 61 / 0.06), rgb(198 255 61 / 0.06)), var(--surface);
+		box-shadow:
+			inset 3px 0 0 var(--lime),
+			1px 0 0 var(--line-2);
+		color: var(--text);
+	}
+
+	.cmp-table :global(.cmp-row.is-diff > td) {
+		background: rgb(198 255 61 / 0.04);
+	}
+
+	.cmp-table :global(.cmp-group th) {
+		padding: 0;
+		background: var(--bg-raised);
+	}
+
+	.cmp-table :global(.cmp-group__btn) {
+		position: sticky;
+		left: 0;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 48px;
+		padding: 0 var(--s-3);
+		border: 0;
+		background: none;
+		color: var(--text);
+		font-family: var(--font-display);
+		font-size: var(--fs-base);
+		font-weight: 600;
+		text-align: left;
+	}
+
+	.cmp-table :global(.cmp-group__btn:hover) {
+		color: var(--lime);
+	}
+
+	.cmp-table :global(.cmp-group__btn:active svg) {
+		transform: scale(0.85);
+	}
+
+	.cmp-table :global(.cmp-group__btn svg) {
+		flex: none;
+		transition: transform var(--dur) var(--ease-out);
+	}
+
+	.cmp-table :global(.cmp-group__btn[aria-expanded="false"] svg) {
+		transform: rotate(-90deg);
+	}
+
+	.cmp-table :global(.cmp-group__meta) {
+		font-family: var(--font-mono);
+		font-size: var(--fs-xs);
+		font-weight: 400;
+		color: var(--text-2);
+	}
+
+	.cmp-table :global(.cmp-missing),
+	.cmp-table :global(.cmp-muted) {
+		color: var(--text-3);
+		font-style: italic;
+	}
+
+	.cmp-table :global(.cmp-muted) {
+		font-style: normal;
+		font-size: var(--fs-xs);
+	}
+
+	.cmp-table :global(.cmp-rating) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 8px;
+	}
+
+	.cmp-table :global(.price) {
+		font-size: var(--fs-base);
+	}
+
+	@media (min-width: 720px) {
+		.cmp-table {
+			--label-w: 180px;
+			min-width: calc(var(--label-w) + var(--cols, 1) * 180px);
+		}
+		.cmp-table :global(th),
+		.cmp-table :global(td) {
+			padding: var(--s-3) var(--s-4);
+		}
+		.cmp-table :global(.cmp-group__btn) {
+			padding: 0 var(--s-4);
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.cmp-table {
+			--label-w: 220px;
+			font-size: var(--fs-base);
+		}
+	}
+
+	/* tips */
+	.cmp-tips {
+		border-top: 1px solid var(--line);
+	}
+
+	.cmp-tips__grid {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.cmp-tips__grid h2 {
+		margin-top: var(--s-2);
+		font-size: var(--fs-xl);
+	}
+
+	@media (min-width: 1024px) {
+		.cmp-tips__grid {
+			grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr);
+			gap: var(--s-8);
+		}
+	}
+
+	.cmp-tips__list {
+		display: grid;
+		gap: var(--s-3);
+		list-style: none;
+	}
+
+	@media (min-width: 820px) {
+		.cmp-tips__list {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.cmp-tips__list li {
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		border: 1px solid var(--line);
+		background: var(--surface);
+		color: var(--text-2);
+	}
+
+	.cmp-tips__list svg {
+		color: var(--cyan);
+	}
+</style>

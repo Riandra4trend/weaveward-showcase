@@ -3,18 +3,208 @@
   "name": "Inapura",
   "kind": "site",
   "category": "Travel",
-  "tagline": "",
-  "summary": "",
+  "tagline": "Indonesian hotels at the price you actually pay.",
+  "summary": "Inapura is a fictional Indonesian hotel booking platform for 24 stays across Bali, Java, Lombok and Flores, built to be fairer than the big booking sites. Travellers search with a map and filters, compare up to three hotels or rooms, book with QRIS, a virtual account, a card or pay at the hotel, and manage or cancel trips with the refund shown up front.",
+  "highlights": [
+    "All-in prices with the 21 percent tax and service included, switchable between per night and total stay",
+    "A three-stage cancellation timeline with real dates on every rate, recalculated for the chosen stay",
+    "Hand-drawn SVG map of the archipelago with price pins that sync with the result list, clusters and pan and zoom",
+    "Filters with live counts, a price histogram, saved searches and recently viewed hotels kept in localStorage",
+    "Price calendar on every hotel showing cheaper nearby check-in dates, plus a nearby-dates strip on results",
+    "Review insight with category scores, traveller-type filters and what guests mention most"
+  ],
+  "palette": [
+    {
+      "name": "Ocean teal",
+      "hex": "#0B4F6C",
+      "role": "Primary: brand, links, selected states"
+    },
+    {
+      "name": "Deep teal",
+      "hex": "#052535",
+      "role": "Footer, toasts, mobile action bar"
+    },
+    {
+      "name": "Coral",
+      "hex": "#FF6F59",
+      "role": "Call to action, always with ink text"
+    },
+    {
+      "name": "Sand",
+      "hex": "#F7F3EE",
+      "role": "Page background"
+    },
+    {
+      "name": "White",
+      "hex": "#FFFFFF",
+      "role": "Cards and panels"
+    },
+    {
+      "name": "Ink",
+      "hex": "#0F2129",
+      "role": "Body text"
+    },
+    {
+      "name": "Refund green",
+      "hex": "#146C43",
+      "role": "Free cancellation, all-in confirmations"
+    },
+    {
+      "name": "Sea",
+      "hex": "#CFE5EE",
+      "role": "Map water"
+    }
+  ],
+  "typography": {
+    "display": "Onest Variable",
+    "body": "Onest Variable"
+  },
+  "stack": [
+    "Astro 7",
+    "TypeScript",
+    "CSS custom properties",
+    "Astro Image (AVIF, WebP)",
+    "Lucide icons (lucide-static)",
+    "qrcode-generator",
+    "localStorage",
+    "@astrojs/sitemap"
+  ],
   "pages": [
     {
       "key": "home",
       "name": "Home",
       "path": "/",
-      "summary": "",
+      "summary": "Search hero with destination autocomplete, a range calendar and guests popover, plus popular destinations, honest deals, why Inapura and a newsletter sign-up.",
       "jsonLd": [
-        "Organization",
+        "TravelAgency",
         "WebSite",
-        "WebPage"
+        "SearchAction",
+        "WebPage",
+        "ItemList"
+      ]
+    },
+    {
+      "key": "search",
+      "name": "Search results",
+      "path": "/search/?q=Bali&region=bali&in=2026-12-18&out=2026-12-21&adults=2&rooms=1",
+      "summary": "Results from the URL with an SVG map whose pins sync with the list, filters with counts, sort, per-night or total pricing, nearby cheaper dates and saved searches.",
+      "jsonLd": [
+        "TravelAgency",
+        "WebSite",
+        "SearchResultsPage",
+        "ItemList",
+        "BreadcrumbList"
+      ]
+    },
+    {
+      "key": "hotel",
+      "name": "Hotel",
+      "path": "/hotels/sayan-terrace-ubud/",
+      "summary": "Gallery mosaic with lightbox, overview, rooms and rates with cancellation timelines, a price calendar, location map, policies, review insight, FAQ and similar stays.",
+      "jsonLd": [
+        "TravelAgency",
+        "WebSite",
+        "WebPage",
+        "BreadcrumbList",
+        "Hotel",
+        "HotelRoom",
+        "Offer",
+        "UnitPriceSpecification",
+        "AggregateRating",
+        "Review",
+        "FAQPage"
+      ]
+    },
+    {
+      "key": "compare",
+      "name": "Compare",
+      "path": "/compare/",
+      "summary": "Side-by-side table of up to three hotels or rooms with all-in prices, scores, cancellation, room details and amenities, with a differences-only toggle.",
+      "jsonLd": [
+        "TravelAgency",
+        "WebSite",
+        "WebPage",
+        "BreadcrumbList"
+      ],
+      "setup": "document.querySelector('[data-sample]').click()"
+    },
+    {
+      "key": "booking",
+      "name": "Booking",
+      "path": "/booking/?hotel=sayan-terrace-ubud&room=valley-pool-villa&plan=bb-flex&in=2026-12-18&out=2026-12-21&adults=2&rooms=1",
+      "summary": "Guest details, special requests, arrival time and payment by card, virtual account, QRIS or at the hotel, with a live price breakdown, cancellation summary and validation.",
+      "jsonLd": [
+        "TravelAgency",
+        "WebSite",
+        "CheckoutPage",
+        "BreadcrumbList"
+      ]
+    },
+    {
+      "key": "confirmation",
+      "name": "Booking confirmation",
+      "path": "/booking/confirmation/?id=INP-7KQ2MD",
+      "summary": "Booking id, an SVG QR code for check-in, payment instructions, price breakdown, cancellation dates, an .ics calendar download and the demo notice.",
+      "jsonLd": [
+        "TravelAgency",
+        "WebSite",
+        "WebPage",
+        "BreadcrumbList"
+      ],
+      "setup": "(localStorage.setItem('inapura:trips', \"[{\\\"id\\\":\\\"INP-7KQ2MD\\\",\\\"createdAt\\\":\\\"2026-12-06T09:12:00.000Z\\\",\\\"status\\\":\\\"confirmed\\\",\\\"hotel\\\":\\\"sayan-terrace-ubud\\\",\\\"hotelName\\\":\\\"Sayan Terrace Resort\\\",\\\"area\\\":\\\"Ubud, Bali\\\",\\\"tz\\\":\\\"WITA\\\",\\\"address\\\":\\\"Jalan Raya Sayan No. 48, Ubud, Gianyar, Bali 80571\\\",\\\"roomId\\\":\\\"valley-pool-villa\\\",\\\"roomName\\\":\\\"Valley Pool Villa\\\",\\\"plan\\\":\\\"bb-flex\\\",\\\"planName\\\":\\\"Breakfast included, flexible\\\",\\\"checkIn\\\":\\\"2027-01-22\\\",\\\"checkOut\\\":\\\"2027-01-25\\\",\\\"checkInTime\\\":\\\"15:00\\\",\\\"checkOutTime\\\":\\\"12:00\\\",\\\"adults\\\":2,\\\"children\\\":0,\\\"rooms\\\":1,\\\"guest\\\":{\\\"firstName\\\":\\\"Ayu\\\",\\\"lastName\\\":\\\"Lestari\\\",\\\"email\\\":\\\"ayu.lestari@email.example\\\",\\\"phone\\\":\\\"+62 812 0000 4471\\\"},\\\"requests\\\":[\\\"Quiet room away from the lift\\\",\\\"Celebrating a birthday or anniversary\\\"],\\\"note\\\":\\\"Arriving on the 13:40 flight from Surabaya\\\",\\\"arrival\\\":\\\"14:00 to 16:00\\\",\\\"payment\\\":\\\"va\\\",\\\"paymentLabel\\\":\\\"BCA virtual account\\\",\\\"quote\\\":{\\\"nights\\\":3,\\\"roomCharge\\\":13674000,\\\"breakfastCharge\\\":1710000,\\\"discount\\\":0,\\\"preTax\\\":15384000,\\\"tax\\\":3231000,\\\"total\\\":18615000,\\\"perNight\\\":6205000,\\\"firstNight\\\":5986000},\\\"cancellation\\\":{\\\"freeDays\\\":14,\\\"partialDays\\\":7,\\\"partialCharge\\\":\\\"half\\\"},\\\"refundable\\\":true},{\\\"id\\\":\\\"INP-3HWX9P\\\",\\\"createdAt\\\":\\\"2026-12-06T09:12:00.000Z\\\",\\\"status\\\":\\\"confirmed\\\",\\\"hotel\\\":\\\"omah-malioboro\\\",\\\"hotelName\\\":\\\"Omah Malioboro\\\",\\\"area\\\":\\\"Malioboro, Yogyakarta\\\",\\\"tz\\\":\\\"WIB\\\",\\\"address\\\":\\\"Jalan Sosrowijayan No. 41, Sosromenduran, Gedong Tengen, Yogyakarta, DI Yogyakarta 55271\\\",\\\"roomId\\\":\\\"standard-double\\\",\\\"roomName\\\":\\\"Standard Double\\\",\\\"plan\\\":\\\"room-flex\\\",\\\"planName\\\":\\\"Room only, flexible\\\",\\\"checkIn\\\":\\\"2027-02-12\\\",\\\"checkOut\\\":\\\"2027-02-14\\\",\\\"checkInTime\\\":\\\"14:00\\\",\\\"checkOutTime\\\":\\\"12:00\\\",\\\"adults\\\":2,\\\"children\\\":0,\\\"rooms\\\":1,\\\"guest\\\":{\\\"firstName\\\":\\\"Ayu\\\",\\\"lastName\\\":\\\"Lestari\\\",\\\"email\\\":\\\"ayu.lestari@email.example\\\",\\\"phone\\\":\\\"+62 812 0000 4471\\\"},\\\"requests\\\":[],\\\"note\\\":\\\"\\\",\\\"arrival\\\":\\\"14:00 to 16:00\\\",\\\"payment\\\":\\\"hotel\\\",\\\"paymentLabel\\\":\\\"Pay at the hotel\\\",\\\"quote\\\":{\\\"nights\\\":2,\\\"roomCharge\\\":1150000,\\\"breakfastCharge\\\":0,\\\"discount\\\":0,\\\"preTax\\\":1150000,\\\"tax\\\":242000,\\\"total\\\":1392000,\\\"perNight\\\":696000,\\\"firstNight\\\":686000},\\\"cancellation\\\":{\\\"freeDays\\\":2,\\\"partialDays\\\":1,\\\"partialCharge\\\":\\\"first-night\\\"},\\\"refundable\\\":true}]\"), window.dispatchEvent(new StorageEvent('storage')))"
+    },
+    {
+      "key": "trips",
+      "name": "My trips",
+      "path": "/trips/",
+      "summary": "Bookings from localStorage in upcoming, past and cancelled tabs, with cancellation that shows the exact refund before confirming.",
+      "jsonLd": [
+        "TravelAgency",
+        "WebSite",
+        "WebPage",
+        "BreadcrumbList"
+      ],
+      "setup": "(localStorage.setItem('inapura:trips', \"[{\\\"id\\\":\\\"INP-7KQ2MD\\\",\\\"createdAt\\\":\\\"2026-12-06T09:12:00.000Z\\\",\\\"status\\\":\\\"confirmed\\\",\\\"hotel\\\":\\\"sayan-terrace-ubud\\\",\\\"hotelName\\\":\\\"Sayan Terrace Resort\\\",\\\"area\\\":\\\"Ubud, Bali\\\",\\\"tz\\\":\\\"WITA\\\",\\\"address\\\":\\\"Jalan Raya Sayan No. 48, Ubud, Gianyar, Bali 80571\\\",\\\"roomId\\\":\\\"valley-pool-villa\\\",\\\"roomName\\\":\\\"Valley Pool Villa\\\",\\\"plan\\\":\\\"bb-flex\\\",\\\"planName\\\":\\\"Breakfast included, flexible\\\",\\\"checkIn\\\":\\\"2027-01-22\\\",\\\"checkOut\\\":\\\"2027-01-25\\\",\\\"checkInTime\\\":\\\"15:00\\\",\\\"checkOutTime\\\":\\\"12:00\\\",\\\"adults\\\":2,\\\"children\\\":0,\\\"rooms\\\":1,\\\"guest\\\":{\\\"firstName\\\":\\\"Ayu\\\",\\\"lastName\\\":\\\"Lestari\\\",\\\"email\\\":\\\"ayu.lestari@email.example\\\",\\\"phone\\\":\\\"+62 812 0000 4471\\\"},\\\"requests\\\":[\\\"Quiet room away from the lift\\\",\\\"Celebrating a birthday or anniversary\\\"],\\\"note\\\":\\\"Arriving on the 13:40 flight from Surabaya\\\",\\\"arrival\\\":\\\"14:00 to 16:00\\\",\\\"payment\\\":\\\"va\\\",\\\"paymentLabel\\\":\\\"BCA virtual account\\\",\\\"quote\\\":{\\\"nights\\\":3,\\\"roomCharge\\\":13674000,\\\"breakfastCharge\\\":1710000,\\\"discount\\\":0,\\\"preTax\\\":15384000,\\\"tax\\\":3231000,\\\"total\\\":18615000,\\\"perNight\\\":6205000,\\\"firstNight\\\":5986000},\\\"cancellation\\\":{\\\"freeDays\\\":14,\\\"partialDays\\\":7,\\\"partialCharge\\\":\\\"half\\\"},\\\"refundable\\\":true},{\\\"id\\\":\\\"INP-3HWX9P\\\",\\\"createdAt\\\":\\\"2026-12-06T09:12:00.000Z\\\",\\\"status\\\":\\\"confirmed\\\",\\\"hotel\\\":\\\"omah-malioboro\\\",\\\"hotelName\\\":\\\"Omah Malioboro\\\",\\\"area\\\":\\\"Malioboro, Yogyakarta\\\",\\\"tz\\\":\\\"WIB\\\",\\\"address\\\":\\\"Jalan Sosrowijayan No. 41, Sosromenduran, Gedong Tengen, Yogyakarta, DI Yogyakarta 55271\\\",\\\"roomId\\\":\\\"standard-double\\\",\\\"roomName\\\":\\\"Standard Double\\\",\\\"plan\\\":\\\"room-flex\\\",\\\"planName\\\":\\\"Room only, flexible\\\",\\\"checkIn\\\":\\\"2027-02-12\\\",\\\"checkOut\\\":\\\"2027-02-14\\\",\\\"checkInTime\\\":\\\"14:00\\\",\\\"checkOutTime\\\":\\\"12:00\\\",\\\"adults\\\":2,\\\"children\\\":0,\\\"rooms\\\":1,\\\"guest\\\":{\\\"firstName\\\":\\\"Ayu\\\",\\\"lastName\\\":\\\"Lestari\\\",\\\"email\\\":\\\"ayu.lestari@email.example\\\",\\\"phone\\\":\\\"+62 812 0000 4471\\\"},\\\"requests\\\":[],\\\"note\\\":\\\"\\\",\\\"arrival\\\":\\\"14:00 to 16:00\\\",\\\"payment\\\":\\\"hotel\\\",\\\"paymentLabel\\\":\\\"Pay at the hotel\\\",\\\"quote\\\":{\\\"nights\\\":2,\\\"roomCharge\\\":1150000,\\\"breakfastCharge\\\":0,\\\"discount\\\":0,\\\"preTax\\\":1150000,\\\"tax\\\":242000,\\\"total\\\":1392000,\\\"perNight\\\":696000,\\\"firstNight\\\":686000},\\\"cancellation\\\":{\\\"freeDays\\\":2,\\\"partialDays\\\":1,\\\"partialCharge\\\":\\\"first-night\\\"},\\\"refundable\\\":true}]\"), window.dispatchEvent(new StorageEvent('storage')))"
+    },
+    {
+      "key": "destinations",
+      "name": "Destination guides",
+      "path": "/destinations/",
+      "summary": "All eight destination guides with photos, taglines and the lowest all-in price in each.",
+      "jsonLd": [
+        "TravelAgency",
+        "WebSite",
+        "CollectionPage",
+        "ItemList",
+        "BreadcrumbList"
+      ]
+    },
+    {
+      "key": "destination",
+      "name": "Destination guide",
+      "path": "/destinations/bali/",
+      "summary": "Guide with top-rated hotels, areas compared, a month-by-month best time to visit, getting there, local tips and an FAQ.",
+      "jsonLd": [
+        "TravelAgency",
+        "WebSite",
+        "WebPage",
+        "BreadcrumbList",
+        "TouristDestination",
+        "ItemList",
+        "FAQPage"
+      ]
+    },
+    {
+      "key": "help",
+      "name": "Help centre",
+      "path": "/help/",
+      "summary": "Searchable help centre FAQ on prices, payment, cancellation, check-in, reviews and this demo, with contact options.",
+      "jsonLd": [
+        "TravelAgency",
+        "WebSite",
+        "WebPage",
+        "BreadcrumbList",
+        "FAQPage"
       ]
     }
   ]

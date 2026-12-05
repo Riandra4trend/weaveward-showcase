@@ -1,0 +1,346 @@
+---
+import { absoluteUrl, breadcrumbNode, href, nodeId, postalAddress, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import StoreMap from "../../components/StoreMap.astro";
+import { photo } from "../../data/photos";
+import { BOUTIQUES, SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const title = "Boutiques in Jakarta and Yogyakarta";
+const description = "Visit Kirana Atelier at Jalan Senopati 41, Jakarta, open Tuesday to Sunday, and Jalan Prawirotaman II 18, Yogyakarta, open daily. Hours, maps and fittings.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Boutiques", path: "/stores/" },
+];
+const images: Record<string, { src: string; alt: string; position: string }> = {
+	senopati: { src: "store-senopati", alt: "Racks of batik shirts and dresses under warm light in the Senopati boutique", position: "50% 50%" },
+	prawirotaman: { src: "artisan-workshop", alt: "A pembatik at work in the workshop behind the Prawirotaman boutique", position: "50% 50%" },
+};
+const hhmm = (time: string) => time.replace(":", ".");
+
+const jsonLd = [
+	webPageNode({ path: "/stores/", name: `${title} | Kirana Atelier`, description, hasBreadcrumb: true, image: photo("store-senopati").src }),
+	breadcrumbNode("/stores/", crumbs),
+	...BOUTIQUES.map((store) => ({
+		"@type": "ClothingStore",
+		"@id": nodeId("/stores/", store.slug),
+		name: store.name,
+		url: absoluteUrl(`/stores/#${store.slug}`),
+		image: absoluteUrl(photo(images[store.slug].src).src),
+		telephone: store.telephone,
+		email: SITE.email,
+		priceRange: SITE.priceRange,
+		address: postalAddress({ streetAddress: store.streetAddress, addressLocality: store.addressLocality, addressRegion: store.addressRegion, postalCode: store.postalCode }),
+		geo: { "@type": "GeoCoordinates", latitude: store.geo.latitude, longitude: store.geo.longitude },
+		openingHoursSpecification: store.hours.map((hours) => ({
+			"@type": "OpeningHoursSpecification",
+			dayOfWeek: hours.days.map((day) => `https://schema.org/${day}`),
+			opens: hours.opens,
+			closes: hours.closes,
+		})),
+		parentOrganization: { "@id": nodeId("/", "organization") },
+	})),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main" class="stores">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="page-head">
+				<p class="eyebrow">Boutiques</p>
+				<h1 class="display">Come and <em>touch the cloth</em></h1>
+				<p class="lede">
+					Two boutiques with the full collection, private fittings and alterations: Senopati in Jakarta, open Tuesday to Sunday, and Prawirotaman in Yogyakarta, open every day in front of our workshop.
+				</p>
+			</header>
+
+			<div class="stores__list">
+				{
+					BOUTIQUES.map((store, index) => (
+						<article class:list={["store", { "store--alt": index % 2 === 1 }]} id={store.slug} aria-labelledby={`${store.slug}-title`} data-store data-hours={JSON.stringify(store.hours)}>
+							<div class="store__visual">
+								<Photo src={images[store.slug].src} alt={images[store.slug].alt} ratio="4/5" position={images[store.slug].position} sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 45vw, 100vw" eager={index === 0} />
+								<StoreMap store={store.slug as "senopati" | "prawirotaman"} label={`Illustrated map of ${store.area}, ${store.city}, with ${store.name} marked on ${store.streetAddress}`} />
+							</div>
+							<div class="store__info">
+								<p class="eyebrow">{store.area}</p>
+								<h2 id={`${store.slug}-title`} class="display">{store.city}</h2>
+								<p class="store__status" data-status>
+									<span class="store__dot" aria-hidden="true" />
+									<span data-status-text>Opening hours below</span>
+								</p>
+								<p class="store__summary">{store.summary}</p>
+
+								<dl class="store__facts">
+									<div>
+										<dt><Icon name="pin" size={18} /> Address</dt>
+										<dd>
+											{store.streetAddress}
+											<br />
+											{store.addressLocality} {store.postalCode}, {store.addressRegion}
+										</dd>
+									</div>
+									<div>
+										<dt><Icon name="clock" size={18} /> Hours</dt>
+										<dd>
+											<table class="store__hours">
+												<caption class="visually-hidden">Opening hours at {store.name}</caption>
+												<tbody>
+													{store.hours.map((hours) => (
+														<tr>
+															<th scope="row">{hours.label}</th>
+															<td>
+																{hhmm(hours.opens)} to {hhmm(hours.closes)}
+															</td>
+														</tr>
+													))}
+													{store.slug === "senopati" && (
+														<tr>
+															<th scope="row">Monday</th>
+															<td>Closed</td>
+														</tr>
+													)}
+												</tbody>
+											</table>
+										</dd>
+									</div>
+									<div>
+										<dt><Icon name="phone" size={18} /> Call or message</dt>
+										<dd>
+											<a href={`tel:${store.telephone.replace(/\s/g, "")}`}>{store.telephone}</a>
+										</dd>
+									</div>
+									<div>
+										<dt><Icon name="arrow-up-right" size={18} /> Getting there</dt>
+										<dd>{store.directions}</dd>
+									</div>
+								</dl>
+								<ul class="store__services">
+									{store.services.map((service) => (
+										<li>
+											<Icon name="check" size={16} /> {service}
+										</li>
+									))}
+								</ul>
+								<a class="btn btn--ghost" href={`mailto:${SITE.email}?subject=${encodeURIComponent(`Fitting at ${store.name}`)}`}>
+									<Icon name="calendar" size={18} /> Book a fitting by email
+								</a>
+							</div>
+						</article>
+					))
+				}
+			</div>
+
+			<section class="stores__online" aria-labelledby="online-title">
+				<h2 id="online-title">Cannot make it in?</h2>
+				<p>Order online with free shipping over Rp 2.000.000, or choose GoSend Same Day from Senopati if you are in Jakarta.</p>
+				<a class="link-arrow" href={href("/help/#shipping")}><span>Shipping and returns</span><Icon name="arrow-right" size={18} /></a>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	interface Hours {
+		days: string[];
+		opens: string;
+		closes: string;
+	}
+	/* Open or closed right now, in Western Indonesia Time. */
+	const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Jakarta" }));
+	const day = now.toLocaleDateString("en-US", { weekday: "long" });
+	const minutes = now.getHours() * 60 + now.getMinutes();
+	const toMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+	document.querySelectorAll<HTMLElement>("[data-store]").forEach((store) => {
+		const hours = JSON.parse(store.dataset.hours ?? "[]") as Hours[];
+		const today = hours.find((entry) => entry.days.includes(day));
+		const status = store.querySelector<HTMLElement>("[data-status]")!;
+		const text = store.querySelector<HTMLElement>("[data-status-text]")!;
+		if (today && minutes >= toMinutes(today.opens) && minutes < toMinutes(today.closes)) {
+			status.classList.add("is-open");
+			text.textContent = `Open now until ${today.closes.replace(":", ".")} WIB`;
+		} else if (today && minutes < toMinutes(today.opens)) {
+			text.textContent = `Closed now, opens today at ${today.opens.replace(":", ".")} WIB`;
+		} else {
+			text.textContent = "Closed now";
+		}
+	});
+</script>
+
+<style>
+	.page-head h1 em {
+		color: var(--indigo);
+	}
+
+	.stores__list {
+		display: grid;
+		gap: var(--section);
+	}
+
+	.store {
+		display: grid;
+		gap: var(--s-7);
+		scroll-margin-top: calc(var(--header-h) + var(--s-4));
+	}
+
+	.store__visual {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	@media (min-width: 48rem) {
+		.store__visual {
+			grid-template-columns: 1fr 1fr;
+			align-items: end;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.store {
+			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+			gap: var(--s-8);
+			align-items: start;
+		}
+
+		.store--alt .store__visual {
+			order: 2;
+		}
+
+		.store__visual {
+			grid-template-columns: 2fr 3fr;
+		}
+	}
+
+	.store__info h2 {
+		margin-top: var(--s-2);
+		font-size: var(--step-5);
+	}
+
+	.store__status {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-top: var(--s-3);
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--ink-soft);
+	}
+
+	.store__dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--ink-muted);
+	}
+
+	.store__status.is-open {
+		color: var(--success);
+	}
+
+	.store__status.is-open .store__dot {
+		background: var(--success);
+		box-shadow: 0 0 0 4px rgb(47 93 70 / 0.18);
+	}
+
+	.store__summary {
+		margin-top: var(--s-4);
+		color: var(--ink-soft);
+	}
+
+	.store__facts {
+		display: grid;
+		gap: 0;
+		margin: var(--s-6) 0;
+		border-top: 1px solid var(--rule);
+	}
+
+	.store__facts > div {
+		display: grid;
+		gap: var(--s-2);
+		padding-block: var(--s-4);
+		border-bottom: 1px solid var(--rule);
+	}
+
+	@media (min-width: 40rem) {
+		.store__facts > div {
+			grid-template-columns: 11rem 1fr;
+		}
+	}
+
+	.store__facts dt {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--soga-text);
+	}
+
+	.store__facts dd {
+		margin: 0;
+	}
+
+	.store__facts a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+	}
+
+	.store__hours {
+		border-collapse: collapse;
+		font-size: var(--step--1);
+	}
+
+	.store__hours th {
+		padding: 0 var(--s-4) var(--s-1) 0;
+		font-weight: 500;
+		text-align: left;
+	}
+
+	.store__hours td {
+		padding: 0 0 var(--s-1);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.store__services {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0 0 var(--s-6);
+		padding: 0;
+		list-style: none;
+		font-size: var(--step--1);
+	}
+
+	.store__services li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.store__services :global(.icon) {
+		color: var(--success);
+	}
+
+	.stores__online {
+		display: grid;
+		justify-items: start;
+		gap: var(--s-3);
+		margin-top: var(--section);
+		padding: var(--s-7);
+		background: var(--paper-deep);
+	}
+
+	.stores__online h2 {
+		font-size: var(--step-3);
+	}
+
+	.stores__online p {
+		max-width: 36rem;
+		color: var(--ink-soft);
+	}
+</style>

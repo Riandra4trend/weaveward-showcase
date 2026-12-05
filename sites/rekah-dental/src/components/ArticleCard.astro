@@ -1,0 +1,96 @@
+---
+import { href } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import type { Article } from "../data/articles";
+import { getDentist } from "../data/dentists";
+import { formatDate } from "../lib/booking";
+import { photo } from "../lib/photos";
+
+interface Props {
+	article: Article;
+	headingLevel?: "h2" | "h3";
+}
+
+const { article, headingLevel = "h3" } = Astro.props;
+const Heading = headingLevel;
+const author = getDentist(article.author);
+---
+
+<article class="card card--link a-card">
+	<div class="a-photo">
+		<Picture
+			src={photo(article.photo)}
+			alt=""
+			widths={[400, 640, 900]}
+			sizes="(min-width: 72em) 24rem, (min-width: 46em) 45vw, 92vw"
+			formats={["avif", "webp"]}
+			loading="lazy"
+		/>
+	</div>
+	<div class="a-body">
+		<p class="a-meta"><span class="badge">{article.topic}</span><span>{article.readMinutes} min read</span></p>
+		<Heading class="a-title"><a class="card-link" href={href(`/resources/${article.slug}/`)}>{article.title}</a></Heading>
+		<p class="a-summary">{article.summary}</p>
+		<p class="a-author">{author?.name} · Updated <time datetime={article.updated}>{formatDate(article.updated).replace(/^\w+, /, "")}</time></p>
+	</div>
+</article>
+
+<style>
+	.a-card {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		height: 100%;
+	}
+
+	.a-photo {
+		aspect-ratio: 16 / 10;
+		overflow: hidden;
+		background: var(--teal-100);
+	}
+
+	.a-photo :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 600ms var(--ease-out);
+	}
+
+	.a-card:hover .a-photo :global(img) {
+		transform: scale(1.04);
+	}
+
+	.a-body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-3);
+		padding: var(--space-5);
+		flex: 1;
+	}
+
+	.a-meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3);
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.a-title {
+		font-size: var(--step-1);
+	}
+
+	.a-summary {
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+
+	.a-author {
+		margin-top: auto;
+		padding-top: var(--space-3);
+		border-top: 1px dashed var(--line);
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+</style>

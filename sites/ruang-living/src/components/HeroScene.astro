@@ -1,0 +1,555 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import type { ImageMetadata } from "astro";
+import { getImage } from "astro:assets";
+import { POLICY } from "../data/site";
+import { productBySlug, productPath } from "../data/products";
+import { poster, webpUrl } from "../lib/media";
+import Icon from "./Icon.astro";
+
+/** The room vignette: real catalogue models with their place in the scene and their hotspot anchor. */
+const PIECES = [
+	{ key: "sofa", slug: "sora-curved-velvet-sofa", variant: "Champagne", position: [0, 0, -0.6], rotationY: 0, anchor: [0.35, 0.6, -0.42] },
+	{ key: "lamp", slug: "pijar-copper-wall-sconce", position: [-1.5, 1.6, -1.25], rotationY: 0, anchor: [-1.5, 1.47, -1.05] },
+	{ key: "pouf", slug: "awan-tufted-silk-pouf", position: [-0.45, 0, 0.72], rotationY: 0.4, anchor: [-0.45, 0.24, 0.72] },
+	{ key: "plant", slug: "rimbun-terracotta-planter", position: [1.78, 0, -0.72], rotationY: -0.5, anchor: [1.74, 0.98, -0.72] },
+] as const;
+
+const items = await Promise.all(
+	PIECES.map(async (piece, index) => {
+		const product = productBySlug(piece.slug);
+		return {
+			...piece,
+			number: index + 1,
+			product,
+			url: href(productPath(product)),
+			model: href(`/models/${product.model}.glb`),
+			thumb: await webpUrl(poster(product.model ?? ""), 320),
+		};
+	}),
+);
+
+const pieces = items.map((item) => ({
+	key: item.key,
+	url: item.model,
+	variant: "variant" in item ? item.variant : undefined,
+	position: item.position,
+	rotationY: item.rotationY,
+	anchor: item.anchor,
+}));
+
+const stills = import.meta.glob<{ default: ImageMetadata }>("../assets/posters/hero-*.jpg", { eager: true });
+const wide = stills["../assets/posters/hero-wide.jpg"]?.default;
+const tall = stills["../assets/posters/hero-tall.jpg"]?.default;
+const wideSrc = wide ? await getImage({ src: wide, width: 1920, format: "webp", quality: 80 }) : undefined;
+const wideSmall = wide ? await getImage({ src: wide, width: 1280, format: "webp", quality: 80 }) : undefined;
+const tallSrc = tall ? await getImage({ src: tall, width: 900, format: "webp", quality: 80 }) : undefined;
+---
+
+<section class="hero" data-hero aria-labelledby="hero-title">
+	<div class="hero__copy">
+		<p class="eyebrow">Jepara teak workshops, since 2019</p>
+		<h1 id="hero-title">Jepara craft you can <em>turn</em>, place and plan.</h1>
+		<p class="hero__lede">
+			Design-led sofas, chairs, lighting and decor from our workshops in Central Java. Spin every piece in 3D, see it in your room in AR,
+			then lay the room out to the centimetre.
+		</p>
+		<div class="hero__ctas">
+			<a class="btn btn--accent" href={href("/shop/")}>Shop the collection <Icon name="arrow-right" /></a>
+			<a class="btn btn--ghost" href={href("/room-planner/")}>Plan your room</a>
+		</div>
+		<ul class="hero__facts">
+			<li><Icon name="truck" />White-glove delivery in {POLICY.whiteGloveCities.length} cities</li>
+			<li><Icon name="returns" />{POLICY.returnDays}-day returns</li>
+			<li><Icon name="shield" />{POLICY.warrantyYears}-year teak frame warranty</li>
+		</ul>
+	</div>
+
+	<div class="hero__stage" data-hero-stage data-pieces={JSON.stringify(pieces)}>
+		{
+			wideSrc && wideSmall && (
+				<picture class="hero__still">
+					{tallSrc && <source media="(max-width: 1023px)" srcset={tallSrc.src} />}
+					<source media="(min-width: 1024px)" srcset={`${wideSmall.src} 1280w, ${wideSrc.src} 1920w`} sizes="100vw" />
+					<img src={wideSmall.src} alt="" width={wide?.width} height={wide?.height} fetchpriority="high" decoding="async" />
+				</picture>
+			)
+		}
+		<div class="hero__hint" aria-hidden="true"><Icon name="move" />Move to look around, tap a dot to shop</div>
+		{
+			items.map((item) => (
+				<div class="hotspot" data-hotspot={item.key} style={`--i:${item.number}`}>
+					<button
+						class="hotspot__dot"
+						type="button"
+						aria-expanded="false"
+						aria-controls={`hero-card-${item.key}`}
+						data-hotspot-trigger={item.key}
+						aria-label={`${item.product.name}, ${formatRupiah(item.product.price)}`}
+					>
+						<span>{item.number}</span>
+					</button>
+				</div>
+			))
+		}
+		{
+			items.map((item) => (
+				<div class="hcard" id={`hero-card-${item.key}`} data-hero-card={item.key} hidden>
+					<img class="hcard__img" src={item.thumb} alt="" width="160" height="160" loading="lazy" decoding="async" />
+					<div class="hcard__body">
+						<p class="hcard__kicker">
+							<span>{item.number}</span> In this room
+						</p>
+						<h2 class="hcard__name">{item.product.name}</h2>
+						<p class="hcard__price">{formatRupiah(item.product.price)}</p>
+						<div class="hcard__actions">
+							<a class="btn btn--sm" href={item.url}>
+								<Icon name="cube" />
+								View in 3D
+							</a>
+							<button
+								class="btn btn--sm btn--ghost"
+								type="button"
+								data-quick-add
+								data-slug={item.product.slug}
+								data-name={item.product.name}
+								data-image={item.thumb}
+								data-variant={item.product.variants?.[0]?.name}
+								data-cart-url={href("/cart/")}
+							>
+								<span data-label>Add to bag</span>
+							</button>
+						</div>
+					</div>
+					<button class="icon-btn hcard__close" type="button" data-hero-card-close aria-label="Close product card">
+						<Icon name="close" />
+					</button>
+				</div>
+			))
+		}
+	</div>
+
+	<ol class="hero__legend" aria-label="Pieces in this room">
+		{
+			items.map((item) => (
+				<li>
+					<button type="button" data-hotspot-trigger={item.key} aria-controls={`hero-card-${item.key}`} aria-expanded="false">
+						<span class="hero__legend-num">{item.number}</span>
+						<span class="hero__legend-name">{item.product.name}</span>
+					</button>
+				</li>
+			))
+		}
+	</ol>
+</section>
+
+<script>
+	import "../scripts/hero-scene";
+	import "../scripts/hero-cards";
+</script>
+
+<style>
+	.hero {
+		position: relative;
+		display: grid;
+		background: #ece5da;
+		overflow: hidden;
+	}
+
+	.hero__copy {
+		position: relative;
+		z-index: 3;
+		padding: var(--space-6) var(--gutter) var(--space-5);
+	}
+
+	.hero h1 {
+		margin-top: var(--space-4);
+		font-size: var(--step-5);
+		line-height: 1;
+		max-width: 12ch;
+	}
+
+	.hero h1 em {
+		font-style: italic;
+		color: var(--clay-deep);
+	}
+
+	.hero__lede {
+		margin-top: var(--space-5);
+		max-width: 44ch;
+		font-size: var(--step-1);
+		line-height: 1.5;
+		color: #4d4842;
+	}
+
+	.hero__ctas {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		margin-top: var(--space-6);
+	}
+
+	.hero__facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-5);
+		margin: var(--space-6) 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.9375rem;
+		font-weight: 500;
+	}
+
+	.hero__facts li {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
+	.hero__facts :global(svg) {
+		width: 20px;
+		height: 20px;
+		color: var(--olive-deep);
+	}
+
+	.hero__stage {
+		position: relative;
+		height: clamp(380px, 64svh, 620px);
+		overflow: hidden;
+		touch-action: pan-y;
+	}
+
+	.hero__still,
+	.hero__still img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.hero__stage :global(.hero__canvas) {
+		position: absolute;
+		inset: 0;
+		width: 100% !important;
+		height: 100% !important;
+		opacity: 0;
+		transition: opacity 900ms var(--ease-out);
+	}
+
+	.hero__stage:global(.is-ready) :global(.hero__canvas) {
+		opacity: 1;
+	}
+
+	.hero__hint {
+		position: absolute;
+		z-index: 2;
+		top: var(--space-4);
+		right: var(--gutter);
+		display: none;
+		align-items: center;
+		gap: var(--space-2);
+		padding: 8px 14px;
+		border-radius: var(--r-pill);
+		background: rgb(251 249 245 / 0.8);
+		backdrop-filter: blur(8px);
+		font-size: 0.875rem;
+		font-weight: 500;
+	}
+
+	.hero__hint :global(svg) {
+		width: 16px;
+		height: 16px;
+	}
+
+	.hero:global(.is-live) .hero__hint {
+		display: inline-flex;
+	}
+
+	/* Hotspots */
+
+	.hotspot {
+		position: absolute;
+		z-index: 2;
+		top: 0;
+		left: 0;
+		width: 0;
+		height: 0;
+		visibility: hidden;
+	}
+
+	.hero:global(.is-live) .hotspot {
+		visibility: visible;
+	}
+
+	.hero:global(.is-live) .hotspot__dot {
+		animation: dot-in 500ms var(--ease-spring) both;
+		animation-delay: calc(600ms + var(--i) * 120ms);
+	}
+
+	@keyframes dot-in {
+		from {
+			opacity: 0;
+			transform: scale(0.2);
+		}
+	}
+
+	.hotspot__dot {
+		position: absolute;
+		left: -22px;
+		top: -22px;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+	}
+
+	.hotspot__dot span {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 30px;
+		height: 30px;
+		border-radius: 50%;
+		background: var(--linen);
+		color: var(--ink);
+		font-size: 0.8125rem;
+		font-weight: 700;
+		box-shadow: 0 4px 14px rgb(35 33 32 / 0.25);
+		transition:
+			transform var(--dur-2) var(--ease-spring),
+			background-color var(--dur-1) var(--ease-out),
+			color var(--dur-1) var(--ease-out);
+	}
+
+	.hotspot__dot span::before {
+		content: "";
+		position: absolute;
+		inset: -6px;
+		border: 1.5px solid rgb(251 249 245 / 0.85);
+		border-radius: 50%;
+		animation: pulse 2.4s var(--ease-out) infinite;
+	}
+
+	@keyframes pulse {
+		0% {
+			transform: scale(0.8);
+			opacity: 1;
+		}
+		100% {
+			transform: scale(1.5);
+			opacity: 0;
+		}
+	}
+
+	.hotspot__dot:hover span,
+	.hotspot__dot[aria-expanded="true"] span {
+		transform: scale(1.15);
+		background: var(--clay-deep);
+		color: #fff;
+	}
+
+	.hotspot__dot:active span {
+		transform: scale(0.95);
+	}
+
+	/* Product card */
+
+	.hcard {
+		position: absolute;
+		z-index: 4;
+		left: var(--space-3);
+		right: var(--space-3);
+		bottom: var(--space-3);
+		display: flex;
+		gap: var(--space-4);
+		align-items: center;
+		padding: var(--space-3);
+		border-radius: var(--r-lg);
+		background: rgb(251 249 245 / 0.96);
+		backdrop-filter: blur(12px);
+		box-shadow: var(--shadow-3);
+		animation: card-in var(--dur-3) var(--ease-out);
+	}
+
+	@keyframes card-in {
+		from {
+			opacity: 0;
+			transform: translateY(14px) scale(0.98);
+		}
+	}
+
+	.hcard__img {
+		width: 96px;
+		height: 96px;
+		flex: none;
+		border-radius: var(--r-md);
+		background: var(--paper-2);
+		object-fit: contain;
+	}
+
+	.hcard__body {
+		min-width: 0;
+		padding-right: var(--space-6);
+	}
+
+	.hcard__kicker {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		font-size: 0.8125rem;
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--olive-deep);
+	}
+
+	.hcard__kicker span {
+		display: grid;
+		place-items: center;
+		width: 20px;
+		height: 20px;
+		border-radius: 50%;
+		background: var(--olive-deep);
+		color: #fff;
+		letter-spacing: 0;
+	}
+
+	.hcard__name {
+		margin-top: 4px;
+		font-size: 1.5rem;
+		line-height: 1.1;
+	}
+
+	.hcard__price {
+		margin-top: 2px;
+		font-weight: 600;
+	}
+
+	.hcard__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin-top: var(--space-3);
+	}
+
+	.hcard__close {
+		position: absolute;
+		top: 4px;
+		right: 4px;
+	}
+
+	/* Legend */
+
+	.hero__legend {
+		position: relative;
+		z-index: 3;
+		display: flex;
+		gap: var(--space-2);
+		margin: 0;
+		padding: var(--space-4) var(--gutter) var(--space-5);
+		list-style: none;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.hero__legend button {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: 44px;
+		padding: 0 var(--space-4) 0 6px;
+		border: 1px solid rgb(35 33 32 / 0.14);
+		border-radius: var(--r-pill);
+		background: rgb(251 249 245 / 0.7);
+		font-size: 0.9375rem;
+		font-weight: 500;
+		white-space: nowrap;
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			border-color var(--dur-1) var(--ease-out);
+	}
+
+	.hero__legend button:hover,
+	.hero__legend button[aria-expanded="true"] {
+		background: var(--linen);
+		border-color: var(--ink);
+	}
+
+	.hero__legend-num {
+		display: grid;
+		place-items: center;
+		width: 30px;
+		height: 30px;
+		border-radius: 50%;
+		background: var(--ink);
+		color: var(--paper);
+		font-size: 0.8125rem;
+		font-weight: 700;
+	}
+
+	@media (min-width: 640px) {
+		.hcard {
+			left: auto;
+			right: var(--gutter);
+			bottom: var(--space-5);
+			width: 400px;
+		}
+	}
+
+	@media (min-width: 760px) and (max-width: 1023px) {
+		.hero__copy {
+			padding-top: var(--space-8);
+		}
+
+		.hero h1 {
+			max-width: 14ch;
+		}
+
+		.hero__stage {
+			height: clamp(460px, 52svh, 640px);
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.hero {
+			grid-template-columns: 1fr;
+			grid-template-rows: 1fr;
+			min-height: clamp(620px, calc(100svh - var(--header-h)), 900px);
+		}
+
+		.hero__stage {
+			grid-area: 1 / 1;
+			height: 100%;
+		}
+
+		.hero__copy {
+			grid-area: 1 / 1;
+			align-self: center;
+			width: min(46%, 640px);
+			margin-left: max(var(--gutter), calc((100vw - var(--max)) / 2));
+			padding: var(--space-8) 0 var(--space-10);
+			pointer-events: none;
+		}
+
+		.hero__copy a,
+		.hero__copy p,
+		.hero__copy h1,
+		.hero__copy li {
+			pointer-events: auto;
+		}
+
+		.hero__legend {
+			position: absolute;
+			left: max(var(--gutter), calc((100vw - var(--max)) / 2));
+			bottom: var(--space-5);
+			padding: 0;
+			flex-wrap: wrap;
+			max-width: 46%;
+		}
+	}
+</style>

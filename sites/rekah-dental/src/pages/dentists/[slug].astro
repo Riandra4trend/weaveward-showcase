@@ -1,0 +1,491 @@
+---
+import { href, webPageNode } from "@showcase/seo";
+import type { GetStaticPaths } from "astro";
+import { Picture } from "astro:assets";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import DentistCard from "../../components/DentistCard.astro";
+import Icon from "../../components/Icon.astro";
+import NextSlot from "../../components/NextSlot.astro";
+import { CLINICS, DAY_NAMES, WEEK_ORDER } from "../../data/clinics";
+import { DENTISTS, type Dentist, dentistClinics } from "../../data/dentists";
+import { getTreatment } from "../../data/treatments";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { breakFor, toTime } from "../../lib/booking";
+import { photo } from "../../lib/photos";
+import { personId, personNode } from "../../lib/schema";
+
+export const getStaticPaths = (() => DENTISTS.map((dentist) => ({ params: { slug: dentist.slug }, props: { dentist } }))) satisfies GetStaticPaths;
+
+interface Props {
+	dentist: Dentist;
+}
+
+const { dentist } = Astro.props;
+const path = `/dentists/${dentist.slug}/`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Dentists", path: "/dentists/" },
+	{ name: dentist.shortName, path },
+];
+const image = photo(dentist.photo);
+const clinics = dentistClinics(dentist);
+const plainName = dentist.name.replace(/^drg\. /, "").replace(/, Sp\.\w+$/, "");
+const title = `${plainName}, ${dentist.role}`;
+const description = `${dentist.name}, ${dentist.role.toLowerCase()} at Rekah Dental ${clinics.map((slug) => CLINICS.find((clinic) => clinic.slug === slug)?.area).join(" and ")}. ${dentist.summary}`;
+const treatments = dentist.treatments.map((slug) => getTreatment(slug)!).filter(Boolean);
+const bookReason = dentist.treatments[0] ?? "consultation";
+const others = DENTISTS.filter((entry) => entry.slug !== dentist.slug).slice(0, 3);
+const breakNote = (day: number) => {
+	const [start, end] = breakFor(day);
+	return `${toTime(start)} to ${toTime(end)}`;
+};
+---
+
+<BaseLayout
+	title={title}
+	description={description.length > 160 ? `${description.slice(0, description.lastIndexOf(" ", 155))}.` : description}
+	path={path}
+	crumbs={crumbs}
+	image={image.src}
+	imageAlt={dentist.photoAlt}
+	type="article"
+	jsonLd={[
+		webPageNode({ type: "ProfilePage", path, name: title, description, image: image.src, mainEntity: personId(dentist.slug), hasBreadcrumb: true }),
+		personNode(dentist, image.src),
+	]}
+>
+	<main id="main">
+		<section class="profile-head">
+			<div class="container">
+				<Breadcrumbs crumbs={crumbs} />
+				<div class="profile-grid">
+					<div class="portrait">
+						<Picture
+							src={image}
+							alt={dentist.photoAlt}
+							widths={[420, 640, 900]}
+							sizes="(min-width: 64em) 28rem, (min-width: 46em) 40vw, 92vw"
+							formats={["avif", "webp"]}
+							loading="eager"
+							fetchpriority="high"
+							style={`object-position: ${dentist.focus}`}
+						/>
+					</div>
+					<div class="profile-text">
+						<p class="eyebrow">{dentist.role}</p>
+						<h1>{dentist.name}</h1>
+						<p class="lede">{dentist.summary}</p>
+						<ul role="list" class="profile-chips">
+							{
+								clinics.map((slug) => (
+									<li class="badge badge--white">
+										<Icon name="pin" size={16} />
+										{CLINICS.find((clinic) => clinic.slug === slug)?.area}
+									</li>
+								))
+							}
+							<li class="badge badge--white"><Icon name="globe" size={16} />{dentist.languages.join(", ")}</li>
+							<li class="badge badge--white"><Icon name="smile" size={16} />With Rekah since {dentist.joined}</li>
+						</ul>
+						<blockquote class="profile-quote"><p>{dentist.quote}</p></blockquote>
+						<NextSlot reason={bookReason} dentist={dentist.slug} clinics={clinics} label={`Next free slot with ${dentist.shortName}`} />
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<div class="container profile-body">
+			<div class="profile-main">
+				<section aria-labelledby="about-title" class="block">
+					<h2 id="about-title">About {dentist.shortName}</h2>
+					<div class="prose">{dentist.bio.map((paragraph) => <p>{paragraph}</p>)}</div>
+				</section>
+
+				<section aria-labelledby="focus-title" class="block">
+					<h2 id="focus-title">Focus areas</h2>
+					<ul class="ticks focus">
+						{dentist.focusAreas.map((area) => <li>{area}</li>)}
+					</ul>
+				</section>
+
+				<section aria-labelledby="schedule-title" class="block">
+					<h2 id="schedule-title">Weekly schedule</h2>
+					<div class="table-wrap">
+						<table class="schedule">
+							<caption class="visually-hidden">Hours {dentist.name} sees patients at each clinic</caption>
+							<thead>
+								<tr>
+									<th scope="col">Day</th>
+									{CLINICS.map((clinic) => <th scope="col">{clinic.area}</th>)}
+								</tr>
+							</thead>
+							<tbody>
+								{
+									WEEK_ORDER.map((day) => (
+										<tr>
+											<th scope="row">{DAY_NAMES[day]}</th>
+											{CLINICS.map((clinic) => {
+												const block = dentist.schedule.find((entry) => entry.day === day && entry.clinic === clinic.slug);
+												return block ? (
+													<td class="on">
+														<span class="time">
+															{block.start} to {block.end}
+														</span>
+													</td>
+												) : (
+													<td class="off">Not in clinic</td>
+												);
+											})}
+										</tr>
+									))
+								}
+							</tbody>
+						</table>
+					</div>
+					<p class="muted small">
+						Breaks: {breakNote(1)} on most days and {breakNote(5)} on Fridays. Online booking shows the exact free slots for the next eight weeks.
+					</p>
+				</section>
+
+				<section aria-labelledby="education-title" class="block">
+					<h2 id="education-title">Education and training</h2>
+					<ol role="list" class="timeline">
+						{
+							dentist.education.map((entry) => (
+								<li>
+									<span class="year">{entry.year}</span>
+									<div>
+										<h3>{entry.title}</h3>
+										<p>{entry.place}</p>
+									</div>
+								</li>
+							))
+						}
+					</ol>
+					<p class="muted small">Rekah Dental is a concept brand: this dentist, their schools and their history are fictional, so no registration number is shown.</p>
+				</section>
+			</div>
+
+			<aside class="profile-side" aria-label="Treatments and booking">
+				<div class="side-card">
+					<h2 class="side-title">Treatments with {dentist.shortName}</h2>
+					<ul role="list" class="side-treatments">
+						{
+							treatments.map((treatment) => (
+								<li>
+									<a href={href(`/treatments/${treatment.slug}/`)}>
+										<span class="icon-tile">
+											<Icon name={treatment.icon} />
+										</span>
+										<span>{treatment.short}</span>
+										<Icon name="chevron-right" size={18} />
+									</a>
+								</li>
+							))
+						}
+						{
+							dentist.consults && (
+								<li>
+									<a href={href(`/book/?reason=consultation&dentist=${dentist.slug}`)}>
+										<span class="icon-tile">
+											<Icon name="chat" />
+										</span>
+										<span>General consultation</span>
+										<Icon name="chevron-right" size={18} />
+									</a>
+								</li>
+							)
+						}
+					</ul>
+					<a class="btn btn--block btn--lg" href={href(`/book/?reason=${bookReason}&dentist=${dentist.slug}`)}><Icon name="calendar" />Book with {dentist.shortName}</a>
+				</div>
+			</aside>
+		</div>
+
+		<section class="section section--tint" aria-labelledby="others-title">
+			<div class="container">
+				<div class="section-head section-head--split">
+					<h2 id="others-title">Other dentists at Rekah</h2>
+					<a class="text-link" href={href("/dentists/")}>See all six dentists<Icon name="arrow-right" /></a>
+				</div>
+				<ul role="list" class="others">
+					{
+						others.map((entry) => (
+							<li>
+								<DentistCard dentist={entry} />
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.profile-head {
+		padding-block: var(--space-5) var(--space-8);
+		background: linear-gradient(180deg, var(--sky) 0%, var(--sky-50) 100%);
+	}
+
+	.profile-grid {
+		display: grid;
+		gap: var(--space-6);
+		margin-top: var(--space-5);
+		align-items: center;
+	}
+
+	@media (min-width: 46em) {
+		.profile-grid {
+			grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+			gap: var(--space-7);
+		}
+	}
+
+	.portrait {
+		aspect-ratio: 4 / 5;
+		border-radius: 999px 999px var(--radius-xl) var(--radius-xl);
+		overflow: hidden;
+		background: linear-gradient(180deg, var(--white), var(--teal-100));
+		box-shadow: var(--shadow-3);
+		max-width: 28rem;
+		width: 100%;
+	}
+
+	@media (max-width: 45.99em) {
+		.portrait {
+			aspect-ratio: 1;
+			max-width: 24rem;
+		}
+	}
+
+	.portrait :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.profile-text {
+		display: grid;
+		gap: var(--space-4);
+		justify-items: start;
+	}
+
+	.profile-text h1 {
+		font-size: var(--step-4);
+	}
+
+	.profile-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin: 0;
+	}
+
+	.profile-chips :global(svg) {
+		color: var(--teal-600);
+	}
+
+	.profile-quote {
+		position: relative;
+		padding-left: var(--space-5);
+		border-left: 3px solid var(--coral);
+		font-size: var(--step-1);
+		font-weight: 300;
+		line-height: 1.5;
+		color: var(--navy-700);
+	}
+
+	.profile-text :global(.mini-slot) {
+		width: 100%;
+		max-width: 32rem;
+	}
+
+	.profile-body {
+		display: grid;
+		gap: var(--space-7);
+		padding-block: var(--section);
+	}
+
+	@media (min-width: 64em) {
+		.profile-body {
+			grid-template-columns: minmax(0, 1fr) 21rem;
+			gap: var(--space-8);
+			align-items: start;
+		}
+	}
+
+	.profile-main {
+		display: grid;
+		gap: var(--space-8);
+		min-width: 0;
+	}
+
+	.block {
+		display: grid;
+		gap: var(--space-5);
+	}
+
+	.block h2 {
+		font-size: var(--step-3);
+	}
+
+	@media (min-width: 46em) {
+		.focus {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.table-wrap {
+		overflow-x: auto;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
+	}
+
+	.schedule {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: var(--step--1);
+	}
+
+	.schedule th,
+	.schedule td {
+		padding: 0.875rem 1.125rem;
+		text-align: left;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.schedule tbody tr:last-child > * {
+		border-bottom: 0;
+	}
+
+	.schedule thead th {
+		background: var(--sky);
+		font-weight: 550;
+		color: var(--teal-900);
+	}
+
+	.schedule tbody th {
+		font-weight: 500;
+	}
+
+	.schedule .off {
+		color: var(--muted);
+	}
+
+	.schedule .time {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.25rem 0.75rem;
+		border-radius: var(--radius-pill);
+		background: var(--teal-100);
+		color: var(--teal-900);
+		font-weight: 500;
+		white-space: nowrap;
+	}
+
+	.small {
+		font-size: var(--step--1);
+	}
+
+	.timeline {
+		display: grid;
+		gap: var(--space-4);
+		margin: 0;
+	}
+
+	.timeline li {
+		display: grid;
+		grid-template-columns: 4.5rem 1fr;
+		gap: var(--space-4);
+		padding: var(--space-4) var(--space-5);
+		border-radius: var(--radius);
+		background: var(--sky-50);
+		border: 1px solid var(--line);
+	}
+
+	.year {
+		font-weight: 600;
+		color: var(--teal-700);
+		font-size: var(--step-1);
+	}
+
+	.timeline h3 {
+		font-size: var(--step-0);
+		font-weight: 550;
+	}
+
+	.timeline p {
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+
+	@media (min-width: 64em) {
+		.profile-side {
+			position: sticky;
+			top: calc(var(--header-h) + 1.5rem);
+		}
+	}
+
+	.side-card {
+		display: grid;
+		gap: var(--space-4);
+		padding: var(--space-5);
+		border-radius: var(--radius-lg);
+		border: 1px solid var(--line);
+		box-shadow: var(--shadow-2);
+	}
+
+	.side-title {
+		font-size: var(--step-1);
+	}
+
+	.side-treatments {
+		display: grid;
+		gap: var(--space-1);
+		margin: 0;
+	}
+
+	.side-treatments a {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		padding: var(--space-2);
+		margin-inline: calc(-1 * var(--space-2));
+		border-radius: var(--radius);
+		color: var(--navy);
+		text-decoration: none;
+		font-weight: 450;
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+
+	.side-treatments a > span:nth-child(2) {
+		flex: 1;
+	}
+
+	.side-treatments a > :global(svg) {
+		color: var(--teal-600);
+	}
+
+	.side-treatments a:hover {
+		background: var(--sky);
+	}
+
+	.side-treatments .icon-tile {
+		width: 2.5rem;
+		height: 2.5rem;
+	}
+
+	.others {
+		display: grid;
+		gap: var(--space-4);
+		margin: 0;
+	}
+
+	@media (min-width: 46em) {
+		.others {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+</style>

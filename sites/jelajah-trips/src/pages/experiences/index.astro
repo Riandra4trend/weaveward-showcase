@@ -1,0 +1,923 @@
+---
+import { breadcrumbNode, formatRupiah, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import TripCard from "../../components/TripCard.astro";
+import { DESTINATIONS } from "../../data/destinations";
+import { CATEGORIES, EXPERIENCES, LANGUAGES, pickupIncluded } from "../../data/experiences";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { clientTrips } from "../../lib/catalog";
+
+const path = "/experiences/";
+const title = "Tours and Activities in Indonesia";
+const description = `All ${EXPERIENCES.length} Jelajah experiences: Komodo boats, Bromo and Ijen, temples, food walks, diving and treks. Filter by date, price, pickup and cancellation.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Experiences", path },
+];
+const prices = EXPERIENCES.map((item) => item.price.adult);
+const minPrice = Math.min(...prices);
+const maxPrice = Math.ceil(Math.max(...prices) / 50000) * 50000;
+const trips = await clientTrips();
+
+const durations = [
+	{ id: "short", label: "Up to 4 hours", test: (hours: number, days: number) => days === 1 && hours <= 4 },
+	{ id: "half", label: "4 to 8 hours", test: (hours: number, days: number) => days === 1 && hours > 4 && hours <= 8 },
+	{ id: "full", label: "Over 8 hours", test: (hours: number, days: number) => days === 1 && hours > 8 },
+	{ id: "multi", label: "Multi-day", test: (_hours: number, days: number) => days > 1 },
+];
+const count = (predicate: (item: (typeof EXPERIENCES)[number]) => boolean) => EXPERIENCES.filter(predicate).length;
+const languages = LANGUAGES.filter((language) => EXPERIENCES.some((item) => item.languages.includes(language)));
+
+const jsonLd = [
+	webPageNode({ type: ["CollectionPage", "SearchResultsPage"], path, name: `${title} | Jelajah Trips`, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		EXPERIENCES.map((item) => ({ name: item.title, path: `/experiences/${item.slug}/` })),
+		"Jelajah experiences",
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main" class="wrap listing">
+		<Breadcrumbs crumbs={crumbs} />
+		<header class="head">
+			<div>
+				<h1>Experiences</h1>
+				<p class="lede">
+					{EXPERIENCES.length} trips in {DESTINATIONS.length} destinations, from {formatRupiah(minPrice)} per person. Every price includes the operator, tax, entrance fees and our service fee.
+				</p>
+			</div>
+			<label class="q">
+				<span class="sr-only">Search experiences</span>
+				<Icon name="search" />
+				<input type="search" name="q" placeholder="Search Komodo, sunrise, snorkel..." data-q autocomplete="off" />
+			</label>
+		</header>
+
+		<div class="toolbar">
+			<button type="button" class="btn btn--ghost btn--sm filter-btn" data-filter-open aria-haspopup="dialog" aria-controls="filters">
+				<Icon name="sliders" />Filters <span class="badge" data-filter-count hidden></span>
+			</button>
+			<p class="result-count" aria-live="polite"><strong data-count>{EXPERIENCES.length}</strong> <span data-count-label>experiences</span></p>
+			<label class="sort">
+				<span>Sort</span>
+				<select class="select" data-sort aria-label="Sort experiences">
+					<option value="recommended">Recommended</option>
+					<option value="price-asc">Price, low to high</option>
+					<option value="price-desc">Price, high to low</option>
+					<option value="rating">Top rated</option>
+					<option value="duration">Shortest first</option>
+				</select>
+			</label>
+		</div>
+
+		<div class="chips" data-chips hidden></div>
+
+		<div class="layout">
+			<dialog class="filters" id="filters" aria-labelledby="filters-title" data-filters>
+				<form class="filters-form" data-filter-form>
+					<div class="sheet-head">
+						<h2 id="filters-title">Filters</h2>
+						<button type="button" class="icon-btn" aria-label="Close filters" data-filter-close><Icon name="x" /></button>
+					</div>
+					<div class="sheet-body">
+						<fieldset class="group date-group">
+							<legend>Date and travellers</legend>
+							<div class="row2">
+								<label class="field">
+									<span class="label">Date</span>
+									<input class="input" type="date" name="date" data-min-tomorrow />
+								</label>
+								<label class="field">
+									<span class="label">Travellers</span>
+									<select class="select" name="travellers">
+										{[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <option value={n}>{n}</option>)}
+									</select>
+								</label>
+							</div>
+							<label class="check"><input type="checkbox" name="available" value="1" />Only trips with seats on this date</label>
+						</fieldset>
+
+						<fieldset class="group">
+							<legend>Destination</legend>
+							{
+								DESTINATIONS.map((item) => (
+									<label class="check">
+										<input type="checkbox" name="destination" value={item.slug} />
+										<span>{item.name}</span>
+										<span class="n">{count((trip) => trip.destination === item.slug)}</span>
+									</label>
+								))
+							}
+						</fieldset>
+
+						<fieldset class="group">
+							<legend>Category</legend>
+							{
+								CATEGORIES.map((item) => (
+									<label class="check">
+										<input type="checkbox" name="category" value={item.id} />
+										<span>{item.name}</span>
+										<span class="n">{count((trip) => trip.categories.includes(item.id))}</span>
+									</label>
+								))
+							}
+						</fieldset>
+
+						<fieldset class="group">
+							<legend>Duration</legend>
+							{
+								durations.map((item) => (
+									<label class="check">
+										<input type="checkbox" name="duration" value={item.id} />
+										<span>{item.label}</span>
+										<span class="n">{count((trip) => item.test(trip.durationHours, trip.days))}</span>
+									</label>
+								))
+							}
+						</fieldset>
+
+						<fieldset class="group">
+							<legend>Price per adult</legend>
+							<label class="range">
+								<span class="range-top"><span>Up to</span><output data-price-out>{formatRupiah(maxPrice)}</output></span>
+								<input type="range" name="max" min={Math.floor(minPrice / 50000) * 50000} max={maxPrice} step="50000" value={maxPrice} aria-label="Maximum price per adult" />
+								<span class="range-ends"><span>{formatRupiah(Math.floor(minPrice / 50000) * 50000)}</span><span>{formatRupiah(maxPrice)}</span></span>
+							</label>
+						</fieldset>
+
+						<fieldset class="group">
+							<legend>Rating</legend>
+							<div class="seg">
+								<label><input type="radio" name="rating" value="" checked /><span>Any</span></label>
+								<label><input type="radio" name="rating" value="4.7" /><span>4.7+</span></label>
+								<label><input type="radio" name="rating" value="4.85" /><span>4.85+</span></label>
+							</div>
+						</fieldset>
+
+						<fieldset class="group">
+							<legend>Guide language</legend>
+							{
+								languages.map((language) => (
+									<label class="check">
+										<input type="checkbox" name="language" value={language} />
+										<span>{language}</span>
+										<span class="n">{count((trip) => trip.languages.includes(language))}</span>
+									</label>
+								))
+							}
+						</fieldset>
+
+						<fieldset class="group">
+							<legend>Group and booking</legend>
+							<label class="check"><input type="checkbox" name="group" value="small-group" /><span>Small group</span><span class="n">{count((trip) => trip.group === "small-group")}</span></label>
+							<label class="check"><input type="checkbox" name="group" value="private" /><span>Private</span><span class="n">{count((trip) => trip.group === "private")}</span></label>
+							<label class="check"><input type="checkbox" name="free" value="1" /><span>Free cancellation</span><span class="n">{count((trip) => Boolean(trip.freeCancelHours))}</span></label>
+							<label class="check"><input type="checkbox" name="pickup" value="1" /><span>Pickup included</span><span class="n">{count(pickupIncluded)}</span></label>
+						</fieldset>
+					</div>
+					<div class="sheet-foot">
+						<button type="button" class="btn btn--ghost" data-clear>Clear all</button>
+						<button type="button" class="btn btn--sun" data-filter-done>Show <span data-count-btn>{EXPERIENCES.length}</span> trips</button>
+					</div>
+				</form>
+			</dialog>
+
+			<section class="results" aria-label="Results">
+				<ul class="grid" data-grid>
+					{
+						EXPERIENCES.map((item, index) => (
+							<li data-item={item.slug} data-order={index}>
+								<TripCard item={item} level={2} sizes="(min-width: 1280px) 340px, (min-width: 744px) 45vw, 92vw" />
+							</li>
+						))
+					}
+				</ul>
+				<div class="empty" data-empty hidden>
+					<svg class="empty-art" viewBox="0 0 120 120" aria-hidden="true">
+						<circle cx="60" cy="60" r="56" fill="#ede3d1"></circle>
+						<path d="M20 86c14-10 26-12 40-4s28 8 42-4" fill="none" stroke="#f26b1d" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 8"></path>
+						<circle cx="60" cy="48" r="16" fill="none" stroke="#123d2e" stroke-width="4"></circle>
+						<path d="m72 60 12 12" stroke="#123d2e" stroke-width="5" stroke-linecap="round"></path>
+					</svg>
+					<h2>No trips match all of that</h2>
+					<p data-empty-text>Try a wider price range, another date or fewer filters. Every trip we run is in this list.</p>
+					<div class="actions">
+						<button type="button" class="btn btn--sun" data-clear>Clear all filters</button>
+					</div>
+				</div>
+			</section>
+		</div>
+	</main>
+	<script type="application/json" id="trip-data" set:html={JSON.stringify(trips)} />
+</BaseLayout>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import { addDays, dayState, formatDate, todayIso } from "../../lib/availability";
+	import { readTrips } from "../../lib/client-trip";
+
+	const trips = new Map(readTrips().map((trip) => [trip.slug, trip]));
+	const form = document.querySelector<HTMLFormElement>("[data-filter-form]")!;
+	const dialog = document.querySelector<HTMLDialogElement>("[data-filters]")!;
+	const grid = document.querySelector<HTMLUListElement>("[data-grid]")!;
+	const items = Array.from(grid.querySelectorAll<HTMLLIElement>("[data-item]"));
+	const query = document.querySelector<HTMLInputElement>("[data-q]")!;
+	const sort = document.querySelector<HTMLSelectElement>("[data-sort]")!;
+	const chips = document.querySelector<HTMLElement>("[data-chips]")!;
+	const empty = document.querySelector<HTMLElement>("[data-empty]")!;
+	const opener = document.querySelector<HTMLButtonElement>("[data-filter-open]")!;
+	const desktop = matchMedia("(min-width: 1024px)");
+	const priceOut = form.querySelector<HTMLOutputElement>("[data-price-out]")!;
+	const maxInput = form.elements.namedItem("max") as HTMLInputElement;
+	const dateInput = form.elements.namedItem("date") as HTMLInputElement;
+	dateInput.min = addDays(todayIso(), 1);
+	dateInput.max = addDays(todayIso(), 180);
+
+	const DURATION: Record<string, (hours: number, days: number) => boolean> = {
+		short: (hours, days) => days === 1 && hours <= 4,
+		half: (hours, days) => days === 1 && hours > 4 && hours <= 8,
+		full: (hours, days) => days === 1 && hours > 8,
+		multi: (_hours, days) => days > 1,
+	};
+	const MULTI = ["destination", "category", "duration", "language", "group"];
+	const LABELS: Record<string, string> = { available: "Seats on date", free: "Free cancellation", pickup: "Pickup included" };
+
+	/* ---------- dialog on small screens, inline panel on laptops ---------- */
+	function placeFilters(): void {
+		if (dialog.open) dialog.close();
+		if (desktop.matches) dialog.show();
+	}
+	desktop.addEventListener("change", placeFilters);
+	placeFilters();
+	opener.addEventListener("click", () => {
+		dialog.showModal();
+		document.body.classList.add("is-locked");
+	});
+	const closeSheet = () => {
+		if (!desktop.matches) dialog.close();
+	};
+	dialog.addEventListener("close", () => {
+		document.body.classList.remove("is-locked");
+		if (!desktop.matches) opener.focus();
+	});
+	dialog.addEventListener("cancel", (event) => {
+		if (desktop.matches) event.preventDefault();
+	});
+	form.querySelector("[data-filter-close]")?.addEventListener("click", closeSheet);
+	form.querySelector("[data-filter-done]")?.addEventListener("click", closeSheet);
+	dialog.addEventListener("click", (event) => {
+		if (event.target === dialog) closeSheet();
+	});
+
+	/* ---------- state from the URL ---------- */
+	const params = new URLSearchParams(location.search);
+	for (const name of MULTI) {
+		for (const value of params.getAll(name)) {
+			const box = form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${CSS.escape(value)}"]`);
+			if (box) box.checked = true;
+		}
+	}
+	for (const name of ["free", "pickup", "available"]) {
+		const box = form.elements.namedItem(name) as HTMLInputElement;
+		box.checked = params.get(name) === "1";
+	}
+	if (params.get("date") && params.get("date")! > todayIso()) dateInput.value = params.get("date")!;
+	if (params.get("travellers")) (form.elements.namedItem("travellers") as HTMLSelectElement).value = params.get("travellers")!;
+	if (params.get("max")) maxInput.value = params.get("max")!;
+	if (params.get("rating")) {
+		const radio = form.querySelector<HTMLInputElement>(`input[name="rating"][value="${CSS.escape(params.get("rating")!)}"]`);
+		if (radio) radio.checked = true;
+	}
+	query.value = params.get("q") ?? "";
+	if (params.get("sort")) sort.value = params.get("sort")!;
+
+	function apply(): void {
+		const data = new FormData(form);
+		const selected = Object.fromEntries(MULTI.map((name) => [name, data.getAll(name).map(String)]));
+		const max = Number(maxInput.value);
+		const minRating = Number(data.get("rating") || 0);
+		const date = dateInput.value;
+		const travellers = Number(data.get("travellers") || 1);
+		const onlyAvailable = data.get("available") === "1" && Boolean(date);
+		const free = data.get("free") === "1";
+		const pickup = data.get("pickup") === "1";
+		const words = query.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+		priceOut.textContent = formatRupiah(max);
+
+		let shown = 0;
+		for (const item of items) {
+			const card = item.querySelector<HTMLElement>(".trip-card")!;
+			const d = card.dataset;
+			const trip = trips.get(item.dataset.item ?? "");
+			let ok =
+				(!selected.destination!.length || selected.destination!.includes(d.destination ?? "")) &&
+				(!selected.category!.length || selected.category!.some((id) => (d.categories ?? "").split(" ").includes(id))) &&
+				(!selected.duration!.length || selected.duration!.some((id) => DURATION[id]?.(Number(d.hours), Number(d.days)))) &&
+				(!selected.language!.length || selected.language!.some((language) => (d.languages ?? "").split("|").includes(language))) &&
+				(!selected.group!.length || selected.group!.includes(d.group ?? "")) &&
+				Number(d.price) <= max &&
+				Number(d.rating) >= minRating &&
+				(!free || d.freeCancel === "1") &&
+				(!pickup || d.pickup === "1") &&
+				words.every((word) => (d.search ?? "").includes(word));
+
+			const note = card.querySelector<HTMLElement>("[data-card-date]")!;
+			const priceEl = card.querySelector<HTMLElement>("[data-card-price]")!;
+			if (date && trip) {
+				const state = dayState(trip, date);
+				const fits = state.slots.some((slot) => slot.seatsLeft >= travellers);
+				if (onlyAvailable && !fits) ok = false;
+				priceEl.textContent = formatRupiah(state.adult);
+				note.hidden = false;
+				note.classList.toggle("is-out", !fits);
+				const best = Math.max(0, ...state.slots.map((slot) => slot.seatsLeft));
+				note.textContent =
+					state.status === "closed"
+						? `Not running on ${formatDate(date, false)}`
+						: state.status === "soldout"
+							? `Sold out on ${formatDate(date, false)}`
+							: !fits
+								? `Only ${best} ${best === 1 ? "seat" : "seats"} left on ${formatDate(date, false)}`
+								: `${best} ${best === 1 ? "seat" : "seats"} left on ${formatDate(date, false)}${state.priceNote ? `, ${state.priceNote.toLowerCase()} price` : ""}`;
+			} else if (trip) {
+				priceEl.textContent = formatRupiah(trip.price.adult);
+				note.hidden = true;
+			}
+			item.hidden = !ok;
+			if (ok) shown += 1;
+		}
+
+		const order = sort.value;
+		const sorted = [...items].sort((a, b) => {
+			const ca = a.querySelector<HTMLElement>(".trip-card")!.dataset;
+			const cb = b.querySelector<HTMLElement>(".trip-card")!.dataset;
+			if (order === "price-asc") return Number(ca.price) - Number(cb.price);
+			if (order === "price-desc") return Number(cb.price) - Number(ca.price);
+			if (order === "rating") return Number(cb.rating) - Number(ca.rating) || Number(cb.reviews) - Number(ca.reviews);
+			if (order === "duration") return Number(ca.hours) - Number(cb.hours);
+			return Number(a.dataset.order) - Number(b.dataset.order);
+		});
+		grid.append(...sorted);
+
+		empty.hidden = shown > 0;
+		grid.hidden = shown === 0;
+		document.querySelector("[data-count]")!.textContent = String(shown);
+		document.querySelector("[data-count-label]")!.textContent = shown === 1 ? "experience" : "experiences";
+		document.querySelector("[data-count-btn]")!.textContent = String(shown);
+
+		/* chips and URL */
+		const next = new URLSearchParams();
+		const chipList: { label: string; clear: () => void }[] = [];
+		if (words.length) {
+			next.set("q", query.value.trim());
+			chipList.push({ label: `"${query.value.trim()}"`, clear: () => (query.value = "") });
+		}
+		for (const name of MULTI) {
+			for (const value of selected[name]!) {
+				next.append(name, value);
+				const box = form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${CSS.escape(value)}"]`)!;
+				const text = box.closest("label")?.querySelector("span")?.textContent ?? value;
+				chipList.push({ label: text, clear: () => (box.checked = false) });
+			}
+		}
+		if (date) {
+			next.set("date", date);
+			next.set("travellers", String(travellers));
+			chipList.push({ label: `${formatDate(date, false)}, ${travellers} ${travellers === 1 ? "traveller" : "travellers"}`, clear: () => (dateInput.value = "") });
+		}
+		for (const name of ["available", "free", "pickup"]) {
+			if (data.get(name) === "1" && (name !== "available" || date)) {
+				next.set(name, "1");
+				chipList.push({ label: LABELS[name]!, clear: () => ((form.elements.namedItem(name) as HTMLInputElement).checked = false) });
+			}
+		}
+		if (max < Number(maxInput.max)) {
+			next.set("max", String(max));
+			chipList.push({ label: `Up to ${formatRupiah(max)}`, clear: () => (maxInput.value = maxInput.max) });
+		}
+		if (minRating) {
+			next.set("rating", String(minRating));
+			chipList.push({ label: `${minRating}+ rating`, clear: () => ((form.querySelector('input[name="rating"][value=""]') as HTMLInputElement).checked = true) });
+		}
+		if (order !== "recommended") next.set("sort", order);
+		history.replaceState(null, "", `${location.pathname}${next.toString() ? `?${next}` : ""}`);
+
+		chips.replaceChildren();
+		chips.hidden = chipList.length === 0;
+		for (const chip of chipList) {
+			const button = document.createElement("button");
+			button.type = "button";
+			button.className = "chip-btn";
+			button.innerHTML = `<span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
+			button.querySelector("span")!.textContent = chip.label;
+			button.setAttribute("aria-label", `Remove filter ${chip.label}`);
+			button.addEventListener("click", () => {
+				chip.clear();
+				apply();
+			});
+			chips.append(button);
+		}
+		if (chipList.length > 1) {
+			const clear = document.createElement("button");
+			clear.type = "button";
+			clear.className = "chip-clear";
+			clear.textContent = "Clear all";
+			clear.addEventListener("click", clearAll);
+			chips.append(clear);
+		}
+		const filterCount = chipList.length - (words.length ? 1 : 0);
+		const badge = document.querySelector<HTMLElement>("[data-filter-count]")!;
+		badge.hidden = filterCount === 0;
+		badge.textContent = String(filterCount);
+	}
+
+	function clearAll(): void {
+		form.reset();
+		maxInput.value = maxInput.max;
+		dateInput.value = "";
+		query.value = "";
+		apply();
+	}
+
+	form.addEventListener("input", apply);
+	form.addEventListener("change", apply);
+	form.addEventListener("submit", (event) => event.preventDefault());
+	query.addEventListener("input", apply);
+	sort.addEventListener("change", apply);
+	document.querySelectorAll("[data-clear]").forEach((button) => button.addEventListener("click", clearAll));
+	apply();
+</script>
+
+<style>
+	.listing {
+		padding-top: var(--s-5);
+	}
+
+	.head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--s-5);
+		margin: var(--s-4) 0 var(--s-6);
+	}
+
+	.head h1 {
+		font-size: var(--step-5);
+	}
+
+	.head .lede {
+		margin-top: var(--s-3);
+		max-width: 44rem;
+	}
+
+	.q {
+		position: relative;
+		display: flex;
+		align-items: center;
+		width: min(100%, 380px);
+	}
+
+	.q :global(svg) {
+		position: absolute;
+		left: 16px;
+		width: 20px;
+		height: 20px;
+		color: var(--jungle);
+		pointer-events: none;
+	}
+
+	.q input {
+		width: 100%;
+		min-height: 52px;
+		padding: 0 18px 0 46px;
+		border: 1.5px solid var(--sand-300);
+		border-radius: var(--r-pill);
+		background: var(--white);
+		font-size: 1rem;
+		transition:
+			border-color var(--fast) var(--ease-out),
+			box-shadow var(--fast) var(--ease-out);
+	}
+
+	.q input:hover {
+		border-color: var(--jungle-500);
+	}
+
+	.q input:focus-visible {
+		outline: none;
+		border-color: var(--jungle);
+		box-shadow: 0 0 0 4px rgb(29 106 143 / 0.25);
+	}
+
+	.toolbar {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		padding: var(--s-3) 0;
+		border-top: 1.5px dashed var(--line);
+		border-bottom: 1.5px dashed var(--line);
+	}
+
+	.result-count {
+		color: var(--muted);
+	}
+
+	.result-count strong {
+		color: var(--jungle-900);
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+	}
+
+	.sort {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-left: auto;
+		font-weight: 600;
+	}
+
+	.sort .select {
+		width: auto;
+		min-width: 200px;
+	}
+
+	.filter-btn {
+		display: none;
+	}
+
+	.badge {
+		display: inline-grid;
+		place-items: center;
+		min-width: 22px;
+		height: 22px;
+		padding: 0 6px;
+		border-radius: var(--r-pill);
+		background: var(--sunrise);
+		color: var(--jungle-900);
+		font-size: 0.75rem;
+	}
+
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		padding-top: var(--s-4);
+	}
+
+	.chips :global(.chip-btn) {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 40px;
+		padding: 0 12px 0 14px;
+		border: 1.5px solid var(--jungle);
+		border-radius: var(--r-pill);
+		background: var(--jungle-100);
+		color: var(--jungle-900);
+		font-weight: 600;
+		font-size: 0.9375rem;
+		transition: background-color var(--fast) var(--ease-out);
+	}
+
+	.chips :global(.chip-btn:hover) {
+		background: var(--sunrise-100);
+	}
+
+	.chips :global(.chip-btn svg) {
+		width: 16px;
+		height: 16px;
+	}
+
+	.chips :global(.chip-clear) {
+		min-height: 40px;
+		padding: 0 12px;
+		border: 0;
+		background: none;
+		color: var(--jungle);
+		font-weight: 650;
+		text-decoration: underline;
+		text-decoration-color: var(--sunrise);
+	}
+
+	.layout {
+		display: grid;
+		grid-template-columns: 280px 1fr;
+		gap: var(--s-6);
+		align-items: start;
+		margin-top: var(--s-5);
+	}
+
+	/* filters: inline panel on laptops */
+	.filters {
+		position: sticky;
+		top: calc(var(--header-h) + 16px);
+		inset: auto;
+		width: auto;
+		max-width: none;
+		max-height: calc(100vh - var(--header-h) - 32px);
+		margin: 0;
+		padding: 0;
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		background: var(--sand-50);
+		color: var(--ink);
+		overflow: auto;
+		overscroll-behavior: contain;
+	}
+
+	.filters:not([open]) {
+		display: none;
+	}
+
+	.filters-form {
+		display: flex;
+		flex-direction: column;
+		min-height: 100%;
+	}
+
+	.sheet-head {
+		display: none;
+	}
+
+	.sheet-body {
+		padding: var(--s-2) var(--s-5) var(--s-4);
+	}
+
+	.group {
+		padding: var(--s-4) 0;
+		border-bottom: 1.5px dashed var(--line);
+	}
+
+	.group:last-child {
+		border-bottom: 0;
+	}
+
+	.group legend {
+		padding: var(--s-4) 0 var(--s-2);
+		float: left;
+		width: 100%;
+		font-family: var(--font-display);
+		font-size: var(--step-0);
+		font-weight: 750;
+	}
+
+	.group .check {
+		clear: both;
+		min-height: 40px;
+		padding-block: 8px;
+		font-size: 0.9375rem;
+	}
+
+	.check .n {
+		margin-left: auto;
+		color: var(--muted);
+		font-size: 0.875rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.row2 {
+		clear: both;
+		display: grid;
+		grid-template-columns: 1.4fr 1fr;
+		gap: var(--s-2);
+	}
+
+	.row2 .label {
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+
+	.row2 .input,
+	.row2 .select {
+		min-height: 44px;
+		padding: 8px 10px;
+		font-size: 0.9375rem;
+	}
+
+	.row2 .select {
+		padding-right: 32px;
+		background-position: right 8px center;
+	}
+
+	.range {
+		clear: both;
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.range-top {
+		display: flex;
+		justify-content: space-between;
+		font-size: 0.9375rem;
+	}
+
+	.range-top output {
+		font-weight: 700;
+		color: var(--jungle-900);
+	}
+
+	.range input {
+		width: 100%;
+		height: 32px;
+		accent-color: var(--sunrise-600);
+	}
+
+	.range-ends {
+		display: flex;
+		justify-content: space-between;
+		color: var(--muted);
+		font-size: 0.8125rem;
+	}
+
+	.seg {
+		clear: both;
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		padding: 4px;
+		border-radius: var(--r-pill);
+		background: var(--sand-200);
+	}
+
+	.seg label {
+		position: relative;
+	}
+
+	.seg input {
+		position: absolute;
+		opacity: 0;
+		inset: 0;
+		cursor: pointer;
+	}
+
+	.seg span {
+		display: grid;
+		place-items: center;
+		min-height: 40px;
+		border-radius: var(--r-pill);
+		font-weight: 600;
+		font-size: 0.9375rem;
+		transition:
+			background-color var(--fast) var(--ease-out),
+			color var(--fast) var(--ease-out);
+	}
+
+	.seg input:checked + span {
+		background: var(--jungle);
+		color: var(--sand);
+	}
+
+	.seg input:focus-visible + span {
+		outline: 3px solid var(--sky-ink);
+		outline-offset: 1px;
+	}
+
+	.sheet-foot {
+		display: none;
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.grid[hidden] {
+		display: none;
+	}
+
+	.grid li[hidden] {
+		display: none;
+	}
+
+	@media (max-width: 1279px) {
+		.grid {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	/* filters: a full-height sheet on tablets and phones */
+	@media (max-width: 1023px) {
+		.layout {
+			grid-template-columns: 1fr;
+		}
+
+		.filter-btn {
+			display: inline-flex;
+		}
+
+		.filters {
+			position: fixed;
+			inset: auto 0 0 auto;
+			width: min(460px, 100vw);
+			height: 100dvh;
+			max-height: 100dvh;
+			border-radius: var(--r-xl) 0 0 var(--r-xl);
+			border: 0;
+			background: var(--sand);
+			box-shadow: var(--shadow-3);
+		}
+
+		.filters::backdrop {
+			background: rgb(11 42 31 / 0.5);
+		}
+
+		.filters[open] {
+			animation: sheet-in var(--slow) var(--ease-out);
+		}
+
+		@keyframes sheet-in {
+			from {
+				transform: translateX(100%);
+			}
+		}
+
+		.sheet-head {
+			position: sticky;
+			top: 0;
+			z-index: 1;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			padding: var(--s-4) var(--s-5);
+			background: var(--sand);
+			border-bottom: 1px solid var(--line);
+		}
+
+		.sheet-head h2 {
+			font-size: var(--step-2);
+		}
+
+		.sheet-body {
+			flex: 1;
+		}
+
+		.sheet-foot {
+			position: sticky;
+			bottom: 0;
+			display: grid;
+			grid-template-columns: auto 1fr;
+			gap: var(--s-3);
+			padding: var(--s-3) var(--s-5) calc(var(--s-3) + env(safe-area-inset-bottom));
+			background: var(--sand);
+			border-top: 1px solid var(--line);
+		}
+	}
+
+	@media (max-width: 743px) {
+		.head {
+			flex-direction: column;
+			align-items: stretch;
+		}
+
+		.q {
+			width: 100%;
+		}
+
+		.toolbar {
+			flex-wrap: wrap;
+			gap: var(--s-3);
+		}
+
+		.result-count {
+			order: -1;
+			width: 100%;
+		}
+
+		.sort {
+			margin-left: auto;
+		}
+
+		.sort > span {
+			display: none;
+		}
+
+		.sort .select {
+			min-width: 0;
+		}
+
+		.filters {
+			width: 100vw;
+			height: 92dvh;
+			inset: auto 0 0 0;
+			border-radius: var(--r-xl) var(--r-xl) 0 0;
+		}
+
+		@keyframes sheet-in {
+			from {
+				transform: translateY(100%);
+			}
+		}
+
+		.grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

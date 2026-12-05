@@ -1,0 +1,116 @@
+---
+import { breadcrumbNode, formatRupiah, itemListNode, webPageNode } from "@showcase/seo";
+import type { GetStaticPaths } from "astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import CategoryTabs from "../../components/CategoryTabs.astro";
+import Photo from "../../components/Photo.astro";
+import ShopView from "../../components/ShopView.astro";
+import { CATEGORIES, type Category, productPath, productsIn } from "../../data/products";
+import { socialImage } from "../../data/photos";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export const getStaticPaths = (() => CATEGORIES.map((category) => ({ params: { category: category.key }, props: { category } }))) satisfies GetStaticPaths;
+
+interface Props {
+	category: Category;
+}
+
+const { category } = Astro.props;
+const products = productsIn(category.key);
+const path = category.path;
+const prices = products.map((product) => product.price);
+const title = `${category.name}: ${category.blurb.toLowerCase()}`;
+const description = `${products.length} ${category.blurb.toLowerCase()} from ${formatRupiah(Math.min(...prices))} to ${formatRupiah(Math.max(...prices))}, with 0% instalments, 14-day returns and free delivery from Rp 750.000.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Shop", path: "/shop/" },
+	{ name: category.name, path },
+];
+const ogImage = await socialImage(category.photo);
+const brands = Array.from(new Set(products.map((product) => product.brand)));
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	image={ogImage}
+	imageAlt={category.photoAlt}
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: `${category.name} | Nyala`, description, hasBreadcrumb: true, image: ogImage }),
+		breadcrumbNode(path, crumbs),
+		itemListNode(path, products.map((product) => ({ name: product.name, path: productPath(product) })), category.name),
+	]}
+>
+	<main id="main">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="cat-hero">
+				<div class="cat-hero__copy">
+					<p class="eyebrow">{String(products.length).padStart(2, "0")} products</p>
+					<h1>{category.name}</h1>
+					<p class="lede">{category.intro}</p>
+					<dl class="cat-hero__facts mono">
+						<div><dt>Price range</dt><dd>{formatRupiah(Math.min(...prices))} to {formatRupiah(Math.max(...prices))}</dd></div>
+						<div><dt>Brands</dt><dd>{brands.join(", ")}</dd></div>
+					</dl>
+				</div>
+				<Photo class="cat-hero__photo" src={category.photo} alt={category.photoAlt} position={category.position} ratio="16/10" sizes="(min-width: 1024px) 560px, 100vw" eager />
+			</header>
+			<CategoryTabs current={category.key} />
+			<div class="cat-shop">
+				<ShopView products={products} category={category.key} />
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.cat-hero {
+		display: grid;
+		gap: var(--s-5);
+		align-items: center;
+		padding: var(--s-5) 0 var(--s-6);
+	}
+
+	.cat-hero h1 {
+		font-size: var(--fs-4xl);
+		line-height: 0.98;
+		letter-spacing: -0.045em;
+		margin: var(--s-2) 0 var(--s-4);
+	}
+
+	.cat-hero__facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3) var(--s-6);
+		margin: var(--s-5) 0 0;
+		font-size: var(--fs-sm);
+	}
+
+	.cat-hero__facts dt {
+		font-size: 0.75rem;
+		color: var(--text-2);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+
+	.cat-hero__facts dd {
+		margin: 2px 0 0;
+	}
+
+	.cat-hero :global(.cat-hero__photo) {
+		border-radius: var(--r-xl);
+		border: 1px solid var(--line);
+	}
+
+	.cat-shop {
+		margin-top: var(--s-6);
+	}
+
+	@media (min-width: 1024px) {
+		.cat-hero {
+			grid-template-columns: 1.1fr 1fr;
+			gap: var(--s-8);
+		}
+	}
+</style>

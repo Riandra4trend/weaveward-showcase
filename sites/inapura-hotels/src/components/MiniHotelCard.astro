@@ -1,0 +1,121 @@
+---
+import { href } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import { areaOf, destination, fromPrice } from "../data/catalog";
+import { photo } from "../data/photos";
+import type { Hotel } from "../data/types";
+import { rupiah } from "../lib/pricing";
+import { scoreWord } from "../lib/reviews";
+import Icon from "./Icon.astro";
+import Stars from "./Stars.astro";
+
+interface Props {
+	hotel: Hotel;
+	/** Heading level inside the card, so the page outline stays in order. */
+	level?: "h3" | "h4";
+}
+const { hotel, level = "h3" } = Astro.props;
+const Heading = level;
+const price = fromPrice(hotel);
+---
+
+<article class="mini">
+	<div class="mini-media">
+		<Picture src={photo(hotel.photos[0]!.key)} formats={["avif", "webp"]} widths={[360, 640]} sizes="(max-width: 640px) 100vw, 30vw" alt={hotel.photos[0]!.alt} class="mini-img" />
+		<span class="mini-score"><span class="score">{hotel.rating.toFixed(1)}</span></span>
+	</div>
+	<div class="mini-body">
+		<p class="mini-place"><Icon name="pin" size={14} /> {areaOf(hotel.region, hotel.area).name}, {destination(hotel.region).name}</p>
+		<Heading class="mini-name"><a href={href(`/hotels/${hotel.slug}/`)}>{hotel.name}</a></Heading>
+		<p class="mini-meta"><Stars count={hotel.stars} size={13} /> <span>{hotel.type} &middot; {scoreWord(hotel.rating)}</span></p>
+		<p class="mini-price"><strong>{rupiah(price.perNight)}</strong> <span>a night, all-in</span></p>
+	</div>
+</article>
+
+<style>
+	.mini {
+		position: relative;
+		height: 100%;
+		display: grid;
+		grid-template-rows: auto 1fr;
+		background: var(--white);
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		overflow: hidden;
+		transition: box-shadow var(--d-med) var(--ease-out), transform var(--d-med) var(--ease-out);
+	}
+	.mini:hover {
+		box-shadow: var(--e-2);
+		transform: translateY(-3px);
+	}
+	.mini-media {
+		position: relative;
+		aspect-ratio: 3 / 2;
+		overflow: hidden;
+	}
+	.mini-media :global(.mini-img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 600ms var(--ease-out);
+	}
+	.mini:hover :global(.mini-img) {
+		transform: scale(1.04);
+	}
+	.mini-score {
+		position: absolute;
+		right: var(--s-3);
+		top: var(--s-3);
+	}
+	.mini-score .score {
+		box-shadow: 0 2px 10px rgb(5 37 53 / 0.35);
+	}
+	.mini-body {
+		display: grid;
+		align-content: start;
+		gap: var(--s-1);
+		padding: var(--s-4);
+	}
+	.mini-place {
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+	.mini-place :global(.icon) {
+		color: var(--coral-700);
+	}
+	.mini-name {
+		font-size: var(--step-1);
+		letter-spacing: -0.02em;
+	}
+	.mini-name a {
+		color: var(--ink-900);
+		text-decoration: none;
+	}
+	.mini-name a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+	}
+	.mini-name a:hover {
+		color: var(--teal-700);
+	}
+	.mini-meta {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.mini-price {
+		margin-top: var(--s-2);
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.mini-price strong {
+		font-size: var(--step-1);
+		color: var(--ink-900);
+	}
+</style>

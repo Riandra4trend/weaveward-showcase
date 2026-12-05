@@ -1,14 +1,535 @@
 ---
-import { webPageNode } from "@showcase/seo";
+import { Image } from "astro:assets";
+import { faqNode, formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import CanImage from "../components/CanImage.astro";
+import FaqList from "../components/FaqList.astro";
+import Icon from "../components/Icon.astro";
+import Story from "../components/Story.astro";
+import { FAQS } from "../data/faqs";
+import { COMPARISON, FLAVORS } from "../data/flavors";
+import { BUNDLES } from "../data/products";
+import ginger from "../assets/photos/ginger.jpg";
+import lemon from "../assets/photos/lemon.jpg";
+import lemongrass from "../assets/photos/lemongrass.jpg";
+import pandan from "../assets/photos/pandan.jpg";
+import passionfruit from "../assets/photos/passionfruit.jpg";
+import rosella from "../assets/photos/rosella.jpg";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { SITE } from "../data/site";
 
-const title = `${SITE.name}`;
-const description = SITE.description || "Replace this description.";
+const title = "Kala Sparkling | Indonesian Botanical Soda, Low Sugar";
+const description =
+	"Low-sugar sparkling drinks brewed in Bandung with real Indonesian fruit and spice: Jahe Lemon, Markisa, Rosella and Serai Pandan, from Rp 19.000 a can.";
+const homeFaqs = FAQS.filter((faq) => faq.home);
+
+const ingredients = [
+	{ image: ginger, name: "Jahe emprit", detail: "Ginger from Boyolali, Central Java", flavor: "Jahe Lemon", c: "var(--jahe)", alt: "A pile of fresh ginger roots" },
+	{ image: lemon, name: "Lemon", detail: "Lemons from Batu, East Java", flavor: "Jahe Lemon", c: "var(--jahe)", alt: "Ripe lemons hanging on a tree branch" },
+	{ image: passionfruit, name: "Markisa ungu", detail: "Passion fruit from Berastagi, North Sumatra", flavor: "Markisa", c: "var(--markisa)", alt: "A purple passion fruit cut open to show its golden pulp and seeds" },
+	{ image: rosella, name: "Rosella merah", detail: "Roselle from Bondowoso, East Java", flavor: "Rosella", c: "var(--rosella)", alt: "Fresh red roselle calyces piled at a market" },
+	{ image: lemongrass, name: "Serai", detail: "Lemongrass from Bogor, West Java", flavor: "Serai Pandan", c: "var(--pandan)", alt: "Bundles of fresh lemongrass stalks at a market" },
+	{ image: pandan, name: "Pandan wangi", detail: "Pandan leaves from Tabanan, Bali", flavor: "Serai Pandan", c: "var(--pandan)", alt: "Long green pandan leaves with water droplets" },
+];
+
+const maxSugar = Math.max(...COMPARISON.map((row) => row.sugar));
+const rows = [
+	...FLAVORS.map((flavor) => ({ name: `Kala ${flavor.name}`, kcal: flavor.kcal, sugar: flavor.sugar, color: flavor.color, kala: true })),
+	...COMPARISON.map((row) => ({ ...row, color: "#6f6b7d", kala: false })),
+];
+
+const jsonLd = [
+	webPageNode({ path: "/", name: title, description, mainEntity: undefined }),
+	itemListNode(
+		"/",
+		FLAVORS.map((flavor) => ({ name: `Kala ${flavor.name}`, path: `/flavors/${flavor.slug}/` })),
+		"Kala Sparkling flavours",
+	),
+	faqNode("/", homeFaqs),
+];
 ---
 
-<BaseLayout title={title} description={description} jsonLd={[webPageNode({ path: "/", name: title, description })]}>
+<BaseLayout title={title} description={description} jsonLd={jsonLd} overlayHeader>
 	<main id="main">
-		<h1>{SITE.name}</h1>
+		<Story />
+
+		<section class="section ingredients" aria-labelledby="ingredients-title">
+			<div class="container">
+				<div class="split-head">
+					<div class="section-head">
+						<p class="eyebrow">What goes in the can</p>
+						<h2 id="ingredients-title">Grown on the archipelago, brewed in Bandung</h2>
+					</div>
+					<p class="lede">
+						Every flavour starts with a named grower region. We brew the botanicals whole, cold or warm depending on the plant, then
+						blend, carbonate and can within 48 hours. Nothing is concentrate, nothing is artificial.
+					</p>
+				</div>
+				<ul class="ingredients__grid">
+					{
+						ingredients.map((item, index) => (
+							<li class="ingredient" style={`--c:${item.c};--i:${index % 3}`} data-reveal>
+								<Image
+									src={item.image}
+									alt={item.alt}
+									widths={[360, 560, 820]}
+									sizes="(max-width: 699px) 92vw, (max-width: 1023px) 46vw, 30vw"
+									class="ingredient__img"
+								/>
+								<div class="ingredient__body">
+									<span class="tag">
+										<span class="swatch" />
+										{item.flavor}
+									</span>
+									<h3>{item.name}</h3>
+									<p>{item.detail}</p>
+								</div>
+							</li>
+						))
+					}
+				</ul>
+				<a class="text-link" href={href("/story/")}>Meet the growers behind each botanical <Icon name="arrow-right" size={18} /></a>
+			</div>
+		</section>
+
+		<section class="section nutrition" aria-labelledby="nutrition-title">
+			<div class="container nutrition__inner">
+				<div class="section-head">
+					<p class="eyebrow">Per 330 ml can</p>
+					<h2 id="nutrition-title">A fifth of the sugar of a regular soda</h2>
+					<p class="lede">
+						Kala carries 4 to 7 g of sugar per can, mostly from the fruit itself. A typical regular cola carries around 35 g in the
+						same can. No sweeteners, no caffeine.
+					</p>
+				</div>
+				<div class="nutrition__table-wrap" data-reveal>
+					<table class="nutrition__table">
+						<caption class="visually-hidden">Sugar and energy per 330 ml can: Kala flavours compared with typical sodas</caption>
+						<thead>
+							<tr>
+								<th scope="col">Drink</th>
+								<th scope="col">Sugar</th>
+								<th scope="col" class="num">Energy</th>
+							</tr>
+						</thead>
+						<tbody>
+							{
+								rows.map((row) => (
+									<tr class:list={{ "is-kala": row.kala }} style={`--c:${row.color}`}>
+										<th scope="row">{row.name}</th>
+										<td>
+											<div class="bar-cell">
+												<span class="bar" style={`--w:${(row.sugar / maxSugar) * 100}%`} aria-hidden="true" />
+												<span class="bar__value">{row.sugar} g</span>
+											</div>
+										</td>
+										<td class="num">{row.kcal} kcal</td>
+									</tr>
+								))
+							}
+						</tbody>
+					</table>
+					<p class="nutrition__note">Comparison values are typical figures for each drink category, not a named brand.</p>
+				</div>
+			</div>
+		</section>
+
+		<section class="section shop-teaser" aria-labelledby="teaser-title">
+			<div class="container">
+				<div class="shop-teaser__panel">
+					<div class="shop-teaser__copy">
+						<p class="eyebrow eyebrow--ink">Bundles</p>
+						<h2 id="teaser-title">Stock the fridge, mix the flavours</h2>
+						<p>
+							Free shipping across Indonesia from Rp 200.000, same-day GoSend in Jakarta and Bandung. Pay with QRIS, virtual account or
+							e-wallet.
+						</p>
+					</div>
+					<div class="shop-teaser__art">
+						<CanImage subject="lineup" alt="The four Kala cans lined up" sizes="(max-width: 1023px) 90vw, 560px" widths={[480, 800, 1200]} />
+					</div>
+					<ul class="shop-teaser__list">
+						{
+							BUNDLES.map((bundle) => (
+								<li class="bundle-row">
+									<div>
+										<h3>{bundle.name}</h3>
+										<p>{bundle.detail}</p>
+									</div>
+									<p class="bundle-row__price">{formatRupiah(bundle.price)}</p>
+									<button class="btn btn--sm bundle-row__add" type="button" data-add={bundle.id}>
+										<Icon name="plus" size={18} class="add-icon" />
+										<Icon name="check" size={18} class="added-icon" />
+										<span data-add-label>Add</span>
+									</button>
+								</li>
+							))
+						}
+					</ul>
+					<a class="btn btn--dark" href={href("/shop/")}>See the whole shop <Icon name="arrow-right" size={18} class="icon--nudge" /></a>
+				</div>
+			</div>
+		</section>
+
+		<section class="section faq-teaser" aria-labelledby="faq-title">
+			<div class="container faq-teaser__inner">
+				<div class="section-head">
+					<p class="eyebrow">Questions</p>
+					<h2 id="faq-title">Good to know</h2>
+					<p class="lede">Sugar, shipping, stockists and the rest. Still curious? Every answer is on the FAQ page.</p>
+					<a class="text-link" href={href("/faq/")}>Read all questions <Icon name="arrow-right" size={18} /></a>
+				</div>
+				<FaqList items={homeFaqs} idPrefix="home-faq" />
+			</div>
+		</section>
 	</main>
 </BaseLayout>
+
+<style>
+	.split-head {
+		display: grid;
+		grid-template-columns: 1.1fr 0.9fr;
+		align-items: end;
+		gap: var(--s-7);
+		margin-bottom: var(--s-7);
+	}
+
+	.split-head .section-head {
+		margin-bottom: 0;
+	}
+
+	.ingredients__grid {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-4);
+		margin-bottom: var(--s-6);
+	}
+
+	.ingredient {
+		position: relative;
+		overflow: hidden;
+		border-radius: var(--r-lg);
+		aspect-ratio: 4 / 5;
+		background: var(--surface);
+	}
+
+	.ingredient:nth-child(1),
+	.ingredient:nth-child(5) {
+		aspect-ratio: auto;
+		grid-row: span 1;
+	}
+
+	.ingredient :global(.ingredient__img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 800ms var(--ease-out);
+	}
+
+	.ingredient:hover :global(.ingredient__img) {
+		transform: scale(1.05);
+	}
+
+	.ingredient::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(180deg, transparent 40%, rgb(11 11 15 / 0.92));
+	}
+
+	.ingredient__body {
+		position: absolute;
+		inset: auto 0 0;
+		z-index: 1;
+		display: grid;
+		justify-items: start;
+		gap: 6px;
+		padding: var(--s-5);
+	}
+
+	.ingredient__body .tag {
+		background: rgb(11 11 15 / 0.7);
+		backdrop-filter: blur(6px);
+	}
+
+	.ingredient__body .swatch {
+		--c: inherit;
+		background: var(--c);
+	}
+
+	.ingredient h3 {
+		font-size: var(--step-3);
+	}
+
+	.ingredient p {
+		color: var(--text-2);
+	}
+
+	.nutrition {
+		background:
+			radial-gradient(60% 80% at 100% 0%, rgb(232 53 138 / 0.12), transparent 60%),
+			radial-gradient(50% 70% at 0% 100%, rgb(76 195 107 / 0.1), transparent 60%);
+	}
+
+	.nutrition__inner {
+		display: grid;
+		grid-template-columns: 0.85fr 1.15fr;
+		gap: var(--s-8);
+		align-items: center;
+	}
+
+	.nutrition__table-wrap {
+		padding: var(--s-6);
+		border: 1px solid var(--line);
+		border-radius: var(--r-xl);
+		background: var(--surface);
+		box-shadow: var(--shadow-1);
+	}
+
+	.nutrition__table {
+		width: 100%;
+		border-collapse: collapse;
+	}
+
+	.nutrition__table th,
+	.nutrition__table td {
+		padding: 12px 8px;
+		text-align: left;
+		border-bottom: 1px solid var(--line);
+		font-size: 0.9375rem;
+	}
+
+	.nutrition__table thead th {
+		font-size: var(--step--1);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--text-3);
+	}
+
+	.nutrition__table tbody th {
+		font-weight: 600;
+		white-space: nowrap;
+	}
+
+	.nutrition__table tr:not(.is-kala) th {
+		color: var(--text-2);
+		font-weight: 500;
+	}
+
+	.nutrition__table td:nth-child(2) {
+		width: 55%;
+	}
+
+	.bar-cell {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+
+	.bar {
+		display: block;
+		height: 12px;
+		width: var(--w);
+		min-width: 6px;
+		border-radius: var(--r-pill);
+		background: var(--c);
+		box-shadow: 0 0 18px -2px var(--c);
+	}
+
+	.is-kala .bar {
+		transform-origin: left;
+	}
+
+	.bar__value {
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.num {
+		text-align: right !important;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.nutrition__note {
+		margin-top: var(--s-4);
+		font-size: var(--step--1);
+		color: var(--text-3);
+	}
+
+	.shop-teaser__panel {
+		--accent: #1b1300;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		grid-template-areas: "copy art" "list art" "cta art";
+		gap: var(--s-5) var(--s-8);
+		padding: clamp(28px, 5vw, 72px);
+		border-radius: var(--r-xl);
+		background:
+			radial-gradient(80% 90% at 85% 50%, #ffd95c, transparent 70%),
+			var(--jahe);
+		color: #1b1300;
+		overflow: hidden;
+	}
+
+	.shop-teaser__copy {
+		grid-area: copy;
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.shop-teaser__copy h2 {
+		font-size: var(--step-5);
+	}
+
+	.eyebrow--ink {
+		color: #1b1300;
+	}
+
+	.eyebrow--ink::before {
+		background: #1b1300;
+		box-shadow: none;
+	}
+
+	.shop-teaser__art {
+		grid-area: art;
+		align-self: center;
+		filter: drop-shadow(0 30px 40px rgb(61 42 0 / 0.45));
+	}
+
+	.shop-teaser__list {
+		grid-area: list;
+		list-style: none;
+		display: grid;
+		border-top: 1.5px solid rgb(27 19 0 / 0.2);
+	}
+
+	.bundle-row {
+		display: grid;
+		grid-template-columns: 1fr auto auto;
+		align-items: center;
+		gap: var(--s-4);
+		padding-block: var(--s-4);
+		border-bottom: 1.5px solid rgb(27 19 0 / 0.2);
+	}
+
+	.bundle-row h3 {
+		font-size: var(--step-2);
+	}
+
+	.bundle-row p {
+		font-size: 0.9375rem;
+	}
+
+	.bundle-row__price {
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.bundle-row__add {
+		--btn-fg: #1b1300;
+		--btn-border: rgb(27 19 0 / 0.45);
+	}
+
+	.bundle-row__add:hover {
+		--btn-border: #1b1300;
+	}
+
+	.bundle-row__add:global(.is-added) {
+		--btn-bg: #1b1300;
+		--btn-fg: var(--jahe);
+	}
+
+	.btn--dark {
+		grid-area: cta;
+		justify-self: start;
+		--btn-bg: #1b1300;
+		--btn-fg: #fff7d6;
+		--btn-border: #1b1300;
+	}
+
+	.btn--dark:hover {
+		--btn-border: #1b1300;
+		--btn-bg: #000;
+	}
+
+	.btn--dark:focus-visible,
+	.bundle-row__add:focus-visible {
+		outline-color: #1b1300;
+	}
+
+	.faq-teaser__inner {
+		display: grid;
+		grid-template-columns: 0.8fr 1.2fr;
+		gap: var(--s-8);
+		align-items: start;
+	}
+
+	@media (max-width: 1023px) {
+		.split-head,
+		.nutrition__inner,
+		.faq-teaser__inner {
+			grid-template-columns: 1fr;
+			gap: var(--s-5);
+		}
+
+		.ingredients__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.ingredient:nth-child(1),
+		.ingredient:nth-child(5) {
+			aspect-ratio: 4 / 5;
+		}
+
+		.shop-teaser__panel {
+			grid-template-columns: 1fr;
+			grid-template-areas: "copy" "art" "list" "cta";
+		}
+
+		.shop-teaser__art {
+			max-width: 560px;
+			justify-self: center;
+		}
+	}
+
+	@media (max-width: 699px) {
+		.ingredients__grid {
+			grid-template-columns: 1fr;
+		}
+
+		.ingredient,
+		.ingredient:nth-child(1),
+		.ingredient:nth-child(5) {
+			aspect-ratio: 5 / 4;
+		}
+
+		.nutrition__table-wrap {
+			padding: var(--s-4);
+			border-radius: var(--r-lg);
+		}
+
+		.nutrition__table tbody th {
+			white-space: normal;
+			font-size: 0.875rem;
+		}
+
+		.nutrition__table td:nth-child(2) {
+			width: auto;
+		}
+
+		.bundle-row {
+			grid-template-columns: 1fr auto;
+		}
+
+		.bundle-row__add {
+			grid-column: 1 / -1;
+		}
+
+		.btn--dark {
+			justify-self: stretch;
+		}
+	}
+</style>

@@ -1,0 +1,541 @@
+---
+import { breadcrumbNode, DEMO_NOTICE, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import { clientHotels } from "../../../data/catalog";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const path = "/booking/confirmation/";
+const title = "Booking confirmed";
+const description = "Your Inapura booking confirmation with booking id, QR code for check-in, price breakdown, cancellation dates and a calendar file to download.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "My trips", path: "/trips/" },
+	{ name: "Confirmation", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+const photos = Object.fromEntries((await clientHotels()).map((hotel) => [hotel.slug, { photo: hotel.photo, alt: hotel.photoAlt }]));
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex hideTray>
+	<main id="main" class="container conf">
+		<Breadcrumbs crumbs={crumbs} />
+
+		<div class="conf-loading" data-loading aria-hidden="true">
+			<div class="skeleton" style="height:9rem"></div>
+			<div class="skeleton" style="height:20rem"></div>
+		</div>
+
+		<section class="conf-hero" aria-labelledby="conf-title" data-hero hidden>
+			<div class="conf-check" aria-hidden="true">
+				<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" fill="none" stroke="currentColor" stroke-width="3"></circle><path d="m15 27 7 7 15-16" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+			</div>
+			<div>
+				<p class="eyebrow conf-eyebrow" data-status-eyebrow>Confirmed (demo)</p>
+				<h1 id="conf-title" data-conf-title>Your booking</h1>
+				<p class="lede" data-conf-lede></p>
+			</div>
+		</section>
+
+		<div class="empty" data-notfound hidden>
+			<p>Bookings live only in the browser they were made in. If you booked on another device or cleared your browser data, it will not appear here.</p>
+			<div class="nf-actions">
+				<a class="btn" href={href("/trips/")}>Open My trips</a>
+				<a class="btn btn-ghost" href={href("/search/")}>Find a stay</a>
+			</div>
+		</div>
+
+		<div data-found hidden>
+
+			<p class="demo-banner"><Icon name="info" size={20} /> <span><strong>Nothing was booked or paid.</strong> {DEMO_NOTICE}</span></p>
+
+			<div class="conf-grid">
+				<div class="conf-main">
+					<section class="card ticket" aria-labelledby="ticket-title">
+						<div class="ticket-top">
+							<div class="ticket-img" data-photo></div>
+							<div>
+								<h2 id="ticket-title" data-hotel></h2>
+								<p class="muted" data-place></p>
+								<p class="muted" data-address></p>
+							</div>
+						</div>
+						<div class="ticket-dates">
+							<div><span class="muted">Check-in</span><strong data-in></strong><span data-in-time></span></div>
+							<div class="nights" data-nights></div>
+							<div><span class="muted">Check-out</span><strong data-out></strong><span data-out-time></span></div>
+						</div>
+						<dl class="ticket-facts">
+							<div><dt>Booking id</dt><dd class="mono" data-id></dd></div>
+							<div><dt>Guest</dt><dd data-guest></dd></div>
+							<div><dt>Room</dt><dd data-room></dd></div>
+							<div><dt>Rate</dt><dd data-plan></dd></div>
+							<div><dt>Guests</dt><dd data-guests></dd></div>
+							<div><dt>Arrival</dt><dd data-arrival></dd></div>
+							<div class="span"><dt>Requests</dt><dd data-requests></dd></div>
+						</dl>
+						<div class="ticket-actions">
+							<button type="button" class="btn" data-ics><Icon name="calendar-plus" size={18} /> Add to calendar (.ics)</button>
+							<a class="btn btn-ghost" href={href("/trips/")}><Icon name="calendar" size={18} /> My trips</a>
+							<button type="button" class="btn btn-ghost" data-print><Icon name="download" size={18} /> Print or save as PDF</button>
+						</div>
+					</section>
+
+					<section class="card pay-box" aria-labelledby="pay-title">
+						<h2 id="pay-title" data-pay-title>Payment</h2>
+						<div data-pay-body></div>
+					</section>
+				</div>
+
+				<aside class="conf-side">
+					<section class="card qr-card" aria-labelledby="qr-title">
+						<h2 id="qr-title">Show this at check-in</h2>
+						<div class="qr" data-qr role="img" aria-label="QR code with your booking id"></div>
+						<p class="mono qr-id" data-qr-id></p>
+						<p class="muted qr-note">The front desk scans it to find your booking. You can also give the booking id.</p>
+					</section>
+					<section class="card" aria-labelledby="price-title">
+						<h2 id="price-title" class="side-h">Price breakdown</h2>
+						<dl class="price" data-price></dl>
+					</section>
+					<section class="card" aria-labelledby="cx-title">
+						<h2 id="cx-title" class="side-h">Cancellation</h2>
+						<div data-cancel></div>
+					</section>
+				</aside>
+			</div>
+		</div>
+		<script type="application/json" id="photo-data" set:html={JSON.stringify(photos)} />
+	</main>
+</BaseLayout>
+
+<script>
+	import qrcode from "qrcode-generator";
+	import { cancellationStages, formatDayYear, formatLong, rupiah } from "../../../lib/pricing";
+	import { getTrips, type Booking } from "../../../lib/store";
+	import { timelineHtml } from "../../../lib/timeline";
+	import { escapeHtml } from "../../../scripts/ui";
+
+	const photos = JSON.parse(document.getElementById("photo-data")!.textContent!) as Record<string, { photo: string; alt: string }>;
+	const $ = (selector: string) => document.querySelector<HTMLElement>(selector)!;
+
+	function qrSvg(text: string, ariaHidden = true): string {
+		const qr = qrcode(0, "M");
+		qr.addData(text);
+		qr.make();
+		const count = qr.getModuleCount();
+		let d = "";
+		for (let row = 0; row < count; row += 1) {
+			for (let col = 0; col < count; col += 1) if (qr.isDark(row, col)) d += `M${col + 4} ${row + 4}h1v1h-1z`;
+		}
+		return `<svg viewBox="0 0 ${count + 8} ${count + 8}" shape-rendering="crispEdges"${ariaHidden ? ' aria-hidden="true"' : ""}><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#0F2129"/></svg>`;
+	}
+
+	function icsDate(iso: string, time: string): string {
+		return `${iso.replace(/-/g, "")}T${time.replace(":", "")}00`;
+	}
+
+	function downloadIcs(booking: Booking): void {
+		const tzid = booking.tz === "WIB" ? "Asia/Jakarta" : "Asia/Makassar";
+		const fold = (line: string) => line.replace(/[,;]/g, (char) => `\\${char}`);
+		const body = [
+			"BEGIN:VCALENDAR",
+			"VERSION:2.0",
+			"PRODID:-//Inapura demo//Booking//EN",
+			"CALSCALE:GREGORIAN",
+			"BEGIN:VEVENT",
+			`UID:${booking.id}@inapura.example`,
+			`DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+			`DTSTART;TZID=${tzid}:${icsDate(booking.checkIn, booking.checkInTime)}`,
+			`DTEND;TZID=${tzid}:${icsDate(booking.checkOut, booking.checkOutTime)}`,
+			`SUMMARY:${fold(`Stay at ${booking.hotelName} (${booking.id})`)}`,
+			`LOCATION:${fold(booking.address)}`,
+			`DESCRIPTION:${fold(`${booking.roomName}, ${booking.planName}. Booking id ${booking.id}. Demo booking on Inapura: nothing was booked or paid.`)}`,
+			"END:VEVENT",
+			"END:VCALENDAR",
+			"",
+		].join("\r\n");
+		const url = URL.createObjectURL(new Blob([body], { type: "text/calendar;charset=utf-8" }));
+		const link = document.createElement("a");
+		link.href = url;
+		link.download = `inapura-${booking.id}.ics`;
+		document.body.append(link);
+		link.click();
+		link.remove();
+		window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+	}
+
+	function render(): void {
+		const id = new URLSearchParams(location.search).get("id");
+		const trips = getTrips();
+		const booking = trips.find((trip) => trip.id === id) ?? (id ? undefined : trips[0]);
+		$("[data-loading]").hidden = true;
+		$("[data-hero]").hidden = false;
+		const check = document.querySelector<HTMLElement>(".conf-check")!;
+		if (!booking) {
+			$("[data-notfound]").hidden = false;
+			$("[data-found]").hidden = true;
+			check.hidden = true;
+			$("[data-status-eyebrow]").textContent = "Booking not found";
+			$("[data-conf-title]").textContent = "We could not find that booking";
+			$("[data-conf-lede]").textContent = id ? `No booking with the id ${id} is stored in this browser.` : "There are no bookings stored in this browser yet.";
+			return;
+		}
+		check.hidden = false;
+		$("[data-notfound]").hidden = true;
+		$("[data-found]").hidden = false;
+		const cancelled = booking.status === "cancelled";
+		const q = booking.quote;
+		$("[data-status-eyebrow]").textContent = cancelled ? "Cancelled (demo)" : "Confirmed (demo)";
+		$("[data-conf-title]").textContent = cancelled ? "This booking is cancelled" : `You're going to ${booking.area.split(",")[0]}, ${booking.guest.firstName}`;
+		$("[data-conf-lede]").textContent = cancelled
+			? `Cancelled on ${formatDayYear(booking.cancelledAt!.slice(0, 10))}. Refund: ${rupiah(booking.refund ?? 0)}.`
+			: `${booking.hotelName} has your booking for ${formatLong(booking.checkIn)}. A copy would go to ${booking.guest.email}.`;
+		check.classList.toggle("is-cancelled", cancelled);
+		const photo = photos[booking.hotel];
+		$("[data-photo]").innerHTML = photo ? `<img src="${photo.photo}" alt="${escapeHtml(photo.alt)}" width="160" height="120">` : "";
+		$("[data-hotel]").textContent = booking.hotelName;
+		$("[data-place]").textContent = booking.area;
+		$("[data-address]").textContent = booking.address;
+		$("[data-in]").textContent = formatDayYear(booking.checkIn);
+		$("[data-in-time]").textContent = `from ${booking.checkInTime} ${booking.tz}`;
+		$("[data-out]").textContent = formatDayYear(booking.checkOut);
+		$("[data-out-time]").textContent = `until ${booking.checkOutTime} ${booking.tz}`;
+		$("[data-nights]").textContent = `${q.nights} night${q.nights === 1 ? "" : "s"}`;
+		$("[data-id]").textContent = booking.id;
+		$("[data-guest]").textContent = `${booking.guest.firstName} ${booking.guest.lastName}`;
+		$("[data-room]").textContent = `${booking.rooms} \u00d7 ${booking.roomName}`;
+		$("[data-plan]").textContent = booking.planName;
+		$("[data-guests]").textContent = `${booking.adults} adult${booking.adults === 1 ? "" : "s"}${booking.children ? `, ${booking.children} child${booking.children === 1 ? "" : "ren"}` : ""}`;
+		$("[data-arrival]").textContent = booking.arrival;
+		$("[data-requests]").textContent = [...booking.requests, booking.note].filter(Boolean).join("; ") || "None";
+		$("[data-qr]").innerHTML = qrSvg(`INAPURA|${booking.id}|${booking.hotel}|${booking.checkIn}`);
+		$("[data-qr-id]").textContent = booking.id;
+		$("[data-price]").innerHTML = [
+			`<div><dt>Room charge</dt><dd>${rupiah(q.roomCharge)}</dd></div>`,
+			q.breakfastCharge ? `<div><dt>Breakfast</dt><dd>${rupiah(q.breakfastCharge)}</dd></div>` : "",
+			q.discount ? `<div><dt>Saver discount</dt><dd>\u2212${rupiah(q.discount)}</dd></div>` : "",
+			`<div><dt>Tax and service, 21%</dt><dd>${rupiah(q.tax)}</dd></div>`,
+			`<div class="total"><dt>Total, all-in</dt><dd>${rupiah(q.total)}</dd></div>`,
+		].join("");
+		const stages = cancellationStages(booking.cancellation, booking.refundable, booking.checkIn, q, booking.createdAt.slice(0, 10));
+		$("[data-cancel]").innerHTML = cancelled ? `<p class="muted">Cancelled. The hotel kept ${rupiah(booking.fee ?? 0)} and ${rupiah(booking.refund ?? 0)} is refunded.</p>` : timelineHtml(stages, booking.tz, false);
+
+		const deadline = (hours: number) => {
+			const date = new Date(new Date(booking.createdAt).getTime() + hours * 3600000);
+			return date.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+		};
+		const vaNumber = `8808 ${booking.id.slice(4).split("").map((c) => (c.charCodeAt(0) % 10).toString()).join("")} ${String(q.total).slice(-4)}`;
+		const pay: Record<Booking["payment"], { title: string; html: string }> = {
+			card: { title: "Paid by card (demo)", html: `<p class="pay-ok">${booking.paymentLabel}: ${rupiah(q.total)} would have been charged. In this demo no card was charged.</p>` },
+			va: {
+				title: `Pay by ${booking.paymentLabel}`,
+				html: `<p>Transfer exactly <strong>${rupiah(q.total)}</strong> before <strong>${deadline(6)}</strong> to:</p><p class="va">${vaNumber}</p><p class="muted">Sample number for this demo. It is not a real account; do not transfer money to it.</p>`,
+			},
+			qris: {
+				title: "Pay with QRIS",
+				html: `<div class="qris"><div class="qris-code">${qrSvg(`DEMO-NOT-A-PAYMENT-${booking.id}`)}</div><div><p>Amount <strong>${rupiah(q.total)}</strong>, valid until <strong>${deadline(0.5)}</strong>.</p><p class="muted">Demo code: it only contains the text "DEMO-NOT-A-PAYMENT" and cannot take money.</p></div></div>`,
+			},
+			hotel: { title: "Pay at the hotel", html: `<p>Nothing is due now. Pay <strong>${rupiah(q.total)}</strong> at check-in on ${formatDayYear(booking.checkIn)}, by card or cash in rupiah.</p>` },
+		};
+		$("[data-pay-title]").textContent = cancelled ? "Payment" : pay[booking.payment].title;
+		$("[data-pay-body]").innerHTML = cancelled ? `<p class="muted">No payment is due for a cancelled booking.</p>` : pay[booking.payment].html;
+		$("[data-ics]").onclick = () => downloadIcs(booking);
+		document.title = `Booking ${booking.id} | Inapura`;
+	}
+
+	$("[data-print]").addEventListener("click", () => window.print());
+	window.addEventListener("storage", render);
+	render();
+</script>
+
+<style>
+	.conf {
+		padding-block: var(--s-5) var(--s-8);
+	}
+	.conf-loading {
+		display: grid;
+		gap: var(--s-4);
+		margin-top: var(--s-5);
+	}
+	.conf-loading[hidden],
+	[data-found][hidden],
+	.conf-hero[hidden],
+	.conf-check[hidden],
+	.empty[hidden] {
+		display: none;
+	}
+	.empty {
+		margin-top: var(--s-5);
+	}
+	.nf-actions {
+		display: flex;
+		gap: var(--s-3);
+		flex-wrap: wrap;
+		justify-content: center;
+	}
+	.conf-hero {
+		display: flex;
+		align-items: center;
+		gap: var(--s-5);
+		margin: var(--s-5) 0 var(--s-4);
+	}
+	.conf-check {
+		flex: none;
+		width: 4.5rem;
+		height: 4.5rem;
+		color: var(--green-700);
+	}
+	.conf-check svg path {
+		stroke-dasharray: 40;
+		stroke-dashoffset: 40;
+		animation: draw 600ms var(--ease-out) 200ms forwards;
+	}
+	.conf-check:global(.is-cancelled) {
+		color: var(--muted);
+	}
+	@keyframes draw {
+		to {
+			stroke-dashoffset: 0;
+		}
+	}
+	.conf-eyebrow {
+		color: var(--green-700);
+		margin-bottom: var(--s-1);
+	}
+	.conf-hero h1 {
+		font-size: var(--step-4);
+	}
+	.conf-hero .lede {
+		margin-top: var(--s-2);
+	}
+	.demo-banner {
+		display: flex;
+		gap: var(--s-3);
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-md);
+		background: var(--amber-100);
+		color: #5c3600;
+		margin-bottom: var(--s-5);
+	}
+	.demo-banner :global(.icon) {
+		margin-top: 2px;
+	}
+	.conf-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 22rem;
+		gap: var(--s-5);
+		align-items: start;
+	}
+	.conf-main,
+	.conf-side {
+		display: grid;
+		gap: var(--s-5);
+	}
+	.card {
+		padding: var(--s-5);
+	}
+	.ticket-top {
+		display: grid;
+		grid-template-columns: 8rem 1fr;
+		gap: var(--s-4);
+		align-items: center;
+	}
+	.ticket-img :global(img) {
+		width: 8rem;
+		height: 6rem;
+		object-fit: cover;
+		border-radius: var(--r-md);
+	}
+	.ticket-top h2 {
+		font-size: var(--step-2);
+		margin-bottom: var(--s-1);
+	}
+	.ticket-top p {
+		font-size: var(--step--1);
+	}
+	.ticket-dates {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		gap: var(--s-4);
+		margin: var(--s-5) 0;
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-md);
+		background: var(--sand-100);
+	}
+	.ticket-dates > div:not(.nights) {
+		display: grid;
+	}
+	.ticket-dates > div:last-child {
+		text-align: right;
+	}
+	.ticket-dates strong {
+		font-size: var(--step-1);
+	}
+	.ticket-dates span {
+		font-size: var(--step--1);
+	}
+	.nights {
+		padding: 0.3rem 0.8rem;
+		border-radius: var(--r-pill);
+		background: var(--white);
+		font-weight: 650;
+		font-size: var(--step--1);
+		color: var(--teal-800);
+	}
+	.ticket-facts {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-3) var(--s-5);
+		margin: 0;
+	}
+	.ticket-facts .span {
+		grid-column: span 2;
+	}
+	.ticket-facts dt {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.ticket-facts dd {
+		margin: 0;
+		font-weight: 600;
+	}
+	.mono {
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.06em;
+	}
+	.ticket-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		margin-top: var(--s-5);
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--line);
+	}
+	.pay-box h2,
+	.side-h {
+		font-size: var(--step-1);
+		margin-bottom: var(--s-3);
+	}
+	.pay-box :global(.va) {
+		font-size: var(--step-3);
+		font-weight: 750;
+		letter-spacing: 0.06em;
+		color: var(--teal-800);
+		margin: var(--s-2) 0;
+		font-variant-numeric: tabular-nums;
+	}
+	.pay-box :global(.qris) {
+		display: grid;
+		grid-template-columns: 9rem 1fr;
+		gap: var(--s-4);
+		align-items: center;
+	}
+	.pay-box :global(.qris-code svg) {
+		width: 9rem;
+		height: 9rem;
+	}
+	.pay-box :global(p + p) {
+		margin-top: var(--s-2);
+	}
+	.pay-box :global(.pay-ok) {
+		color: var(--green-700);
+		font-weight: 560;
+	}
+	.qr-card {
+		text-align: center;
+		display: grid;
+		justify-items: center;
+		gap: var(--s-2);
+	}
+	.qr-card h2 {
+		font-size: var(--step-1);
+	}
+	.qr :global(svg) {
+		width: 12rem;
+		height: 12rem;
+	}
+	.qr-id {
+		font-size: var(--step-2);
+		font-weight: 750;
+	}
+	.qr-note {
+		font-size: var(--step--1);
+	}
+	.price {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		font-size: var(--step--1);
+	}
+	.price :global(div) {
+		display: flex;
+		justify-content: space-between;
+	}
+	.price :global(dd) {
+		margin: 0;
+		font-weight: 600;
+	}
+	.price :global(.total) {
+		padding-top: var(--s-2);
+		border-top: 1px solid var(--line);
+		font-size: var(--step-0);
+		font-weight: 700;
+	}
+	.price :global(.total dd) {
+		color: var(--teal-800);
+		font-weight: 750;
+	}
+	@media (max-width: 960px) {
+		.conf-grid {
+			grid-template-columns: 1fr;
+		}
+		.conf-side {
+			grid-template-columns: 1fr 1fr;
+		}
+		.qr-card {
+			grid-row: span 2;
+		}
+	}
+	@media (max-width: 640px) {
+		.conf-hero {
+			align-items: start;
+		}
+		.conf-check {
+			width: 3.25rem;
+			height: 3.25rem;
+		}
+		.conf-side {
+			grid-template-columns: 1fr;
+		}
+		.ticket-top {
+			grid-template-columns: 1fr;
+		}
+		.ticket-img :global(img) {
+			width: 100%;
+			height: 10rem;
+		}
+		.ticket-facts {
+			grid-template-columns: 1fr;
+		}
+		.ticket-facts .span {
+			grid-column: auto;
+		}
+		.ticket-dates {
+			padding: var(--s-3);
+			gap: var(--s-2);
+		}
+		.pay-box :global(.qris) {
+			grid-template-columns: 1fr;
+		}
+	}
+	@media print {
+		:global(.site-header),
+		:global(.site-footer),
+		.ticket-actions,
+		.breadcrumbs {
+			display: none;
+		}
+	}
+</style>

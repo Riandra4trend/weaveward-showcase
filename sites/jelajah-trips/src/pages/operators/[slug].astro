@@ -1,0 +1,225 @@
+---
+import { absoluteUrl, breadcrumbNode, href, itemListNode, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import TripCard from "../../components/TripCard.astro";
+import { destination } from "../../data/destinations";
+import { EXPERIENCES } from "../../data/experiences";
+import { type Operator, OPERATORS } from "../../data/operators";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export function getStaticPaths() {
+	return OPERATORS.map((team) => ({ params: { slug: team.slug }, props: { team } }));
+}
+
+interface Props {
+	team: Operator;
+}
+
+const { team } = Astro.props;
+const place = destination(team.destination);
+const path = `/operators/${team.slug}/`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Operators", path: "/operators/" },
+	{ name: team.name, path },
+];
+const trips = EXPERIENCES.filter((item) => item.operator === team.slug);
+const reviews = trips.reduce((sum, item) => sum + item.reviewCount, 0);
+const rating = (trips.reduce((sum, item) => sum + item.rating * item.reviewCount, 0) / reviews).toFixed(2);
+const title = `${team.name}, Local Operator in ${place.name}`;
+const description = `${team.name} runs ${trips.length} Jelajah trips from ${team.base}. Founded ${team.founded} by ${team.founder}, ${team.guides} guides, rated ${rating} from ${reviews.toLocaleString("en-US")} reviews.`;
+
+const jsonLd = [
+	webPageNode({ type: "AboutPage", path, name: `${title} | Jelajah Trips`, description, mainEntity: nodeId(path, "operator"), hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	{
+		"@type": "LocalBusiness",
+		"@id": nodeId(path, "operator"),
+		name: team.name,
+		description: team.bio,
+		url: absoluteUrl(path),
+		email: team.email,
+		foundingDate: String(team.founded),
+		founder: { "@type": "Person", name: team.founder },
+		numberOfEmployees: { "@type": "QuantitativeValue", value: team.guides },
+		knowsLanguage: team.languages,
+		address: { "@type": "PostalAddress", addressLocality: team.base, addressCountry: "ID" },
+		areaServed: { "@type": "TouristDestination", name: place.name },
+		aggregateRating: { "@type": "AggregateRating", ratingValue: rating, reviewCount: reviews, bestRating: 5, worstRating: 1 },
+	},
+	itemListNode(
+		path,
+		trips.map((item) => ({ name: item.title, path: `/experiences/${item.slug}/` })),
+		`Trips by ${team.name}`,
+	),
+];
+---
+
+<BaseLayout title={title.length > 52 ? `${team.name}, ${place.name} Operator` : title} description={description} jsonLd={jsonLd}>
+	<main id="main" class="wrap page">
+		<Breadcrumbs crumbs={crumbs} />
+		<header class="hero">
+			<span class="mono" style={`background:${team.color}`} aria-hidden="true">{team.monogram}</span>
+			<div>
+				<p class="eyebrow">Local operator · {place.name}</p>
+				<h1>{team.name}</h1>
+				<p class="lede">{team.bio}</p>
+			</div>
+		</header>
+		<dl class="stats">
+			<div><dt>Based in</dt><dd>{team.base}</dd></div>
+			<div><dt>Since</dt><dd>{team.founded}</dd></div>
+			<div><dt>Guides</dt><dd>{team.guides}</dd></div>
+			<div><dt>Rating</dt><dd><span class="rating"><Icon name="star" />{rating}</span> <small>{reviews.toLocaleString("en-US")} reviews</small></dd></div>
+			<div><dt>Replies</dt><dd>{team.responseTime}</dd></div>
+			<div><dt>Languages</dt><dd>{team.languages.join(", ")}</dd></div>
+		</dl>
+		<section class="standards" aria-labelledby="std-h">
+			<h2 id="std-h">How they work</h2>
+			<ul class="tick-list">
+				{team.standards.map((line) => <li><Icon name="check-circle" />{line}</li>)}
+			</ul>
+			<p class="muted note">Founded by {team.founder}. Questions for the team go through Jelajah support, and the operator's field number is printed on every voucher.</p>
+		</section>
+		<section class="section" aria-labelledby="trips-h">
+			<div class="section-head">
+				<div>
+					<h2 id="trips-h">Trips by {team.name}</h2>
+				</div>
+				<a class="btn btn--ghost" href={href(`/destinations/${place.slug}/`)}>{place.name} guide<Icon name="arrow-right" /></a>
+			</div>
+			<ul class="grid">
+				{trips.map((item) => <li><TripCard item={item} /></li>)}
+			</ul>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.page {
+		padding-top: var(--s-5);
+	}
+
+	.hero {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-6);
+		align-items: start;
+		margin: var(--s-5) 0 var(--s-6);
+	}
+
+	.mono {
+		display: grid;
+		place-items: center;
+		width: clamp(96px, 12vw, 160px);
+		aspect-ratio: 1;
+		border-radius: 50% 50% 50% 24px;
+		border: 4px solid var(--jungle-900);
+		box-shadow: 6px 6px 0 var(--jungle-900);
+		font-family: var(--font-display);
+		font-size: clamp(2rem, 1.5rem + 2vw, 3.5rem);
+		font-weight: 800;
+		color: #fff;
+	}
+
+	.hero h1 {
+		font-size: var(--step-5);
+	}
+
+	.lede {
+		margin-top: var(--s-4);
+		max-width: 48rem;
+	}
+
+	.stats {
+		display: grid;
+		grid-template-columns: repeat(6, 1fr);
+		gap: var(--s-3);
+		margin: 0;
+	}
+
+	.stats div {
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sand-50);
+		border: 1px solid var(--line);
+	}
+
+	.stats dt {
+		font-size: 0.8125rem;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--sunrise-ink);
+	}
+
+	.stats dd {
+		margin: 4px 0 0;
+		font-weight: 650;
+		color: var(--jungle-900);
+	}
+
+	.stats small {
+		display: block;
+		color: var(--muted);
+		font-weight: 500;
+	}
+
+	.standards {
+		margin-top: var(--s-7);
+		padding: var(--s-6);
+		border-radius: var(--r-xl);
+		background: var(--jungle);
+		color: var(--sand);
+	}
+
+	.standards h2 {
+		font-size: var(--step-3);
+		margin-bottom: var(--s-5);
+		color: var(--sand);
+	}
+
+	.standards :global(svg) {
+		color: var(--sunrise-soft);
+	}
+
+	.note {
+		margin-top: var(--s-5);
+		color: #d8d2c4;
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	@media (max-width: 1023px) {
+		.stats {
+			grid-template-columns: repeat(3, 1fr);
+		}
+
+		.grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	@media (max-width: 743px) {
+		.hero {
+			grid-template-columns: 1fr;
+			gap: var(--s-4);
+		}
+
+		.stats {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

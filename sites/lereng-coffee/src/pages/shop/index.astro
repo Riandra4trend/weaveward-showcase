@@ -1,0 +1,817 @@
+---
+import { formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Contour from "../../components/Contour.astro";
+import FlavourIcon from "../../components/FlavourIcon.astro";
+import GearCard from "../../components/GearCard.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { COFFEES, FLAVOURS, PROCESSES, ROAST_GROUPS, roastGroup } from "../../data/coffees";
+import { GEAR } from "../../data/gear";
+import { ORIGINS } from "../../data/origins";
+import { POLICIES } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const title = "Shop Indonesian Coffee, Drip Bags and Gear";
+const description =
+	"Shop 14 whole bean coffees, 2 drip bag boxes and 7 brewing tools from Bandung. Filter by origin, process, roast and flavour. Free JNE shipping from Rp 350.000.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Shop", path: "/shop/" },
+];
+const beans = COFFEES.filter((coffee) => coffee.kind === "beans");
+const drips = COFFEES.filter((coffee) => coffee.kind === "dripbag");
+const prices = COFFEES.map((coffee) => coffee.price);
+
+const groups = [
+	{
+		key: "type",
+		label: "Product type",
+		options: [
+			{ value: "beans", label: "Whole bean coffee", count: beans.length },
+			{ value: "dripbag", label: "Drip bags", count: drips.length },
+			{ value: "gear", label: "Brewing gear", count: GEAR.length },
+		],
+	},
+	{
+		key: "origin",
+		label: "Origin",
+		options: ORIGINS.map((origin) => ({
+			value: origin.key,
+			label: origin.name,
+			count: COFFEES.filter((coffee) => coffee.origins.includes(origin.key)).length,
+			color: origin.color,
+		})),
+	},
+	{
+		key: "process",
+		label: "Process",
+		options: PROCESSES.map((process) => ({
+			value: process.key,
+			label: process.key,
+			count: COFFEES.filter((coffee) => coffee.process === process.key).length,
+		})),
+	},
+	{
+		key: "roast",
+		label: "Roast level",
+		options: ROAST_GROUPS.map((group) => ({
+			value: group.key,
+			label: `${group.label}`,
+			note: group.note,
+			count: COFFEES.filter((coffee) => roastGroup(coffee.roast) === group.key).length,
+		})),
+	},
+	{
+		key: "flavour",
+		label: "Flavour family",
+		options: FLAVOURS.map((flavour) => ({
+			value: flavour.key,
+			label: flavour.label,
+			count: COFFEES.filter((coffee) => coffee.flavours.includes(flavour.key)).length,
+			flavour: flavour.key,
+		})),
+	},
+] as const;
+
+const all = [...COFFEES.map((coffee) => ({ name: coffee.name, path: `/coffee/${coffee.slug}/` })), ...GEAR.map((gear) => ({ name: gear.name, path: `/gear/${gear.slug}/` }))];
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path: "/shop/", name: title, description, hasBreadcrumb: true, mainEntity: undefined }),
+	itemListNode("/shop/", all, "Lereng coffee, drip bags and brewing gear"),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} crumbs={crumbs}>
+	<main id="main">
+		<section class="shop-hero">
+			<div class="contour-bg"><Contour seed={12} color="#2a1a12" opacity={0.1} width={1600} height={500} hills={[{ x: 0.9, y: 0.2, rings: 18, step: 24 }]} /></div>
+			<div class="container shop-hero-inner">
+				<Breadcrumbs crumbs={crumbs} />
+				<h1>Shop coffee and gear</h1>
+				<p class="lede">
+					{beans.length} coffees from seven Indonesian highlands, {drips.length} drip bag boxes and {GEAR.length} brewing tools. Coffee from {formatRupiah(Math.min(...prices))} to {formatRupiah(155000)} per 200 g, roasted Tuesday and Friday, free JNE shipping from {formatRupiah(POLICIES.freeShippingFrom)}.
+				</p>
+			</div>
+		</section>
+
+		<div class="container shop-layout">
+			<aside class="filters" id="filters" aria-labelledby="filters-title" data-filters>
+				<div class="filters-head">
+					<h2 id="filters-title">Filters</h2>
+					<button class="icon-btn filters-close" type="button" aria-label="Close filters" data-filters-close><Icon name="close" /></button>
+				</div>
+				<form class="filters-body" data-filter-form>
+					{
+						groups.map((group) => (
+							<fieldset class="fgroup">
+								<legend>{group.label}</legend>
+								<ul>
+									{group.options.map((option) => (
+										<li>
+											<label class="fopt">
+												<input type="checkbox" name={group.key} value={option.value} />
+												<span class="fbox" aria-hidden="true">
+													<Icon name="check" size={14} />
+												</span>
+												{"color" in option && <span class="fdot" style={`background:${option.color}`} aria-hidden="true" />}
+												{"flavour" in option && <FlavourIcon flavour={option.flavour} size={22} />}
+												<span class="flabel">
+													{option.label}
+													{"note" in option && <small>{option.note}</small>}
+												</span>
+												<span class="fcount">{option.count}</span>
+											</label>
+										</li>
+									))}
+								</ul>
+							</fieldset>
+						))
+					}
+				</form>
+				<div class="filters-foot">
+					<button class="btn btn-ghost" type="button" data-clear>Clear all</button>
+					<button class="btn btn-clay" type="button" data-filters-done>Show <span data-count-inline>22</span> results</button>
+				</div>
+			</aside>
+			<div class="filters-scrim" data-filters-scrim hidden></div>
+
+			<section class="results" aria-labelledby="results-title">
+				<h2 id="results-title" class="sr-only">Products</h2>
+				<div class="toolbar">
+					<div class="search-field">
+						<Icon name="search" size={18} />
+						<label class="sr-only" for="shop-q">Search the shop</label>
+						<input id="shop-q" type="search" name="q" placeholder="Search origin, note or gear" autocomplete="off" data-search />
+					</div>
+					<button class="btn btn-ghost filters-open" type="button" aria-controls="filters" aria-expanded="false" data-filters-open>
+						<Icon name="filter" size={18} /> Filters <span class="fbadge" data-filter-badge hidden>0</span>
+					</button>
+					<div class="sort-field">
+						<label for="shop-sort">Sort</label>
+						<select id="shop-sort" class="select" data-sort>
+							<option value="featured">Featured</option>
+							<option value="price-asc">Price, low to high</option>
+							<option value="price-desc">Price, high to low</option>
+							<option value="rating">Top rated</option>
+							<option value="name">Name, A to Z</option>
+						</select>
+					</div>
+				</div>
+				<div class="status-row">
+					<p class="result-count" aria-live="polite" data-result-count>Showing 22 products</p>
+					<ul class="active-chips" data-active-chips aria-label="Active filters"></ul>
+				</div>
+
+				<div class="grid" data-grid>
+					{COFFEES.map((coffee) => <ProductCard coffee={coffee} headingLevel="h3" />)}
+					{GEAR.map((gear) => <GearCard gear={gear} headingLevel="h3" />)}
+				</div>
+
+				<div class="empty" hidden data-empty>
+					<svg viewBox="0 0 160 110" aria-hidden="true" class="empty-art">
+						<g fill="none" stroke="#c2552d" stroke-width="1.6" opacity=".55">
+							<path d="M10 90c20-4 30-30 50-46s40-14 52 0 20 32 40 34" />
+							<path d="M20 100c18-2 30-22 46-34s32-10 42 0 18 24 34 26" />
+						</g>
+						<path d="M60 40h40l-3 46a4 4 0 0 1-4 4H67a4 4 0 0 1-4-4l-3-46Z" fill="#ebdfcc" stroke="#2a1a12" stroke-width="2" />
+						<path d="M70 58h20M73 66h14" stroke="#2a1a12" stroke-width="2" stroke-linecap="round" />
+					</svg>
+					<h3>No coffee on this slope yet</h3>
+					<p>Nothing matches every filter you picked. Remove one, or try a broader search such as "chocolate" or "natural".</p>
+					<button class="btn" type="button" data-clear>Clear filters and search</button>
+				</div>
+
+				<aside class="sub-banner" aria-label="Subscription">
+					<div>
+						<p class="eyebrow">Never run out</p>
+						<p class="sb-title">Any coffee on repeat, 10 to 15 percent off and free shipping</p>
+					</div>
+					<a class="btn btn-cream" href={href("/subscribe/")}>Build a subscription <Icon name="arrowRight" size={18} /></a>
+				</aside>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.shop-hero {
+		position: relative;
+		overflow: hidden;
+		padding-block: var(--space-5) var(--space-7);
+	}
+	.shop-hero-inner {
+		position: relative;
+	}
+	.shop-hero h1 {
+		margin-block: var(--space-4) var(--space-3);
+	}
+	.shop-layout {
+		display: grid;
+		grid-template-columns: 272px 1fr;
+		gap: var(--space-7);
+		align-items: start;
+		padding-bottom: var(--section);
+	}
+
+	/* Filters */
+	.filters {
+		position: sticky;
+		top: 96px;
+		max-height: calc(100vh - 112px);
+		overflow-y: auto;
+		padding-right: var(--space-2);
+		scrollbar-width: thin;
+	}
+	.filters-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-bottom: var(--space-3);
+	}
+	.filters-head h2 {
+		font-size: var(--step-2);
+	}
+	.filters-close,
+	.filters-foot [data-filters-done] {
+		display: none;
+	}
+	.filters-foot {
+		display: flex;
+		gap: var(--space-3);
+		padding-block: var(--space-4);
+	}
+	.fgroup {
+		border: 0;
+		border-top: 1px solid var(--line);
+		margin: 0;
+		padding: var(--space-4) 0;
+	}
+	.fgroup legend {
+		float: left;
+		width: 100%;
+		font-weight: 700;
+		font-size: var(--step--1);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		margin-bottom: var(--space-2);
+	}
+	.fgroup ul {
+		clear: both;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 2px;
+	}
+	.fopt {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 44px;
+		padding: 4px 8px;
+		margin-inline: -8px;
+		border-radius: var(--r-sm);
+		cursor: pointer;
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+	.fopt:hover {
+		background: var(--cream-2);
+	}
+	.fopt input {
+		position: absolute;
+		opacity: 0;
+		width: 1px;
+		height: 1px;
+	}
+	.fbox {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 22px;
+		height: 22px;
+		border-radius: 6px;
+		border: 1.5px solid var(--line-strong);
+		background: #fff;
+		color: transparent;
+		transition: all var(--dur-1) var(--ease-out);
+	}
+	.fopt input:checked + .fbox {
+		background: var(--brown);
+		border-color: var(--brown);
+		color: var(--cream);
+		transform: scale(1.05);
+	}
+	.fopt input:focus-visible + .fbox {
+		outline: 3px solid var(--clay);
+		outline-offset: 2px;
+	}
+	.fdot {
+		flex: none;
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+	}
+	.flabel {
+		flex: 1;
+		display: grid;
+		line-height: 1.25;
+	}
+	.flabel small {
+		color: var(--muted);
+		font-size: 0.8125rem;
+	}
+	.fcount {
+		font-size: var(--step--1);
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* Toolbar */
+	.toolbar {
+		display: flex;
+		gap: var(--space-3);
+		align-items: center;
+	}
+	.search-field {
+		flex: 1;
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: 48px;
+		padding-inline: 16px;
+		border-radius: var(--r-pill);
+		border: 1.5px solid var(--line-strong);
+		background: #fff;
+	}
+	.search-field:focus-within {
+		border-color: var(--brown);
+		box-shadow: 0 0 0 3px rgb(194 85 45 / 0.3);
+	}
+	.search-field input {
+		flex: 1;
+		min-width: 0;
+		min-height: 44px;
+		border: 0;
+		background: transparent;
+		font-size: 1rem;
+	}
+	.search-field input:focus-visible {
+		outline: none;
+	}
+	.sort-field {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.sort-field label {
+		font-weight: 600;
+		font-size: var(--step--1);
+	}
+	.sort-field .select {
+		border-radius: var(--r-pill);
+		width: auto;
+		padding-right: 36px;
+	}
+	.filters-open {
+		display: none;
+	}
+	.fbadge {
+		display: inline-grid;
+		place-items: center;
+		min-width: 22px;
+		height: 22px;
+		border-radius: var(--r-pill);
+		background: var(--clay-ink);
+		color: #fff;
+		font-size: 0.75rem;
+	}
+	.fbadge[hidden] {
+		display: none;
+	}
+	.status-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3);
+		margin-block: var(--space-4) var(--space-5);
+		min-height: 44px;
+	}
+	.result-count {
+		font-weight: 600;
+		color: var(--muted);
+	}
+	.active-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.active-chips :global(button) {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 36px;
+		padding: 0 10px 0 14px;
+		border-radius: var(--r-pill);
+		border: 1px solid var(--brown);
+		background: var(--brown);
+		color: var(--cream);
+		font-size: var(--step--1);
+		font-weight: 600;
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+	.active-chips :global(button:hover) {
+		background: var(--clay-ink);
+		border-color: var(--clay-ink);
+	}
+	.active-chips :global(.chip-clear) {
+		background: transparent;
+		color: var(--brown);
+		border-color: var(--line-strong);
+	}
+	.active-chips :global(.chip-clear:hover) {
+		background: var(--paper);
+		color: var(--brown);
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--space-5);
+	}
+	.grid[hidden] {
+		display: none;
+	}
+	.grid :global([data-product][hidden]) {
+		display: none;
+	}
+	.grid :global([data-product].is-entering) {
+		animation: card-in var(--dur-3) var(--ease-out) both;
+	}
+	@keyframes card-in {
+		from {
+			opacity: 0;
+			transform: translateY(10px) scale(0.98);
+		}
+	}
+
+	.empty {
+		display: grid;
+		justify-items: center;
+		text-align: center;
+		gap: var(--space-3);
+		padding: var(--space-8) var(--space-5);
+		border: 1.5px dashed var(--line-strong);
+		border-radius: var(--r-xl);
+		background: var(--paper);
+	}
+	.empty[hidden] {
+		display: none;
+	}
+	.empty-art {
+		width: 160px;
+	}
+	.empty p {
+		max-width: 44ch;
+		color: var(--muted);
+	}
+
+	.sub-banner {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-5);
+		margin-top: var(--space-7);
+		padding: var(--space-6);
+		border-radius: var(--r-xl);
+		background: var(--leaf-deep);
+		color: var(--on-dark);
+	}
+	.sub-banner .eyebrow {
+		color: #f0c27a;
+		margin-bottom: var(--space-2);
+	}
+	.sb-title {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 1;
+		font-size: var(--step-2);
+		line-height: 1.2;
+		max-width: 26ch;
+	}
+
+	@media (max-width: 1100px) {
+		.shop-layout {
+			grid-template-columns: 1fr;
+		}
+		.filters-open {
+			display: inline-flex;
+		}
+		.filters {
+			position: fixed;
+			top: auto;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			z-index: 70;
+			max-height: 88dvh;
+			padding: var(--space-5) var(--gutter) 0;
+			background: var(--cream);
+			border-radius: var(--r-xl) var(--r-xl) 0 0;
+			box-shadow: var(--shadow-3);
+			display: flex;
+			flex-direction: column;
+			transform: translateY(105%);
+			visibility: hidden;
+			transition:
+				transform var(--dur-3) var(--ease-out),
+				visibility 0s linear var(--dur-3);
+		}
+		.filters.is-open {
+			transform: none;
+			visibility: visible;
+			transition: transform var(--dur-3) var(--ease-out);
+		}
+		.filters-body {
+			overflow-y: auto;
+			flex: 1;
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			column-gap: var(--space-6);
+		}
+		.filters-close,
+		.filters-foot [data-filters-done] {
+			display: inline-flex;
+		}
+		.filters-foot {
+			border-top: 1px solid var(--line);
+			padding-bottom: max(var(--space-4), env(safe-area-inset-bottom));
+		}
+		.filters-foot .btn {
+			flex: 1;
+		}
+		.filters-scrim {
+			position: fixed;
+			inset: 0;
+			z-index: 60;
+			background: rgb(42 26 18 / 0.45);
+			animation: fade var(--dur-2) var(--ease-out);
+		}
+		.filters-scrim[hidden] {
+			display: none;
+		}
+		.grid {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+	@keyframes fade {
+		from {
+			opacity: 0;
+		}
+	}
+	@media (max-width: 700px) {
+		.filters-body {
+			grid-template-columns: 1fr;
+		}
+		.toolbar {
+			flex-wrap: wrap;
+		}
+		.search-field {
+			flex-basis: 100%;
+		}
+		.filters-open {
+			flex: 1;
+		}
+		.sort-field {
+			flex: 1;
+		}
+		.sort-field .select {
+			flex: 1;
+		}
+		.sub-banner {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+	}
+	@media (max-width: 560px) {
+		.grid {
+			grid-template-columns: 1fr;
+		}
+		.grid :global(.pc-media),
+		.grid :global(.gc-media) {
+			aspect-ratio: 16 / 10;
+		}
+		.grid :global(.pc-art) {
+			width: 34%;
+		}
+	}
+</style>
+
+<script>
+	type Key = "type" | "origin" | "process" | "roast" | "flavour";
+	const KEYS: Key[] = ["type", "origin", "process", "roast", "flavour"];
+
+	const form = document.querySelector<HTMLFormElement>("[data-filter-form]")!;
+	const grid = document.querySelector<HTMLElement>("[data-grid]")!;
+	const cards = Array.from(grid.querySelectorAll<HTMLElement>("[data-product]"));
+	const search = document.querySelector<HTMLInputElement>("[data-search]")!;
+	const sort = document.querySelector<HTMLSelectElement>("[data-sort]")!;
+	const countEl = document.querySelector<HTMLElement>("[data-result-count]")!;
+	const countInline = document.querySelector<HTMLElement>("[data-count-inline]")!;
+	const chips = document.querySelector<HTMLElement>("[data-active-chips]")!;
+	const empty = document.querySelector<HTMLElement>("[data-empty]")!;
+	const badge = document.querySelector<HTMLElement>("[data-filter-badge]")!;
+	const panel = document.querySelector<HTMLElement>("[data-filters]")!;
+	const scrim = document.querySelector<HTMLElement>("[data-filters-scrim]")!;
+	const openBtn = document.querySelector<HTMLButtonElement>("[data-filters-open]")!;
+	const mobileQuery = matchMedia("(max-width: 1100px)");
+
+	const selected = (key: Key) => Array.from(form.querySelectorAll<HTMLInputElement>(`input[name="${key}"]:checked`)).map((input) => input.value);
+	const labelFor = (key: Key, value: string) =>
+		form.querySelector<HTMLInputElement>(`input[name="${key}"][value="${CSS.escape(value)}"]`)?.closest("label")?.querySelector(".flabel")?.firstChild?.textContent?.trim() ?? value;
+
+	function readUrl() {
+		const params = new URLSearchParams(location.search);
+		for (const key of KEYS) {
+			const values = (params.get(key) ?? "").split(",").filter(Boolean);
+			form.querySelectorAll<HTMLInputElement>(`input[name="${key}"]`).forEach((input) => {
+				input.checked = values.includes(input.value);
+			});
+		}
+		search.value = params.get("q") ?? "";
+		const sortValue = params.get("sort");
+		if (sortValue && Array.from(sort.options).some((option) => option.value === sortValue)) sort.value = sortValue;
+	}
+
+	function writeUrl() {
+		const params = new URLSearchParams();
+		for (const key of KEYS) {
+			const values = selected(key);
+			if (values.length) params.set(key, values.join(","));
+		}
+		if (search.value.trim()) params.set("q", search.value.trim());
+		if (sort.value !== "featured") params.set("sort", sort.value);
+		const query = params.toString();
+		history.replaceState(null, "", query ? `?${query}` : location.pathname);
+	}
+
+	function apply(animate = true) {
+		const active = Object.fromEntries(KEYS.map((key) => [key, selected(key)])) as Record<Key, string[]>;
+		const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+		let visible = 0;
+		for (const card of cards) {
+			const matches =
+				KEYS.every((key) => {
+					if (!active[key].length) return true;
+					const values = (card.dataset[key] ?? "").split(" ").filter(Boolean);
+					return active[key].some((value) => values.includes(value));
+				}) && terms.every((term) => (card.dataset.search ?? "").includes(term));
+			const wasHidden = card.hidden;
+			card.hidden = !matches;
+			if (matches) {
+				visible += 1;
+				if (wasHidden && animate) {
+					card.classList.remove("is-entering");
+					void card.offsetWidth;
+					card.classList.add("is-entering");
+				}
+			}
+		}
+
+		const sorted = [...cards].sort((a, b) => {
+			const num = (el: HTMLElement, key: string) => Number(el.dataset[key] ?? 0);
+			switch (sort.value) {
+				case "price-asc":
+					return num(a, "price") - num(b, "price");
+				case "price-desc":
+					return num(b, "price") - num(a, "price");
+				case "rating":
+					return num(b, "rating") - num(a, "rating");
+				case "name":
+					return (a.dataset.name ?? "").localeCompare(b.dataset.name ?? "");
+				default:
+					return num(a, "rank") - num(b, "rank");
+			}
+		});
+		sorted.forEach((card) => grid.append(card));
+
+		countEl.textContent = `Showing ${visible} ${visible === 1 ? "product" : "products"}`;
+		countInline.textContent = String(visible);
+		empty.hidden = visible > 0;
+		grid.hidden = visible === 0;
+
+		const activeCount = KEYS.reduce((sum, key) => sum + active[key].length, 0);
+		badge.textContent = String(activeCount);
+		badge.hidden = activeCount === 0;
+
+		chips.innerHTML = "";
+		for (const key of KEYS) {
+			for (const value of active[key]) {
+				const li = document.createElement("li");
+				const button = document.createElement("button");
+				button.type = "button";
+				button.innerHTML = `<span></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
+				button.querySelector("span")!.textContent = labelFor(key, value);
+				button.setAttribute("aria-label", `Remove filter ${labelFor(key, value)}`);
+				button.addEventListener("click", () => {
+					const input = form.querySelector<HTMLInputElement>(`input[name="${key}"][value="${CSS.escape(value)}"]`);
+					if (input) input.checked = false;
+					update();
+					search.focus();
+				});
+				li.append(button);
+				chips.append(li);
+			}
+		}
+		if (activeCount > 1) {
+			const li = document.createElement("li");
+			const button = document.createElement("button");
+			button.type = "button";
+			button.className = "chip-clear";
+			button.textContent = "Clear all";
+			button.addEventListener("click", clearAll);
+			li.append(button);
+			chips.append(li);
+		}
+	}
+
+	function update() {
+		apply();
+		writeUrl();
+	}
+
+	function clearAll() {
+		form.querySelectorAll<HTMLInputElement>("input").forEach((input) => (input.checked = false));
+		search.value = "";
+		update();
+	}
+
+	form.addEventListener("change", update);
+	sort.addEventListener("change", update);
+	let timer = 0;
+	search.addEventListener("input", () => {
+		clearTimeout(timer);
+		timer = window.setTimeout(update, 160);
+	});
+	document.querySelectorAll("[data-clear]").forEach((button) => button.addEventListener("click", clearAll));
+
+	/* Filter sheet on tablet and mobile: focus trapped, Escape closes, focus returns. */
+	function setInert() {
+		if (mobileQuery.matches && !panel.classList.contains("is-open")) panel.setAttribute("inert", "");
+		else panel.removeAttribute("inert");
+		if (mobileQuery.matches) {
+			panel.setAttribute("role", "dialog");
+			panel.setAttribute("aria-modal", "true");
+		} else {
+			panel.removeAttribute("role");
+			panel.removeAttribute("aria-modal");
+		}
+	}
+	function openSheet() {
+		panel.classList.add("is-open");
+		scrim.hidden = false;
+		openBtn.setAttribute("aria-expanded", "true");
+		document.body.style.overflow = "hidden";
+		setInert();
+		panel.querySelector<HTMLElement>("[data-filters-close]")?.focus();
+	}
+	function closeSheet() {
+		if (!panel.classList.contains("is-open")) return;
+		panel.classList.remove("is-open");
+		scrim.hidden = true;
+		openBtn.setAttribute("aria-expanded", "false");
+		document.body.style.overflow = "";
+		setInert();
+		openBtn.focus();
+	}
+	openBtn.addEventListener("click", openSheet);
+	scrim.addEventListener("click", closeSheet);
+	panel.querySelector("[data-filters-close]")?.addEventListener("click", closeSheet);
+	panel.querySelector("[data-filters-done]")?.addEventListener("click", closeSheet);
+	panel.addEventListener("keydown", (event) => {
+		if (!panel.classList.contains("is-open")) return;
+		if (event.key === "Escape") closeSheet();
+		if (event.key === "Tab") {
+			const focusable = Array.from(panel.querySelectorAll<HTMLElement>("button, input, select, a[href]")).filter((el) => el.offsetParent !== null);
+			const first = focusable[0];
+			const last = focusable[focusable.length - 1];
+			if (event.shiftKey && document.activeElement === first) {
+				event.preventDefault();
+				last?.focus();
+			} else if (!event.shiftKey && document.activeElement === last) {
+				event.preventDefault();
+				first?.focus();
+			}
+		}
+	});
+	mobileQuery.addEventListener("change", () => {
+		if (!mobileQuery.matches) closeSheet();
+		setInert();
+	});
+
+	readUrl();
+	setInert();
+	apply(false);
+</script>

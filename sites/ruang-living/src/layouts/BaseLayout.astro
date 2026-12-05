@@ -1,20 +1,37 @@
 ---
-import { href, type JsonLdNode, organizationNode, websiteNode } from "@showcase/seo";
+import "@fontsource-variable/instrument-sans/index.css";
+import "@fontsource/instrument-serif/400.css";
+import "@fontsource/instrument-serif/400-italic.css";
+import "../styles/global.css";
+import { breadcrumbNode, type Crumb, href, type JsonLdNode, organizationNode, websiteNode } from "@showcase/seo";
 import SeoHead from "@showcase/seo/SeoHead.astro";
-import { SITE } from "../data/site";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import { POLICY, SITE } from "../data/site";
+import { photo, webpUrl } from "../lib/media";
 
 interface Props {
 	title: string;
 	description: string;
-	/** This page's graph nodes; the layout adds Organization and WebSite. */
+	/** This page's graph nodes; the layout adds FurnitureStore, WebSite and the BreadcrumbList. */
 	jsonLd?: JsonLdNode[];
+	/** Site-relative path of this page, used for the breadcrumb @id. */
+	path?: string;
+	/** Visible breadcrumbs for inner pages, starting after Home. */
+	breadcrumbs?: Crumb[];
 	image?: string;
 	imageAlt?: string;
 	type?: "website" | "article" | "product";
 	noindex?: boolean;
+	/** Lets a page run edge to edge under the header (home hero, product stage). */
+	bleed?: boolean;
 }
 
-const { title, description, jsonLd = [], ...seo } = Astro.props;
+const { title, description, jsonLd = [], path, breadcrumbs, bleed = false, image, ...seo } = Astro.props;
+const fullTitle = title === SITE.name ? `${SITE.name} | Jepara Teak Furniture in 3D and AR` : `${title} | ${SITE.name}`;
+const storeImage = await webpUrl(photo("teak-sofa-room"), 1200);
+const crumbs: Crumb[] | undefined = breadcrumbs ? [{ name: "Home", path: "/" }, ...breadcrumbs] : undefined;
 
 const siteNodes: JsonLdNode[] = [
 	organizationNode({
@@ -22,31 +39,52 @@ const siteNodes: JsonLdNode[] = [
 		name: SITE.name,
 		description: SITE.description,
 		logo: "/favicon.svg",
+		image: storeImage,
 		email: SITE.email,
 		telephone: SITE.telephone,
 		address: SITE.address,
+		extra: {
+			openingHours: SITE.openingHours,
+			priceRange: "Rp 520.000 to Rp 27.500.000",
+			currenciesAccepted: "IDR",
+			paymentAccepted: POLICY.payments.join(", "),
+			areaServed: "Indonesia",
+			foundingDate: SITE.founded,
+		},
 	}),
-	websiteNode({ name: SITE.name, description: SITE.description }),
+	websiteNode({ name: SITE.name, description: SITE.description, searchPath: "/shop/?q={search_term_string}" }),
 ];
+if (crumbs && path) siteNodes.push(breadcrumbNode(path, crumbs));
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
 		<SeoHead
-			title={title}
+			title={fullTitle}
 			description={description}
 			siteName={SITE.name}
 			jsonLd={[...siteNodes, ...jsonLd]}
 			themeColor={SITE.themeColor}
+			image={image ?? storeImage}
 			{...seo}
 		/>
+		<slot name="head" />
 	</head>
 	<body>
 		<a class="skip-link" href="#main">Skip to content</a>
-		<slot />
+		<Header />
+		<main id="main" class:list={{ "main--bleed": bleed }}>
+			{crumbs && <Breadcrumbs crumbs={crumbs} />}
+			<slot />
+		</main>
+		<Footer />
+		<div class="toast-region" data-toast-region role="status" aria-live="polite"></div>
+		<script>
+			import "../scripts/ui";
+		</script>
 	</body>
 </html>

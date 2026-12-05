@@ -1,0 +1,167 @@
+---
+import { itemListNode, webPageNode } from "@showcase/seo";
+import ClinicCard from "../../components/ClinicCard.astro";
+import EmergencyStrip from "../../components/EmergencyStrip.astro";
+import PageHead from "../../components/PageHead.astro";
+import { CLINICS, DAY_NAMES, WEEK_ORDER } from "../../data/clinics";
+import { DENTISTS } from "../../data/dentists";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { photo } from "../../lib/photos";
+import { clinicNode } from "../../lib/schema";
+
+const path = "/clinics/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Clinics", path },
+];
+const title = "Clinics in Kemang, Jakarta and Dago, Bandung";
+const description =
+	"Rekah Dental has two clinics: Kemang in Jakarta Selatan, open seven days, and Dago in Bandung, open Monday to Saturday. Compare hours, parking and access.";
+
+const rows = [
+	{ label: "Address", values: CLINICS.map((clinic) => `${clinic.address.streetAddress}, ${clinic.address.addressLocality}`) },
+	...WEEK_ORDER.map((day) => ({
+		label: DAY_NAMES[day]!,
+		values: CLINICS.map((clinic) => {
+			const hours = clinic.hours.find((entry) => entry.day === day);
+			return hours ? `${hours.open} to ${hours.close}` : "Closed";
+		}),
+	})),
+	{ label: "Treatment rooms", values: CLINICS.map((clinic) => String(clinic.chairs)) },
+	{
+		label: "Dentists each week",
+		values: CLINICS.map((clinic) => String(DENTISTS.filter((dentist) => dentist.schedule.some((block) => block.clinic === clinic.slug)).length)),
+	},
+	{ label: "Free parking", values: CLINICS.map((clinic) => clinic.parking[0]!.split(",")[0]!) },
+	{ label: "Phone", values: CLINICS.map((clinic) => clinic.telephone) },
+];
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	path={path}
+	crumbs={crumbs}
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+		itemListNode(
+			path,
+			CLINICS.map((clinic) => ({ name: clinic.name, path: `/clinics/${clinic.slug}/` })),
+			"Rekah Dental clinics",
+		),
+		...CLINICS.map((clinic) => clinicNode(clinic, photo(clinic.photo).src)),
+	]}
+>
+	<main id="main">
+		<PageHead
+			crumbs={crumbs}
+			eyebrow="Clinics"
+			title="Two clinics, one standard of care"
+			lede="Kemang in Jakarta Selatan is open seven days a week. Dago in Bandung is open Monday to Saturday. The same prices, the same team approach and the same booking system at both."
+		/>
+
+		<section class="section" aria-labelledby="clinics-title">
+			<div class="container">
+				<h2 id="clinics-title" class="visually-hidden">Our clinics</h2>
+				<ul role="list" class="grid">
+					{
+						CLINICS.map((clinic) => (
+							<li>
+								<ClinicCard clinic={clinic} />
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section section--tint" aria-labelledby="compare-title">
+			<div class="container">
+				<div class="section-head">
+					<h2 id="compare-title">Side by side</h2>
+				</div>
+				<div class="table-wrap">
+					<table class="compare">
+						<caption class="visually-hidden">Comparison of the Kemang and Dago clinics</caption>
+						<thead>
+							<tr>
+								<td></td>
+								{CLINICS.map((clinic) => <th scope="col">{clinic.area}</th>)}
+							</tr>
+						</thead>
+						<tbody>
+							{
+								rows.map((row) => (
+									<tr>
+										<th scope="row">{row.label}</th>
+										{row.values.map((value) => (
+											<td class:list={{ closed: value === "Closed" }}>{value}</td>
+										))}
+									</tr>
+								))
+							}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</section>
+
+		<EmergencyStrip />
+	</main>
+</BaseLayout>
+
+<style>
+	.grid {
+		display: grid;
+		gap: var(--space-5);
+		margin: 0;
+	}
+
+	@media (min-width: 52em) {
+		.grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.table-wrap {
+		overflow-x: auto;
+		border-radius: var(--radius-lg);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+
+	.compare {
+		width: 100%;
+		min-width: 34rem;
+		border-collapse: collapse;
+		font-size: var(--step--1);
+	}
+
+	.compare th,
+	.compare td {
+		padding: 0.875rem 1.25rem;
+		text-align: left;
+		border-bottom: 1px solid var(--line);
+		vertical-align: top;
+	}
+
+	.compare thead th {
+		font-size: var(--step-1);
+		font-weight: 550;
+		color: var(--teal-800);
+	}
+
+	.compare tbody th {
+		font-weight: 500;
+		color: var(--navy-700);
+		width: 28%;
+	}
+
+	.compare tbody tr:last-child > * {
+		border-bottom: 0;
+	}
+
+	.compare .closed {
+		color: var(--muted);
+	}
+</style>

@@ -1,0 +1,86 @@
+---
+/** The next free online slot for one dentist and reason, computed in the browser from the real schedule. */
+import { href } from "@showcase/seo";
+import type { ClinicSlug } from "../data/clinics";
+import Icon from "./Icon.astro";
+
+interface Props {
+	reason: string;
+	dentist: string;
+	clinics: ClinicSlug[];
+	label?: string;
+}
+
+const { reason, dentist, clinics, label = "Next free slot" } = Astro.props;
+---
+
+<div class="mini-slot" data-mini-slot data-reason={reason} data-dentist={dentist} data-clinics={clinics.join(",")}>
+	<span class="mini-icon"><Icon name="clock" size={22} /></span>
+	<div aria-live="polite">
+		<p class="mini-label">{label}</p>
+		<p class="mini-value" data-value><span class="skeleton" style="width: 11rem; height: 1.3rem"></span></p>
+	</div>
+	<a class="btn btn--sm" data-link href={href(`/book/?reason=${reason}&dentist=${dentist}`)}>Book<Icon name="arrow-right" /></a>
+</div>
+
+<script>
+	import { CLINICS, type ClinicSlug } from "../data/clinics";
+	import { addDays, formatShortDate, jakartaNow, nextAvailable } from "../lib/booking";
+
+	document.querySelectorAll<HTMLElement>("[data-mini-slot]").forEach((root) => {
+		const reason = root.dataset.reason ?? "consultation";
+		const dentist = root.dataset.dentist ?? "any";
+		const clinics = (root.dataset.clinics ?? "kemang").split(",") as ClinicSlug[];
+		const value = root.querySelector<HTMLElement>("[data-value]")!;
+		const link = root.querySelector<HTMLAnchorElement>("[data-link]")!;
+		const slot = nextAvailable(reason, clinics, dentist);
+		if (!slot) {
+			value.textContent = "Fully booked online for 8 weeks";
+			return;
+		}
+		const today = jakartaNow().date;
+		const day = slot.date === today ? "Today" : slot.date === addDays(today, 1) ? "Tomorrow" : formatShortDate(slot.date);
+		value.textContent = `${day}, ${slot.time} at ${CLINICS.find((clinic) => clinic.slug === slot.clinic)?.area ?? ""}`;
+		const params = new URLSearchParams({ reason, clinic: slot.clinic, dentist, date: slot.date, time: slot.time });
+		link.href = `${link.href.split("?")[0]}?${params}`;
+	});
+</script>
+
+<style>
+	.mini-slot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3) var(--space-4);
+		padding: var(--space-4);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
+		background: var(--white);
+		box-shadow: var(--shadow-1);
+	}
+
+	.mini-slot > div {
+		flex: 1;
+		min-width: 10rem;
+	}
+
+	.mini-icon {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		background: var(--coral-100);
+		color: var(--coral-700);
+	}
+
+	.mini-label {
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	.mini-value {
+		font-weight: 550;
+		line-height: 1.3;
+	}
+</style>

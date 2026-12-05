@@ -1,0 +1,314 @@
+---
+import type { Product } from "../data/products";
+import { SIZE_CHARTS } from "../data/sizing";
+import Icon from "./Icon.astro";
+
+interface Props {
+	product: Product;
+}
+
+const { product } = Astro.props;
+const chartKey = product.sizes.includes("S/M") ? "unisex" : product.fit === "men" ? "men" : "women";
+const chart = SIZE_CHARTS[chartKey];
+const fitLabel = chartKey === "unisex" ? "Relaxed two-size fit" : chartKey === "men" ? "Men's sizes" : "Women's sizes";
+const range = (pair: [number, number]) => `${pair[0]} to ${pair[1]}`;
+---
+
+<dialog class="modal modal--sheet size-guide" id="size-guide" aria-labelledby="size-guide-title" data-size-guide data-chart={JSON.stringify(chart)} data-soldout={product.soldOut.join("|")}>
+	<div class="dialog-head">
+		<h2 id="size-guide-title">Size guide</h2>
+		<button class="icon-btn" type="button" aria-label="Close size guide" data-close><Icon name="close" size={22} /></button>
+	</div>
+	<div class="size-guide__body">
+		<p class="eyebrow">{fitLabel} · body measurements in cm</p>
+		<div class="size-guide__table-wrap">
+			<table class="size-guide__table">
+				<caption class="visually-hidden">{product.name} size chart in centimetres</caption>
+				<thead>
+					<tr>
+						<th scope="col">Size</th>
+						<th scope="col">Chest</th>
+						<th scope="col">Waist</th>
+						<th scope="col">Hip</th>
+					</tr>
+				</thead>
+				<tbody>
+					{
+						chart.map((row) => (
+							<tr data-row={row.size}>
+								<th scope="row">{row.size}</th>
+								<td>{range(row.chest)}</td>
+								<td>{range(row.waist)}</td>
+								<td>{range(row.hip)}</td>
+							</tr>
+						))
+					}
+				</tbody>
+			</table>
+		</div>
+
+		<form class="helper" data-helper novalidate>
+			<h3>Find your size</h3>
+			<p class="muted">Measure over a thin top, keeping the tape level and snug but not tight.</p>
+			<div class="helper__fields">
+				<div class="field">
+					<label for="helper-chest">Chest (cm)</label>
+					<input class="input" id="helper-chest" name="chest" type="number" inputmode="decimal" min="60" max="160" step="0.5" placeholder="e.g. 90" aria-describedby="helper-error" />
+				</div>
+				<div class="field">
+					<label for="helper-waist">Waist (cm)</label>
+					<input class="input" id="helper-waist" name="waist" type="number" inputmode="decimal" min="50" max="150" step="0.5" placeholder="e.g. 72" aria-describedby="helper-error" />
+				</div>
+				<button class="btn" type="submit">Suggest</button>
+			</div>
+			<p class="field-error" id="helper-error" aria-live="polite" data-helper-error></p>
+			<div class="helper__result" data-helper-result hidden aria-live="polite">
+				<p class="helper__size"><span data-helper-size>M</span></p>
+				<div>
+					<p data-helper-text></p>
+					<button class="btn btn--indigo" type="button" data-helper-pick>Select this size</button>
+				</div>
+			</div>
+		</form>
+
+		<ul class="size-guide__how">
+			<li><strong>Chest:</strong> around the fullest part, under the arms</li>
+			<li><strong>Waist:</strong> around the narrowest part, usually just above the navel</li>
+			<li><strong>Hip:</strong> around the fullest part of the seat</li>
+		</ul>
+	</div>
+</dialog>
+
+<script>
+	import { closeDialog, openDialog, wireDialog } from "../lib/ui";
+
+	interface Row {
+		size: string;
+		chest: [number, number];
+		waist: [number, number];
+		hip: [number, number];
+	}
+
+	const dialog = document.querySelector<HTMLDialogElement>("[data-size-guide]");
+	if (dialog) {
+		wireDialog(dialog);
+		const chart = JSON.parse(dialog.dataset.chart ?? "[]") as Row[];
+		const soldOut = (dialog.dataset.soldout ?? "").split("|").filter(Boolean);
+		document.querySelectorAll("[data-open-size-guide]").forEach((button) => button.addEventListener("click", () => openDialog(dialog)));
+
+		const form = dialog.querySelector<HTMLFormElement>("[data-helper]")!;
+		const error = dialog.querySelector<HTMLElement>("[data-helper-error]")!;
+		const result = dialog.querySelector<HTMLElement>("[data-helper-result]")!;
+		const sizeOut = dialog.querySelector<HTMLElement>("[data-helper-size]")!;
+		const text = dialog.querySelector<HTMLElement>("[data-helper-text]")!;
+		const pick = dialog.querySelector<HTMLButtonElement>("[data-helper-pick]")!;
+		const chest = form.elements.namedItem("chest") as HTMLInputElement;
+		const waist = form.elements.namedItem("waist") as HTMLInputElement;
+
+		/* The size whose range holds the measurement; above a range's top we move up a size. */
+		const fitFor = (value: number, key: "chest" | "waist") => {
+			const index = chart.findIndex((row) => value <= row[key][1]);
+			return index === -1 ? chart.length - 1 : index;
+		};
+
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const c = Number(chest.value);
+			const w = Number(waist.value);
+			chest.removeAttribute("aria-invalid");
+			waist.removeAttribute("aria-invalid");
+			if (!chest.value || c < 60 || c > 160) {
+				error.textContent = "Enter your chest in centimetres, between 60 and 160.";
+				chest.setAttribute("aria-invalid", "true");
+				chest.focus();
+				result.hidden = true;
+				return;
+			}
+			if (!waist.value || w < 50 || w > 150) {
+				error.textContent = "Enter your waist in centimetres, between 50 and 150.";
+				waist.setAttribute("aria-invalid", "true");
+				waist.focus();
+				result.hidden = true;
+				return;
+			}
+			error.textContent = "";
+			const index = Math.max(fitFor(c, "chest"), fitFor(w, "waist"));
+			const row = chart[index];
+			const tooBig = c > chart[chart.length - 1].chest[1] || w > chart[chart.length - 1].waist[1];
+			const tooSmall = c < chart[0].chest[0] - 4 && w < chart[0].waist[0] - 4;
+			sizeOut.textContent = row.size;
+			const between = fitFor(c, "chest") !== fitFor(w, "waist");
+			text.textContent = tooBig
+				? `${row.size} is our largest size in this piece and may feel close. Our boutiques can advise on alterations.`
+				: tooSmall
+					? `${row.size} is our smallest size in this piece and may feel roomy; free hemming and taking in is available in our boutiques.`
+					: between
+						? `Your chest and waist fall in different sizes, so we suggest ${row.size} for comfort through the ${fitFor(c, "chest") > fitFor(w, "waist") ? "chest" : "waist"}.`
+						: `Your measurements sit within our ${row.size}: chest ${row.chest[0]} to ${row.chest[1]} cm, waist ${row.waist[0]} to ${row.waist[1]} cm.`;
+			const unavailable = soldOut.includes(row.size);
+			pick.disabled = unavailable;
+			pick.textContent = unavailable ? `${row.size} is sold out` : `Select size ${row.size}`;
+			pick.dataset.size = row.size;
+			dialog.querySelectorAll("tr[data-row]").forEach((tr) => tr.classList.toggle("is-match", tr.getAttribute("data-row") === row.size));
+			result.hidden = false;
+		});
+
+		pick.addEventListener("click", async () => {
+			const size = pick.dataset.size;
+			if (!size) return;
+			await closeDialog(dialog);
+			window.dispatchEvent(new CustomEvent("kirana:pick-size", { detail: size }));
+		});
+	}
+</script>
+
+<style>
+	.size-guide {
+		overflow: hidden;
+		display: none;
+		flex-direction: column;
+	}
+
+	.size-guide[open] {
+		display: flex;
+	}
+
+	.size-guide__body {
+		overflow-y: auto;
+		padding: var(--s-5);
+	}
+
+	.size-guide__table-wrap {
+		overflow-x: auto;
+		margin-top: var(--s-3);
+	}
+
+	.size-guide__table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: var(--step--1);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.size-guide__table th,
+	.size-guide__table td {
+		padding: var(--s-3) var(--s-2);
+		border-bottom: 1px solid var(--rule);
+		text-align: left;
+		white-space: nowrap;
+	}
+
+	.size-guide__table thead th {
+		font-size: var(--step--2);
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--ink-soft);
+	}
+
+	.size-guide__table tbody th {
+		font-weight: 700;
+	}
+
+	.size-guide__table tr {
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+
+	.size-guide__table tr.is-match {
+		background: var(--indigo-mist);
+	}
+
+	.helper {
+		margin-top: var(--s-6);
+		padding: var(--s-5);
+		background: var(--paper-light);
+		border: 1px solid var(--rule);
+	}
+
+	.helper h3 {
+		font-size: var(--step-2);
+	}
+
+	.helper .muted {
+		margin-top: var(--s-1);
+		font-size: var(--step--1);
+	}
+
+	.helper__fields {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-3);
+		margin-top: var(--s-4);
+		align-items: end;
+	}
+
+	.helper__fields .btn {
+		grid-column: 1 / -1;
+	}
+
+	@media (min-width: 40rem) {
+		.helper__fields {
+			grid-template-columns: 1fr 1fr auto;
+		}
+
+		.helper__fields .btn {
+			grid-column: auto;
+		}
+	}
+
+	.helper .field-error {
+		margin-top: var(--s-3);
+	}
+
+	.helper__result {
+		display: flex;
+		gap: var(--s-5);
+		align-items: center;
+		margin-top: var(--s-4);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--rule);
+		animation: result-in var(--dur-3) var(--ease-out);
+	}
+
+	.helper__result[hidden] {
+		display: none;
+	}
+
+	@keyframes result-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
+
+	.helper__size {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 4.5rem;
+		height: 4.5rem;
+		border-radius: 50%;
+		background: var(--indigo);
+		color: var(--paper);
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+	}
+
+	.helper__result p:not(.helper__size) {
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.helper__result .btn {
+		margin-top: var(--s-3);
+	}
+
+	.size-guide__how {
+		display: grid;
+		gap: var(--s-2);
+		margin: var(--s-5) 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+</style>

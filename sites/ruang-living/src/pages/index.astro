@@ -1,14 +1,617 @@
 ---
-import { webPageNode } from "@showcase/seo";
+import { href, itemListNode, webPageNode } from "@showcase/seo";
+import { Image } from "astro:assets";
+import HeroScene from "../components/HeroScene.astro";
+import Icon from "../components/Icon.astro";
+import LookHotspots from "../components/LookHotspots.astro";
+import ProductCard from "../components/ProductCard.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { SITE } from "../data/site";
+import { LOOKS } from "../data/looks";
+import { CATEGORIES, PRODUCTS, productPath, ROOMS } from "../data/products";
+import { POLICY, SITE } from "../data/site";
+import { photo, productImage, webpUrl } from "../lib/media";
 
-const title = `${SITE.name}`;
-const description = SITE.description || "Replace this description.";
+const title = SITE.name;
+const description =
+	"Design-led Jepara teak furniture you can turn in 3D, place in your room in AR and plan to the centimetre. White-glove delivery across Java and Bali.";
+const featured = PRODUCTS.filter((product) => product.featured);
+const look = LOOKS[1];
+const quotes = [
+	PRODUCTS[0]?.reviews[0],
+	PRODUCTS[1]?.reviews[0],
+	PRODUCTS[3]?.reviews[0],
+].filter((review) => review !== undefined);
+const roomCounts = Object.fromEntries(ROOMS.map((room) => [room.key, PRODUCTS.filter((product) => product.rooms.includes(room.key)).length]));
+const ratingTotal = PRODUCTS.reduce((sum, product) => sum + product.ratingCount, 0);
+const ratingAverage = PRODUCTS.reduce((sum, product) => sum + product.rating * product.ratingCount, 0) / ratingTotal;
+const categoryCounts = Object.fromEntries(CATEGORIES.map((category) => [category.key, PRODUCTS.filter((product) => product.category === category.key).length]));
+
+const listItems = await Promise.all(
+	featured.map(async (product) => ({ name: product.name, path: productPath(product), image: await webpUrl(productImage(product), 800) })),
+);
+const jsonLd = [webPageNode({ path: "/", name: title, description }), itemListNode("/", listItems, "Featured pieces")];
 ---
 
-<BaseLayout title={title} description={description} jsonLd={[webPageNode({ path: "/", name: title, description })]}>
-	<main id="main">
-		<h1>{SITE.name}</h1>
-	</main>
+<BaseLayout title={title} description={description} jsonLd={jsonLd} bleed>
+	<HeroScene />
+
+	<section class="section" aria-labelledby="featured-title">
+		<div class="container">
+			<div class="section-head">
+				<div>
+					<p class="eyebrow">Turn it before you buy it</p>
+					<h2 id="featured-title">Pieces our customers turned most this month</h2>
+				</div>
+				<p>Hover or tab to a card to spin the piece in 3D. Open it to zoom into the stitching, switch colours and see it in your room.</p>
+			</div>
+			<div class="featured">
+				{featured.map((product) => <ProductCard product={product} />)}
+			</div>
+			<div class="cats" aria-label="Browse by category">
+				{
+					CATEGORIES.map((category) => (
+						<a class="chip" href={href(`/shop/${category.key}/`)}>
+							{category.label}
+							<span class="count">{categoryCounts[category.key]}</span>
+						</a>
+					))
+				}
+				<a class="link-arrow" href={href("/shop/")}>All {PRODUCTS.length} pieces <Icon name="arrow-right" /></a>
+			</div>
+		</div>
+	</section>
+
+	<section class="section rooms-section" aria-labelledby="rooms-title">
+		<div class="container">
+			<div class="section-head">
+				<div>
+					<p class="eyebrow">Shop by room</p>
+					<h2 id="rooms-title">Start with the room you live in most</h2>
+				</div>
+			</div>
+			<ul class="rooms">
+				{
+					ROOMS.map((room, index) => (
+						<li data-reveal style={`--reveal-delay:${index * 80}ms`}>
+							<a class="room" href={href(`/shop/?room=${room.key}`)}>
+								<Image src={photo(room.photo)} alt={room.alt} widths={[400, 640, 900]} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" />
+								<span class="room__label">
+									<span class="room__name">{room.label}</span>
+									<span class="room__meta">
+										{room.blurb} · {roomCounts[room.key]} pieces
+									</span>
+								</span>
+								<span class="room__go" aria-hidden="true">
+									<Icon name="arrow-right" />
+								</span>
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+	</section>
+
+	<section class="craft" aria-labelledby="craft-title">
+		<div class="container craft__grid">
+			<div class="craft__photos">
+				<div class="photo-frame craft__main" data-reveal>
+					<Image src={photo("craft-carver")} alt="An older carver shaping a large block of wood with a mallet and chisel" widths={[480, 800, 1100]} sizes="(min-width: 1024px) 34vw, 90vw" />
+				</div>
+				<div class="photo-frame craft__detail" data-reveal style="--reveal-delay:120ms">
+					<Image src={photo("teak-grain")} alt="Close-up of teak grain flowing around a knot" widths={[320, 560]} sizes="(min-width: 1024px) 18vw, 45vw" />
+				</div>
+			</div>
+			<div class="craft__copy">
+				<p class="eyebrow">The craft</p>
+				<h2 id="craft-title">Carved in Tahunan, finished for the way you live now</h2>
+				<p class="lede">
+					Jepara has carved teak for five centuries. Our 38 makers in Desa Tahunan cut every joint by hand, then we pair their work with
+					modern proportions, performance fabrics and finishes that suit Indonesian humidity.
+				</p>
+				<dl class="craft__facts">
+					<div>
+						<dt>25+ years</dt>
+						<dd>Age of the plantation teak we use, for dense, oily, stable timber</dd>
+					</div>
+					<div>
+						<dt>10 to 12%</dt>
+						<dd>Moisture content after kiln drying, so joints stay tight through the rainy season</dd>
+					</div>
+					<div>
+						<dt>{POLICY.warrantyYears} years</dt>
+						<dd>Warranty on every solid teak frame we make</dd>
+					</div>
+				</dl>
+				<a class="link-arrow" href={href("/about/")}>Meet the workshop <Icon name="arrow-right" /></a>
+			</div>
+		</div>
+	</section>
+
+	<section class="section" aria-labelledby="tools-title">
+		<div class="container">
+			<div class="section-head">
+				<div>
+					<p class="eyebrow">Before it ships</p>
+					<h2 id="tools-title">Know it fits before the crew arrives</h2>
+				</div>
+			</div>
+			<div class="tools">
+				<article class="tool tool--ar" data-reveal>
+					<div class="tool__art" aria-hidden="true">
+						<svg viewBox="0 0 320 200">
+							<rect x="40" y="20" width="240" height="160" rx="18" fill="none" stroke="#232120" stroke-width="2" stroke-dasharray="6 8" opacity=".35"></rect>
+							<path d="M60 40v-10h10M250 30h10v10M260 160v10h-10M70 170H60v-10" fill="none" stroke="#a24e30" stroke-width="3" stroke-linecap="round"></path>
+							<ellipse cx="160" cy="146" rx="78" ry="10" fill="#232120" opacity=".12"></ellipse>
+							<path d="M96 132c0-24 10-40 30-44 18-4 50-4 68 0 20 4 30 20 30 44" fill="#c66b4a"></path>
+							<rect x="90" y="112" width="140" height="28" rx="12" fill="#b55d3e"></rect>
+							<path d="M104 140l-4 10M216 140l4 10" stroke="#232120" stroke-width="3" stroke-linecap="round"></path>
+						</svg>
+					</div>
+					<div class="tool__body">
+						<h3>See it in your room</h3>
+						<p>Open any piece marked 3D and AR on your phone and tap View in your room. It appears at true scale on your floor, so you can walk around it and check the walkway.</p>
+						<a class="link-arrow" href={href(productPath(PRODUCTS[0]!))}>Try it with the Sora sofa <Icon name="arrow-right" /></a>
+					</div>
+				</article>
+				<article class="tool tool--plan" data-reveal style="--reveal-delay:120ms">
+					<div class="tool__art" aria-hidden="true">
+						<svg viewBox="0 0 320 200">
+							<defs>
+								<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+									<path d="M20 0H0v20" fill="none" stroke="#232120" stroke-opacity=".08"></path>
+								</pattern>
+							</defs>
+							<rect x="30" y="20" width="260" height="160" rx="6" fill="url(#grid)" stroke="#232120" stroke-width="2"></rect>
+							<rect x="60" y="34" width="150" height="46" rx="10" fill="#c66b4a"></rect>
+							<circle cx="110" cy="130" r="20" fill="#6e7351"></circle>
+							<rect x="214" y="104" width="48" height="40" rx="8" fill="#e2673d" transform="rotate(-18 238 124)"></rect>
+							<path d="M60 92h150" stroke="#a24e30" stroke-width="2" stroke-dasharray="4 4"></path>
+							<text x="135" y="106" font-size="12" text-anchor="middle" fill="#232120" font-family="sans-serif">90 cm walkway</text>
+						</svg>
+					</div>
+					<div class="tool__body">
+						<h3>Plan the room to the centimetre</h3>
+						<p>Enter your room size, drag true-to-scale footprints of our pieces, rotate them and get a warning when a walkway drops under 60 cm. Your layout stays saved on this device.</p>
+						<a class="link-arrow" href={href("/room-planner/")}>Open the room planner <Icon name="arrow-right" /></a>
+					</div>
+				</article>
+			</div>
+		</div>
+	</section>
+
+	{
+		look && (
+			<section class="section look-section" aria-labelledby="look-title">
+				<div class="container look-grid">
+					<div class="look-copy">
+						<p class="eyebrow">Shop the look</p>
+						<h2 id="look-title">{look.title}</h2>
+						<p class="lede">{look.story}</p>
+						<p class="muted look-tip">
+							<Icon name="plus" />
+							Tap the dots to see each piece
+						</p>
+						<a class="btn btn--ghost" href={href("/inspiration/")}>
+							More rooms to shop <Icon name="arrow-right" />
+						</a>
+					</div>
+					<LookHotspots look={look} sizes="(min-width: 1024px) 62vw, 100vw" />
+				</div>
+			</section>
+		)
+	}
+
+	<section class="section quotes-section" aria-labelledby="quotes-title">
+		<div class="container">
+			<div class="section-head">
+				<div>
+					<p class="eyebrow">From living rooms across Indonesia</p>
+					<h2 id="quotes-title">Rated {ratingAverage.toFixed(1)} out of 5 across {ratingTotal} verified reviews</h2>
+				</div>
+			</div>
+			<ul class="quotes">
+				{
+					quotes.map((review) => (
+						<li class="quote" data-reveal>
+							<span class="stars" aria-label={`${review.rating} out of 5 stars`}>
+								{Array.from({ length: 5 }, (_, i) => (
+									<Icon name="star" class={i < review.rating ? "" : "star-off"} />
+								))}
+							</span>
+							<blockquote>
+								<p>{review.body}</p>
+							</blockquote>
+							<p class="quote__by">
+								<strong>{review.author}</strong>, {review.city}
+							</p>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+	</section>
 </BaseLayout>
+
+<script>
+	import "../scripts/card-viewers";
+</script>
+
+<style>
+	.featured {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--space-6) var(--space-5);
+	}
+
+	.cats {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		margin-top: var(--space-7);
+	}
+
+	.cats .link-arrow {
+		margin-left: auto;
+	}
+
+	.rooms-section {
+		padding-top: 0;
+	}
+
+	.rooms {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--space-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.room {
+		position: relative;
+		display: block;
+		aspect-ratio: 3 / 4;
+		overflow: hidden;
+		border-radius: var(--r-lg);
+		color: #fff;
+		text-decoration: none;
+		background: var(--sand);
+	}
+
+	.room :global(img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 900ms var(--ease-out);
+	}
+
+	.room::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(180deg, transparent 45%, rgb(20 18 17 / 0.72));
+	}
+
+	.room:hover :global(img) {
+		transform: scale(1.05);
+	}
+
+	.room__label {
+		position: absolute;
+		z-index: 1;
+		left: var(--space-5);
+		right: var(--space-8);
+		bottom: var(--space-5);
+		display: grid;
+		gap: 2px;
+	}
+
+	.room__name {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		line-height: 1;
+	}
+
+	.room__meta {
+		font-size: 0.9375rem;
+		color: #f1ece4;
+	}
+
+	.room__go {
+		position: absolute;
+		z-index: 1;
+		right: var(--space-4);
+		bottom: var(--space-5);
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		background: rgb(251 249 245 / 0.92);
+		color: var(--ink);
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+
+	.room__go :global(svg) {
+		width: 20px;
+		height: 20px;
+	}
+
+	.room:hover .room__go {
+		transform: translateX(4px);
+	}
+
+	/* Craft */
+
+	.craft {
+		padding-block: var(--section);
+		background: var(--paper-2);
+	}
+
+	.craft__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+		gap: var(--space-9);
+		align-items: center;
+	}
+
+	.craft__photos {
+		position: relative;
+		padding-bottom: 12%;
+	}
+
+	.craft__main {
+		aspect-ratio: 4 / 5;
+		width: 82%;
+	}
+
+	.craft__detail {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		width: 44%;
+		aspect-ratio: 1;
+		border: 8px solid var(--paper-2);
+		box-shadow: var(--shadow-2);
+	}
+
+	.craft__copy h2 {
+		margin-top: var(--space-3);
+		font-size: var(--step-4);
+	}
+
+	.craft__copy .lede {
+		margin-top: var(--space-5);
+	}
+
+	.craft__facts {
+		display: grid;
+		gap: var(--space-4);
+		margin: var(--space-6) 0 var(--space-5);
+	}
+
+	.craft__facts div {
+		display: grid;
+		grid-template-columns: 9.5rem 1fr;
+		gap: var(--space-4);
+		padding-top: var(--space-4);
+		border-top: 1px solid var(--line);
+	}
+
+	.craft__facts dt {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1.1;
+		color: var(--clay-deep);
+	}
+
+	.craft__facts dd {
+		margin: 0;
+		color: var(--ink-2);
+	}
+
+	/* Tools */
+
+	.tools {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--space-5);
+	}
+
+	.tool {
+		display: grid;
+		grid-template-rows: auto 1fr;
+		overflow: hidden;
+		border-radius: var(--r-xl);
+		background: var(--linen);
+		border: 1px solid var(--line-soft);
+	}
+
+	.tool__art {
+		display: grid;
+		place-items: center;
+		padding: var(--space-6);
+		background: var(--clay-soft);
+	}
+
+	.tool--plan .tool__art {
+		background: var(--olive-soft);
+	}
+
+	.tool__art svg {
+		width: min(100%, 360px);
+	}
+
+	.tool__body {
+		display: grid;
+		align-content: start;
+		gap: var(--space-3);
+		padding: var(--space-6);
+	}
+
+	.tool__body h3 {
+		font-family: var(--font-display);
+		font-weight: 400;
+		font-size: var(--step-3);
+		line-height: 1.05;
+	}
+
+	.tool__body p {
+		color: var(--ink-2);
+	}
+
+	/* Look */
+
+	.look-section {
+		padding-top: 0;
+	}
+
+	.look-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr);
+		gap: var(--space-8);
+		align-items: center;
+	}
+
+	.look-copy h2 {
+		margin-top: var(--space-3);
+		font-size: var(--step-4);
+	}
+
+	.look-copy .lede {
+		margin-top: var(--space-4);
+	}
+
+	.look-tip {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		margin: var(--space-5) 0;
+		font-size: 0.9375rem;
+	}
+
+	.look-tip :global(svg) {
+		width: 18px;
+		height: 18px;
+	}
+
+	/* Quotes */
+
+	.quotes-section {
+		padding-top: 0;
+	}
+
+	.quotes {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--space-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.quote {
+		display: grid;
+		align-content: start;
+		gap: var(--space-4);
+		padding: var(--space-6);
+		border-radius: var(--r-lg);
+		background: var(--linen);
+		border: 1px solid var(--line-soft);
+	}
+
+	.quote blockquote {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		line-height: 1.35;
+	}
+
+	.quote__by {
+		font-size: 0.9375rem;
+		color: var(--ink-2);
+	}
+
+	.quote__by strong {
+		color: var(--ink);
+	}
+
+	.stars :global(.star-off) {
+		color: var(--line);
+	}
+
+	@media (max-width: 1100px) {
+		.featured {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.rooms {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.room {
+			aspect-ratio: 4 / 3.4;
+		}
+
+		.craft__grid {
+			grid-template-columns: 1fr;
+			gap: var(--space-7);
+		}
+
+		.craft__photos {
+			max-width: 640px;
+		}
+
+		.look-grid {
+			grid-template-columns: 1fr;
+			gap: var(--space-6);
+		}
+
+		.quotes {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (max-width: 760px) {
+		.featured {
+			display: flex;
+			gap: var(--space-4);
+			margin-inline: calc(-1 * var(--gutter));
+			padding-inline: var(--gutter);
+			overflow-x: auto;
+			scroll-snap-type: x mandatory;
+			scroll-padding-inline: var(--gutter);
+			scrollbar-width: none;
+		}
+
+		.featured > :global(*) {
+			flex: 0 0 76%;
+			scroll-snap-align: start;
+		}
+
+		.rooms {
+			grid-template-columns: 1fr;
+		}
+
+		.room {
+			aspect-ratio: 16 / 11;
+		}
+
+		.tools {
+			grid-template-columns: 1fr;
+		}
+
+		.cats .link-arrow {
+			margin-left: 0;
+		}
+
+		.craft__facts div {
+			grid-template-columns: 1fr;
+			gap: var(--space-1);
+		}
+	}
+</style>

@@ -1,0 +1,649 @@
+---
+import { absoluteUrl, DEMO_NOTICE, formatRupiah, href, nodeId } from "@showcase/seo";
+import Icon from "../../components/Icon.astro";
+import PageHero from "../../components/PageHero.astro";
+import Photo from "../../components/Photo.astro";
+import { BUDGETS, DRINK_PACKAGES, ROOM, SET_MENUS } from "../../data/private";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Private dining", path: "/private-dining/" },
+];
+const description =
+	"Ruang Bara, Arang's private room for 8 to 18 guests on Senopati. Set menus from Rp 650.000 per guest, minimum spend from Rp 10.000.000. Send an enquiry.";
+
+const service = {
+	"@type": "Service",
+	"@id": nodeId("/private-dining/", "service"),
+	name: `${ROOM.name} private dining`,
+	serviceType: "Private dining",
+	description: `A private room for ${ROOM.seated.min} to ${ROOM.seated.max} seated guests with set menus and a dedicated host.`,
+	provider: { "@id": nodeId("/", "organization") },
+	areaServed: "Jakarta",
+	url: absoluteUrl("/private-dining/"),
+	hasOfferCatalog: {
+		"@type": "OfferCatalog",
+		name: "Private dining set menus",
+		itemListElement: SET_MENUS.map((menu) => ({
+			"@type": "Offer",
+			name: menu.name,
+			description: `${menu.style}: ${menu.courses.join("; ")}`,
+			price: menu.price.toFixed(0),
+			priceCurrency: "IDR",
+			unitText: "per guest",
+		})),
+	},
+};
+
+const minSpendData = JSON.stringify(ROOM.minimumSpend.map((m) => m.amount));
+const menuPrices = JSON.stringify(Object.fromEntries(SET_MENUS.map((m) => [m.id, m.price])));
+---
+
+<BaseLayout title="Private Dining for 8 to 18" description={description} pageType="WebPage" crumbs={crumbs} jsonLd={[service]} mainEntity={nodeId("/private-dining/", "service")} image="private-room" imageAlt="A long candle-lit table in a private dining room">
+	<PageHero
+		crumbs={crumbs}
+		eyebrow="Private dining"
+		title="Ruang Bara,"
+		accent="a room by the fire"
+		lead={`Seats ${ROOM.seated.min} to ${ROOM.seated.max} at one table, ${ROOM.standing} for drinks. Set menus from ${formatRupiah(SET_MENUS[0].price)} per guest; minimum spend from ${formatRupiah(10000000)} for Sunday brunch and ${formatRupiah(12000000)} on weeknights.`}
+		photo="private-room"
+		alt="A long table set with candles and wine glasses in a dark, warm room"
+	>
+		<div class="hero-actions">
+			<a class="btn btn--ember" href="#enquire">Send an enquiry</a>
+			<a class="text-link" href="#menus">Set menus <Icon name="arrow" /></a>
+		</div>
+	</PageHero>
+
+	<section class="section" aria-labelledby="room-title">
+		<div class="wrap room">
+			<div class="room__media" data-reveal>
+				<Photo src="room-kitchen" alt="Cooks working at the grill seen through the dim private room window" ratio="4/5" sizes="(max-width: 900px) 92vw, 44vw" />
+				<Photo src="table-wine" alt="Glassware and folded napkins on a dark table" ratio="1/1" class="room__inset" sizes="(max-width: 900px) 44vw, 20vw" />
+			</div>
+			<div class="stack" style="--flow: var(--space-5)">
+				<p class="eyebrow">The room</p>
+				<h2 id="room-title">Teak, brass and <em class="display-italic">a window onto the coals</em></h2>
+				<ul class="ticks">
+					{ROOM.features.map((feature) => <li><Icon name="check" />{feature}</li>)}
+				</ul>
+				<div class="spend">
+					<p class="label">Minimum spend</p>
+					<ul>
+						{
+							ROOM.minimumSpend.map((m) => (
+								<li class="leader">
+									<span>{m.label}</span>
+									<span class="leader__dots" aria-hidden="true" />
+									<span class="leader__price">{formatRupiah(m.amount)}</span>
+								</li>
+							))
+						}
+					</ul>
+					<p class="hint">{ROOM.terms}</p>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<section class="section section--raised" id="menus" aria-labelledby="menus-title">
+		<div class="wrap">
+			<div class="section-head">
+				<div>
+					<p class="eyebrow">Menus</p>
+					<h2 id="menus-title">Three ways to <em class="display-italic">feed the table</em></h2>
+				</div>
+				<p class="muted section-head__aside">Prices per guest. Every menu can be made vegetarian, and we adapt for allergies with a week's notice.</p>
+			</div>
+			<div class="menus">
+				{
+					SET_MENUS.map((menu, index) => (
+						<article class:list={["set-menu", { "set-menu--feature": index === 1 }]} data-reveal>
+							{index === 1 && <p class="set-menu__flag">Most booked</p>}
+							<p class="set-menu__style">{menu.style}</p>
+							<h3>{menu.name}</h3>
+							<p class="set-menu__price">
+								{formatRupiah(menu.price)}
+								<span>per guest</span>
+							</p>
+							<ol>
+								{menu.courses.map((course) => (
+									<li>{course}</li>
+								))}
+							</ol>
+						</article>
+					))
+				}
+			</div>
+			<div class="drinks">
+				<p class="label">Drinks packages</p>
+				<ul>
+					{
+						DRINK_PACKAGES.map((d) => (
+							<li class="leader">
+								<span>{d.name}</span>
+								<span class="leader__dots" aria-hidden="true" />
+								<span class="leader__price">
+									{formatRupiah(d.price)} <small>{d.note}</small>
+								</span>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</div>
+	</section>
+
+	<section class="section" id="enquire" aria-labelledby="enquire-title">
+		<div class="wrap enquire">
+			<div class="enquire__intro stack" style="--flow: var(--space-5)">
+				<p class="eyebrow">Enquire</p>
+				<h2 id="enquire-title">Tell us about <em class="display-italic">your evening</em></h2>
+				<p class="muted">Our events team answers within one working day with availability, a proposed menu and a quote. Prefer to talk? Email <a href={`mailto:${SITE.eventsEmail}`}>{SITE.eventsEmail}</a>.</p>
+				<div class="estimate" aria-live="polite" data-estimate>
+					<p class="label">Live estimate</p>
+					<p class="estimate__num" data-estimate-num>Choose a menu and guests</p>
+					<p class="hint" data-estimate-note>We compare your food spend with the room's minimum for that day.</p>
+				</div>
+			</div>
+
+			<div>
+				<form class="enquiry" novalidate data-enquiry data-min-spend={minSpendData} data-menu-prices={menuPrices}>
+					<div class="form-alert" role="alert" tabindex="-1" data-error-summary hidden>
+						<p><strong>Please check a few details.</strong></p>
+						<ul data-error-list></ul>
+					</div>
+					<fieldset class="step">
+						<legend class="step__legend"><span class="step__num">1</span>The event</legend>
+						<div class="form-grid">
+							<div class="field">
+								<label for="pd-date">Date</label>
+								<input class="input" id="pd-date" name="date" type="date" required aria-describedby="pd-date-hint pd-date-error" />
+								<p class="hint" id="pd-date-hint">At least 3 days ahead; we are closed on Mondays.</p>
+								<p class="error" id="pd-date-error"></p>
+							</div>
+							<div class="field">
+								<label for="pd-guests">Guests</label>
+								<input class="input" id="pd-guests" name="guests" type="number" inputmode="numeric" min={ROOM.seated.min} max={ROOM.standing} value="12" required aria-describedby="pd-guests-hint pd-guests-error" />
+								<p class="hint" id="pd-guests-hint">{ROOM.seated.min} to {ROOM.seated.max} seated, up to {ROOM.standing} for a standing reception.</p>
+								<p class="error" id="pd-guests-error"></p>
+							</div>
+							<div class="field">
+								<label for="pd-session">Sitting</label>
+								<select class="input" id="pd-session" name="session">
+									<option value="dinner">Dinner, from 18:00</option>
+									<option value="brunch">Sunday brunch, from 11:00</option>
+									<option value="reception">Standing reception</option>
+								</select>
+							</div>
+							<div class="field">
+								<label for="pd-budget">Budget</label>
+								<select class="input" id="pd-budget" name="budget" required aria-describedby="pd-budget-error">
+									<option value="">Choose a range</option>
+									{BUDGETS.map((b) => <option value={b.value}>{b.label}</option>)}
+								</select>
+								<p class="error" id="pd-budget-error"></p>
+							</div>
+						</div>
+					</fieldset>
+
+					<fieldset class="step" aria-describedby="pd-menu-error">
+						<legend class="step__legend"><span class="step__num">2</span>Menu preference</legend>
+						<div class="choice-grid menu-choices">
+							{
+								SET_MENUS.map((menu) => (
+									<label class="choice">
+										<input type="radio" name="menu" value={menu.id} />
+										<span class="choice__card">
+											<span class="choice__title">{menu.name}</span>
+											<span class="choice__meta">{menu.style}, {formatRupiah(menu.price)}</span>
+										</span>
+									</label>
+								))
+							}
+							<label class="choice">
+								<input type="radio" name="menu" value="chef" />
+								<span class="choice__card">
+									<span class="choice__title">Let the chef decide</span>
+									<span class="choice__meta">We propose a menu to your budget</span>
+								</span>
+							</label>
+						</div>
+						<p class="error" id="pd-menu-error"></p>
+						<div class="field">
+							<label for="pd-occasion">Occasion</label>
+							<input class="input" id="pd-occasion" name="occasion" placeholder="Birthday dinner, team offsite, engagement" />
+						</div>
+					</fieldset>
+
+					<fieldset class="step">
+						<legend class="step__legend"><span class="step__num">3</span>Your details</legend>
+						<div class="form-grid">
+							<div class="field">
+								<label for="pd-name">Full name</label>
+								<input class="input" id="pd-name" name="name" autocomplete="name" required aria-describedby="pd-name-error" />
+								<p class="error" id="pd-name-error"></p>
+							</div>
+							<div class="field">
+								<label for="pd-company">Company (optional)</label>
+								<input class="input" id="pd-company" name="company" autocomplete="organization" />
+							</div>
+							<div class="field">
+								<label for="pd-email">Email</label>
+								<input class="input" id="pd-email" name="email" type="email" autocomplete="email" required aria-describedby="pd-email-error" />
+								<p class="error" id="pd-email-error"></p>
+							</div>
+							<div class="field">
+								<label for="pd-phone">Mobile number</label>
+								<input class="input" id="pd-phone" name="phone" type="tel" autocomplete="tel" placeholder="0812 3456 7890" required aria-describedby="pd-phone-error" />
+								<p class="error" id="pd-phone-error"></p>
+							</div>
+							<div class="field field--wide">
+								<label for="pd-notes">Anything we should know</label>
+								<textarea class="input" id="pd-notes" name="notes" rows="4" maxlength="600" placeholder="Dietary needs, a cake, speeches, timings"></textarea>
+							</div>
+						</div>
+					</fieldset>
+					<button class="btn btn--ember enquiry__submit" type="submit">Send enquiry <Icon name="arrow" /></button>
+				</form>
+
+				<div class="success" tabindex="-1" data-success hidden>
+					<span class="success__icon"><Icon name="checkCircle" size={28} /></span>
+					<h3 class="success__title">Enquiry received</h3>
+					<p class="muted">Thank you, <span data-s="name"></span>. In a live site our events team would reply to <span data-s="email"></span> within one working day. Reference <strong data-s="ref"></strong>.</p>
+					<dl class="success__list">
+						<div><dt>Date</dt><dd data-s="date"></dd></div>
+						<div><dt>Guests</dt><dd data-s="guests"></dd></div>
+						<div><dt>Menu</dt><dd data-s="menu"></dd></div>
+						<div><dt>Budget</dt><dd data-s="budget"></dd></div>
+						<div><dt>Estimate</dt><dd data-s="estimate"></dd></div>
+					</dl>
+					<div class="demo-note" role="note"><Icon name="info" /><p>{DEMO_NOTICE} Nothing was booked and no enquiry was sent.</p></div>
+					<div class="hero-actions">
+						<button class="btn btn--brass" type="button" data-again>Send another enquiry</button>
+						<a class="text-link" href={href("/menu/")}>Browse the menu <Icon name="arrow" /></a>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+</BaseLayout>
+
+<style>
+	.hero-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3) var(--space-5);
+	}
+
+	.room {
+		display: grid;
+		gap: var(--space-8);
+		align-items: center;
+	}
+
+	@media (min-width: 900px) {
+		.room {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.room__media {
+		position: relative;
+		padding-right: 16%;
+		padding-bottom: 14%;
+	}
+
+	.room__media > :global(.photo:first-child) {
+		border-radius: var(--radius-3);
+	}
+
+	.room__media :global(.room__inset) {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		width: 44%;
+		border: 6px solid var(--char-950);
+		border-radius: var(--radius-3);
+	}
+
+	.ticks {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.ticks li {
+		display: flex;
+		gap: var(--space-3);
+	}
+
+	.ticks :global(svg) {
+		flex: none;
+		margin-top: 3px;
+		color: var(--ember);
+	}
+
+	.spend,
+	.drinks {
+		display: grid;
+		gap: var(--space-3);
+		padding: var(--space-5);
+		border: var(--rule);
+		border-radius: var(--radius-3);
+		background: var(--char-900);
+	}
+
+	.spend ul,
+	.drinks ul {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.spend .leader,
+	.drinks .leader {
+		flex-wrap: wrap;
+	}
+
+	.drinks {
+		margin-top: var(--space-6);
+		background: var(--char-850);
+	}
+
+	.drinks small {
+		color: var(--smoke-400);
+		font-size: 0.8125rem;
+	}
+
+	.menus {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--space-5);
+	}
+
+	@media (max-width: 1000px) {
+		.menus {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (min-width: 640px) and (max-width: 1000px) {
+		.menus {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.set-menu--feature {
+			grid-column: 1 / -1;
+			order: -1;
+		}
+	}
+
+	.set-menu {
+		position: relative;
+		display: grid;
+		align-content: start;
+		gap: var(--space-3);
+		padding: var(--space-6) var(--space-5);
+		border: 1px solid rgb(201 164 106 / 0.25);
+		border-radius: var(--radius-3);
+		background: var(--char-850);
+		transition: transform var(--dur-3) var(--ease-out), border-color var(--dur-3);
+	}
+
+	.set-menu:hover {
+		transform: translateY(-3px);
+		border-color: var(--brass);
+	}
+
+	.set-menu--feature {
+		border-color: var(--ember);
+		background: linear-gradient(180deg, rgb(226 104 60 / 0.12), transparent 50%), var(--char-850);
+	}
+
+	.set-menu__flag {
+		position: absolute;
+		top: -12px;
+		left: var(--space-5);
+		padding: 2px 12px;
+		border-radius: var(--radius-pill);
+		background: var(--ember);
+		color: var(--char-950);
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+	}
+
+	.set-menu__style {
+		font-size: var(--step--1);
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--brass);
+	}
+
+	.set-menu__price {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		color: var(--brass);
+		padding-bottom: var(--space-3);
+		border-bottom: var(--rule);
+	}
+
+	.set-menu__price span {
+		font-family: var(--font-body);
+		font-size: var(--step--1);
+		color: var(--smoke-300);
+	}
+
+	.set-menu ol {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		padding-left: var(--space-5);
+		color: var(--cream-dim);
+	}
+
+	.set-menu li::marker {
+		color: var(--ember);
+		font-family: var(--font-display);
+	}
+
+	.enquire {
+		display: grid;
+		gap: var(--space-7);
+	}
+
+	@media (min-width: 1000px) {
+		.enquire {
+			grid-template-columns: 0.8fr 1.4fr;
+			align-items: start;
+		}
+
+		.enquire__intro {
+			position: sticky;
+			top: calc(var(--header-h) + var(--space-5));
+		}
+	}
+
+	.estimate {
+		display: grid;
+		gap: var(--space-2);
+		padding: var(--space-5);
+		border: var(--rule);
+		border-radius: var(--radius-3);
+		background: linear-gradient(135deg, rgb(226 104 60 / 0.1), transparent 60%), var(--char-900);
+	}
+
+	.estimate__num {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		color: var(--brass);
+	}
+
+	.enquiry {
+		display: grid;
+		gap: var(--space-5);
+	}
+
+	.enquiry[hidden] {
+		display: none;
+	}
+
+	.menu-choices {
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+	}
+
+	.enquiry__submit {
+		justify-self: start;
+		min-width: 220px;
+	}
+
+	@media (max-width: 520px) {
+		.enquiry__submit {
+			width: 100%;
+		}
+	}
+</style>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import { EMAIL_PATTERN, isoDate, normalisePhone, PHONE_PATTERN, parseIso } from "../../lib/reservations";
+	import { setFieldError } from "../../lib/ui";
+
+	const form = document.querySelector<HTMLFormElement>("[data-enquiry]")!;
+	const success = document.querySelector<HTMLElement>("[data-success]")!;
+	const summary = form.querySelector<HTMLElement>("[data-error-summary]")!;
+	const minSpend: number[] = JSON.parse(form.dataset.minSpend!);
+	const prices: Record<string, number> = JSON.parse(form.dataset.menuPrices!);
+	const field = <T extends HTMLElement>(name: string) => form.querySelector<T>(`[name="${name}"]`)!;
+	const date = field<HTMLInputElement>("date");
+	const guests = field<HTMLInputElement>("guests");
+	const budget = field<HTMLSelectElement>("budget");
+	const session = field<HTMLSelectElement>("session");
+	const name = field<HTMLInputElement>("name");
+	const email = field<HTMLInputElement>("email");
+	const phone = field<HTMLInputElement>("phone");
+	const menuError = form.querySelector<HTMLElement>("fieldset[aria-describedby='pd-menu-error']")!;
+
+	const now = new Date();
+	const earliest = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 3);
+	const latest = new Date(now.getFullYear() + 1, now.getMonth(), now.getDate());
+	date.min = isoDate(earliest);
+	date.max = isoDate(latest);
+
+	function minimumFor(iso: string, sitting: string): number | null {
+		if (!iso) return null;
+		const day = parseIso(iso).getDay();
+		if (day === 1) return null;
+		if (day === 0) return sitting === "brunch" ? minSpend[2] : minSpend[3];
+		return day === 5 || day === 6 ? minSpend[1] : minSpend[0];
+	}
+
+	function estimate() {
+		const menu = (form.querySelector<HTMLInputElement>('input[name="menu"]:checked')?.value ?? "") as string;
+		const count = Number(guests.value);
+		const num = document.querySelector<HTMLElement>("[data-estimate-num]")!;
+		const note = document.querySelector<HTMLElement>("[data-estimate-note]")!;
+		const min = minimumFor(date.value, session.value);
+		if (!prices[menu] || !(count > 0)) {
+			num.textContent = menu === "chef" ? "Quoted to your budget" : "Choose a menu and guests";
+			note.textContent = min ? `Minimum spend for that day: ${formatRupiah(min)}.` : "We compare your food spend with the room's minimum for that day.";
+			return "";
+		}
+		const food = prices[menu] * count;
+		num.textContent = formatRupiah(food);
+		note.textContent = min
+			? food >= min
+				? `Food for ${count} guests clears the ${formatRupiah(min)} minimum for that day. Drinks, 10% service and 10% PB1 tax are added.`
+				: `${formatRupiah(min - food)} below the ${formatRupiah(min)} minimum; drinks count toward it.`
+			: `Food for ${count} guests before drinks, 10% service and 10% PB1 tax.`;
+		return formatRupiah(food);
+	}
+
+	form.addEventListener("input", estimate);
+	form.addEventListener("change", estimate);
+	estimate();
+
+	function validate() {
+		const errors: { el: HTMLElement; focus: HTMLElement; message: string }[] = [];
+		const d = date.value ? parseIso(date.value) : null;
+		if (!d) errors.push({ el: date, focus: date, message: "Choose a date for your event" });
+		else if (d < earliest) errors.push({ el: date, focus: date, message: "Choose a date at least 3 days from today" });
+		else if (d > latest) errors.push({ el: date, focus: date, message: "We take enquiries up to a year ahead" });
+		else if (d.getDay() === 1) errors.push({ el: date, focus: date, message: "We are closed on Mondays; choose another day" });
+		else if (session.value === "brunch" && d.getDay() !== 0) errors.push({ el: date, focus: date, message: "Brunch is served on Sundays only" });
+		const g = Number(guests.value);
+		const max = session.value === "reception" ? 24 : 18;
+		if (!Number.isInteger(g) || g < 8 || g > max) errors.push({ el: guests, focus: guests, message: `Enter between 8 and ${max} guests for this sitting` });
+		if (!budget.value) errors.push({ el: budget, focus: budget, message: "Choose a budget range" });
+		const menu = form.querySelector<HTMLInputElement>('input[name="menu"]:checked');
+		if (!menu) errors.push({ el: menuError, focus: form.querySelector<HTMLElement>('input[name="menu"]')!, message: "Choose a menu, or let the chef decide" });
+		if (name.value.trim().length < 2) errors.push({ el: name, focus: name, message: "Enter your name" });
+		if (!EMAIL_PATTERN.test(email.value.trim())) errors.push({ el: email, focus: email, message: "Enter a valid email address" });
+		if (!PHONE_PATTERN.test(normalisePhone(phone.value))) errors.push({ el: phone, focus: phone, message: "Use an Indonesian number starting +62 or 0" });
+		return errors;
+	}
+
+	form.addEventListener("submit", (e) => {
+		e.preventDefault();
+		for (const el of [date, guests, budget, menuError, name, email, phone]) setFieldError(el, "");
+		const errors = validate();
+		if (errors.length) {
+			for (const error of errors) setFieldError(error.el, error.message);
+			summary.querySelector("ul")!.replaceChildren(
+				...errors.map((error) => {
+					const li = document.createElement("li");
+					const a = Object.assign(document.createElement("a"), { href: "#", textContent: error.message });
+					a.addEventListener("click", (ev) => {
+						ev.preventDefault();
+						error.focus.focus();
+					});
+					li.append(a);
+					return li;
+				}),
+			);
+			summary.hidden = false;
+			summary.focus();
+			return;
+		}
+		summary.hidden = true;
+		const menu = form.querySelector<HTMLInputElement>('input[name="menu"]:checked')!;
+		const set = (key: string, value: string) => (success.querySelector<HTMLElement>(`[data-s="${key}"]`)!.textContent = value);
+		set("name", name.value.trim().split(" ")[0]);
+		set("email", email.value.trim());
+		set("ref", `PD-${Math.random().toString(36).slice(2, 7).toUpperCase()}`);
+		set("date", new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(parseIso(date.value)) + `, ${session.selectedOptions[0].textContent}`);
+		set("guests", `${guests.value} guests`);
+		set("menu", menu.closest("label")!.querySelector(".choice__title")!.textContent ?? "");
+		set("budget", budget.selectedOptions[0].textContent ?? "");
+		set("estimate", estimate() || "Quoted by our events team");
+		form.hidden = true;
+		success.hidden = false;
+		success.focus();
+		success.scrollIntoView({ block: "start" });
+	});
+
+	success.querySelector("[data-again]")!.addEventListener("click", () => {
+		form.reset();
+		estimate();
+		success.hidden = true;
+		form.hidden = false;
+		date.focus();
+	});
+
+	for (const el of [name, email, phone, guests, date]) {
+		el.addEventListener("blur", () => {
+			if (!el.value || el.getAttribute("aria-invalid") !== "true") return;
+			const error = validate().find((x) => x.el === el);
+			setFieldError(el, error?.message ?? "");
+		});
+	}
+</script>

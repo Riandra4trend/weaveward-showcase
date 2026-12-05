@@ -1,0 +1,1001 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import Icon from "../../components/Icon.astro";
+import MenuItemRow from "../../components/MenuItemRow.astro";
+import PageHero from "../../components/PageHero.astro";
+import Photo from "../../components/Photo.astro";
+import { DESSERTS, DINNER, DRINKS, type MenuTab, TASTING } from "../../data/menu";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { MENU_ID, menuNode } from "../../lib/schema";
+
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Menu", path: "/menu/" },
+];
+const description =
+	"The Arang menu with prices: charcoal-grilled sate, iga bakar, Jimbaran fish, an 8-course tasting menu at Rp 1.150.000, arak cocktails, jamu and desserts.";
+
+const tabs: { id: string; label: string }[] = [
+	{ id: "dinner", label: "Dinner" },
+	{ id: "tasting", label: "Tasting menu" },
+	{ id: "drinks", label: "Drinks" },
+	{ id: "desserts", label: "Desserts" },
+];
+
+const itemPanels: { tab: MenuTab; photo: string; alt: string; caption: string }[] = [
+	{ tab: DINNER, photo: "fish-grill", alt: "A whole fish and chicken charring on a grill over open flame", caption: "Ikan bakar Jimbaran, grilled on the bone" },
+	{ tab: DRINKS, photo: "cocktail-coupe", alt: "A dark amber cocktail in a coupe on a bar top", caption: "Bara Negroni, arak rested on smoked cinnamon" },
+	{ tab: DESSERTS, photo: "dessert-meringue", alt: "A dessert of torched meringue, crumbs and caramel on a dark plate", caption: "Pastry by the grill: burnt sugar and coconut" },
+];
+
+const allPrices = [DINNER, DRINKS, DESSERTS].flatMap((t) => t.sections.flatMap((s) => s.items.map((i) => i.price)));
+---
+
+<BaseLayout title="Menu and Prices" description={description} pageType="WebPage" crumbs={crumbs} jsonLd={[menuNode()]} mainEntity={MENU_ID()} image="plating" imageAlt="A chef plating a dish in a dim kitchen">
+	<PageHero
+		crumbs={crumbs}
+		eyebrow="Menu"
+		title="Cooked over coals,"
+		accent="priced plainly"
+		lead={`Dishes from ${formatRupiah(Math.min(...allPrices))} to ${formatRupiah(Math.max(...allPrices))}; the eight-course tasting menu is ${formatRupiah(TASTING.price)} per guest. ${SITE.pricesNote}`}
+		photo="plating"
+		alt="A chef spooning sauce onto a plate in a dim kitchen"
+		position="50% 40%"
+	/>
+
+	<div class="menu-bar no-print" data-menu-bar>
+		<div class="wrap menu-bar__inner">
+			<div class="tabs" role="tablist" aria-label="Menu sections">
+				{
+					tabs.map((tab, index) => (
+						<button
+							class="tab"
+							type="button"
+							role="tab"
+							id={`tab-${tab.id}`}
+							aria-controls={tab.id}
+							aria-selected={index === 0 ? "true" : "false"}
+							tabindex={index === 0 ? 0 : -1}
+							data-tab={tab.id}
+						>
+							{tab.label}
+						</button>
+					))
+				}
+			</div>
+			<div class="menu-bar__tools">
+				<button class="tool-btn" type="button" aria-expanded="false" aria-controls="filters" data-filter-toggle>
+					<Icon name="filter" />
+					<span>Filters</span>
+					<span class="tool-btn__count" data-filter-count hidden>0</span>
+				</button>
+				<button class="tool-btn" type="button" data-print>
+					<Icon name="print" />
+					<span>Print</span>
+				</button>
+			</div>
+		</div>
+	</div>
+
+	<div class="filters-shell" data-filters-shell>
+		<div class="filters-scrim" data-filter-close></div>
+		<form class="filters wrap" id="filters" aria-label="Dietary filters" data-filters>
+			<div class="filters__head">
+				<p class="filters__title">Dietary filters</p>
+				<button class="filters__close" type="button" data-filter-close>
+					<Icon name="close" />
+					<span class="sr-only">Close filters</span>
+				</button>
+			</div>
+			<div class="filters__group">
+				<label class="toggle">
+					<input type="checkbox" name="veg" />
+					<span class="toggle__ui"><Icon name="leaf" size={16} />Vegetarian</span>
+				</label>
+				<label class="toggle">
+					<input type="checkbox" name="nonuts" />
+					<span class="toggle__ui"><Icon name="nut" size={16} />No nuts</span>
+				</label>
+				<label class="toggle">
+					<input type="checkbox" name="noseafood" />
+					<span class="toggle__ui"><Icon name="fish" size={16} />No seafood</span>
+				</label>
+			</div>
+			<fieldset class="filters__group filters__spice">
+				<legend class="label">Spice level</legend>
+				{
+					[
+						{ v: "3", l: "Any heat" },
+						{ v: "2", l: "Up to medium" },
+						{ v: "1", l: "Mild at most" },
+						{ v: "0", l: "Not spicy" },
+					].map((o) => (
+						<label class="toggle toggle--radio">
+							<input type="radio" name="spice" value={o.v} checked={o.v === "3"} />
+							<span class="toggle__ui">{o.l}</span>
+						</label>
+					))
+				}
+			</fieldset>
+			<div class="filters__foot">
+				<p class="filters__status" role="status" aria-live="polite" data-filter-status>Showing every dish</p>
+				<button class="btn btn--brass filters__reset" type="reset">Clear filters</button>
+				<button class="btn btn--ember filters__apply" type="button" data-filter-close>Show dishes</button>
+			</div>
+		</form>
+	</div>
+
+	<div class="menu-body">
+		<p class="print-only print-head">{SITE.name} · {SITE.address.streetAddress} · {SITE.telephone} · {SITE.pricesNote}</p>
+		{
+			itemPanels.map(({ tab, photo, alt, caption }, index) => (
+				<section class="panel wrap" id={tab.id} role="tabpanel" aria-labelledby={`tab-${tab.id}`} tabindex="0" hidden={index !== 0} data-panel={tab.id}>
+					<div class="panel__grid">
+						<div class="panel__main">
+							<header class="panel__head">
+								<h2>{tab.label}</h2>
+								<p class="muted">{tab.intro}</p>
+							</header>
+							{tab.sections.map((section) => (
+								<div class="menu-section" data-section>
+									<h3 class="menu-section__title">
+										<span>{section.name}</span>
+									</h3>
+									{section.note && <p class="menu-section__note">{section.note}</p>}
+									<ul class="menu-section__items">
+										{section.items.map((item) => (
+											<MenuItemRow item={item} />
+										))}
+									</ul>
+								</div>
+							))}
+							<div class="empty" data-empty hidden>
+								<Icon name="filter" size={28} />
+								<p class="empty__title">Nothing here matches those filters</p>
+								<p class="muted">Loosen the spice level or clear a filter. Our kitchen can adapt many dishes, so ask your server too.</p>
+								<button class="btn btn--brass" type="button" data-filter-reset>Clear filters</button>
+							</div>
+						</div>
+						<figure class="panel__aside no-print">
+							<Photo src={photo} alt={alt} ratio="4/5" sizes="(max-width: 900px) 92vw, 30vw" />
+							<figcaption>{caption}</figcaption>
+						</figure>
+					</div>
+				</section>
+			))
+		}
+		<section class="panel wrap" id="tasting" role="tabpanel" aria-labelledby="tab-tasting" tabindex="0" hidden data-panel="tasting">
+			<div class="panel__grid">
+				<div class="panel__main">
+					<header class="panel__head">
+						<h2>Tasting menu</h2>
+						<p class="muted">{TASTING.note}</p>
+					</header>
+					<div class="tasting-price">
+						<div>
+							<p class="label">{TASTING.name}</p>
+							<p class="tasting-price__num">{formatRupiah(TASTING.price)}<span> per guest</span></p>
+						</div>
+						<div>
+							<p class="label">Vegetarian version</p>
+							<p class="tasting-price__num">{formatRupiah(TASTING.vegetarianPrice)}<span> per guest</span></p>
+						</div>
+					</div>
+					<ol class="courses">
+						{
+							TASTING.courses.map((course, index) => (
+								<li>
+									<span class="courses__num">{String(index + 1).padStart(2, "0")}</span>
+									<div>
+										<h3>{course.name}</h3>
+										<p class="muted">{course.description}</p>
+									</div>
+								</li>
+							))
+						}
+					</ol>
+					<h3 class="menu-section__title"><span>Pairings</span></h3>
+					<ul class="menu-section__items">
+						{
+							TASTING.pairings.map((pairing) => (
+								<li class="pairing">
+									<div class="leader">
+										<span class="leader__name">{pairing.name}</span>
+										<span class="leader__dots" aria-hidden="true" />
+										<span class="leader__price">{formatRupiah(pairing.price)}</span>
+									</div>
+									<p class="muted">{pairing.description}</p>
+								</li>
+							))
+						}
+					</ul>
+					<a class="btn btn--ember tasting-cta no-print" href={href("/reserve/?seating=counter")}>Book the tasting menu <Icon name="arrow" /></a>
+				</div>
+				<figure class="panel__aside no-print">
+					<Photo src="chef-plating" alt="A chef's hands arranging a tasting course on a plate" ratio="4/5" sizes="(max-width: 900px) 92vw, 30vw" position="50% 60%" />
+					<figcaption>Every course is plated at the pass by the chef on duty</figcaption>
+				</figure>
+			</div>
+		</section>
+		<div class="legend wrap">
+			<p class="label">Key</p>
+			<ul>
+				<li><Icon name="sparkle" size={16} />House signature</li>
+				<li><Icon name="leaf" size={16} />Vegetarian or vegan</li>
+				<li><Icon name="chili" size={16} />Spice level, one to three chillies</li>
+				<li><Icon name="nut" size={16} />Contains nuts, including candlenut and peanut</li>
+				<li><Icon name="fish" size={16} />Contains fish or shellfish, including shrimp paste</li>
+			</ul>
+			<p class="muted">Tell your server about allergies before you order. Our kitchen handles nuts, shellfish, gluten and soy, so we cannot promise any dish is free of traces.</p>
+		</div>
+	</div>
+</BaseLayout>
+
+<style>
+	.menu-bar {
+		position: sticky;
+		top: var(--header-h);
+		z-index: 40;
+		background: rgb(18 16 16 / 0.92);
+		backdrop-filter: blur(12px);
+		border-block: var(--rule);
+	}
+
+	.menu-bar__inner {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+	}
+
+	.tabs {
+		display: flex;
+		gap: var(--space-1);
+		overflow-x: auto;
+		scrollbar-width: none;
+		margin-inline: calc(var(--space-2) * -1);
+	}
+
+	.tabs::-webkit-scrollbar {
+		display: none;
+	}
+
+	.tab {
+		position: relative;
+		flex: none;
+		min-height: 60px;
+		padding: 0 var(--space-4);
+		border: 0;
+		background: none;
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		color: var(--smoke-300);
+		cursor: pointer;
+		transition: color var(--dur-2) var(--ease-out);
+	}
+
+	.tab::after {
+		content: "";
+		position: absolute;
+		left: var(--space-4);
+		right: var(--space-4);
+		bottom: -1px;
+		height: 2px;
+		background: var(--ember);
+		transform: scaleX(0);
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+
+	.tab:hover {
+		color: var(--cream);
+	}
+
+	.tab[aria-selected="true"] {
+		color: var(--cream);
+		font-style: italic;
+	}
+
+	.tab[aria-selected="true"]::after {
+		transform: scaleX(1);
+	}
+
+	.menu-bar__tools {
+		display: flex;
+		gap: var(--space-2);
+		flex: none;
+	}
+
+	.tool-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: 44px;
+		padding: 0 var(--space-4);
+		border: 1px solid rgb(242 233 220 / 0.25);
+		border-radius: var(--radius-pill);
+		background: none;
+		font-size: var(--step--1);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		cursor: pointer;
+		transition: border-color var(--dur-1), background var(--dur-1), transform var(--dur-1);
+	}
+
+	.tool-btn:hover,
+	.tool-btn[aria-expanded="true"] {
+		border-color: var(--brass);
+		background: rgb(201 164 106 / 0.08);
+	}
+
+	.tool-btn:active {
+		transform: scale(0.97);
+	}
+
+	.tool-btn__count {
+		display: inline-grid;
+		place-items: center;
+		min-width: 22px;
+		height: 22px;
+		border-radius: var(--radius-pill);
+		background: var(--ember);
+		color: var(--char-950);
+		font-weight: 600;
+		font-size: 0.75rem;
+	}
+
+	.tool-btn__count[hidden] {
+		display: none;
+	}
+
+	/* Filters: an inline panel on wide screens, a bottom sheet on phones. */
+	.filters-shell {
+		display: grid;
+		grid-template-rows: 0fr;
+		transition: grid-template-rows var(--dur-3) var(--ease-out);
+		background: var(--char-900);
+		border-bottom: var(--rule-soft);
+	}
+
+	.filters-shell.is-open {
+		grid-template-rows: 1fr;
+	}
+
+	.filters-shell > .filters {
+		overflow: hidden;
+		min-height: 0;
+	}
+
+	.filters-shell:not(.is-open) .filters {
+		visibility: hidden;
+	}
+
+	.filters-scrim {
+		display: none;
+	}
+
+	.filters {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-4) var(--space-6);
+	}
+
+	.filters-shell.is-open .filters {
+		padding-block: var(--space-5);
+	}
+
+	.filters__head {
+		display: none;
+	}
+
+	.filters__group {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	.filters__spice legend {
+		float: left;
+		margin-right: var(--space-3);
+	}
+
+	.filters__foot {
+		display: flex;
+		align-items: center;
+		gap: var(--space-4);
+		margin-left: auto;
+	}
+
+	.filters__status {
+		font-size: var(--step--1);
+		color: var(--smoke-300);
+	}
+
+	.filters__apply {
+		display: none;
+	}
+
+	.toggle {
+		position: relative;
+		display: inline-flex;
+		cursor: pointer;
+	}
+
+	.toggle input {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		margin: 0;
+		cursor: pointer;
+	}
+
+	.toggle__ui {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: 44px;
+		padding: 0 var(--space-4);
+		border: 1px solid var(--char-600);
+		border-radius: var(--radius-pill);
+		font-size: 0.9375rem;
+		color: var(--cream-dim);
+		transition: border-color var(--dur-1), background var(--dur-1), color var(--dur-1), transform var(--dur-1);
+	}
+
+	.toggle:hover .toggle__ui {
+		border-color: var(--smoke-500);
+	}
+
+	.toggle input:checked + .toggle__ui {
+		border-color: var(--brass);
+		background: var(--brass);
+		color: var(--char-950);
+		font-weight: 500;
+	}
+
+	.toggle input:focus-visible + .toggle__ui {
+		outline: 2px solid var(--ember-hot);
+		outline-offset: 2px;
+	}
+
+	.toggle input:active + .toggle__ui {
+		transform: scale(0.97);
+	}
+
+	@media (max-width: 899px) {
+		.filters-shell {
+			position: fixed;
+			inset: 0;
+			z-index: 110;
+			display: block;
+			background: none;
+			border: 0;
+			pointer-events: none;
+		}
+
+		.filters-shell.is-open {
+			pointer-events: auto;
+		}
+
+		.filters-scrim {
+			display: block;
+			position: absolute;
+			inset: 0;
+			background: rgb(0 0 0 / 0.6);
+			opacity: 0;
+			transition: opacity var(--dur-3) var(--ease-out);
+		}
+
+		.filters-shell.is-open .filters-scrim {
+			opacity: 1;
+		}
+
+		.filters-shell > .filters {
+			position: absolute;
+			inset: auto 0 0;
+			width: 100%;
+			display: grid;
+			gap: var(--space-5);
+			max-height: 88vh;
+			overflow-y: auto;
+			padding: var(--space-5) var(--gutter) calc(var(--space-5) + env(safe-area-inset-bottom));
+			background: var(--char-900);
+			border-top: var(--rule);
+			border-radius: var(--radius-3) var(--radius-3) 0 0;
+			transform: translateY(100%);
+			transition: transform var(--dur-3) var(--ease-out), visibility 0s linear var(--dur-3);
+		}
+
+		.filters-shell.is-open > .filters {
+			transform: none;
+			transition: transform var(--dur-3) var(--ease-out);
+		}
+
+		.filters__head {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+		}
+
+		.filters__title {
+			font-family: var(--font-display);
+			font-size: var(--step-2);
+		}
+
+		.filters__close {
+			display: grid;
+			place-items: center;
+			width: 44px;
+			height: 44px;
+			border: 1px solid rgb(242 233 220 / 0.25);
+			border-radius: 50%;
+			background: none;
+			cursor: pointer;
+		}
+
+		.filters__spice legend {
+			float: none;
+			width: 100%;
+			margin-bottom: var(--space-2);
+		}
+
+		.filters__foot {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			margin: 0;
+		}
+
+		.filters__status {
+			grid-column: 1 / -1;
+		}
+
+		.filters__apply {
+			display: inline-flex;
+		}
+
+		.tool-btn span:not(.tool-btn__count) {
+			font-size: 0.875rem;
+		}
+	}
+
+	@media (max-width: 520px) {
+		.menu-bar__inner {
+			flex-direction: column;
+			align-items: stretch;
+			gap: 0;
+			padding-bottom: var(--space-2);
+		}
+
+		.tab {
+			min-height: 52px;
+			padding: 0 var(--space-3);
+			font-size: 1.0625rem;
+		}
+
+		.menu-bar__tools {
+			justify-content: flex-start;
+		}
+
+		.menu-bar__tools [data-print] {
+			display: none;
+		}
+	}
+
+	/* ---------- panels ---------- */
+	.menu-body {
+		padding-block: var(--space-8) var(--section);
+	}
+
+	.panel:focus-visible {
+		outline-offset: 8px;
+	}
+
+	.panel__grid {
+		display: grid;
+		gap: var(--space-8);
+	}
+
+	@media (min-width: 900px) {
+		.panel__grid {
+			grid-template-columns: minmax(0, 1fr) minmax(260px, 0.42fr);
+			align-items: start;
+		}
+
+		.panel__aside {
+			position: sticky;
+			top: calc(var(--header-h) + 90px);
+		}
+	}
+
+	@media (max-width: 899px) {
+		.panel__aside {
+			order: -1;
+		}
+
+		.panel__aside :global(.photo) {
+			aspect-ratio: 16 / 9 !important;
+		}
+	}
+
+	.panel__aside {
+		margin: 0;
+	}
+
+	.panel__aside :global(.photo) {
+		border-radius: var(--radius-3);
+	}
+
+	.panel__aside figcaption {
+		margin-top: var(--space-3);
+		font-family: var(--font-display);
+		font-style: italic;
+		color: var(--smoke-300);
+	}
+
+	.panel__head {
+		display: grid;
+		gap: var(--space-3);
+		margin-bottom: var(--space-6);
+	}
+
+	.panel__head .muted {
+		max-width: 60ch;
+	}
+
+	.menu-section + .menu-section {
+		margin-top: var(--space-7);
+	}
+
+	.menu-section[hidden] {
+		display: none;
+	}
+
+	.menu-section__title {
+		display: flex;
+		align-items: center;
+		gap: var(--space-4);
+		font-family: var(--font-body);
+		font-size: var(--step--1);
+		font-weight: 500;
+		letter-spacing: 0.22em;
+		text-transform: uppercase;
+		color: var(--ember);
+	}
+
+	.menu-section__title::after {
+		content: "";
+		flex: 1;
+		height: 1px;
+		background: rgb(201 164 106 / 0.35);
+	}
+
+	.menu-section__note {
+		margin-top: var(--space-2);
+		font-size: var(--step--1);
+		color: var(--smoke-400);
+	}
+
+	.menu-section__items {
+		margin: var(--space-2) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.pairing {
+		padding-block: var(--space-4);
+		border-bottom: var(--rule-soft);
+	}
+
+	.empty {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-3);
+		padding: var(--space-7) var(--space-6);
+		border: 1px dashed rgb(201 164 106 / 0.4);
+		border-radius: var(--radius-3);
+		color: var(--brass);
+	}
+
+	.empty[hidden] {
+		display: none;
+	}
+
+	.empty__title {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		color: var(--cream);
+	}
+
+	.tasting-price {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+		gap: var(--space-4);
+		padding: var(--space-5);
+		margin-bottom: var(--space-6);
+		border: var(--rule);
+		border-radius: var(--radius-3);
+		background: linear-gradient(135deg, rgb(226 104 60 / 0.1), transparent 60%);
+	}
+
+	.tasting-price__num {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		color: var(--brass);
+	}
+
+	.tasting-price__num span {
+		font-family: var(--font-body);
+		font-size: var(--step--1);
+		color: var(--smoke-300);
+	}
+
+	.courses {
+		display: grid;
+		margin: 0 0 var(--space-7);
+		padding: 0;
+		list-style: none;
+		counter-reset: course;
+	}
+
+	.courses li {
+		display: grid;
+		grid-template-columns: 56px 1fr;
+		gap: var(--space-4);
+		padding-block: var(--space-4);
+		border-bottom: 1px dotted rgb(201 164 106 / 0.35);
+	}
+
+	.courses__num {
+		font-family: var(--font-display);
+		font-style: italic;
+		font-size: var(--step-2);
+		color: var(--ember);
+		line-height: 1;
+	}
+
+	.courses h3 {
+		font-size: var(--step-1);
+		margin-bottom: var(--space-1);
+	}
+
+	.tasting-cta {
+		margin-top: var(--space-6);
+	}
+
+	.legend {
+		display: grid;
+		gap: var(--space-3);
+		margin-top: var(--space-8);
+		padding-top: var(--space-6);
+		border-top: var(--rule);
+	}
+
+	.legend ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-6);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		color: var(--cream-dim);
+	}
+
+	.legend li {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+
+	.legend :global(svg) {
+		color: var(--brass);
+	}
+
+	.print-only {
+		display: none;
+	}
+
+	@media print {
+		:global(.page-hero) {
+			min-height: 0 !important;
+			padding: 0 0 12px !important;
+		}
+
+		:global(.page-hero__media),
+		:global(.crumbs),
+		.filters-shell {
+			display: none !important;
+		}
+
+		:global(.page-hero h1),
+		:global(.page-hero .lead) {
+			color: #000 !important;
+		}
+
+		.print-only {
+			display: block;
+			font-size: 11px;
+			margin-bottom: 12px;
+		}
+
+		.menu-body {
+			padding: 0;
+		}
+
+		.panel[hidden] {
+			display: block !important;
+		}
+
+		.panel {
+			page-break-before: always;
+			width: 100%;
+		}
+
+		.panel:first-of-type {
+			page-break-before: auto;
+		}
+
+		.panel__grid {
+			display: block;
+		}
+
+		.menu-section__items,
+		.courses {
+			columns: 2;
+			column-gap: 32px;
+		}
+
+		.menu-section[hidden],
+		:global(.mi[hidden]) {
+			display: grid !important;
+		}
+
+		.menu-section[hidden] {
+			display: block !important;
+		}
+
+		.empty {
+			display: none !important;
+		}
+
+		.panel__head .muted,
+		.courses .muted,
+		.legend .muted,
+		.legend ul {
+			color: #333;
+		}
+	}
+</style>
+
+<script>
+	import { toast, trapFocus } from "../../lib/ui";
+
+	const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-tab]"));
+	const panels = Array.from(document.querySelectorAll<HTMLElement>("[data-panel]"));
+
+	function select(id: string, focus = false) {
+		for (const tab of tabs) {
+			const on = tab.dataset.tab === id;
+			tab.setAttribute("aria-selected", String(on));
+			tab.tabIndex = on ? 0 : -1;
+			if (on && focus) tab.focus();
+			if (on) tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+		}
+		for (const panel of panels) panel.hidden = panel.dataset.panel !== id;
+		history.replaceState(null, "", `#${id}`);
+		applyFilters();
+	}
+
+	tabs.forEach((tab, index) => {
+		tab.addEventListener("click", () => select(tab.dataset.tab!));
+		tab.addEventListener("keydown", (event) => {
+			const keys: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
+			let next = -1;
+			if (event.key in keys) next = (index + keys[event.key] + tabs.length) % tabs.length;
+			if (event.key === "Home") next = 0;
+			if (event.key === "End") next = tabs.length - 1;
+			if (next < 0) return;
+			event.preventDefault();
+			select(tabs[next].dataset.tab!, true);
+		});
+	});
+
+	// ---------- filters ----------
+	const form = document.querySelector<HTMLFormElement>("[data-filters]")!;
+	const shell = document.querySelector<HTMLElement>("[data-filters-shell]")!;
+	const toggle = document.querySelector<HTMLButtonElement>("[data-filter-toggle]")!;
+	const count = document.querySelector<HTMLElement>("[data-filter-count]")!;
+	const status = document.querySelector<HTMLElement>("[data-filter-status]")!;
+	const sheet = window.matchMedia("(max-width: 899px)");
+	let release: (() => void) | null = null;
+
+	function applyFilters() {
+		const data = new FormData(form);
+		const veg = data.has("veg");
+		const noNuts = data.has("nonuts");
+		const noSeafood = data.has("noseafood");
+		const maxSpice = Number(data.get("spice") ?? 3);
+		const active = [veg, noNuts, noSeafood, maxSpice < 3].filter(Boolean).length;
+		count.hidden = active === 0;
+		count.textContent = String(active);
+
+		const panel = panels.find((p) => !p.hidden);
+		let shown = 0;
+		let total = 0;
+		for (const p of panels) {
+			for (const section of Array.from(p.querySelectorAll<HTMLElement>("[data-section]"))) {
+				let visible = 0;
+				for (const item of Array.from(section.querySelectorAll<HTMLElement>("[data-item]"))) {
+					const ok =
+						(!veg || item.dataset.veg === "1") &&
+						(!noNuts || item.dataset.nuts === "0") &&
+						(!noSeafood || item.dataset.seafood === "0") &&
+						Number(item.dataset.spice) <= maxSpice;
+					item.hidden = !ok;
+					if (ok) visible += 1;
+					if (p === panel) {
+						total += 1;
+						if (ok) shown += 1;
+					}
+				}
+				section.hidden = visible === 0;
+			}
+			const empty = p.querySelector<HTMLElement>("[data-empty]");
+			if (empty) empty.hidden = p.querySelectorAll("[data-item]:not([hidden])").length > 0;
+		}
+		const noun = panel?.dataset.panel === "drinks" ? "drinks" : "dishes";
+		status.textContent =
+			panel?.dataset.panel === "tasting"
+				? "The tasting menu is set; tell us about dietary needs when you book"
+				: active === 0
+					? `Showing all ${total} ${noun}`
+					: `Showing ${shown} of ${total} ${noun}`;
+	}
+
+	function openFilters() {
+		shell.classList.add("is-open");
+		toggle.setAttribute("aria-expanded", "true");
+		if (sheet.matches) {
+			form.setAttribute("role", "dialog");
+			form.setAttribute("aria-modal", "true");
+			document.body.style.overflow = "hidden";
+			release = trapFocus(form);
+			form.querySelector<HTMLElement>("input")?.focus();
+		}
+	}
+
+	function closeFilters(returnFocus = true) {
+		shell.classList.remove("is-open");
+		toggle.setAttribute("aria-expanded", "false");
+		form.removeAttribute("role");
+		form.removeAttribute("aria-modal");
+		document.body.style.overflow = "";
+		release?.();
+		release = null;
+		if (returnFocus) toggle.focus();
+	}
+
+	toggle.addEventListener("click", () => (shell.classList.contains("is-open") ? closeFilters() : openFilters()));
+	shell.querySelectorAll("[data-filter-close]").forEach((el) => el.addEventListener("click", () => closeFilters()));
+	form.addEventListener("keydown", (event) => {
+		if (event.key === "Escape" && sheet.matches) closeFilters();
+	});
+	form.addEventListener("change", applyFilters);
+	form.addEventListener("reset", () => window.setTimeout(applyFilters));
+	document.querySelectorAll("[data-filter-reset]").forEach((button) =>
+		button.addEventListener("click", () => {
+			form.reset();
+			toast("Filters cleared");
+		}),
+	);
+
+	document.querySelector("[data-print]")?.addEventListener("click", () => window.print());
+
+	const initial = location.hash.slice(1);
+	if (tabs.some((tab) => tab.dataset.tab === initial)) select(initial);
+	else applyFilters();
+</script>

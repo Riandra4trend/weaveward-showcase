@@ -1,0 +1,737 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { QUESTIONS } from "../../lib/quiz";
+
+const path = "/skin-quiz/";
+const title = "Skin quiz: build your AM and PM routine";
+const description =
+	"Answer five questions about your skin type, concerns, sensitivity, sun exposure and time, and get a personalised morning and evening Seri Skin routine.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Skin quiz", path },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}>
+	<main id="main" class="quiz" data-quiz>
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+
+			<div class="quiz__layout" data-quiz-questions>
+				<aside class="quiz__side">
+					<div class="quiz__side-copy">
+						<p class="eyebrow">Skin quiz</p>
+						<h1 class="quiz__title">Your routine, <em>in five</em> questions</h1>
+						<p class="muted quiz__intro">About a minute. We match your answers to our range and lay out a morning and evening routine in the order you apply it. Cosmetic advice only; for a skin condition, see a doctor.</p>
+					</div>
+					<div class="quiz__photo">
+						<Photo src="m-mirror" alt="A woman with a headband checking her skin in a hand mirror on a sofa" ratio="4/3" position="55% 35%" sizes="(min-width: 1000px) 420px, 0px" widths={[420, 800]} />
+					</div>
+				</aside>
+
+				<form class="qcard" novalidate data-quiz-form>
+					<div class="qcard__progress">
+						<p class="qcard__count"><span data-q-index>1</span> of {QUESTIONS.length}</p>
+						<div class="qcard__bar" role="progressbar" aria-label="Quiz progress" aria-valuemin="1" aria-valuemax={QUESTIONS.length} aria-valuenow="1" data-q-bar>
+							<span style={`width:${100 / QUESTIONS.length}%`}></span>
+						</div>
+						<ol class="qcard__dots" aria-hidden="true">
+							{QUESTIONS.map((_, index) => <li class:list={{ "is-current": index === 0 }} />)}
+						</ol>
+					</div>
+
+					{
+						QUESTIONS.map((question, index) => (
+							<fieldset class="qstep" data-step={index} hidden={index !== 0} aria-describedby={`q-${question.id}-help q-${question.id}-error`}>
+								<legend class="qstep__title">{question.title}</legend>
+								<p class="qstep__help" id={`q-${question.id}-help`}>
+									{question.help}
+								</p>
+								<div class:list={["qopts", { "qopts--multi": question.multiple }]}>
+									{question.options.map((option) => (
+										<label class="qopt">
+											<input type={question.multiple ? "checkbox" : "radio"} name={question.id} value={option.value} />
+											<span class="qopt__mark" aria-hidden="true">
+												<Icon name="check" size={14} />
+											</span>
+											<span class="qopt__text">
+												<span class="qopt__label">{option.label}</span>
+												<span class="qopt__hint">{option.hint}</span>
+											</span>
+										</label>
+									))}
+								</div>
+								<p class="field-error qstep__error" id={`q-${question.id}-error`} aria-live="polite" />
+							</fieldset>
+						))
+					}
+
+					<div class="qcard__nav">
+						<button type="button" class="btn btn--ghost" data-q-back disabled><Icon name="arrow-left" /> Back</button>
+						<button type="submit" class="btn" data-q-next><span data-q-next-label>Next</span> <Icon name="arrow-right" /></button>
+					</div>
+				</form>
+			</div>
+
+			<section class="result" data-quiz-result hidden aria-labelledby="result-title" tabindex="-1">
+				<div class="result__head">
+					<p class="eyebrow">Your personalised routine</p>
+					<h2 class="result__title" id="result-title" data-r-headline></h2>
+					<p class="lede" data-r-summary></p>
+					<ul class="result__answers" data-r-answers></ul>
+				</div>
+				<div class="result__cols">
+					<div class="rcol rcol--am">
+						<h3 class="rcol__title"><Icon name="sun" size={22} /> Morning</h3>
+						<ol class="rsteps" data-r-am></ol>
+					</div>
+					<div class="rcol rcol--pm">
+						<h3 class="rcol__title"><Icon name="moon" size={22} /> Evening</h3>
+						<ol class="rsteps" data-r-pm></ol>
+					</div>
+				</div>
+				<div class="result__bar">
+					<div>
+						<p class="result__total"><span data-r-count></span> products, <strong class="price" data-r-total></strong></p>
+						<p class="muted result__note">Added at the smallest size. Products already in your bag are skipped.</p>
+					</div>
+					<div class="result__actions">
+						<button type="button" class="btn btn--ghost" data-q-restart><Icon name="return" /> Retake the quiz</button>
+						<button type="button" class="btn" data-r-add><Icon name="bag" /> Add the routine to bag</button>
+					</div>
+				</div>
+				<p class="result__more">Prefer a ready-made set? <a href={href("/routines/")}>Routine bundles save 15 to 18%</a>.</p>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.quiz {
+		padding-top: var(--s-5);
+	}
+
+	.quiz__layout {
+		display: grid;
+		gap: var(--s-5);
+		margin-top: var(--s-4);
+	}
+
+	.quiz__layout[hidden] {
+		display: none;
+	}
+
+	@media (min-width: 1000px) {
+		.quiz__layout {
+			grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+			gap: var(--s-8);
+			align-items: start;
+		}
+	}
+
+	.quiz__side {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.quiz__side-copy {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.quiz__title {
+		font-size: var(--step-5);
+	}
+
+	.quiz__photo {
+		display: none;
+		border-radius: var(--r-xl);
+		overflow: hidden;
+	}
+
+	@media (min-width: 1000px) {
+		.quiz__photo {
+			display: block;
+		}
+	}
+
+	@media (max-width: 699px) {
+		.quiz__intro {
+			display: none;
+		}
+
+		.quiz__title {
+			font-size: var(--step-4);
+		}
+	}
+
+	.qcard {
+		padding: clamp(var(--s-5), 4vw, var(--s-7));
+		border-radius: var(--r-xl);
+		background: var(--blush);
+	}
+
+	.qcard__progress {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		align-items: center;
+		gap: var(--s-4);
+		margin-bottom: var(--s-6);
+	}
+
+	.qcard__count {
+		font-weight: 500;
+		font-variant-numeric: tabular-nums;
+		font-size: var(--step--1);
+	}
+
+	.qcard__bar {
+		height: 8px;
+		border-radius: var(--r-pill);
+		background: rgb(255 255 255 / 0.7);
+		overflow: hidden;
+	}
+
+	.qcard__bar span {
+		display: block;
+		height: 100%;
+		border-radius: inherit;
+		background: var(--ink);
+		transition: width var(--d-3) var(--ease-out);
+	}
+
+	.qcard__dots {
+		display: none;
+	}
+
+	.qstep {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-width: 0;
+		animation: step-in var(--d-3) var(--ease-out);
+	}
+
+	@keyframes step-in {
+		from {
+			opacity: 0;
+			transform: translateX(16px);
+		}
+	}
+
+	.qstep.is-back {
+		animation-name: step-back;
+	}
+
+	@keyframes step-back {
+		from {
+			opacity: 0;
+			transform: translateX(-16px);
+		}
+	}
+
+	.qstep__title {
+		padding: 0;
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		line-height: 1.05;
+	}
+
+	.qstep__help {
+		margin: var(--s-3) 0 var(--s-5);
+		color: var(--muted);
+	}
+
+	.qopts {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	@media (min-width: 700px) {
+		.qopts {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.qopt {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		min-height: 72px;
+		padding: var(--s-4) var(--s-5);
+		border: 1.5px solid transparent;
+		border-radius: var(--r-lg);
+		background: var(--cream);
+		cursor: pointer;
+		transition:
+			border-color var(--d-2) var(--ease-out),
+			background-color var(--d-2) var(--ease-out),
+			transform var(--d-1) var(--ease-out),
+			box-shadow var(--d-2) var(--ease-out);
+	}
+
+	.qopt:hover {
+		border-color: var(--line-strong);
+		box-shadow: var(--shadow-1);
+	}
+
+	.qopt:active {
+		transform: scale(0.98);
+	}
+
+	.qopt input {
+		position: absolute;
+		opacity: 0;
+		width: 1px;
+		height: 1px;
+	}
+
+	.qopt__mark {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 26px;
+		height: 26px;
+		border-radius: 50%;
+		border: 1.5px solid var(--line-strong);
+		background: var(--white);
+		color: transparent;
+		transition: all var(--d-2) var(--ease-out);
+	}
+
+	.qopts--multi .qopt__mark {
+		border-radius: 8px;
+	}
+
+	.qopt:has(input:checked) {
+		border-color: var(--ink);
+		background: var(--white);
+	}
+
+	.qopt:has(input:checked) .qopt__mark {
+		background: var(--ink);
+		border-color: var(--ink);
+		color: var(--cream);
+	}
+
+	.qopt:has(input:focus-visible) {
+		outline: 2px solid var(--focus);
+		outline-offset: 3px;
+	}
+
+	.qopt:has(input:disabled) {
+		opacity: 0.45;
+		cursor: not-allowed;
+	}
+
+	.qopt__text {
+		display: grid;
+		gap: 2px;
+	}
+
+	.qopt__label {
+		font-weight: 500;
+	}
+
+	.qopt__hint {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.qstep__error {
+		margin-top: var(--s-3);
+	}
+
+	.qcard__nav {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+		margin-top: var(--s-6);
+		padding-top: var(--s-5);
+		border-top: 1px solid rgb(43 32 36 / 0.1);
+	}
+
+	.qcard__nav .btn[disabled] {
+		opacity: 0.4;
+	}
+
+	@media (max-width: 699px) {
+		.qcard {
+			margin-inline: calc(var(--gutter) * -0.5);
+			padding-bottom: var(--s-4);
+		}
+
+		.qcard__nav {
+			position: sticky;
+			bottom: 0;
+			margin-inline: calc(var(--s-5) * -1);
+			padding: var(--s-4) var(--s-5) calc(var(--s-4) + env(safe-area-inset-bottom));
+			background: var(--blush);
+			border-radius: 0 0 var(--r-xl) var(--r-xl);
+		}
+
+		.qcard__nav .btn {
+			flex: 1;
+		}
+	}
+
+	/* result */
+	.result {
+		margin-top: var(--s-5);
+		outline: none;
+	}
+
+	.result[hidden] {
+		display: none;
+	}
+
+	.result__head {
+		display: grid;
+		gap: var(--s-3);
+		max-width: 820px;
+		animation: step-in var(--d-3) var(--ease-out);
+	}
+
+	.result__title {
+		font-size: var(--step-5);
+	}
+
+	.result__answers {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: var(--s-2) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.result__cols {
+		display: grid;
+		gap: var(--s-5);
+		margin-top: var(--s-7);
+	}
+
+	@media (min-width: 900px) {
+		.result__cols {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.rcol {
+		padding: var(--s-5);
+		border-radius: var(--r-xl);
+		background: var(--sand);
+	}
+
+	.rcol--am {
+		background: var(--blush);
+	}
+
+	.rcol--pm {
+		background: var(--sage-soft);
+	}
+
+	.rcol__title {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-bottom: var(--s-4);
+		font-family: var(--font-display);
+		font-weight: 400;
+		font-size: var(--step-3);
+	}
+
+	.rsteps {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.rsteps :global(.rstep) {
+		display: grid;
+		grid-template-columns: 72px 1fr;
+		gap: var(--s-4);
+		align-items: start;
+		padding: var(--s-3);
+		border-radius: var(--r-lg);
+		background: var(--white);
+		animation: step-in var(--d-3) var(--ease-out) both;
+	}
+
+	.rsteps :global(.rstep__img) {
+		position: relative;
+		display: block;
+		border-radius: var(--r-sm);
+		overflow: hidden;
+		aspect-ratio: 4/5;
+		background: var(--blush);
+	}
+
+	.rsteps :global(.rstep__img img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.rsteps :global(.rstep__num) {
+		position: absolute;
+		top: 4px;
+		left: 4px;
+		display: grid;
+		place-items: center;
+		width: 24px;
+		height: 24px;
+		border-radius: 50%;
+		background: var(--ink);
+		color: var(--cream);
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+
+	.rsteps :global(.rstep__cat) {
+		font-size: 0.75rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--sage-deep);
+		font-weight: 500;
+	}
+
+	.rsteps :global(.rstep__name) {
+		display: inline-block;
+		padding-block: 2px;
+		font-weight: 500;
+		text-decoration: none;
+		line-height: 1.3;
+	}
+
+	.rsteps :global(.rstep__name:hover) {
+		text-decoration: underline;
+	}
+
+	.rsteps :global(.rstep__why) {
+		margin-top: 2px;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.rsteps :global(.rstep__note) {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		margin-top: var(--s-2);
+		padding: 0.15rem 0.6rem;
+		border-radius: var(--r-pill);
+		background: var(--sand);
+		font-size: 0.8rem;
+	}
+
+	.result__bar {
+		position: sticky;
+		bottom: var(--s-3);
+		z-index: 20;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-4);
+		margin-top: var(--s-5);
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-xl);
+		background: var(--white);
+		box-shadow: var(--shadow-2);
+	}
+
+	.result__total {
+		font-size: var(--step-1);
+	}
+
+	.result__note {
+		font-size: var(--step--1);
+	}
+
+	.result__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	@media (max-width: 699px) {
+		.result__actions {
+			width: 100%;
+			flex-direction: column-reverse;
+		}
+
+		.result__actions .btn {
+			width: 100%;
+		}
+	}
+
+	.result__more {
+		margin-top: var(--s-5);
+		color: var(--muted);
+	}
+</style>
+
+<script>
+	import { addMany, catalog, escapeHtml, readBag, rupiah } from "../../lib/bag";
+	import { iconSvg } from "../../lib/icons";
+	import { buildRoutine, QUESTIONS, type QuizAnswers, routineProducts, type RoutineStep, SAMPLE_ANSWERS } from "../../lib/quiz";
+	import { openBag, toast } from "../../lib/ui";
+
+	const root = document.querySelector<HTMLElement>("[data-quiz]")!;
+	const form = root.querySelector<HTMLFormElement>("[data-quiz-form]")!;
+	const questionsView = root.querySelector<HTMLElement>("[data-quiz-questions]")!;
+	const resultView = root.querySelector<HTMLElement>("[data-quiz-result]")!;
+	const steps = Array.from(form.querySelectorAll<HTMLFieldSetElement>("[data-step]"));
+	const back = form.querySelector<HTMLButtonElement>("[data-q-back]")!;
+	const nextLabel = form.querySelector<HTMLElement>("[data-q-next-label]")!;
+	const indexEl = form.querySelector<HTMLElement>("[data-q-index]")!;
+	const bar = form.querySelector<HTMLElement>("[data-q-bar]")!;
+	let current = 0;
+	let routineSlugs: string[] = [];
+
+	const values = (name: string): string[] =>
+		Array.from(form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]:checked`)).map((input) => input.value);
+
+	function show(index: number, direction: "forward" | "back" = "forward"): void {
+		current = index;
+		steps.forEach((step, i) => {
+			step.hidden = i !== index;
+			step.classList.toggle("is-back", direction === "back");
+		});
+		back.disabled = index === 0;
+		nextLabel.textContent = index === steps.length - 1 ? "See my routine" : "Next";
+		indexEl.textContent = String(index + 1);
+		bar.setAttribute("aria-valuenow", String(index + 1));
+		(bar.firstElementChild as HTMLElement).style.width = `${((index + 1) / steps.length) * 100}%`;
+	}
+
+	function limitMulti(): void {
+		for (const question of QUESTIONS) {
+			if (!question.multiple) continue;
+			const inputs = Array.from(form.querySelectorAll<HTMLInputElement>(`input[name="${question.id}"]`));
+			const full = inputs.filter((input) => input.checked).length >= question.multiple;
+			inputs.forEach((input) => (input.disabled = full && !input.checked));
+		}
+	}
+
+	form.addEventListener("change", (event) => {
+		limitMulti();
+		const step = steps[current];
+		const error = step.querySelector<HTMLElement>(".qstep__error");
+		if (error) error.textContent = "";
+		const input = event.target as HTMLInputElement;
+		// Single-choice questions move on by themselves after a short beat.
+		if (input.type === "radio" && current < steps.length - 1) {
+			window.setTimeout(() => {
+				if (steps[current] === step) {
+					show(current + 1);
+					steps[current].querySelector<HTMLInputElement>("input:checked, input")?.focus({ preventScroll: true });
+				}
+			}, 260);
+		}
+	});
+
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const question = QUESTIONS[current];
+		const step = steps[current];
+		if (!values(question.id).length) {
+			const error = step.querySelector<HTMLElement>(".qstep__error");
+			if (error) error.innerHTML = `${iconSvg("alert", 16)} ${question.multiple ? "Choose at least one, up to two." : "Choose one answer to continue."}`;
+			step.querySelector<HTMLInputElement>("input")?.focus();
+			return;
+		}
+		if (current < steps.length - 1) {
+			show(current + 1);
+			steps[current].querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+			return;
+		}
+		const answers: QuizAnswers = {
+			skin: values("skin")[0] as QuizAnswers["skin"],
+			concerns: values("concerns") as QuizAnswers["concerns"],
+			sensitivity: values("sensitivity")[0] as QuizAnswers["sensitivity"],
+			exposure: values("exposure")[0] as QuizAnswers["exposure"],
+			minutes: values("minutes")[0] as QuizAnswers["minutes"],
+		};
+		renderResult(answers);
+	});
+
+	back.addEventListener("click", () => {
+		if (current > 0) show(current - 1, "back");
+		steps[current].querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
+	});
+
+	function stepHtml(step: RoutineStep, index: number): string {
+		const product = catalog().products[step.slug];
+		if (!product) return "";
+		const note = step.note ? `<span class="rstep__note">${iconSvg("clock", 14)} ${escapeHtml(step.note)}</span>` : "";
+		return `<li class="rstep" style="animation-delay:${index * 70}ms">
+			<a class="rstep__img" href="${product.url}" tabindex="-1" aria-hidden="true"><img src="${product.image}" alt="" width="72" height="90" loading="lazy" /><span class="rstep__num">${index + 1}</span></a>
+			<div>
+				<p class="rstep__cat">Step ${index + 1}, ${escapeHtml(product.category)}</p>
+				<a class="rstep__name" href="${product.url}">${escapeHtml(product.name)}</a>
+				<p class="rstep__why">${escapeHtml(step.why)}</p>
+				${note}
+				<p class="visually-hidden">From ${rupiah(product.sizes[0].price)}</p>
+			</div>
+		</li>`;
+	}
+
+	function renderResult(answers: QuizAnswers): void {
+		const routine = buildRoutine(answers);
+		routineSlugs = routineProducts(routine);
+		const data = catalog();
+		resultView.querySelector("[data-r-headline]")!.textContent = routine.headline;
+		resultView.querySelector("[data-r-summary]")!.textContent = routine.summary;
+		resultView.querySelector("[data-r-am]")!.innerHTML = routine.am.map(stepHtml).join("");
+		resultView.querySelector("[data-r-pm]")!.innerHTML = routine.pm.map(stepHtml).join("");
+		const labels = QUESTIONS.flatMap((question) => {
+			const raw = answers[question.id];
+			const list = Array.isArray(raw) ? raw : [raw];
+			return list.map((value) => question.options.find((option) => option.value === value)?.label ?? value);
+		});
+		resultView.querySelector("[data-r-answers]")!.innerHTML = labels.map((label) => `<li class="chip chip--sand">${escapeHtml(label)}</li>`).join("");
+		const total = routineSlugs.reduce((sum, slug) => sum + (data.products[slug]?.sizes[0].price ?? 0), 0);
+		resultView.querySelector("[data-r-count]")!.textContent = String(routineSlugs.length);
+		resultView.querySelector("[data-r-total]")!.textContent = rupiah(total);
+		questionsView.hidden = true;
+		resultView.hidden = false;
+		resultView.focus({ preventScroll: true });
+		window.scrollTo({ top: 0, behavior: "auto" });
+	}
+
+	resultView.querySelector("[data-r-add]")!.addEventListener("click", () => {
+		const before = readBag().lines.length;
+		const added = addMany(routineSlugs);
+		const skipped = routineSlugs.length - added;
+		toast(
+			added
+				? `${added} routine ${added === 1 ? "product" : "products"} added to your bag${skipped ? `, ${skipped} already there` : ""}`
+				: "Your whole routine is already in your bag",
+			added ? "success" : "info",
+		);
+		if (before !== readBag().lines.length || !added) openBag();
+	});
+
+	resultView.querySelector("[data-q-restart]")!.addEventListener("click", () => {
+		form.reset();
+		limitMulti();
+		resultView.hidden = true;
+		questionsView.hidden = false;
+		show(0, "back");
+		steps[0].querySelector<HTMLInputElement>("input")?.focus();
+	});
+
+	/** Fills the sample answers and shows the routine; used by page captures. */
+	(window as unknown as { seriQuizDemo: () => void }).seriQuizDemo = () => renderResult(SAMPLE_ANSWERS);
+
+	show(0);
+</script>

@@ -1,0 +1,39 @@
+---
+/** Inline SVG of a flavour's botanical illustration, drawn from the same shapes as the can label. */
+import { ILLUSTRATIONS } from "../data/botanicals";
+import type { FlavorSlug } from "../data/flavors";
+
+interface Props {
+	flavor: FlavorSlug;
+	size?: number;
+	class?: string;
+	label?: string;
+}
+
+const { flavor, size = 200, class: className, label } = Astro.props;
+const shapes = ILLUSTRATIONS[flavor];
+---
+
+<svg
+	class:list={["botanical", className]}
+	width={size}
+	height={size}
+	viewBox="0 0 200 200"
+	role={label ? "img" : undefined}
+	aria-label={label}
+	aria-hidden={label ? undefined : "true"}
+	stroke-linecap="round"
+	stroke-linejoin="round"
+>
+	{
+		shapes.map((shape) => (
+			<path
+				d={shape.d}
+				fill={shape.fill ?? "none"}
+				stroke={shape.stroke}
+				stroke-width={shape.stroke ? (shape.width ?? 2) : undefined}
+				opacity={shape.opacity}
+			/>
+		))
+	}
+</svg>

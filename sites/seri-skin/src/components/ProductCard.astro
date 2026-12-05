@@ -1,0 +1,268 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { categoryLabel, fromPrice, type Product, productPath, ratingOf } from "../data/products";
+import Icon from "./Icon.astro";
+import Photo from "./Photo.astro";
+import Stars from "./Stars.astro";
+
+interface Props {
+	product: Product;
+	sizes?: string;
+	/** Heading level for the product name. */
+	level?: "h2" | "h3";
+	/** Adds the attributes the shop filters read. */
+	filterable?: boolean;
+	eager?: boolean;
+}
+
+const { product, sizes = "(min-width: 1100px) 300px, (min-width: 700px) 33vw, 50vw", level = "h3", filterable = false, eager = false } = Astro.props;
+const rating = ratingOf(product);
+const price = fromPrice(product);
+const smallest = product.sizes.find((size) => size.price === price) ?? product.sizes[0];
+const Heading = level;
+const tones: Record<Product["category"], string> = {
+	cleanser: "blush",
+	toner: "sage",
+	serum: "sand",
+	moisturiser: "blush",
+	sunscreen: "sand",
+	mask: "sage",
+};
+const ingredientNames = product.keyIngredients.map((item) => item.slug).join(" ");
+const searchText = [product.name, product.tagline, categoryLabel(product.category), ...product.keyIngredients.map((item) => item.slug.replace(/-/g, " ")), product.inci]
+	.join(" ")
+	.toLowerCase();
+---
+
+<article
+	class:list={["pcard", `pcard--${tones[product.category]}`]}
+	data-product-card={filterable ? "" : undefined}
+	data-concerns={filterable ? product.concerns.join(" ") : undefined}
+	data-skin={filterable ? product.skinTypes.join(" ") : undefined}
+	data-category={filterable ? product.category : undefined}
+	data-ingredients={filterable ? ingredientNames : undefined}
+	data-price={filterable ? price : undefined}
+	data-rating={filterable ? rating.value : undefined}
+	data-popularity={filterable ? rating.count : undefined}
+	data-launched={filterable ? product.launched : undefined}
+	data-search={filterable ? searchText : undefined}
+>
+	<a class="pcard__media" href={href(productPath(product))} tabindex="-1" aria-hidden="true">
+		<Photo src={product.photo} alt="" ratio="4/5" position={product.photoPos} sizes={sizes} widths={[320, 560, 800]} eager={eager} />
+		{product.badge && <span class:list={["pcard__badge", { "pcard__badge--new": product.badge === "New" }]}>{product.badge}</span>}
+	</a>
+	<div class="pcard__body">
+		<p class="pcard__cat">{categoryLabel(product.category)}</p>
+		<Heading class="pcard__name"><a href={href(productPath(product))}>{product.name}</a></Heading>
+		<p class="pcard__tag">{product.tagline}</p>
+		<Stars value={rating.value} count={rating.count} />
+		<div class="pcard__foot">
+			<p class="price">
+				{product.sizes.length > 1 && <span class="pcard__from">From</span>}
+				{formatRupiah(price)}
+			</p>
+			<button
+				class="pcard__add"
+				type="button"
+				data-quick-add
+				data-slug={product.slug}
+				data-size={smallest.label}
+				aria-label={`Add ${product.name}, ${smallest.label}, to bag`}
+			>
+				<Icon name="plus" size={18} />
+				<span>Add</span>
+			</button>
+		</div>
+	</div>
+</article>
+
+<style>
+	.pcard {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	.pcard__media {
+		position: relative;
+		display: block;
+		border-radius: var(--r-lg);
+		overflow: hidden;
+		isolation: isolate;
+	}
+
+	.pcard__media :global(.photo) {
+		background: var(--blush);
+	}
+
+	.pcard--sage .pcard__media :global(.photo) {
+		background: var(--sage-soft);
+	}
+
+	.pcard--sand .pcard__media :global(.photo) {
+		background: var(--sand);
+	}
+
+	.pcard__media :global(img) {
+		transition: transform 700ms var(--ease-out);
+	}
+
+	.pcard:hover .pcard__media :global(img) {
+		transform: scale(1.04);
+	}
+
+	.pcard__badge {
+		position: absolute;
+		top: var(--s-3);
+		left: var(--s-3);
+		padding: 0.3rem 0.7rem;
+		border-radius: var(--r-pill);
+		background: var(--cream);
+		font-size: 0.8rem;
+		font-weight: 500;
+	}
+
+	.pcard__badge--new {
+		background: var(--sage);
+	}
+
+	.pcard__body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-1);
+		flex: 1;
+		padding: var(--s-4) var(--s-1) 0;
+	}
+
+	.pcard__cat {
+		font-size: 0.8rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--sage-deep);
+		font-weight: 500;
+	}
+
+	.pcard__name {
+		font-family: var(--font-body);
+		font-weight: 500;
+		font-size: var(--step-0);
+		line-height: 1.3;
+	}
+
+	.pcard__name a {
+		display: inline-block;
+		padding-block: 2px;
+		text-decoration: none;
+	}
+
+	.pcard__name a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		border-radius: var(--r-lg);
+	}
+
+	.pcard__name a:focus-visible {
+		outline: none;
+	}
+
+	.pcard__name a:focus-visible::after {
+		outline: 2px solid var(--focus);
+		outline-offset: 4px;
+	}
+
+	.pcard__tag {
+		color: var(--muted);
+		font-size: var(--step--1);
+		line-height: 1.45;
+		margin-bottom: var(--s-1);
+	}
+
+	.pcard__foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
+		margin-top: auto;
+		padding-top: var(--s-3);
+	}
+
+	.pcard__from {
+		display: block;
+		font-size: 0.75rem;
+		font-weight: 400;
+		color: var(--muted);
+		line-height: 1.1;
+	}
+
+	.pcard__add {
+		position: relative;
+		z-index: 2;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-height: 44px;
+		padding: 0 var(--s-4) 0 var(--s-3);
+		border: 1.5px solid var(--ink);
+		border-radius: var(--r-pill);
+		background: transparent;
+		font-weight: 500;
+		font-size: var(--step--1);
+		transition:
+			background-color var(--d-2) var(--ease-out),
+			color var(--d-2) var(--ease-out),
+			transform var(--d-1) var(--ease-out);
+	}
+
+	.pcard__add:hover {
+		background: var(--ink);
+		color: var(--cream);
+	}
+
+	.pcard__add:active {
+		transform: scale(0.95);
+	}
+
+	.pcard__add.is-added {
+		background: var(--sage);
+		border-color: var(--sage);
+		color: var(--ink);
+	}
+
+	@media (max-width: 480px) {
+		.pcard__foot {
+			flex-direction: column;
+			align-items: stretch;
+		}
+
+		.pcard__add {
+			justify-content: center;
+		}
+	}
+</style>
+
+<script>
+	import { addProduct, catalog } from "../lib/bag";
+	import { iconSvg } from "../lib/icons";
+	import { openBag, toast } from "../lib/ui";
+
+	document.addEventListener("click", (event) => {
+		const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-quick-add]");
+		if (!button) return;
+		const slug = button.dataset.slug ?? "";
+		const size = button.dataset.size ?? "";
+		addProduct(slug, size);
+		const name = catalog().products[slug]?.name ?? "Product";
+		const original = button.innerHTML;
+		button.classList.add("is-added");
+		button.innerHTML = `${iconSvg("check", 18)}<span>Added</span>`;
+		window.setTimeout(() => {
+			button.classList.remove("is-added");
+			button.innerHTML = original;
+		}, 1600);
+		toast(`${name} (${size}) added to your bag`);
+		if (window.matchMedia("(min-width: 900px)").matches) openBag();
+	});
+</script>

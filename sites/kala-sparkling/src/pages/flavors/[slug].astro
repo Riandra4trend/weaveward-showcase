@@ -1,0 +1,1198 @@
+---
+import { getImage } from "astro:assets";
+import { breadcrumbNode, formatRupiah, href, nodeId, productNode, webPageNode } from "@showcase/seo";
+import Botanical from "../../components/Botanical.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import CanImage from "../../components/CanImage.astro";
+import Icon from "../../components/Icon.astro";
+import { canRender } from "../../data/cans";
+import { FLAVORS, type Flavor, VOLUME_ML } from "../../data/flavors";
+import { PACKS } from "../../data/products";
+import { POLICY } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export function getStaticPaths() {
+	return FLAVORS.map((flavor) => ({ params: { slug: flavor.slug }, props: { flavor } }));
+}
+
+interface Props {
+	flavor: Flavor;
+}
+
+const { flavor } = Astro.props;
+const path = `/flavors/${flavor.slug}/`;
+const title = `${flavor.name} Sparkling, ${flavor.english} | Kala Sparkling`;
+const description = `Kala ${flavor.name}: ${flavor.english.toLowerCase()} sparkling drink, ${flavor.kcal} kcal and ${flavor.sugar} g sugar per ${VOLUME_ML} ml can. From Rp 19.000, 6 and 12-packs available.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Shop", path: "/shop/" },
+	{ name: flavor.name, path },
+];
+const front = await getImage({ src: canRender(flavor.slug), width: 900, format: "webp" });
+const side = await getImage({ src: canRender(flavor.slug, "side"), width: 900, format: "webp" });
+const others = FLAVORS.filter((candidate) => candidate.slug !== flavor.slug);
+const single = PACKS[0];
+const nutrition: [string, string][] = [
+	["Energy", `${flavor.kcal} kcal`],
+	["Total fat", "0 g"],
+	["Protein", "0 g"],
+	["Total carbohydrate", `${flavor.carbs} g`],
+	["Total sugars", `${flavor.sugar} g`],
+	["Sodium", `${flavor.sodium} mg`],
+	["Caffeine", "0 mg"],
+];
+
+const jsonLd = [
+	webPageNode({
+		type: "ItemPage",
+		path,
+		name: title,
+		description,
+		image: front.src,
+		mainEntity: nodeId(path, "product"),
+		hasBreadcrumb: true,
+	}),
+	breadcrumbNode(path, crumbs),
+	productNode({
+		path,
+		name: `Kala ${flavor.name} Sparkling Drink 330 ml`,
+		description: flavor.summary,
+		images: [front.src, side.src],
+		sku: `KALA-${flavor.slug.toUpperCase()}-330`,
+		brand: "Kala Sparkling",
+		category: "Sparkling botanical drinks",
+		price: single?.price ?? 19000,
+		priceValidUntil: "2027-12-31",
+		extra: {
+			additionalProperty: [
+				{ "@type": "PropertyValue", name: "Calories", value: flavor.kcal, unitText: "kcal per can" },
+				{ "@type": "PropertyValue", name: "Sugar", value: flavor.sugar, unitCode: "GRM", unitText: "g per can" },
+				{ "@type": "PropertyValue", name: "Volume", value: VOLUME_ML, unitCode: "MLT", unitText: "ml" },
+				{ "@type": "PropertyValue", name: "Caffeine", value: 0, unitText: "mg" },
+			],
+			flavor: flavor.english,
+		},
+	}),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={front.src} imageAlt={`A can of Kala ${flavor.name}`} type="product" accent={{ color: flavor.color, ink: flavor.ink }}>
+	<main id="main" class="flavor" style={`--c:${flavor.color};--d:${flavor.deep};--l:${flavor.light};--k:${flavor.ink}`}>
+		<div class="container flavor__crumbs">
+			<Breadcrumbs crumbs={crumbs} />
+		</div>
+
+		<section class="container flavor__top" aria-labelledby="flavor-title">
+			<div class="viewer" data-viewer data-flavor={flavor.slug}>
+				<div class="viewer__bg" aria-hidden="true"></div>
+				<p class="viewer__word" aria-hidden="true">{flavor.name.split(" ")[0]}</p>
+				<div class="viewer__poster">
+					<CanImage subject={flavor.slug} alt={`A can of Kala ${flavor.name}, front of the label`} sizes="(max-width: 1023px) 50vw, 300px" eager widths={[320, 480, 640]} />
+				</div>
+				<canvas
+					class="viewer__canvas"
+					data-viewer-canvas
+					tabindex="0"
+					role="img"
+					aria-label={`3D model of a Kala ${flavor.name} can. Drag or use the arrow keys to turn it, plus and minus to zoom.`}
+				></canvas>
+				<p class="viewer__status" data-viewer-status aria-live="polite">
+					<span class="viewer__spinner" aria-hidden="true"></span>Loading the 3D can
+				</p>
+				<div class="viewer__bar">
+					<p class="viewer__hint"><Icon name="rotate" size={18} /> Drag to turn, scroll or pinch to zoom</p>
+					<div class="viewer__tools" role="group" aria-label="Viewer controls">
+						<button class="icon-btn" type="button" data-viewer-action="turn" aria-label="Turn the can a quarter"><Icon name="rotate" /></button>
+						<button class="icon-btn" type="button" data-viewer-action="zoom-out" aria-label="Zoom out"><Icon name="zoom-out" /></button>
+						<button class="icon-btn" type="button" data-viewer-action="zoom-in" aria-label="Zoom in"><Icon name="zoom-in" /></button>
+						<button class="icon-btn" type="button" data-viewer-action="reset" aria-label="Reset the view"><Icon name="reset" /></button>
+						<button class="icon-btn" type="button" data-viewer-action="chill" aria-pressed="false" aria-label="Chill the can"><Icon name="snow" /></button>
+					</div>
+				</div>
+			</div>
+
+			<div class="flavor__info">
+				<p class="eyebrow">{flavor.english}</p>
+				<h1 id="flavor-title" class="flavor__title">{flavor.name}</h1>
+				<p class="flavor__line">{flavor.line}.</p>
+				<p class="flavor__summary">{flavor.summary}</p>
+				<dl class="flavor__facts">
+					<div><dt>Energy</dt><dd>{flavor.kcal} kcal</dd></div>
+					<div><dt>Sugar</dt><dd>{flavor.sugar} g</dd></div>
+					<div><dt>Can</dt><dd>{VOLUME_ML} ml</dd></div>
+					<div><dt>Caffeine</dt><dd>None</dd></div>
+				</dl>
+
+				<form class="buy" data-buy aria-label={`Buy ${flavor.name}`}>
+					<fieldset class="buy__packs">
+						<legend>Choose a pack</legend>
+						{
+							PACKS.map((pack, index) => (
+								<label class="pack">
+									<input type="radio" name="pack" value={`${flavor.slug}-${pack.size}`} data-price={pack.price} data-label={pack.label} checked={index === 1} />
+									<span class="pack__name">{pack.label}</span>
+									<span class="pack__price">{formatRupiah(pack.price)}</span>
+									<span class="pack__per">{formatRupiah(Math.round(pack.price / pack.size))} per can</span>
+									{pack.size > 1 && <span class="pack__save">Save {Math.round((1 - pack.price / pack.size / (single?.price ?? 1)) * 100)}%</span>}
+								</label>
+							))
+						}
+					</fieldset>
+					<div class="buy__row">
+						<div class="stepper" role="group" aria-label="Quantity">
+							<button type="button" class="stepper__btn" data-step="-1" aria-label="One less"><Icon name="minus" size={18} /></button>
+							<input type="number" name="qty" value="1" min="1" max="24" inputmode="numeric" aria-label="Quantity" data-qty />
+							<button type="button" class="stepper__btn" data-step="1" aria-label="One more"><Icon name="plus" size={18} /></button>
+						</div>
+						<button class="btn btn--primary buy__add" type="button" data-add={`${flavor.slug}-6`} data-qty="1" data-buy-add>
+							<Icon name="bag" size={20} class="add-icon" />
+							<Icon name="check" size={20} class="added-icon" />
+							<span data-add-label>Add to bag</span>
+							<span class="buy__total" data-buy-total>{formatRupiah(PACKS[1]?.price ?? 0)}</span>
+						</button>
+					</div>
+					<ul class="buy__notes">
+						<li><Icon name="truck" size={18} /> Free shipping from {formatRupiah(POLICY.freeShippingFrom)}; same-day GoSend in Jakarta and Bandung</li>
+						<li><Icon name="shield" size={18} /> Dented can? Replaced free within 7 days</li>
+					</ul>
+				</form>
+			</div>
+		</section>
+
+		<section class="section flavor__notes" aria-labelledby="notes-title">
+			<div class="container notes">
+				<div class="notes__head">
+					<p class="eyebrow">Tasting notes</p>
+					<h2 id="notes-title">How it tastes</h2>
+					<p class="lede">{flavor.serve}</p>
+				</div>
+				<ol class="notes__list">
+					{
+						flavor.notes.map((note, index) => (
+							<li data-reveal style={`--i:${index}`}>
+								<span class="notes__step">{["First sip", "Middle", "Finish"][index]}</span>
+								<p>{note}</p>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="section flavor__botanicals" aria-labelledby="botanicals-title">
+			<div class="container botanicals">
+				<div class="botanicals__art" data-reveal>
+					<Botanical flavor={flavor.slug} size={360} label={`Illustration of the ${flavor.name} botanicals`} />
+				</div>
+				<div>
+					<p class="eyebrow">Botanicals</p>
+					<h2 id="botanicals-title">What's inside, and where it grows</h2>
+					<ul class="botanicals__list">
+						{
+							flavor.botanicals.map((botanical) => (
+								<li>
+									<h3>{botanical.local}</h3>
+									<p class="botanicals__meta">
+										<span>{botanical.name}</span>
+										<span><Icon name="pin" size={16} /> {botanical.origin}</span>
+									</p>
+									<p>{botanical.note}</p>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<section class="section flavor__nutrition" aria-labelledby="nutrition-title">
+			<div class="container nutrition-grid">
+				<div>
+					<p class="eyebrow">Nutrition facts</p>
+					<h2 id="nutrition-title">Per {VOLUME_ML} ml can</h2>
+					<p class="ingredients-text"><strong>Ingredients:</strong> {flavor.ingredients}</p>
+					<p class="ingredients-text">{flavor.juice}. No artificial sweeteners, colours or preservatives. Suitable for vegans.</p>
+				</div>
+				<table class="facts">
+					<caption class="visually-hidden">Nutrition facts for Kala {flavor.name}, per {VOLUME_ML} ml can</caption>
+					<thead>
+						<tr><th scope="col">Nutrient</th><th scope="col">Per can</th></tr>
+					</thead>
+					<tbody>
+						{
+							nutrition.map(([name, value]) => (
+								<tr>
+									<th scope="row">{name}</th>
+									<td>{value}</td>
+								</tr>
+							))
+						}
+					</tbody>
+				</table>
+			</div>
+		</section>
+
+		<section class="section flavor__pairings" aria-labelledby="pairings-title">
+			<div class="container">
+				<div class="section-head">
+					<p class="eyebrow">Pairing ideas</p>
+					<h2 id="pairings-title">Pour it with</h2>
+				</div>
+				<ul class="pairings">
+					{
+						flavor.pairings.map((pairing, index) => (
+							<li class="pairing" data-reveal style={`--i:${index}`}>
+								<span class="pairing__num">0{index + 1}</span>
+								<h3>{pairing.dish}</h3>
+								<p>{pairing.why}</p>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section flavor__others" aria-labelledby="others-title">
+			<div class="container">
+				<div class="section-head">
+					<p class="eyebrow">Keep exploring</p>
+					<h2 id="others-title">The other three</h2>
+				</div>
+				<ul class="others">
+					{
+						others.map((other) => (
+							<li>
+								<a class="other" href={href(`/flavors/${other.slug}/`)} style={`--oc:${other.color};--od:${other.deep}`}>
+									<CanImage subject={other.slug} alt="" sizes="160px" widths={[240, 400]} class="other__img" />
+									<span class="other__name">{other.name}</span>
+									<span class="other__meta">{other.english}, {other.kcal} kcal</span>
+									<Icon name="arrow-up-right" size={22} class="other__arrow" />
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<div class="sticky-buy" data-sticky-buy aria-hidden="true">
+			<div>
+				<p class="sticky-buy__name">{flavor.name} <span data-sticky-label>6-pack</span></p>
+				<p class="sticky-buy__price" data-sticky-price>{formatRupiah(PACKS[1]?.price ?? 0)}</p>
+			</div>
+			<button class="btn btn--primary" type="button" data-sticky-add tabindex="-1">
+				<Icon name="bag" size={20} /> Add to bag
+			</button>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+
+	/* 3D viewer, with the still render as the poster and the fallback. */
+	const viewer = document.querySelector<HTMLElement>("[data-viewer]");
+	const status = viewer?.querySelector<HTMLElement>("[data-viewer-status]");
+	let teardown: (() => void) | undefined;
+
+	async function startViewer() {
+		if (!viewer || !document.documentElement.classList.contains("has-3d")) return;
+		try {
+			const { mountViewer } = await import("../../scene/viewer");
+			teardown = await mountViewer(viewer);
+			if (status) status.textContent = "3D can ready";
+		} catch (error) {
+			console.warn("3D viewer unavailable, showing the still render", error);
+			document.documentElement.classList.replace("has-3d", "no-3d");
+		}
+	}
+	startViewer();
+	window.addEventListener("pagehide", () => {
+		teardown?.();
+		teardown = undefined;
+	});
+	window.addEventListener("pageshow", (event) => {
+		if (event.persisted && !teardown) startViewer();
+	});
+
+	/* Buy box: pack and quantity drive the add button and the sticky bar. */
+	const form = document.querySelector<HTMLFormElement>("[data-buy]");
+	const add = form?.querySelector<HTMLButtonElement>("[data-buy-add]");
+	const total = form?.querySelector<HTMLElement>("[data-buy-total]");
+	const qtyInput = form?.querySelector<HTMLInputElement>("[data-qty]");
+	const sticky = document.querySelector<HTMLElement>("[data-sticky-buy]");
+	const stickyAdd = sticky?.querySelector<HTMLButtonElement>("[data-sticky-add]");
+
+	const sync = () => {
+		if (!form || !add || !qtyInput) return;
+		const pack = form.querySelector<HTMLInputElement>("input[name=pack]:checked");
+		const qty = Math.min(24, Math.max(1, Math.round(Number(qtyInput.value) || 1)));
+		qtyInput.value = String(qty);
+		const price = Number(pack?.dataset.price ?? 0);
+		add.dataset.add = pack?.value ?? "";
+		add.dataset.qty = String(qty);
+		if (total) total.textContent = formatRupiah(price * qty);
+		const label = sticky?.querySelector("[data-sticky-label]");
+		const stickyPrice = sticky?.querySelector("[data-sticky-price]");
+		if (label) label.textContent = `${qty > 1 ? `${qty} x ` : ""}${pack?.dataset.label ?? ""}`;
+		if (stickyPrice) stickyPrice.textContent = formatRupiah(price * qty);
+	};
+	form?.addEventListener("change", sync);
+	qtyInput?.addEventListener("input", sync);
+	form?.querySelectorAll<HTMLButtonElement>("[data-step]").forEach((button) =>
+		button.addEventListener("click", () => {
+			if (!qtyInput) return;
+			qtyInput.value = String(Number(qtyInput.value || 1) + Number(button.dataset.step));
+			sync();
+		}),
+	);
+	form?.addEventListener("submit", (event) => event.preventDefault());
+	stickyAdd?.addEventListener("click", () => add?.click());
+	sync();
+
+	/* The sticky bar shows on phones once the buy box has scrolled away. */
+	if (sticky && form) {
+		const observer = new IntersectionObserver(([entry]) => {
+			const show = !!entry && !entry.isIntersecting && entry.boundingClientRect.top < 0;
+			sticky.classList.toggle("is-visible", show);
+			sticky.setAttribute("aria-hidden", String(!show));
+			stickyAdd?.setAttribute("tabindex", show ? "0" : "-1");
+		});
+		observer.observe(form);
+	}
+</script>
+
+<style>
+	.flavor {
+		padding-bottom: var(--s-6);
+	}
+
+	.flavor__crumbs {
+		padding-top: var(--s-5);
+	}
+
+	.flavor__top {
+		display: grid;
+		grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+		gap: clamp(24px, 4vw, 72px);
+		align-items: start;
+		padding-top: var(--s-5);
+		padding-bottom: var(--section);
+	}
+
+	/* Viewer */
+	.viewer {
+		position: sticky;
+		top: calc(var(--header-h) + 16px);
+		height: min(78svh, 760px);
+		min-height: 520px;
+		border-radius: var(--r-xl);
+		overflow: hidden;
+		isolation: isolate;
+		border: 1px solid var(--line);
+	}
+
+	.viewer__bg {
+		position: absolute;
+		inset: 0;
+		z-index: -2;
+		background:
+			radial-gradient(38% 48% at 50% 48%, color-mix(in srgb, var(--c) 70%, transparent), transparent 72%),
+			radial-gradient(100% 90% at 50% 50%, var(--d), var(--stage) 85%);
+	}
+
+	.viewer__word {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		display: grid;
+		place-items: center;
+		font-family: var(--font-display);
+		font-size: clamp(6rem, 14vw, 13rem);
+		line-height: 1;
+		color: transparent;
+		-webkit-text-stroke: 2px color-mix(in srgb, var(--c) 45%, transparent);
+		text-transform: uppercase;
+		pointer-events: none;
+	}
+
+	.viewer__poster {
+		position: absolute;
+		left: 50%;
+		top: 47%;
+		height: 72%;
+		aspect-ratio: 1108 / 1919;
+		transform: translate(-50%, -50%) rotate(-3deg);
+		transition: opacity var(--dur-3) var(--ease-out);
+	}
+
+	.viewer__poster :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.5));
+	}
+
+	.viewer__canvas {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		opacity: 0;
+		cursor: grab;
+		touch-action: pan-y;
+		transition: opacity var(--dur-3) var(--ease-out);
+	}
+
+	.viewer__canvas:focus-visible {
+		outline: 3px solid var(--c);
+		outline-offset: -6px;
+		border-radius: var(--r-xl);
+	}
+
+	.viewer:global(.is-dragging) .viewer__canvas {
+		cursor: grabbing;
+	}
+
+	.viewer:global(.is-ready) .viewer__canvas {
+		opacity: 1;
+	}
+
+	.viewer:global(.is-ready) .viewer__poster {
+		opacity: 0;
+	}
+
+	.viewer__status {
+		position: absolute;
+		top: var(--s-4);
+		left: 50%;
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		padding: 8px 14px;
+		border-radius: var(--r-pill);
+		background: rgb(11 11 15 / 0.65);
+		backdrop-filter: blur(8px);
+		font-size: var(--step--1);
+		font-weight: 600;
+		transform: translateX(-50%);
+		white-space: nowrap;
+		transition: opacity var(--dur-3) var(--ease-out);
+	}
+
+	.viewer:global(.is-ready) .viewer__status {
+		opacity: 0;
+	}
+
+	.viewer__spinner {
+		width: 16px;
+		height: 16px;
+		border-radius: 50%;
+		border: 2px solid rgb(255 255 255 / 0.25);
+		border-top-color: var(--c);
+		animation: spin 800ms linear infinite;
+	}
+
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	.viewer__bar {
+		position: absolute;
+		inset: auto var(--s-4) var(--s-4);
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		pointer-events: none;
+	}
+
+	.viewer__bar > * {
+		pointer-events: auto;
+	}
+
+	.viewer__hint {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 8px 14px;
+		border-radius: var(--r-pill);
+		background: rgb(11 11 15 / 0.55);
+		backdrop-filter: blur(8px);
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+
+	.viewer__tools {
+		display: flex;
+		gap: 6px;
+	}
+
+	.viewer__tools .icon-btn {
+		backdrop-filter: blur(8px);
+	}
+
+	.viewer__tools .icon-btn[aria-pressed="true"] {
+		background: var(--c);
+		border-color: var(--c);
+		color: var(--k);
+	}
+
+	:global(html:not(.has-3d)) .viewer__canvas,
+	:global(html:not(.has-3d)) .viewer__status,
+	:global(html:not(.has-3d)) .viewer__bar {
+		display: none;
+	}
+
+	/* Info and buy box */
+	.flavor__title {
+		margin-top: var(--s-3);
+		font-size: clamp(4rem, 2rem + 7vw, 8.5rem);
+		line-height: 0.86;
+		color: var(--c);
+	}
+
+	.flavor__line {
+		margin-top: var(--s-4);
+		font-size: var(--step-2);
+		font-weight: 600;
+		line-height: 1.25;
+	}
+
+	.flavor__summary {
+		margin-top: var(--s-4);
+		color: var(--text-2);
+		max-width: 52ch;
+	}
+
+	.flavor__facts {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--s-2);
+		margin: var(--s-6) 0;
+	}
+
+	.flavor__facts div {
+		padding: 12px 14px;
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+	}
+
+	.flavor__facts dt {
+		font-size: 0.8125rem;
+		color: var(--text-2);
+	}
+
+	.flavor__facts dd {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: 1.5rem;
+	}
+
+	.buy {
+		padding: var(--s-5);
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		background: var(--surface);
+		box-shadow: var(--shadow-1);
+	}
+
+	.buy__packs {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	.buy__packs legend {
+		margin-bottom: var(--s-3);
+		font-weight: 700;
+	}
+
+	.pack {
+		position: relative;
+		display: grid;
+		gap: 2px;
+		padding: 14px;
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--r-md);
+		cursor: pointer;
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			background-color var(--dur-2) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+
+	.pack:hover {
+		border-color: rgb(255 255 255 / 0.5);
+	}
+
+	.pack:active {
+		transform: scale(0.98);
+	}
+
+	.pack:has(input:checked) {
+		border-color: var(--c);
+		background: color-mix(in srgb, var(--c) 12%, transparent);
+	}
+
+	.pack:has(input:focus-visible) {
+		outline: 3px solid var(--c);
+		outline-offset: 2px;
+	}
+
+	.pack input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.pack__name {
+		font-weight: 700;
+	}
+
+	.pack__price {
+		font-family: var(--font-display);
+		font-size: 1.375rem;
+	}
+
+	.pack__per {
+		font-size: 0.8125rem;
+		color: var(--text-2);
+	}
+
+	.pack__save {
+		position: absolute;
+		top: -10px;
+		right: 10px;
+		padding: 2px 8px;
+		border-radius: var(--r-pill);
+		background: var(--c);
+		color: var(--k);
+		font-size: 0.75rem;
+		font-weight: 700;
+	}
+
+	.buy__row {
+		display: flex;
+		gap: var(--s-3);
+		margin-top: var(--s-5);
+	}
+
+	.stepper {
+		display: flex;
+		align-items: center;
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--r-pill);
+	}
+
+	.stepper__btn {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 48px;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: transparent;
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+
+	.stepper__btn:hover {
+		background: rgb(255 255 255 / 0.08);
+	}
+
+	.stepper input {
+		width: 40px;
+		border: 0;
+		background: transparent;
+		text-align: center;
+		font-weight: 700;
+		appearance: textfield;
+		-moz-appearance: textfield;
+	}
+
+	.stepper input::-webkit-inner-spin-button,
+	.stepper input::-webkit-outer-spin-button {
+		appearance: none;
+		margin: 0;
+	}
+
+	.buy__add {
+		flex: 1;
+		justify-content: space-between;
+	}
+
+	.buy__add [data-add-label] {
+		margin-right: auto;
+	}
+
+	.buy__total {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.buy__notes {
+		list-style: none;
+		display: grid;
+		gap: var(--s-2);
+		margin-top: var(--s-5);
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+
+	.buy__notes li {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+
+	.buy__notes :global(.icon) {
+		flex: none;
+		color: var(--c);
+	}
+
+	/* Tasting notes */
+	.notes {
+		display: grid;
+		grid-template-columns: 0.8fr 1.2fr;
+		gap: var(--s-8);
+	}
+
+	.notes__head h2,
+	.botanicals h2,
+	.nutrition-grid h2 {
+		margin-block: var(--s-3) var(--s-4);
+		font-size: var(--step-4);
+	}
+
+	.notes__list {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.notes__list li {
+		display: grid;
+		grid-template-columns: 140px 1fr;
+		align-items: center;
+		gap: var(--s-5);
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: linear-gradient(90deg, color-mix(in srgb, var(--c) 16%, var(--surface)), var(--surface));
+		border: 1px solid var(--line);
+	}
+
+	.notes__step {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		text-transform: uppercase;
+		color: var(--c);
+	}
+
+	.notes__list p {
+		font-size: var(--step-1);
+	}
+
+	/* Botanicals */
+	.flavor__botanicals {
+		background: radial-gradient(60% 70% at 20% 50%, color-mix(in srgb, var(--d) 80%, transparent), transparent 70%);
+	}
+
+	.botanicals {
+		display: grid;
+		grid-template-columns: 0.8fr 1.2fr;
+		gap: var(--s-8);
+		align-items: center;
+	}
+
+	.botanicals__art {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 1;
+		border-radius: 50%;
+		background: radial-gradient(circle, var(--l), color-mix(in srgb, var(--c) 70%, var(--d)));
+		box-shadow: 0 0 80px -10px var(--c);
+	}
+
+	.botanicals__art :global(svg) {
+		width: 78%;
+		height: auto;
+	}
+
+	.botanicals__list {
+		list-style: none;
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.botanicals__list li {
+		padding-left: var(--s-5);
+		border-left: 3px solid var(--c);
+	}
+
+	.botanicals__list h3 {
+		font-size: var(--step-3);
+	}
+
+	.botanicals__meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px var(--s-4);
+		margin-block: 6px;
+		font-weight: 600;
+		color: var(--text-2);
+	}
+
+	.botanicals__meta span {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.botanicals__list p:last-child {
+		color: var(--text-2);
+		max-width: 60ch;
+	}
+
+	/* Nutrition */
+	.nutrition-grid {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-8);
+		align-items: start;
+	}
+
+	.ingredients-text {
+		margin-top: var(--s-4);
+		color: var(--text-2);
+		max-width: 56ch;
+	}
+
+	.ingredients-text strong {
+		color: var(--text);
+	}
+
+	.facts {
+		width: 100%;
+		border-collapse: collapse;
+		border: 2px solid var(--text);
+		border-radius: var(--r-md);
+	}
+
+	.facts thead th {
+		padding: 14px 18px;
+		background: var(--text);
+		color: var(--stage);
+		text-align: left;
+		font-size: var(--step--1);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+
+	.facts thead th:last-child,
+	.facts td {
+		text-align: right;
+	}
+
+	.facts tbody th,
+	.facts td {
+		padding: 12px 18px;
+		border-top: 1px solid var(--line-strong);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.facts tbody th {
+		text-align: left;
+		font-weight: 500;
+	}
+
+	.facts tbody tr:first-child th,
+	.facts tbody tr:first-child td {
+		font-weight: 700;
+		font-size: var(--step-1);
+	}
+
+	/* Pairings */
+	.pairings {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-4);
+	}
+
+	.pairing {
+		display: grid;
+		align-content: start;
+		gap: var(--s-3);
+		min-height: 220px;
+		padding: var(--s-6);
+		border-radius: var(--r-lg);
+		background: var(--surface);
+		border: 1px solid var(--line);
+	}
+
+	.pairing__num {
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		line-height: 1;
+		color: var(--c);
+	}
+
+	.pairing h3 {
+		font-size: var(--step-3);
+	}
+
+	.pairing p {
+		color: var(--text-2);
+	}
+
+	/* Other flavours */
+	.others {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-4);
+	}
+
+	.other {
+		position: relative;
+		display: grid;
+		grid-template-columns: 96px 1fr;
+		grid-template-rows: auto auto;
+		align-items: center;
+		column-gap: var(--s-4);
+		padding: var(--s-4) var(--s-5) var(--s-4) var(--s-4);
+		border-radius: var(--r-lg);
+		background: radial-gradient(80% 120% at 0% 50%, color-mix(in srgb, var(--oc) 40%, transparent), var(--surface) 70%);
+		border: 1px solid var(--line);
+		text-decoration: none;
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+
+	.other:hover {
+		border-color: var(--oc);
+		transform: translateY(-3px);
+	}
+
+	.other > :global(picture) {
+		grid-row: span 2;
+	}
+
+	.other :global(.other__img) {
+		width: 96px;
+		height: 150px;
+		object-fit: contain;
+		transition: transform var(--dur-3) var(--ease-spring);
+	}
+
+	.other:hover :global(.other__img) {
+		transform: rotate(-6deg) scale(1.04);
+	}
+
+	.other__name {
+		align-self: end;
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		text-transform: uppercase;
+		color: var(--oc);
+	}
+
+	.other__meta {
+		align-self: start;
+		color: var(--text-2);
+		font-size: var(--step--1);
+	}
+
+	.other :global(.other__arrow) {
+		position: absolute;
+		top: var(--s-4);
+		right: var(--s-4);
+		color: var(--text-2);
+	}
+
+	/* Sticky buy bar: phones only */
+	.sticky-buy {
+		display: none;
+	}
+
+	@media (max-width: 1023px) {
+		.flavor__top {
+			grid-template-columns: 1fr;
+		}
+
+		.viewer {
+			position: relative;
+			top: auto;
+			height: min(64svh, 680px);
+			min-height: 440px;
+		}
+
+		.notes,
+		.botanicals,
+		.nutrition-grid {
+			grid-template-columns: 1fr;
+			gap: var(--s-6);
+		}
+
+		.botanicals__art {
+			width: min(100%, 360px);
+			justify-self: center;
+		}
+
+		.pairings {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+
+		.pairing {
+			padding: var(--s-5);
+		}
+
+		.others {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+
+		.other {
+			grid-template-columns: 1fr;
+			justify-items: center;
+			padding: var(--s-5) var(--s-3);
+			text-align: center;
+			background: radial-gradient(80% 60% at 50% 20%, color-mix(in srgb, var(--oc) 40%, transparent), var(--surface) 80%);
+		}
+
+		.other > :global(picture) {
+			grid-row: auto;
+			margin-bottom: var(--s-3);
+		}
+	}
+
+	@media (max-width: 699px) {
+		.others {
+			grid-template-columns: 1fr;
+		}
+
+		.other {
+			grid-template-columns: 96px 1fr;
+			justify-items: start;
+			padding: var(--s-4) var(--s-5) var(--s-4) var(--s-4);
+			text-align: left;
+			background: radial-gradient(80% 120% at 0% 50%, color-mix(in srgb, var(--oc) 40%, transparent), var(--surface) 70%);
+		}
+
+		.other > :global(picture) {
+			grid-row: span 2;
+			margin-bottom: 0;
+		}
+	}
+
+	@media (max-width: 699px) {
+		.flavor {
+			padding-bottom: 96px;
+		}
+
+		.viewer {
+			height: 62svh;
+			min-height: 420px;
+			border-radius: var(--r-lg);
+		}
+
+		.viewer__hint {
+			display: none;
+		}
+
+		.viewer__bar {
+			justify-content: center;
+		}
+
+		.flavor__facts {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.buy {
+			padding: var(--s-4);
+		}
+
+		.buy__packs {
+			gap: 6px;
+		}
+
+		.pack {
+			padding: 12px 10px;
+		}
+
+		.pack__price {
+			font-size: 1.125rem;
+		}
+
+		.pack__per {
+			font-size: 0.75rem;
+		}
+
+		.buy__row {
+			flex-wrap: wrap;
+		}
+
+		.buy__add {
+			flex-basis: 100%;
+		}
+
+		.stepper {
+			align-self: stretch;
+		}
+
+		.notes__list li {
+			grid-template-columns: 1fr;
+			gap: var(--s-2);
+		}
+
+		.pairings {
+			grid-template-columns: 1fr;
+		}
+
+		.pairing {
+			min-height: 0;
+		}
+
+		.sticky-buy {
+			position: fixed;
+			inset: auto 0 0;
+			z-index: 40;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: var(--s-3);
+			padding: 12px var(--gutter) max(12px, env(safe-area-inset-bottom));
+			border-top: 1px solid var(--line-strong);
+			background: rgb(20 20 27 / 0.94);
+			backdrop-filter: blur(14px);
+			transform: translateY(110%);
+			transition: transform var(--dur-3) var(--ease-out);
+		}
+
+		.sticky-buy:global(.is-visible) {
+			transform: none;
+		}
+
+		.sticky-buy__name {
+			font-weight: 700;
+		}
+
+		.sticky-buy__name span {
+			font-weight: 500;
+			color: var(--text-2);
+		}
+
+		.sticky-buy__price {
+			font-family: var(--font-display);
+			font-size: 1.25rem;
+		}
+	}
+</style>

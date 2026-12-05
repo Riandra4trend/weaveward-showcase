@@ -1,0 +1,348 @@
+---
+import { href, nodeId, webPageNode } from "@showcase/seo";
+import { Image } from "astro:assets";
+import Icon from "../../components/Icon.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { POLICY, SITE } from "../../data/site";
+import { photo } from "../../lib/media";
+
+const path = "/about/";
+const title = "About our Jepara workshop";
+const description = "Ruang Living pairs 38 teak makers in Tahunan, Jepara with a Jakarta design studio. How we source teak, build and deliver our furniture.";
+const jsonLd = [webPageNode({ type: "AboutPage", path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId("/", "organization") })];
+
+const steps = [
+	{ n: "01", title: "Timber", text: "Plantation teak from Central and East Java, at least 25 years old, kiln dried to 10 to 12% moisture so joints stay tight in the rainy season." },
+	{ n: "02", title: "Joinery", text: "Frames are cut and joined by hand with mortise and tenon and dovetails. No staples hold any of our teak frames together." },
+	{ n: "03", title: "Carving", text: "Carvers in Tahunan add the details: a scrolled arm, a floral back panel. A Lawang sofa takes one carver about nine working days." },
+	{ n: "04", title: "Finishing", text: "Natural oils and water-based lacquers, then upholstery in Bandung-woven fabrics, cut and stitched in our Jepara workshop." },
+	{ n: "05", title: "Your room", text: "Every piece is photographed before it leaves, then delivered, assembled and placed by our own crews in six cities." },
+];
+---
+
+<BaseLayout title={title} description={description} path={path} breadcrumbs={[{ name: "About", path }]} jsonLd={jsonLd}>
+	<header class="container about-hero">
+		<div class="about-hero__copy">
+			<p class="eyebrow">About Ruang</p>
+			<h1>Ruang means space. We make the pieces that fill it slowly.</h1>
+			<p class="lede">
+				{SITE.name} started in {SITE.founded} when designer Laras Wibisono and third-generation carver Pak Darmo Sutrisno decided that Jepara teak deserved
+				modern proportions, and that buying a sofa online should not be a leap of faith.
+			</p>
+		</div>
+		<div class="about-hero__photos">
+			<div class="photo-frame about-hero__main">
+				<Image src={photo("craft-workshop")} alt="A carver in a workshop full of tools and timber, shaping a large wooden piece with a mallet" widths={[480, 800, 1200]} sizes="(min-width: 1100px) 40vw, 90vw" loading="eager" fetchpriority="high" />
+			</div>
+			<div class="photo-frame about-hero__small">
+				<Image src={photo("craft-chisel")} alt="Hands guiding a chisel through a wooden plank with a mallet" widths={[320, 600]} sizes="(min-width: 1100px) 18vw, 40vw" />
+			</div>
+		</div>
+	</header>
+
+	<section class="container stats" aria-label="Ruang Living in numbers">
+		<dl>
+			<div><dt>38</dt><dd>makers in Desa Tahunan, Jepara</dd></div>
+			<div><dt>{POLICY.warrantyYears} yr</dt><dd>warranty on every teak frame</dd></div>
+			<div><dt>6</dt><dd>cities served by our own crews</dd></div>
+			<div><dt>9</dt><dd>pieces you can place in AR today</dd></div>
+		</dl>
+	</section>
+
+	<section class="section" aria-labelledby="process-title">
+		<div class="container">
+			<div class="section-head">
+				<div>
+					<p class="eyebrow">From log to living room</p>
+					<h2 id="process-title">Five hands touch every piece</h2>
+				</div>
+				<p>Each step happens in Java, and most happen within two kilometres of our workshop gate in Tahunan.</p>
+			</div>
+			<ol class="process">
+				{
+					steps.map((step) => (
+						<li data-reveal>
+							<span class="process__n">{step.n}</span>
+							<h3>{step.title}</h3>
+							<p>{step.text}</p>
+						</li>
+					))
+				}
+			</ol>
+		</div>
+	</section>
+
+	<section class="container split" aria-labelledby="why3d-title">
+		<div class="photo-frame split__photo">
+			<Image src={photo("teak-grain")} alt="Close-up of teak grain flowing around a dark knot" widths={[480, 900]} sizes="(min-width: 1100px) 45vw, 100vw" />
+		</div>
+		<div class="split__copy">
+			<p class="eyebrow">Why 3D</p>
+			<h2 id="why3d-title">A sofa is too big a decision for a photograph</h2>
+			<p>
+				Most returns in furniture come from scale: the sofa that swallowed the room, the chair that blocked the door. So every piece we can model is on
+				the site in 3D, at true size, ready to place in your room in AR, and our room planner checks your walkways before anything is cut.
+			</p>
+			<p>The 3D models we show today come from openly licensed sample assets, credited in full on our credits page.</p>
+			<div class="split__links">
+				<a class="btn btn--accent" href={href("/shop/")}>Turn a piece in 3D</a>
+				<a class="link-arrow" href={href("/credits/")}>Model and photo credits <Icon name="arrow-right" /></a>
+			</div>
+		</div>
+	</section>
+
+	<section class="container visit" aria-labelledby="visit-title">
+		<div class="visit__card">
+			<h2 id="visit-title">Sit on everything first</h2>
+			<p>Every 3D piece on this site is on the showroom floor in Kemang.</p>
+			<ul>
+				<li><Icon name="pin" />{SITE.address.streetAddress}, {SITE.address.addressLocality} {SITE.address.postalCode}</li>
+				<li><Icon name="clock" />{SITE.hours}</li>
+				<li><Icon name="phone" /><a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a></li>
+				<li><Icon name="mail" /><a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
+			</ul>
+		</div>
+		<div class="photo-frame visit__photo">
+			<Image src={photo("teak-sofa-room")} alt="A long teak-framed sofa with linen cushions in a pale showroom with glass-block wall" widths={[480, 900, 1200]} sizes="(min-width: 1100px) 55vw, 100vw" />
+		</div>
+	</section>
+</BaseLayout>
+
+<style>
+	.about-hero {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--space-8);
+		align-items: center;
+		padding-block: var(--space-6) var(--space-8);
+	}
+
+	.about-hero h1 {
+		margin-top: var(--space-4);
+		font-size: var(--step-5);
+	}
+
+	.about-hero .lede {
+		margin-top: var(--space-5);
+	}
+
+	.about-hero__photos {
+		position: relative;
+		padding: 0 0 14% 0;
+	}
+
+	.about-hero__main {
+		aspect-ratio: 4 / 4.6;
+		width: 84%;
+		margin-left: auto;
+	}
+
+	.about-hero__small {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		width: 42%;
+		aspect-ratio: 1;
+		border: 8px solid var(--paper);
+		box-shadow: var(--shadow-2);
+	}
+
+	.stats dl {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		margin: 0;
+		border-block: 1px solid var(--line);
+	}
+
+	.stats div {
+		padding: var(--space-6) var(--space-5);
+	}
+
+	.stats div + div {
+		border-left: 1px solid var(--line);
+	}
+
+	.stats dt {
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		line-height: 1;
+		color: var(--clay-deep);
+	}
+
+	.stats dd {
+		margin: var(--space-2) 0 0;
+		color: var(--ink-2);
+	}
+
+	.process {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: var(--space-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		counter-reset: step;
+	}
+
+	.process li {
+		display: grid;
+		align-content: start;
+		gap: var(--space-3);
+		padding: var(--space-5);
+		border-radius: var(--r-lg);
+		background: var(--linen);
+		border: 1px solid var(--line-soft);
+	}
+
+	.process__n {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		line-height: 1;
+		color: var(--olive);
+	}
+
+	.process h3 {
+		font-size: 1.125rem;
+	}
+
+	.process p {
+		font-size: 0.9875rem;
+		color: var(--ink-2);
+	}
+
+	.split {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--space-8);
+		align-items: center;
+	}
+
+	.split__photo {
+		aspect-ratio: 5 / 4;
+	}
+
+	.split__copy {
+		display: grid;
+		gap: var(--space-4);
+	}
+
+	.split__copy h2 {
+		font-size: var(--step-4);
+	}
+
+	.split__copy p {
+		color: #45413c;
+		max-width: 56ch;
+	}
+
+	.split__links {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-4);
+		margin-top: var(--space-2);
+	}
+
+	.visit {
+		display: grid;
+		grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+		gap: var(--space-5);
+		margin-top: var(--section);
+	}
+
+	.visit__card {
+		display: grid;
+		align-content: center;
+		gap: var(--space-4);
+		padding: var(--space-7);
+		border-radius: var(--r-xl);
+		background: var(--olive-deep);
+		color: #f4f1e8;
+	}
+
+	.visit__card h2 {
+		font-size: var(--step-4);
+		color: #fff;
+	}
+
+	.visit__card ul {
+		display: grid;
+		gap: var(--space-3);
+		margin: var(--space-3) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.visit__card li {
+		display: flex;
+		gap: var(--space-3);
+		align-items: flex-start;
+	}
+
+	.visit__card a {
+		color: #fff;
+	}
+
+	.visit__card :global(svg) {
+		width: 20px;
+		height: 20px;
+		flex: none;
+		margin-top: 3px;
+	}
+
+	.visit__photo {
+		min-height: 420px;
+	}
+
+	@media (max-width: 1099px) {
+		.about-hero,
+		.split,
+		.visit {
+			grid-template-columns: 1fr;
+			gap: var(--space-6);
+		}
+
+		.about-hero__photos {
+			max-width: 640px;
+		}
+
+		.process {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.process li:last-child {
+			grid-column: 1 / -1;
+		}
+
+		.stats dl {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.stats div:nth-child(3) {
+			border-left: 0;
+		}
+
+		.stats div:nth-child(n + 3) {
+			border-top: 1px solid var(--line);
+		}
+
+		.visit__photo {
+			min-height: 0;
+			aspect-ratio: 16 / 10;
+		}
+	}
+
+	@media (max-width: 640px) {
+		.process {
+			grid-template-columns: 1fr;
+		}
+
+		.stats div {
+			padding: var(--space-5) var(--space-3);
+		}
+
+		.visit__card {
+			padding: var(--space-6) var(--space-5);
+		}
+	}
+</style>

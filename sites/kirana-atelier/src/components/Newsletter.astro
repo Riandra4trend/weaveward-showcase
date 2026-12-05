@@ -1,0 +1,200 @@
+---
+import Icon from "./Icon.astro";
+import Ornament from "./Ornament.astro";
+---
+
+<section class="newsletter" aria-labelledby="newsletter-title">
+	<div class="wrap newsletter__inner">
+		<Ornament kind="kawung-mark" class="newsletter__mark" />
+		<div class="newsletter__copy">
+			<span class="eyebrow">The Kirana letter</span>
+			<h2 id="newsletter-title" class="display">First look at every <em>new cloth</em></h2>
+			<p>One letter a month: new pieces a week before they reach the boutiques, workshop stories and invitations to Saturday canting sessions in Yogyakarta.</p>
+		</div>
+		<form class="newsletter__form" novalidate data-newsletter>
+			<div class="field">
+				<label for="newsletter-email">Email address</label>
+				<div class="newsletter__row">
+					<input class="input" id="newsletter-email" name="email" type="email" autocomplete="email" placeholder="you@company.co.id" aria-describedby="newsletter-error newsletter-hint" required />
+					<button class="btn btn--indigo" type="submit">
+						<span>Sign up</span>
+						<Icon name="arrow-right" size={18} />
+					</button>
+				</div>
+				<p class="field-error" id="newsletter-error" aria-live="polite"></p>
+				<p class="field-hint" id="newsletter-hint">Unsubscribe in one click. We never share your address.</p>
+			</div>
+			<label class="newsletter__consent">
+				<input type="checkbox" name="consent" required aria-describedby="newsletter-error" />
+				<span>I would like to receive the Kirana letter by email</span>
+			</label>
+		</form>
+		<div class="newsletter__success" data-newsletter-success hidden tabindex="-1">
+			<Icon name="check" size={28} />
+			<div>
+				<p class="newsletter__success-title">Terima kasih, you are on the list</p>
+				<p data-newsletter-success-text>Look out for the December letter on Friday 18 December.</p>
+			</div>
+		</div>
+	</div>
+</section>
+
+<script>
+	const form = document.querySelector<HTMLFormElement>("[data-newsletter]");
+	const success = document.querySelector<HTMLElement>("[data-newsletter-success]");
+	const successText = document.querySelector<HTMLElement>("[data-newsletter-success-text]");
+	if (form && success && successText) {
+		const email = form.elements.namedItem("email") as HTMLInputElement;
+		const consent = form.elements.namedItem("consent") as HTMLInputElement;
+		const error = form.querySelector<HTMLElement>(".field-error")!;
+		const validate = (): string => {
+			const value = email.value.trim();
+			if (!value) return "Enter your email address so we can send the letter.";
+			if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) return "That email address looks incomplete. Check for a missing @ or domain, such as name@gmail.com.";
+			if (!consent.checked) return "Tick the box to confirm you would like the letter.";
+			return "";
+		};
+		const show = (message: string) => {
+			error.textContent = message;
+			email.setAttribute("aria-invalid", String(Boolean(message) && !message.startsWith("Tick")));
+		};
+		email.addEventListener("blur", () => {
+			if (email.value) show(validate().startsWith("Tick") ? "" : validate());
+		});
+		email.addEventListener("input", () => {
+			if (email.getAttribute("aria-invalid") === "true") show(validate().startsWith("Tick") ? "" : validate());
+		});
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const message = validate();
+			show(message);
+			if (message) {
+				(message.startsWith("Tick") ? consent : email).focus();
+				return;
+			}
+			successText.textContent = `We will write to ${email.value.trim()} with the December letter on Friday 18 December. This is a demo, so no address is stored or emailed.`;
+			form.hidden = true;
+			success.hidden = false;
+			success.focus();
+		});
+	}
+</script>
+
+<style>
+	.newsletter {
+		position: relative;
+		padding-block: var(--section);
+		border-top: 1px solid var(--rule);
+	}
+
+	.newsletter__inner {
+		position: relative;
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	.newsletter :global(.newsletter__mark) {
+		width: 56px;
+		height: 56px;
+		color: var(--soga);
+	}
+
+	.newsletter__copy h2 {
+		margin-top: var(--s-4);
+		font-size: var(--step-5);
+		max-width: 12ch;
+	}
+
+	.newsletter__copy h2 em {
+		color: var(--indigo);
+	}
+
+	.newsletter__copy p {
+		margin-top: var(--s-4);
+		max-width: 34rem;
+		color: var(--ink-soft);
+	}
+
+	.newsletter__row {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.newsletter__row .input {
+		min-height: 3.25rem;
+	}
+
+	.newsletter__row .btn {
+		min-height: 3.25rem;
+	}
+
+	.newsletter__consent {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-3);
+		margin-top: var(--s-4);
+		font-size: var(--step--1);
+		cursor: pointer;
+		min-height: 2.75rem;
+	}
+
+	.newsletter__consent input {
+		width: 1.5rem;
+		height: 1.5rem;
+		margin-top: 0.15rem;
+		accent-color: var(--indigo);
+		flex: none;
+	}
+
+	.newsletter__success {
+		display: flex;
+		gap: var(--s-4);
+		align-items: flex-start;
+		padding: var(--s-5);
+		background: var(--paper-light);
+		border: 1px solid var(--rule);
+		border-left: 3px solid var(--success);
+		animation: rise var(--dur-3) var(--ease-out);
+	}
+
+	.newsletter__success[hidden] {
+		display: none;
+	}
+
+	.newsletter__success :global(.icon) {
+		flex: none;
+		color: var(--success);
+	}
+
+	.newsletter__success-title {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1.15;
+	}
+
+	.newsletter__success p + p {
+		margin-top: var(--s-2);
+		color: var(--ink-soft);
+	}
+
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(10px);
+		}
+	}
+
+	@media (min-width: 48rem) {
+		.newsletter__row {
+			grid-template-columns: 1fr auto;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.newsletter__inner {
+			grid-template-columns: auto minmax(0, 6fr) minmax(0, 5fr);
+			gap: var(--s-7);
+			align-items: end;
+		}
+	}
+</style>

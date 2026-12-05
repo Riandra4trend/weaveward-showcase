@@ -1,0 +1,458 @@
+---
+import { href, webPageNode } from "@showcase/seo";
+import CatalogData from "../../components/CatalogData.astro";
+import Icon from "../../components/Icon.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { POLICY } from "../../data/site";
+
+const path = "/cart/";
+const title = "Your bag";
+const description = "Review the pieces in your Ruang Living bag, change quantities and colours, and see delivery and assembly costs before checkout.";
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	path={path}
+	breadcrumbs={[{ name: "Bag", path }]}
+	noindex
+	jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true })]}
+>
+	<CatalogData />
+	<div class="container cart" data-cart data-checkout-url={href("/checkout/")}>
+		<header class="cart__head">
+			<h1>Your bag</h1>
+			<p class="muted" data-cart-summary-line>Loading your bag</p>
+		</header>
+
+		<div class="cart__layout" data-cart-filled hidden>
+			<section aria-label="Pieces in your bag">
+				<ul class="lines" data-lines></ul>
+				<p class="cart__note">
+					<Icon name="info" />
+					Prices include 11% VAT. Furniture is made to order in Jepara; small pieces ship from our Jakarta warehouse.
+				</p>
+			</section>
+
+			<aside class="summary" aria-labelledby="summary-title">
+				<h2 id="summary-title">Order summary</h2>
+				<dl class="summary__rows">
+					<div><dt>Subtotal</dt><dd data-subtotal>Rp 0</dd></div>
+					<div><dt>Delivery</dt><dd data-delivery>Rp 0</dd></div>
+				</dl>
+				<p class="summary__hint" data-delivery-hint></p>
+				<div class="summary__progress" data-free-progress>
+					<span data-free-bar></span>
+				</div>
+				<dl class="summary__rows summary__total">
+					<div><dt>Estimated total</dt><dd data-total>Rp 0</dd></div>
+				</dl>
+				<a class="btn btn--accent btn--block" href={href("/checkout/")} data-checkout>
+					Continue to checkout <Icon name="arrow-right" />
+				</a>
+				<ul class="summary__trust">
+					<li><Icon name="shield" />Pay by QRIS, virtual account, e-wallet or card</li>
+					<li><Icon name="returns" />{POLICY.returnDays}-day returns on every piece</li>
+				</ul>
+			</aside>
+		</div>
+
+		<div class="empty" data-cart-empty hidden>
+			<svg viewBox="0 0 160 120" aria-hidden="true">
+				<ellipse cx="80" cy="108" rx="58" ry="7" fill="#232120" opacity=".08"></ellipse>
+				<path d="M34 104V56c0-25 21-45 46-45s46 20 46 45v48" fill="none" stroke="#232120" stroke-width="2.5"></path>
+				<path d="M56 104V64a24 24 0 0 1 48 0v40" fill="#f2e0d6" stroke="#a24e30" stroke-width="2"></path>
+				<rect x="28" y="102" width="104" height="5" rx="2.5" fill="#232120"></rect>
+			</svg>
+			<h2>Your bag is empty</h2>
+			<p>Every piece can be turned in 3D before it goes in here. Start with our most loved sofa, or browse the whole collection.</p>
+			<div class="empty__actions">
+				<a class="btn btn--accent" href={href("/shop/")}>Shop the collection</a>
+				<a class="btn btn--ghost" href={href("/products/sora-curved-velvet-sofa/")}>See the Sora sofa in 3D</a>
+			</div>
+		</div>
+
+		<div class="skeleton" data-cart-loading aria-hidden="true">
+			<span></span><span></span>
+		</div>
+	</div>
+</BaseLayout>
+
+<script>
+	import "../../scripts/cart-page";
+</script>
+
+<style>
+	.cart__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--space-2) var(--space-5);
+		padding-block: var(--space-5) var(--space-6);
+	}
+
+	.cart__head h1 {
+		font-size: var(--step-5);
+	}
+
+	.cart__layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 400px;
+		gap: var(--space-8);
+		align-items: start;
+	}
+
+	.lines {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--line);
+	}
+
+	.lines :global(.line) {
+		display: grid;
+		grid-template-columns: 140px minmax(0, 1fr) auto;
+		gap: var(--space-5);
+		align-items: center;
+		padding-block: var(--space-5);
+		border-bottom: 1px solid var(--line);
+		animation: line-in var(--dur-3) var(--ease-out) both;
+	}
+
+	.lines :global(.line.is-leaving) {
+		animation: line-out var(--dur-2) var(--ease-out) both;
+	}
+
+	@keyframes line-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
+
+	@keyframes line-out {
+		to {
+			opacity: 0;
+			transform: translateX(-12px);
+		}
+	}
+
+	.lines :global(.line__img) {
+		display: block;
+		width: 140px;
+		height: 140px;
+		border-radius: var(--r-md);
+		background: linear-gradient(180deg, var(--paper-2), #e6dfd3);
+		overflow: hidden;
+	}
+
+	.lines :global(.line__img img) {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+	}
+
+	.lines :global(.line__img img.is-photo) {
+		object-fit: cover;
+	}
+
+	.lines :global(.line__info) {
+		display: grid;
+		gap: 4px;
+		min-width: 0;
+	}
+
+	.lines :global(.line__cat) {
+		font-size: 0.875rem;
+		color: var(--olive-deep);
+		font-weight: 600;
+	}
+
+	.lines :global(.line__name) {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		line-height: 1.15;
+		color: var(--ink);
+		text-decoration: none;
+	}
+
+	.lines :global(.line__name:hover) {
+		text-decoration: underline;
+	}
+
+	.lines :global(.line__meta) {
+		font-size: 0.9375rem;
+		color: var(--ink-2);
+	}
+
+	.lines :global(.line__controls) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3);
+		margin-top: var(--space-2);
+	}
+
+	.lines :global(.line__variant) {
+		width: auto;
+		min-height: 44px;
+		font-size: 0.9375rem;
+	}
+
+	.lines :global(.qty) {
+		display: flex;
+		align-items: center;
+		border: 1px solid var(--line);
+		border-radius: var(--r-pill);
+		background: var(--linen);
+	}
+
+	.lines :global(.qty button) {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: transparent;
+	}
+
+	.lines :global(.qty button:hover) {
+		background: rgb(35 33 32 / 0.06);
+	}
+
+	.lines :global(.qty button:active) {
+		background: rgb(35 33 32 / 0.12);
+	}
+
+	.lines :global(.qty svg) {
+		width: 16px;
+		height: 16px;
+	}
+
+	.lines :global(.qty output) {
+		min-width: 28px;
+		text-align: center;
+		font-weight: 600;
+	}
+
+	.lines :global(.line__remove) {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 44px;
+		padding: 0 var(--space-2);
+		border: 0;
+		background: transparent;
+		font-size: 0.9375rem;
+		color: var(--ink-2);
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	.lines :global(.line__remove:hover) {
+		color: var(--danger);
+	}
+
+	.lines :global(.line__remove svg) {
+		width: 16px;
+		height: 16px;
+	}
+
+	.lines :global(.line__price) {
+		align-self: start;
+		padding-top: var(--space-2);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+	}
+
+	.cart__note {
+		display: flex;
+		gap: var(--space-2);
+		margin-top: var(--space-5);
+		font-size: 0.9375rem;
+		color: var(--ink-2);
+	}
+
+	.cart__note :global(svg) {
+		width: 18px;
+		height: 18px;
+		flex: none;
+		margin-top: 3px;
+	}
+
+	.summary {
+		position: sticky;
+		top: calc(var(--header-h) + var(--space-5));
+		display: grid;
+		gap: var(--space-4);
+		padding: var(--space-6);
+		border-radius: var(--r-xl);
+		background: var(--linen);
+		border: 1px solid var(--line-soft);
+	}
+
+	.summary h2 {
+		font-size: var(--step-2);
+	}
+
+	.summary__rows {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+	}
+
+	.summary__rows div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-3);
+	}
+
+	.summary__rows dd {
+		margin: 0;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.summary__total {
+		padding-top: var(--space-4);
+		border-top: 1px solid var(--line);
+		font-size: var(--step-1);
+	}
+
+	.summary__hint {
+		font-size: 0.9375rem;
+		color: var(--ink-2);
+	}
+
+	.summary__progress {
+		height: 6px;
+		border-radius: 3px;
+		background: var(--sand);
+		overflow: hidden;
+	}
+
+	.summary__progress span {
+		display: block;
+		height: 100%;
+		width: 0;
+		background: var(--olive);
+		transition: width var(--dur-3) var(--ease-out);
+	}
+
+	.summary__trust {
+		display: grid;
+		gap: var(--space-2);
+		margin: var(--space-2) 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.9375rem;
+		color: var(--ink-2);
+	}
+
+	.summary__trust li {
+		display: flex;
+		gap: var(--space-2);
+		align-items: center;
+	}
+
+	.summary__trust :global(svg) {
+		width: 18px;
+		height: 18px;
+		flex: none;
+		color: var(--olive-deep);
+	}
+
+	.empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--space-4);
+		padding: var(--space-9) var(--space-5);
+		border-radius: var(--r-xl);
+		background: var(--linen);
+		border: 1px solid var(--line-soft);
+		text-align: center;
+	}
+
+	.empty svg {
+		width: 160px;
+	}
+
+	.empty h2 {
+		font-size: var(--step-3);
+	}
+
+	.empty p {
+		max-width: 48ch;
+		color: var(--ink-2);
+	}
+
+	.empty__actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--space-3);
+		margin-top: var(--space-2);
+	}
+
+	.skeleton {
+		display: grid;
+		gap: var(--space-4);
+	}
+
+	.skeleton span {
+		height: 140px;
+		border-radius: var(--r-lg);
+		background: linear-gradient(90deg, var(--paper-2), #f3efe8, var(--paper-2));
+		background-size: 200% 100%;
+		animation: shimmer 1.4s linear infinite;
+	}
+
+	@keyframes shimmer {
+		to {
+			background-position: -200% 0;
+		}
+	}
+
+	@media (max-width: 1099px) {
+		.cart__layout {
+			grid-template-columns: 1fr;
+			gap: var(--space-6);
+		}
+
+		.summary {
+			position: static;
+		}
+	}
+
+	@media (max-width: 640px) {
+		.lines :global(.line) {
+			grid-template-columns: 96px minmax(0, 1fr);
+			gap: var(--space-4);
+			align-items: start;
+		}
+
+		.lines :global(.line__img) {
+			width: 96px;
+			height: 96px;
+		}
+
+		.lines :global(.line__price) {
+			grid-column: 2;
+			grid-row: 1;
+			justify-self: end;
+			padding-top: 0;
+		}
+
+		.lines :global(.line__info) {
+			grid-column: 2;
+			grid-row: 1;
+			padding-top: 28px;
+		}
+
+		.summary {
+			padding: var(--space-5);
+		}
+	}
+</style>

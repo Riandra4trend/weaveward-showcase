@@ -1,0 +1,112 @@
+---
+import type { Faq } from "../data/faqs";
+import Icon from "./Icon.astro";
+
+interface Props {
+	items: Faq[];
+	idPrefix: string;
+}
+
+const { items, idPrefix } = Astro.props;
+---
+
+<div class="faq-list">
+	{
+		items.map((item, index) => (
+			<div class="faq-item">
+				<h3 class="faq-item__q">
+					<button type="button" aria-expanded="false" aria-controls={`${idPrefix}-${index}`} data-accordion>
+						<span>{item.question}</span>
+						<span class="faq-item__icon" aria-hidden="true">
+							<Icon name="plus" size={20} />
+						</span>
+					</button>
+				</h3>
+				<div class="faq-item__a" id={`${idPrefix}-${index}`} inert>
+					<div>
+						<p>{item.answer}</p>
+					</div>
+				</div>
+			</div>
+		))
+	}
+</div>
+
+<style>
+	.faq-list {
+		border-top: 1px solid var(--line);
+	}
+
+	.faq-item {
+		border-bottom: 1px solid var(--line);
+	}
+
+	.faq-item__q {
+		font-family: var(--font-body);
+		font-size: var(--step-1);
+		font-weight: 600;
+		text-transform: none;
+		letter-spacing: 0;
+		line-height: 1.35;
+	}
+
+	.faq-item__q button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-5);
+		width: 100%;
+		min-height: 64px;
+		padding: var(--s-4) 0;
+		border: 0;
+		background: none;
+		text-align: left;
+		font-weight: inherit;
+		transition: color var(--dur-2) var(--ease-out);
+	}
+
+	.faq-item__q button:hover {
+		color: var(--accent);
+	}
+
+	.faq-item__icon {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		border: 1.5px solid var(--line-strong);
+		transition:
+			transform var(--dur-3) var(--ease-out),
+			background-color var(--dur-2) var(--ease-out),
+			color var(--dur-2) var(--ease-out);
+	}
+
+	.faq-item__q button[aria-expanded="true"] .faq-item__icon {
+		transform: rotate(45deg);
+		background: var(--accent);
+		border-color: var(--accent);
+		color: var(--accent-ink);
+	}
+
+	.faq-item__a {
+		display: grid;
+		grid-template-rows: 0fr;
+		transition: grid-template-rows var(--dur-3) var(--ease-out);
+	}
+
+	.faq-item__a[data-open] {
+		grid-template-rows: 1fr;
+	}
+
+	.faq-item__a > div {
+		overflow: hidden;
+	}
+
+	.faq-item__a p {
+		padding-bottom: var(--s-5);
+		max-width: 68ch;
+		color: var(--text-2);
+	}
+</style>

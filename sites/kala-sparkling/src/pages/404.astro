@@ -1,11 +1,54 @@
 ---
 import { href } from "@showcase/seo";
+import Botanical from "../components/Botanical.astro";
+import Icon from "../components/Icon.astro";
+import { FLAVORS } from "../data/flavors";
 import BaseLayout from "../layouts/BaseLayout.astro";
 ---
 
-<BaseLayout title="Page not found" description="The page you were looking for has moved or never existed." noindex>
-	<main id="main">
-		<h1>Page not found</h1>
-		<p><a href={href("/")}>Back to the home page</a></p>
+<BaseLayout title="Page not found" description="This page has fizzed out. Head back to the Kala Sparkling flavours, the shop or our stockists." noindex>
+	<main id="main" class="container lost">
+		<div class="lost__art" aria-hidden="true">
+			{FLAVORS.map((flavor) => <Botanical flavor={flavor.slug} size={110} />)}
+		</div>
+		<p class="eyebrow">Error 404</p>
+		<h1>This page has gone flat</h1>
+		<p class="lede">The link may be old or mistyped. The four flavours are still cold and waiting.</p>
+		<div class="lost__actions">
+			<a class="btn btn--primary" href={href("/")}>Back to the home page <Icon name="arrow-right" size={18} class="icon--nudge" /></a>
+			<a class="btn" href={href("/shop/")}>Go to the shop</a>
+		</div>
 	</main>
 </BaseLayout>
+
+<style>
+	.lost {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		padding-block: var(--s-9);
+		text-align: center;
+	}
+
+	.lost__art {
+		display: flex;
+		gap: var(--s-2);
+		margin-bottom: var(--s-4);
+	}
+
+	.lost__art :global(svg) {
+		width: clamp(60px, 10vw, 110px);
+		height: auto;
+	}
+
+	.lost h1 {
+		font-size: var(--step-6);
+	}
+
+	.lost__actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+	}
+</style>

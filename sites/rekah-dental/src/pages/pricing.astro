@@ -1,0 +1,784 @@
+---
+import { faqNode, formatRupiah, href, nodeId, webPageNode } from "@showcase/seo";
+import Faq from "../components/Faq.astro";
+import Icon from "../components/Icon.astro";
+import PageHead from "../components/PageHead.astro";
+import CtaBand from "../components/CtaBand.astro";
+import { FAQ_GROUPS } from "../data/faq";
+import { INSTALMENT_BANKS, INSTALMENT_MINIMUM, INSTALMENT_TENORS, PAYMENT_METHODS, PRICE_GROUPS } from "../data/pricing";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { ORG_ID } from "../lib/schema";
+
+const path = "/pricing/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Pricing", path },
+];
+const title = "Dental prices and payment options";
+const description =
+	"Rekah Dental's full price list in rupiah: consultations Rp 250.000, check-ups Rp 350.000, braces from Rp 12.000.000. Payment methods, instalments and insurance.";
+const paymentFaq = FAQ_GROUPS.find((group) => group.id === "payment")!.items;
+const priceText = (from: number, to?: number) => (to ? `${formatRupiah(from)} to ${formatRupiah(to)}` : formatRupiah(from));
+const methodIcons = ["cash", "card", "card", "qr", "bank", "percent"] as const;
+const calculatorOptions = [
+	{ label: "Metal braces", amount: 12000000 },
+	{ label: "Ceramic braces", amount: 18000000 },
+	{ label: "Clear aligners", amount: 35000000 },
+];
+
+const catalog = {
+	"@type": "OfferCatalog",
+	"@id": nodeId(path, "catalog"),
+	name: "Rekah Dental price list",
+	provider: { "@id": ORG_ID },
+	itemListElement: PRICE_GROUPS.map((group) => ({
+		"@type": "OfferCatalog",
+		name: group.title,
+		itemListElement: group.items.map((item) => ({
+			"@type": "Offer",
+			name: item.name,
+			priceCurrency: "IDR",
+			priceSpecification: {
+				"@type": "PriceSpecification",
+				priceCurrency: "IDR",
+				...(item.to ? { minPrice: item.from, maxPrice: item.to } : { price: item.from }),
+			},
+		})),
+	})),
+};
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	path={path}
+	crumbs={crumbs}
+	jsonLd={[webPageNode({ type: "WebPage", path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId(path, "catalog") }), catalog, faqNode(path, paymentFaq)]}
+>
+	<main id="main">
+		<PageHead
+			crumbs={crumbs}
+			eyebrow="Pricing"
+			title="Prices you can see before you sit down"
+			lede="A consultation is Rp 250.000 and a check-up Rp 350.000. Every other price is below, in rupiah, and your dentist confirms the exact amount in writing before any treatment."
+		>
+			<ul role="list" class="price-pills">
+				<li><strong>Rp 250.000</strong><span>Consultation</span></li>
+				<li><strong>Rp 650.000</strong><span>Check-up with scaling</span></li>
+				<li><strong>0 percent</strong><span>Instalments on braces</span></li>
+			</ul>
+		</PageHead>
+
+		<section class="section" aria-labelledby="list-title">
+			<div class="container price-layout">
+				<nav class="price-nav" aria-label="Price list sections">
+					<h2 id="list-title" class="price-nav-title">Price list</h2>
+					<ul role="list">
+						{PRICE_GROUPS.map((group) => <li><a href={`#${group.id}`}>{group.title}</a></li>)}
+						<li><a href="#payment">Payment methods</a></li>
+						<li><a href="#insurance">Insurance</a></li>
+					</ul>
+				</nav>
+
+				<div class="price-groups">
+					{
+						PRICE_GROUPS.map((group) => (
+							<section class="price-group" id={group.id} aria-labelledby={`${group.id}-title`}>
+								<div class="price-group-head">
+									<h3 id={`${group.id}-title`}>{group.title}</h3>
+									{group.treatment && (
+										<a class="text-link" href={href(`/treatments/${group.treatment}/`)}>
+											About this treatment
+											<Icon name="arrow-right" />
+										</a>
+									)}
+								</div>
+								<table class="price-table">
+									<caption class="visually-hidden">{group.title} prices in rupiah</caption>
+									<thead class="visually-hidden">
+										<tr>
+											<th scope="col">Item</th>
+											<th scope="col">Price</th>
+										</tr>
+									</thead>
+									<tbody>
+										{group.items.map((item) => (
+											<tr>
+												<th scope="row">
+													{item.name}
+													{item.note && <span class="note">{item.note}</span>}
+												</th>
+												<td>
+													<span class="amount">{priceText(item.from, item.to)}</span>
+													{item.unit && <span class="unit">{item.unit}</span>}
+												</td>
+											</tr>
+										))}
+									</tbody>
+								</table>
+							</section>
+						))
+					}
+					<p class="muted small">Prices valid from 1 November 2026 and the same at Kemang and Dago. They include the dentist's fee, materials and sterilisation; laboratory work is included where listed.</p>
+				</div>
+			</div>
+		</section>
+
+		<section class="section section--tint" id="payment" aria-labelledby="payment-title">
+			<div class="container">
+				<div class="section-head">
+					<p class="eyebrow">Payment</p>
+					<h2 id="payment-title">Pay the way that suits you</h2>
+					<p class="lede">You pay after each appointment. Nothing is charged when you book.</p>
+				</div>
+				<ul role="list" class="methods">
+					{
+						PAYMENT_METHODS.map((method, index) => (
+							<li>
+								<span class="icon-tile">
+									<Icon name={methodIcons[index]!} />
+								</span>
+								<div>
+									<h3>{method.name}</h3>
+									<p>{method.detail}</p>
+								</div>
+							</li>
+						))
+					}
+				</ul>
+
+				<div class="calculator" data-calculator>
+					<div class="calc-intro">
+						<span class="badge badge--coral">Orthodontics only</span>
+						<h3>0 percent instalment calculator</h3>
+						<p>
+							Spread braces or aligners over 3, 6 or 12 months at no interest with credit cards from {INSTALMENT_BANKS.slice(0, -1).join(", ")} and {INSTALMENT_BANKS.at(-1)}.
+							Minimum {formatRupiah(INSTALMENT_MINIMUM)}.
+						</p>
+					</div>
+					<form class="calc-form" novalidate>
+						<fieldset class="field">
+							<legend>Treatment</legend>
+							<div class="option-row">
+								{
+									calculatorOptions.map((option, index) => (
+										<label class="option">
+											<input type="radio" name="plan" value={option.amount} checked={index === 0} />
+											<span>
+												<strong>{option.label}</strong>
+												<span>from {formatRupiah(option.amount)}</span>
+											</span>
+										</label>
+									))
+								}
+							</div>
+						</fieldset>
+						<div class="field">
+							<label for="calc-amount">Or the amount on your treatment plan (Rp)</label>
+							<input id="calc-amount" name="amount" inputmode="numeric" autocomplete="off" placeholder="For example 22.500.000" aria-describedby="calc-amount-error" />
+							<p class="field-error" id="calc-amount-error"></p>
+						</div>
+						<fieldset class="field">
+							<legend>Instalment period</legend>
+							<div class="tenors">
+								{
+									INSTALMENT_TENORS.map((tenor, index) => (
+										<label class="tenor">
+											<input type="radio" name="tenor" value={tenor} checked={index === 2} />
+											<span>{tenor} months</span>
+										</label>
+									))
+								}
+							</div>
+						</fieldset>
+					</form>
+					<div class="calc-result" aria-live="polite">
+						<p class="calc-label">Monthly payment</p>
+						<p class="calc-amount" data-result>{formatRupiah(1000000)}</p>
+						<p class="calc-detail" data-detail>12 months of Rp 1.000.000 on Rp 12.000.000, 0 percent interest</p>
+						<a class="btn btn--light" href={href("/book/?reason=orthodontics")}><Icon name="calendar" />Book an orthodontic consultation</a>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section" id="insurance" aria-labelledby="insurance-title">
+			<div class="container insurance">
+				<div class="block">
+					<p class="eyebrow">Insurance</p>
+					<h2 id="insurance-title">Claiming from your insurer</h2>
+					<p class="lede">
+						We do not bill insurers directly (no cashless service). You pay at the clinic and claim the cost back. Most private health insurance and company benefits cover check-ups, fillings and emergency care; braces, whitening and implants are often excluded, so check your policy.
+					</p>
+					<div class="notice">
+						<Icon name="info" />
+						<p>BPJS Kesehatan dental benefits are provided through registered first-level health facilities. Rekah Dental is a private clinic, so BPJS cannot be used here.</p>
+					</div>
+				</div>
+				<ol role="list" class="claim-steps">
+					<li>
+						<span class="step-num">1</span>
+						<div><h3>Check your cover</h3><p>Ask your insurer or HR team which dental treatments and limits apply before your visit.</p></div>
+					</li>
+					<li>
+						<span class="step-num">2</span>
+						<div><h3>Tell reception</h3><p>Say you are claiming when you check in so we prepare the documents during your appointment.</p></div>
+					</li>
+					<li>
+						<span class="step-num">3</span>
+						<div><h3>Collect your claim pack</h3><p>An itemised receipt, the diagnosis and treatment codes, a signed dentist's statement and X-ray copies on request.</p></div>
+					</li>
+					<li>
+						<span class="step-num">4</span>
+						<div><h3>Submit within 30 days</h3><p>Most insurers accept claims through their app or email. We resend documents free of charge if anything is missing.</p></div>
+					</li>
+				</ol>
+			</div>
+		</section>
+
+		<section class="section section--soft" aria-labelledby="pay-faq-title">
+			<div class="container faq-wrap">
+				<h2 id="pay-faq-title">Questions about paying</h2>
+				<Faq items={paymentFaq} id="pricing-faq" />
+			</div>
+		</section>
+
+		<CtaBand title="No surprises on the bill" text="Book a check-up and leave with a written plan and prices for anything else you need. You decide what to do and when." illustration="shield" />
+	</main>
+</BaseLayout>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import { INSTALMENT_MINIMUM } from "../data/pricing";
+
+	const root = document.querySelector<HTMLElement>("[data-calculator]");
+	if (root) {
+		const form = root.querySelector("form")!;
+		const amountInput = form.querySelector<HTMLInputElement>("#calc-amount")!;
+		const error = form.querySelector<HTMLElement>("#calc-amount-error")!;
+		const result = root.querySelector<HTMLElement>("[data-result]")!;
+		const detail = root.querySelector<HTMLElement>("[data-detail]")!;
+
+		const update = () => {
+			const typed = amountInput.value.replace(/\D/g, "");
+			const plan = Number(form.querySelector<HTMLInputElement>('input[name="plan"]:checked')?.value ?? 0);
+			const tenor = Number(form.querySelector<HTMLInputElement>('input[name="tenor"]:checked')?.value ?? 12);
+			let amount = plan;
+			error.textContent = "";
+			amountInput.removeAttribute("aria-invalid");
+			if (typed) {
+				amount = Number(typed);
+				amountInput.value = new Intl.NumberFormat("id-ID").format(amount);
+				if (amount < INSTALMENT_MINIMUM) {
+					error.textContent = `Instalments start at ${formatRupiah(INSTALMENT_MINIMUM)}. Enter a larger amount or pay in full.`;
+					amountInput.setAttribute("aria-invalid", "true");
+					result.textContent = "Not available";
+					detail.textContent = "Amounts under the minimum are paid in full at the clinic";
+					return;
+				}
+			}
+			const monthly = Math.ceil(amount / tenor);
+			result.textContent = formatRupiah(monthly);
+			detail.textContent = `${tenor} months of ${formatRupiah(monthly)} on ${formatRupiah(amount)}, 0 percent interest`;
+		};
+
+		form.addEventListener("input", update);
+		form.addEventListener("change", update);
+		form.addEventListener("submit", (event) => event.preventDefault());
+		update();
+	}
+</script>
+
+<style>
+	.price-pills {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		margin: var(--space-2) 0 0;
+	}
+
+	.price-pills li {
+		display: grid;
+		padding: var(--space-3) var(--space-5);
+		border-radius: var(--radius);
+		background: var(--white);
+		border: 1px solid var(--line);
+		line-height: 1.35;
+	}
+
+	.price-pills strong {
+		font-size: var(--step-1);
+		color: var(--teal-700);
+	}
+
+	.price-pills span {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.price-layout {
+		display: grid;
+		gap: var(--space-6);
+	}
+
+	.price-layout > * {
+		min-width: 0;
+	}
+
+	@media (min-width: 64em) {
+		.price-layout {
+			grid-template-columns: 15rem minmax(0, 1fr);
+			gap: var(--space-8);
+			align-items: start;
+		}
+
+		.price-nav {
+			position: sticky;
+			top: calc(var(--header-h) + 1.5rem);
+		}
+	}
+
+	.price-nav-title {
+		font-size: var(--step-1);
+		margin-bottom: var(--space-3);
+	}
+
+	.price-nav ul {
+		display: flex;
+		gap: var(--space-2);
+		margin: 0;
+		overflow-x: auto;
+		margin-inline: calc(-1 * var(--gutter));
+		padding: 0.25rem var(--gutter);
+		scrollbar-width: none;
+	}
+
+	@media (min-width: 64em) {
+		.price-nav ul {
+			display: grid;
+			gap: 0.125rem;
+			margin: 0;
+			padding: 0;
+			overflow: visible;
+		}
+	}
+
+	.price-nav a {
+		display: flex;
+		align-items: center;
+		min-height: 2.75rem;
+		padding: 0.5rem 1rem;
+		border-radius: var(--radius-pill);
+		background: var(--sky);
+		color: var(--navy);
+		text-decoration: none;
+		white-space: nowrap;
+		font-size: var(--step--1);
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+
+	@media (min-width: 64em) {
+		.price-nav a {
+			background: none;
+			border-radius: var(--radius-sm);
+			white-space: normal;
+		}
+	}
+
+	.price-nav a:hover {
+		background: var(--teal-100);
+		color: var(--teal-900);
+	}
+
+	.price-groups {
+		display: grid;
+		gap: var(--space-6);
+	}
+
+	.price-group {
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
+		overflow: hidden;
+	}
+
+	.price-group-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-2) var(--space-4);
+		padding: var(--space-4) var(--space-5);
+		background: var(--sky);
+	}
+
+	.price-group-head h3 {
+		font-size: var(--step-1);
+	}
+
+	.price-table {
+		width: 100%;
+		border-collapse: collapse;
+	}
+
+	.price-table th,
+	.price-table td {
+		padding: 1rem var(--space-5);
+		border-top: 1px solid var(--line);
+		vertical-align: top;
+	}
+
+	.price-table tbody tr:first-child > * {
+		border-top: 0;
+	}
+
+	.price-table th {
+		text-align: left;
+		font-weight: 400;
+	}
+
+	.price-table .note {
+		display: block;
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+
+	.price-table td {
+		text-align: right;
+		white-space: nowrap;
+	}
+
+	.amount {
+		display: block;
+		font-weight: 550;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.unit {
+		display: block;
+		color: var(--muted);
+		font-size: 0.875rem;
+	}
+
+	@media (max-width: 39.99em) {
+		.price-table tr {
+			display: grid;
+			gap: 0.25rem;
+			padding: 0.875rem var(--space-4);
+			border-top: 1px solid var(--line);
+		}
+
+		.price-table tbody tr:first-child {
+			border-top: 0;
+		}
+
+		.price-table th,
+		.price-table td {
+			padding: 0;
+			border: 0;
+			text-align: left;
+			white-space: normal;
+		}
+
+		.price-table td {
+			display: flex;
+			gap: 0.5rem;
+			align-items: baseline;
+			flex-wrap: wrap;
+		}
+
+		.amount,
+		.unit {
+			display: inline;
+		}
+	}
+
+	.small {
+		font-size: var(--step--1);
+	}
+
+	.methods {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+	}
+
+	@media (min-width: 40em) {
+		.methods {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 64em) {
+		.methods {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.methods li {
+		display: flex;
+		gap: var(--space-4);
+		align-items: center;
+		padding: var(--space-4) var(--space-5);
+		border-radius: var(--radius);
+		background: var(--white);
+	}
+
+	.methods .icon-tile {
+		background: var(--sky);
+	}
+
+	.methods h3 {
+		font-size: var(--step-0);
+		font-weight: 550;
+	}
+
+	.methods p {
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+
+	.calculator {
+		display: grid;
+		gap: var(--space-6);
+		margin-top: var(--space-7);
+		padding: clamp(1.5rem, 1rem + 2.5vw, 3rem);
+		border-radius: var(--radius-xl);
+		background: var(--white);
+		box-shadow: var(--shadow-2);
+	}
+
+	@media (min-width: 64em) {
+		.calculator {
+			grid-template-columns: 1fr 1.2fr 0.9fr;
+			align-items: start;
+		}
+	}
+
+	.calc-intro {
+		display: grid;
+		gap: var(--space-3);
+		justify-items: start;
+	}
+
+	.calc-intro h3 {
+		font-size: var(--step-2);
+	}
+
+	.calc-intro p {
+		color: var(--navy-700);
+		font-size: var(--step--1);
+	}
+
+	.calc-form {
+		display: grid;
+		gap: var(--space-5);
+	}
+
+	fieldset {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-width: 0;
+	}
+
+	legend {
+		margin-bottom: 0.5rem;
+		padding: 0;
+	}
+
+	.option-row {
+		display: grid;
+		gap: var(--space-2);
+	}
+
+	.option {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		min-height: 3.25rem;
+		padding: 0.625rem var(--space-4);
+		border: 1.5px solid var(--line);
+		border-radius: var(--radius-sm);
+		cursor: pointer;
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			background-color var(--dur-1) var(--ease-out);
+	}
+
+	.option:hover {
+		border-color: var(--teal-500);
+	}
+
+	.option:has(input:checked) {
+		border-color: var(--teal-600);
+		background: var(--sky-50);
+	}
+
+	.option:has(input:focus-visible),
+	.tenor:has(input:focus-visible) {
+		box-shadow: var(--focus);
+	}
+
+	.option input,
+	.tenor input {
+		width: 1.5rem;
+		height: 1.5rem;
+		accent-color: var(--teal-600);
+		margin: 0;
+		flex: none;
+	}
+
+	.option > span {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.25rem 0.75rem;
+		flex: 1;
+		font-size: var(--step--1);
+	}
+
+	.option > span span {
+		color: var(--muted);
+	}
+
+	.tenors {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--space-2);
+	}
+
+	.tenor {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		min-height: 3rem;
+		border: 1.5px solid var(--line);
+		border-radius: var(--radius-pill);
+		cursor: pointer;
+		font-size: var(--step--1);
+		font-weight: 500;
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			background-color var(--dur-1) var(--ease-out);
+	}
+
+	.tenor input {
+		position: absolute;
+		opacity: 0;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		cursor: pointer;
+	}
+
+	.tenor:hover {
+		border-color: var(--teal-500);
+	}
+
+	.tenor:has(input:checked) {
+		background: var(--teal-600);
+		border-color: var(--teal-600);
+		color: var(--white);
+	}
+
+	.calc-result {
+		display: grid;
+		gap: var(--space-2);
+		justify-items: start;
+		padding: var(--space-5);
+		border-radius: var(--radius-lg);
+		background: var(--teal-800);
+		color: var(--white);
+	}
+
+	.calc-label {
+		color: var(--teal-200);
+		font-size: var(--step--1);
+	}
+
+	.calc-amount {
+		font-size: var(--step-4);
+		font-weight: 600;
+		letter-spacing: -0.03em;
+		line-height: 1.1;
+	}
+
+	.calc-detail {
+		color: #d5ecea;
+		font-size: var(--step--1);
+		margin-bottom: var(--space-3);
+	}
+
+	.calc-result .btn {
+		white-space: normal;
+		text-align: left;
+	}
+
+	.insurance {
+		display: grid;
+		gap: var(--space-7);
+	}
+
+	@media (min-width: 64em) {
+		.insurance {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--space-8);
+			align-items: start;
+		}
+	}
+
+	.block {
+		display: grid;
+		gap: var(--space-5);
+		justify-items: start;
+	}
+
+	.claim-steps {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+	}
+
+	.claim-steps li {
+		display: flex;
+		gap: var(--space-4);
+		align-items: flex-start;
+		padding: var(--space-5);
+		border-radius: var(--radius-lg);
+		border: 1px solid var(--line);
+	}
+
+	.step-num {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 50%;
+		background: var(--sky);
+		color: var(--teal-800);
+		font-weight: 600;
+	}
+
+	.claim-steps h3 {
+		font-size: var(--step-0);
+		font-weight: 550;
+	}
+
+	.claim-steps p {
+		color: var(--navy-700);
+		font-size: var(--step--1);
+	}
+
+	.faq-wrap {
+		display: grid;
+		gap: var(--space-6);
+		max-width: 52rem;
+	}
+
+	.faq-wrap h2 {
+		font-size: var(--step-3);
+	}
+</style>

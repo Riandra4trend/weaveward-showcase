@@ -1,0 +1,196 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { CATEGORIES, CONCERNS } from "../data/products";
+import { COURIERS, PAYMENTS, SITE } from "../data/site";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+---
+
+<footer class="site-footer">
+	<div class="wrap">
+		<div class="site-footer__top">
+			<div class="site-footer__brand">
+				<Logo />
+				<p class="site-footer__tagline">Clean skincare made for <em>humid</em> days, with botanicals grown across Indonesia.</p>
+				<ul class="site-footer__contact">
+					<li><Icon name="pin" size={18} /> Studio and pickup: {SITE.address.streetAddress}, {SITE.address.addressLocality} {SITE.address.postalCode}</li>
+					<li><Icon name="clock" size={18} /> Studio open {SITE.studioHours}</li>
+					<li><Icon name="mail" size={18} /> <a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
+					<li><Icon name="phone" size={18} /> <a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a> (WhatsApp {SITE.whatsapp})</li>
+				</ul>
+			</div>
+
+			<nav class="site-footer__col" aria-label="Shop">
+				<p class="site-footer__heading">Shop</p>
+				<ul>
+					<li><a href={href("/shop/")}>All products</a></li>
+					{CATEGORIES.map((category) => <li><a href={href(`/shop/?category=${category.id}`)}>{category.plural}</a></li>)}
+					<li><a href={href("/routines/")}>Routine bundles</a></li>
+				</ul>
+			</nav>
+
+			<nav class="site-footer__col" aria-label="By concern">
+				<p class="site-footer__heading">By concern</p>
+				<ul>
+					{CONCERNS.map((concern) => <li><a href={href(`/shop/?concern=${concern.id}`)}>{concern.label}</a></li>)}
+					<li><a href={href("/skin-quiz/")}>Skin quiz</a></li>
+				</ul>
+			</nav>
+
+			<nav class="site-footer__col" aria-label="Learn and help">
+				<p class="site-footer__heading">Learn and help</p>
+				<ul>
+					<li><a href={href("/ingredients/")}>Ingredient glossary</a></li>
+					<li><a href={href("/journal/")}>Journal</a></li>
+					<li><a href={href("/journal/how-to-patch-test/")}>How to patch test</a></li>
+					<li><a href={href("/faq/")}>FAQ, shipping and returns</a></li>
+					<li><a href={href("/cart/")}>Your bag</a></li>
+				</ul>
+			</nav>
+		</div>
+
+		<div class="site-footer__methods">
+			<p><span>Pay with</span> {PAYMENTS.map((payment) => <span class="chip chip--line">{payment.name}</span>)}</p>
+			<p><span>Ship with</span> {COURIERS.map((courier) => <span class="chip chip--line">{courier.name}</span>)}</p>
+		</div>
+
+		<div class="site-footer__bottom">
+			<p class="site-footer__notice"><Icon name="info" size={18} /> {DEMO_NOTICE}</p>
+			<p>Cosmetic products for everyday skin care. For any skin condition, please see a doctor.</p>
+			<p>&copy; 2026 Seri Skin. Photography from Pexels.</p>
+		</div>
+	</div>
+</footer>
+
+<style>
+	.site-footer {
+		margin-top: var(--section);
+		background: var(--sand);
+		border-radius: var(--r-xl) var(--r-xl) 0 0;
+		padding-block: var(--s-8) var(--s-6);
+		font-size: var(--step--1);
+	}
+
+	.site-footer a {
+		text-decoration: none;
+	}
+
+	.site-footer a:hover {
+		text-decoration: underline;
+	}
+
+	.site-footer__top {
+		display: grid;
+		gap: var(--s-7) var(--s-6);
+		grid-template-columns: 1fr;
+	}
+
+	@media (min-width: 700px) {
+		.site-footer__top {
+			grid-template-columns: repeat(3, 1fr);
+		}
+
+		.site-footer__brand {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.site-footer__top {
+			grid-template-columns: 1.6fr repeat(3, 1fr);
+		}
+
+		.site-footer__brand {
+			grid-column: auto;
+		}
+	}
+
+	.site-footer__tagline {
+		margin-top: var(--s-4);
+		max-width: 30ch;
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1.2;
+	}
+
+	.site-footer__contact {
+		display: grid;
+		gap: var(--s-2);
+		margin: var(--s-5) 0 0;
+		padding: 0;
+		list-style: none;
+		color: var(--muted);
+	}
+
+	.site-footer__contact li {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+	}
+
+	.site-footer__contact svg {
+		margin-top: 3px;
+		flex: none;
+	}
+
+	.site-footer__heading {
+		margin-bottom: var(--s-3);
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		font-size: 0.8rem;
+	}
+
+	.site-footer__col ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.site-footer__col a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 36px;
+	}
+
+	.site-footer__methods {
+		display: grid;
+		gap: var(--s-3);
+		margin-top: var(--s-7);
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--sand-deep);
+	}
+
+	.site-footer__methods p {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.site-footer__methods p > span:first-child {
+		min-width: 80px;
+		color: var(--muted);
+	}
+
+	.site-footer__bottom {
+		display: grid;
+		gap: var(--s-2);
+		margin-top: var(--s-5);
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--sand-deep);
+		color: var(--muted);
+	}
+
+	.site-footer__notice {
+		display: flex;
+		gap: var(--s-2);
+		color: var(--ink);
+		font-weight: 500;
+	}
+
+	.site-footer__notice svg {
+		flex: none;
+		margin-top: 3px;
+	}
+</style>

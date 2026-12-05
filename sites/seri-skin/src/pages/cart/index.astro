@@ -1,0 +1,499 @@
+---
+import { breadcrumbNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { productBySlug } from "../../data/products";
+import { FREE_SHIPPING_THRESHOLD, MAX_SAMPLES, SAMPLES } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/cart/";
+const title = "Your bag";
+const description = "Review your Seri Skin bag, choose two free samples and see how close you are to free shipping before you check out.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Bag", path },
+];
+const suggestions = ["payung-daily-sun-fluid", "pegagan-centella-toner", "embun-mini-trio"].map((slug) => productBySlug(slug));
+---
+
+<BaseLayout title={title} description={description} noindex jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}>
+	<main id="main" class="cart" data-cart>
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="cart__head">
+				<h1 tabindex="-1">Your <em>bag</em></h1>
+				<p class="muted" data-cart-count aria-live="polite">Loading your bag</p>
+			</header>
+
+			<div class="cart__loading" data-cart-loading aria-hidden="true">
+				<div class="skeleton"></div>
+				<div class="skeleton"></div>
+			</div>
+
+			<div class="cart__layout" data-cart-full hidden>
+				<section class="cart__items" aria-labelledby="items-title">
+					<h2 class="visually-hidden" id="items-title">Items</h2>
+					<div class="cart__progress" data-cart-progress></div>
+					<ul class="lines" data-cart-lines></ul>
+
+					<fieldset class="samples" data-samples>
+						<legend class="samples__legend">
+							<span class="samples__title"><Icon name="gift" size={20} /> Choose {MAX_SAMPLES} free samples</span>
+							<span class="samples__count" data-sample-count aria-live="polite">0 of {MAX_SAMPLES} chosen</span>
+						</legend>
+						<div class="samples__grid">
+							{
+								SAMPLES.map((sample) => (
+									<label class="sample">
+										<input type="checkbox" name="sample" value={sample.id} />
+										<span class="sample__check" aria-hidden="true">
+											<Icon name="check" size={14} />
+										</span>
+										<span>
+											<span class="sample__name">{sample.name}</span>
+											<span class="sample__size">{sample.size}, free</span>
+										</span>
+									</label>
+								))
+							}
+						</div>
+					</fieldset>
+				</section>
+
+				<aside class="summary" aria-labelledby="summary-title">
+					<h2 class="summary__title" id="summary-title">Order summary</h2>
+					<dl class="summary__rows">
+						<div><dt>Subtotal</dt><dd class="price" data-sum-subtotal></dd></div>
+						<div data-sum-saving-row hidden><dt>Bundle savings</dt><dd class="price summary__save" data-sum-saving></dd></div>
+						<div><dt>Shipping</dt><dd data-sum-shipping></dd></div>
+						<div><dt>Samples</dt><dd data-sum-samples></dd></div>
+					</dl>
+					<div class="summary__total">
+						<span>Estimated total</span>
+						<strong class="price" data-sum-total></strong>
+					</div>
+					<a class="btn btn--block" href={href("/checkout/")}><Icon name="lock" /> Checkout</a>
+					<p class="summary__fine">Pay with QRIS, BCA or Mandiri virtual account, GoPay, OVO or card. Shipping is chosen at checkout; free from {formatRupiah(FREE_SHIPPING_THRESHOLD)}.</p>
+					<a class="link-arrow summary__back" href={href("/shop/")}><Icon name="arrow-left" /> <span>Continue shopping</span></a>
+				</aside>
+			</div>
+
+			<div class="cart__empty" data-cart-empty hidden>
+				<svg viewBox="0 0 200 160" aria-hidden="true">
+					<ellipse cx="100" cy="146" rx="72" ry="8" fill="#F3EDE4"></ellipse>
+					<path d="M54 58h92l-8 82H62l-8-82Z" fill="#F6E3DD" stroke="#2B2024" stroke-width="1.6" stroke-linejoin="round"></path>
+					<path d="M78 70V48a22 22 0 0 1 44 0v22" fill="none" stroke="#2B2024" stroke-width="1.6" stroke-linecap="round"></path>
+					<circle cx="156" cy="36" r="14" fill="#9CB59A"></circle>
+					<path d="M30 96c8-12 20-14 28-10" fill="none" stroke="#9CB59A" stroke-width="1.8" stroke-linecap="round"></path>
+				</svg>
+				<h2 class="cart__empty-title">Your bag is <em>empty</em></h2>
+				<p class="muted">Five questions and we will build a morning and evening routine for your skin. Or start with the products people reorder most.</p>
+				<div class="cart__empty-actions">
+					<a class="btn" href={href("/skin-quiz/")}><Icon name="sparkle" /> Take the skin quiz</a>
+					<a class="btn btn--ghost" href={href("/shop/")}>Browse the shop</a>
+				</div>
+			</div>
+
+			<section class="cart__suggest" aria-labelledby="suggest-title">
+				<h2 id="suggest-title">Often added <em>last minute</em></h2>
+				<div class="cart__suggest-grid">
+					{suggestions.map((product) => <ProductCard product={product} />)}
+				</div>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.cart {
+		padding-top: var(--s-5);
+	}
+
+	.cart__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-2) var(--s-5);
+		margin-top: var(--s-4);
+	}
+
+	.cart__head h1 {
+		font-size: var(--step-5);
+	}
+
+	.cart__loading {
+		display: grid;
+		gap: var(--s-3);
+		margin-top: var(--s-6);
+	}
+
+	.cart__loading[hidden] {
+		display: none;
+	}
+
+	.skeleton {
+		height: 120px;
+		border-radius: var(--r-lg);
+		background: linear-gradient(90deg, var(--sand) 0%, var(--cream) 50%, var(--sand) 100%) 0 0 / 200% 100%;
+		animation: shimmer 1.2s linear infinite;
+	}
+
+	@keyframes shimmer {
+		to {
+			background-position: -200% 0;
+		}
+	}
+
+	.cart__layout {
+		display: grid;
+		gap: var(--s-6);
+		margin-top: var(--s-6);
+	}
+
+	.cart__layout[hidden] {
+		display: none;
+	}
+
+	@media (min-width: 1000px) {
+		.cart__layout {
+			grid-template-columns: minmax(0, 1fr) 380px;
+			gap: var(--s-8);
+			align-items: start;
+		}
+	}
+
+	.cart__progress {
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--sage-soft);
+	}
+
+	.cart__items .lines {
+		margin-top: var(--s-3);
+	}
+
+	@media (min-width: 700px) {
+		.cart__items :global(.line) {
+			grid-template-columns: 112px 1fr;
+			gap: var(--s-5);
+			padding-block: var(--s-5);
+		}
+
+		.cart__items :global(.line__name) {
+			font-size: var(--step-1);
+		}
+	}
+
+	.samples {
+		margin: var(--s-5) 0 0;
+		padding: var(--s-5);
+		border: 0;
+		border-radius: var(--r-xl);
+		background: var(--blush);
+	}
+
+	.samples__legend {
+		display: contents;
+	}
+
+	.samples__title {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+	}
+
+	.samples__count {
+		display: block;
+		margin: var(--s-1) 0 var(--s-4);
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.samples__grid {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	@media (min-width: 600px) {
+		.samples__grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.sample {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 64px;
+		padding: var(--s-3) var(--s-4);
+		border: 1.5px solid transparent;
+		border-radius: var(--r-md);
+		background: var(--cream);
+		cursor: pointer;
+		transition:
+			border-color var(--d-2) var(--ease-out),
+			transform var(--d-1) var(--ease-out);
+	}
+
+	.sample:hover {
+		border-color: var(--line-strong);
+	}
+
+	.sample:active {
+		transform: scale(0.98);
+	}
+
+	.sample input {
+		position: absolute;
+		opacity: 0;
+		width: 1px;
+		height: 1px;
+	}
+
+	.sample__check {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 22px;
+		height: 22px;
+		border: 1.5px solid var(--line-strong);
+		border-radius: 7px;
+		background: var(--white);
+		color: transparent;
+	}
+
+	.sample:has(input:checked) {
+		border-color: var(--ink);
+		background: var(--white);
+	}
+
+	.sample:has(input:checked) .sample__check {
+		background: var(--ink);
+		border-color: var(--ink);
+		color: var(--cream);
+	}
+
+	.sample:has(input:focus-visible) {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
+
+	.sample:has(input:disabled) {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+
+	.sample__name {
+		display: block;
+		font-weight: 500;
+		font-size: var(--step--1);
+	}
+
+	.sample__size {
+		display: block;
+		font-size: 0.85rem;
+		color: var(--muted);
+	}
+
+	.summary {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-6) var(--s-5);
+		border-radius: var(--r-xl);
+		background: var(--white);
+		box-shadow: var(--shadow-2);
+	}
+
+	@media (min-width: 1000px) {
+		.summary {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-4));
+		}
+	}
+
+	.summary__title {
+		font-size: var(--step-3);
+	}
+
+	.summary__rows {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+	}
+
+	.summary__rows div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-4);
+	}
+
+	.summary__rows div[hidden] {
+		display: none;
+	}
+
+	.summary__rows dt {
+		color: var(--muted);
+	}
+
+	.summary__rows dd {
+		margin: 0;
+		text-align: right;
+	}
+
+	.summary__save {
+		color: var(--sage-deep);
+	}
+
+	.summary__total {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+		font-size: var(--step-1);
+	}
+
+	.summary__total strong {
+		font-size: var(--step-2);
+	}
+
+	.summary__fine {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.summary__back {
+		justify-self: center;
+	}
+
+	.cart__empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		margin-top: var(--s-6);
+		padding: var(--s-8) var(--s-5);
+		border-radius: var(--r-xl);
+		background: var(--sand);
+		text-align: center;
+	}
+
+	.cart__empty[hidden] {
+		display: none;
+	}
+
+	.cart__empty svg {
+		width: 200px;
+	}
+
+	.cart__empty-title {
+		font-size: var(--step-4);
+	}
+
+	.cart__empty .muted {
+		max-width: 52ch;
+	}
+
+	.cart__empty-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+		margin-top: var(--s-3);
+	}
+
+	.cart__suggest {
+		margin-top: var(--section);
+	}
+
+	.cart__suggest h2 {
+		font-size: var(--step-4);
+		margin-bottom: var(--s-5);
+	}
+
+	.cart__suggest-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-6) var(--s-4);
+	}
+
+	@media (min-width: 700px) {
+		.cart__suggest-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--s-5);
+		}
+	}
+
+	@media (max-width: 699px) {
+		.cart__suggest-grid > :global(:nth-child(3)) {
+			display: none;
+		}
+	}
+</style>
+
+<script>
+	import { count, readBag, removeLine, resolve, rupiah, setQty, setSamples, subtotal } from "../../lib/bag";
+	import { lineHtml, shippingProgressHtml, shipsFree } from "../../lib/render";
+	import { toast } from "../../lib/ui";
+
+	const MAX = 2;
+	const root = document.querySelector<HTMLElement>("[data-cart]")!;
+	const q = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+	const lines = q("[data-cart-lines]");
+	const sampleInputs = Array.from(root.querySelectorAll<HTMLInputElement>('input[name="sample"]'));
+
+	function render(): void {
+		const state = readBag();
+		const resolved = resolve(state);
+		const sub = subtotal(resolved);
+		const items = count(state);
+		q("[data-cart-loading]").hidden = true;
+		q("[data-cart-full]").hidden = resolved.length === 0;
+		q("[data-cart-empty]").hidden = resolved.length > 0;
+		q("[data-cart-count]").textContent = items ? `${items} ${items === 1 ? "item" : "items"}` : "Nothing here yet";
+		lines.innerHTML = resolved.map((line) => lineHtml(line)).join("");
+		q("[data-cart-progress]").innerHTML = shippingProgressHtml(resolved, sub);
+
+		const saving = resolved.reduce((sum, line) => sum + (line.compareAt ? line.compareAt - line.total : 0), 0);
+		q("[data-sum-saving-row]").hidden = saving === 0;
+		q("[data-sum-saving]").textContent = `-${rupiah(saving)}`;
+		q("[data-sum-subtotal]").textContent = rupiah(sub);
+		q("[data-sum-shipping]").textContent = shipsFree(resolved, sub) ? "Free" : "From Rp 18.000 at checkout";
+		q("[data-sum-total]").textContent = rupiah(sub);
+		q("[data-sum-samples]").textContent = state.samples.length ? `${state.samples.length} free` : "Choose below";
+
+		sampleInputs.forEach((input) => {
+			input.checked = state.samples.includes(input.value);
+			input.disabled = !input.checked && state.samples.length >= MAX;
+		});
+		q("[data-sample-count]").textContent = `${state.samples.length} of ${MAX} chosen`;
+	}
+
+	root.addEventListener("change", (event) => {
+		const input = event.target as HTMLInputElement;
+		if (input.name !== "sample") return;
+		const chosen = sampleInputs.filter((item) => item.checked).map((item) => item.value);
+		setSamples(chosen.slice(0, MAX));
+		if (chosen.length === MAX) toast("Two free samples chosen");
+	});
+
+	lines.addEventListener("click", (event) => {
+		const target = (event.target as HTMLElement).closest<HTMLElement>("[data-qty], [data-remove]");
+		if (!target) return;
+		const key = target.dataset.key ?? target.dataset.remove ?? "";
+		const label = target.getAttribute("aria-label") ?? "";
+		if (target.dataset.remove) {
+			removeLine(key);
+			toast("Removed from your bag", "info");
+		} else setQty(key, Number(target.dataset.qty));
+		const again = lines.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"][aria-label="${label}"]:not([disabled])`);
+		(again ?? q("h1")).focus();
+	});
+
+	document.addEventListener("bag:change", render);
+	window.addEventListener("storage", render);
+	render();
+</script>

@@ -1,0 +1,374 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { currentOrNextDeal, dealState } from "../data/deals";
+import { thumb } from "../data/photos";
+import { batteryBucket, productPath, totalStock, type Product } from "../data/products";
+import { defaultVariant, specLine, variantPrice, variantStock } from "../lib/catalog";
+import Icon from "./Icon.astro";
+import Photo from "./Photo.astro";
+
+interface Props {
+	product: Product;
+	/** Heading level inside the card. */
+	level?: "h2" | "h3";
+	eager?: boolean;
+	sizes?: string;
+	/** Adds data attributes the shop filters read. */
+	filterable?: boolean;
+}
+
+const { product, level = "h3", eager = false, sizes = "(min-width: 1280px) 300px, (min-width: 720px) 33vw, 50vw", filterable = false } = Astro.props;
+const Heading = level;
+const path = href(productPath(product));
+const ref = defaultVariant(product);
+const regular = variantPrice(product, ref);
+const deal = currentOrNextDeal(product.slug);
+const state = deal ? dealState(deal) : "ended";
+const stock = totalStock(product);
+const inStock = variantStock(product, ref) > 0;
+const cover = product.photos[0]!;
+const families = Array.from(new Set(product.colours.map((colour) => colour.family)));
+
+const payload = JSON.stringify({
+	slug: product.slug,
+	name: product.name,
+	brand: product.brand,
+	path,
+	image: await thumb(cover.src),
+	colour: product.colours[ref.colour]!.name,
+	option: product.option?.values[ref.option]?.label,
+	unitPrice: regular,
+	regularPrice: regular,
+	maxQty: variantStock(product, ref),
+	warrantyMonths: product.warrantyMonths,
+});
+
+const filterData = filterable
+	? {
+			"data-brand": product.brand,
+			"data-category": product.category,
+			"data-price": String(product.price),
+			"data-rating": String(product.rating),
+			"data-reviews": String(product.reviewCount),
+			"data-battery": batteryBucket(product.batteryHours) ?? "",
+			"data-connectivity": product.connectivity.join("|"),
+			"data-colours": families.join("|"),
+			"data-launched": product.launched,
+			"data-search": [product.name, product.brand, product.kind, product.tagline, ...product.keySpecs.map((spec) => spec.value)].join(" ").toLowerCase(),
+		}
+	: {};
+---
+
+<article class="pcard" data-product={product.slug} {...filterData}>
+	<a class="pcard__media" href={path} tabindex="-1" aria-hidden="true">
+		<Photo src={cover.src} alt="" position={cover.position} ratio="1/1" sizes={sizes} eager={eager} />
+		<span class="pcard__badges" data-deal-slug={deal?.slug} data-deal-starts={deal?.starts} data-deal-state={state}>
+			{deal && <span class="badge badge--lime if-deal-live">-{formatRupiah(deal.discount)}</span>}
+			{product.isNew && <span class="badge badge--cyan">New</span>}
+			{stock === 0 && <span class="badge badge--danger">Sold out</span>}
+		</span>
+	</a>
+	<div class="pcard__body">
+		<p class="pcard__brand mono">{product.brand}<span aria-hidden="true"> / </span><span class="pcard__kind">{product.kind}</span></p>
+		<Heading class="pcard__name"><a href={path}>{product.name}</a></Heading>
+		<p class="pcard__spec mono">{specLine(product).join("  ·  ")}</p>
+		<p class="pcard__desc">{product.tagline}.</p>
+		<p class="pcard__rating">
+			<span class="stars" style={`--rating: ${product.rating}`} aria-hidden="true"></span>
+			<span class="mono">{product.rating.toFixed(1)}</span>
+			<span class="muted">({product.reviewCount.toLocaleString("en-US")})</span>
+			<span class="visually-hidden">Rated {product.rating} out of 5 from {product.reviewCount} reviews</span>
+		</p>
+		<div class="pcard__foot">
+			<p class="pcard__price" data-deal-slug={deal?.slug} data-deal-starts={deal?.starts} data-deal-state={state}>
+				{
+					deal && (
+						<span class="if-deal-live">
+							<span class="price">{formatRupiah(regular - deal.discount)}</span>
+							<span class="price-was">{formatRupiah(regular)}</span>
+						</span>
+					)
+				}
+				<span class="price if-deal-off">{formatRupiah(regular)}</span>
+			</p>
+			<div class="pcard__actions">
+				<button class="icon-btn pcard__compare" type="button" aria-pressed="false" data-compare-toggle={product.slug} data-name={product.name} aria-label={`Compare ${product.name}`}>
+					<Icon name="compare" size={18} />
+				</button>
+				<button
+					class="icon-btn pcard__add"
+					type="button"
+					data-quick-add={payload}
+					disabled={!inStock}
+					aria-label={inStock ? `Add ${product.name} in ${product.colours[ref.colour]!.name} to bag` : `${product.name} is sold out`}
+				>
+					<Icon name="plus" size={18} class="pcard__add-plus" />
+					<Icon name="check" size={18} class="pcard__add-check" />
+				</button>
+			</div>
+		</div>
+		<ul class="pcard__swatches" aria-label={`${product.colours.length} colour${product.colours.length > 1 ? "s" : ""}`}>
+			{product.colours.map((colour) => <li style={`--swatch: ${colour.hex}`} title={colour.name} />)}
+		</ul>
+	</div>
+</article>
+
+<style>
+	.pcard {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--surface);
+		overflow: hidden;
+		transition:
+			border-color var(--dur) var(--ease-out),
+			box-shadow var(--dur) var(--ease-out),
+			transform var(--dur) var(--ease-out);
+	}
+
+	.pcard:hover {
+		border-color: var(--lime-line);
+		box-shadow: 0 0 0 1px rgb(198 255 61 / 0.18), 0 18px 48px rgb(0 0 0 / 0.45), 0 0 40px rgb(198 255 61 / 0.06);
+		transform: translateY(-2px);
+	}
+
+	.pcard__media {
+		position: relative;
+		display: block;
+	}
+
+	.pcard__media :global(.photo) {
+		border-bottom: 1px solid var(--line);
+	}
+
+	.pcard__media :global(img) {
+		transition: transform 600ms var(--ease-out);
+	}
+
+	.pcard:hover .pcard__media :global(img) {
+		transform: scale(1.045);
+	}
+
+	.pcard__badges {
+		position: absolute;
+		top: 12px;
+		left: 12px;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+
+	.pcard__body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		gap: 6px;
+		padding: var(--s-4) var(--s-4) var(--s-4);
+	}
+
+	.pcard__brand {
+		font-size: 0.75rem;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--text-3);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.pcard__name {
+		font-size: var(--fs-md);
+		line-height: 1.25;
+	}
+
+	.pcard__name a {
+		display: block;
+		min-height: 24px;
+		text-decoration: none;
+	}
+
+	.pcard__name a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+	}
+
+	.pcard__name a:focus-visible {
+		outline: none;
+	}
+
+	.pcard:has(.pcard__name a:focus-visible) {
+		outline: 2px solid var(--cyan);
+		outline-offset: 2px;
+	}
+
+	.pcard__spec {
+		font-size: 0.75rem;
+		color: var(--text-2);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.pcard__desc {
+		display: none;
+		color: var(--text-2);
+	}
+
+	.pcard__rating {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		font-size: var(--fs-sm);
+	}
+
+	.pcard__foot {
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: var(--s-2);
+		margin-top: auto;
+		padding-top: var(--s-2);
+	}
+
+	.pcard__price {
+		display: grid;
+		line-height: 1.25;
+		font-size: var(--fs-md);
+	}
+
+	.pcard__price > span {
+		display: grid;
+	}
+
+	.pcard__price .if-deal-live .price {
+		color: var(--lime);
+	}
+
+	.pcard__actions {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		gap: 6px;
+	}
+
+	.pcard__compare[aria-pressed="true"] {
+		border-color: var(--cyan);
+		color: var(--cyan);
+		background: var(--cyan-soft);
+	}
+
+	.pcard__add {
+		background: var(--lime);
+		border-color: var(--lime);
+		color: var(--on-lime);
+	}
+
+	.pcard__add:hover:not(:disabled) {
+		background: var(--lime);
+		box-shadow: 0 0 0 4px rgb(198 255 61 / 0.18);
+	}
+
+	.pcard__add:disabled {
+		background: var(--surface-3);
+		border-color: var(--line);
+		color: var(--text-3);
+		cursor: not-allowed;
+	}
+
+	.pcard__add :global(.pcard__add-check) {
+		display: none;
+	}
+
+	.pcard__add:global(.is-added) :global(.pcard__add-plus) {
+		display: none;
+	}
+
+	.pcard__add:global(.is-added) :global(.pcard__add-check) {
+		display: block;
+		animation: pop 400ms var(--ease-spring);
+	}
+
+	.pcard__swatches {
+		position: absolute;
+		top: 12px;
+		right: 12px;
+		display: flex;
+		gap: 4px;
+		padding: 5px 6px;
+		border-radius: var(--r-pill);
+		background: rgb(10 11 13 / 0.6);
+		backdrop-filter: blur(8px);
+		list-style: none;
+	}
+
+	.pcard__swatches li {
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		background: var(--swatch);
+		box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25) inset;
+	}
+
+	/* list view */
+	:global(.pgrid--list) .pcard {
+		flex-direction: row;
+	}
+
+	:global(.pgrid--list) .pcard__media {
+		width: clamp(132px, 28%, 260px);
+		flex: none;
+	}
+
+	:global(.pgrid--list) .pcard__media :global(.photo) {
+		height: 100%;
+		border-bottom: 0;
+		border-right: 1px solid var(--line);
+	}
+
+	:global(.pgrid--list) .pcard__body {
+		padding: var(--s-4) var(--s-5);
+	}
+
+	:global(.pgrid--list) .pcard__swatches {
+		top: auto;
+		bottom: 12px;
+		left: 12px;
+		right: auto;
+	}
+
+	@media (min-width: 720px) {
+		:global(.pgrid--list) .pcard__desc {
+			display: block;
+		}
+		:global(.pgrid--list) .pcard__name {
+			font-size: var(--fs-lg);
+		}
+	}
+
+	@media (max-width: 559px) {
+		.pcard__body {
+			padding: var(--s-3);
+		}
+		.pcard__kind {
+			display: none;
+		}
+		.pcard__brand span[aria-hidden] {
+			display: none;
+		}
+		.pcard__foot {
+			flex-direction: column;
+			align-items: stretch;
+		}
+		.pcard__actions {
+			justify-content: flex-end;
+		}
+		:global(.pgrid--list) .pcard__foot {
+			flex-direction: row;
+			align-items: flex-end;
+		}
+	}
+</style>

@@ -1,22 +1,56 @@
 ---
-import { href, type JsonLdNode, organizationNode, websiteNode } from "@showcase/seo";
+import "../styles/global.css";
+import { absoluteUrl, breadcrumbNode, type Crumb, href, type JsonLdNode, organizationNode, webPageNode, websiteNode } from "@showcase/seo";
 import SeoHead from "@showcase/seo/SeoHead.astro";
+import { getImage } from "astro:assets";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import Icon from "../components/Icon.astro";
+import { photo } from "../data/photos";
 import { SITE } from "../data/site";
+import { restaurantExtra } from "../lib/schema";
 
 interface Props {
+	/** The page name; the layout appends `| Arang Dining Room` unless `fullTitle` is set. */
 	title: string;
+	fullTitle?: boolean;
 	description: string;
-	/** This page's graph nodes; the layout adds Organization and WebSite. */
+	/** WebPage subtype for this page. */
+	pageType?: string | string[];
+	/** Breadcrumb trail; inner pages pass at least Home and themselves. */
+	crumbs?: Crumb[];
+	/** Extra graph nodes for this page. */
 	jsonLd?: JsonLdNode[];
+	/** The `@id` of the page's main entity. */
+	mainEntity?: string;
+	/** Photo file name for the social card. */
 	image?: string;
 	imageAlt?: string;
-	type?: "website" | "article" | "product";
 	noindex?: boolean;
+	/** Hide the sticky mobile Book bar, for the booking flow itself. */
+	hideMobileBook?: boolean;
 }
 
-const { title, description, jsonLd = [], ...seo } = Astro.props;
+const {
+	title,
+	fullTitle = false,
+	description,
+	pageType = "WebPage",
+	crumbs,
+	jsonLd = [],
+	mainEntity,
+	image = "hero-satay",
+	imageAlt = "Chicken satay skewers grilling over glowing coconut-shell charcoal",
+	noindex = false,
+	hideMobileBook = false,
+} = Astro.props;
 
-const siteNodes: JsonLdNode[] = [
+const path = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ""), "") || "/";
+const social = await getImage({ src: photo(image), width: 1200, height: 630, fit: "cover", format: "jpg" });
+const heroImage = await getImage({ src: photo("hero-satay"), width: 1600, format: "jpg" });
+const docTitle = fullTitle ? title : `${title} | ${SITE.name}`;
+
+const nodes: JsonLdNode[] = [
 	organizationNode({
 		type: SITE.schemaType,
 		name: SITE.name,
@@ -25,28 +59,125 @@ const siteNodes: JsonLdNode[] = [
 		email: SITE.email,
 		telephone: SITE.telephone,
 		address: SITE.address,
+		extra: restaurantExtra(absoluteUrl(heroImage.src)),
 	}),
 	websiteNode({ name: SITE.name, description: SITE.description }),
+	webPageNode({ type: pageType, path, name: docTitle, description, image: social.src, mainEntity, hasBreadcrumb: Boolean(crumbs) }),
+	...(crumbs ? [breadcrumbNode(path, crumbs)] : []),
+	...jsonLd,
 ];
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en-ID">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
 		<SeoHead
-			title={title}
+			title={docTitle}
 			description={description}
 			siteName={SITE.name}
-			jsonLd={[...siteNodes, ...jsonLd]}
+			jsonLd={nodes}
 			themeColor={SITE.themeColor}
-			{...seo}
+			image={social.src}
+			imageAlt={imageAlt}
+			noindex={noindex}
 		/>
+		<script is:inline>
+			document.documentElement.classList.add("js");
+		</script>
 	</head>
 	<body>
 		<a class="skip-link" href="#main">Skip to content</a>
-		<slot />
+		<Header />
+		<main id="main">
+			<slot />
+		</main>
+		<Footer />
+		{
+			!hideMobileBook && (
+				<div class="mobile-book">
+					<a class="btn btn--ember mobile-book__btn" href={href("/reserve/")}>
+						<Icon name="calendar" /> Book a table
+					</a>
+					<a class="mobile-book__call" href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>
+						<Icon name="phone" />
+						<span class="sr-only">Call {SITE.telephone}</span>
+					</a>
+				</div>
+			)
+		}
+		<div class="toast-region" role="status" aria-live="polite" data-toasts></div>
+		<script>
+			// Reveal-on-scroll, plus a safety net for lazy images: anything whose top has reached the
+			// lower part of the viewport is revealed and loaded, including sections skipped past by a
+			// fast scroll or an anchor jump, which the browser's own lazy loading can miss.
+			const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+			const reveal = new Set(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+			const lazy = new Set(document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]'));
+			if (reduced) {
+				reveal.forEach((el) => el.classList.add("is-in"));
+				reveal.clear();
+			}
+			let queued = false;
+			const check = () => {
+				queued = false;
+				const line = window.innerHeight * 0.92;
+				for (const el of reveal) {
+					if (el.getBoundingClientRect().top >= line) continue;
+					el.classList.add("is-in");
+					reveal.delete(el);
+				}
+				for (const img of lazy) {
+					if (img.getBoundingClientRect().top >= window.innerHeight * 2) continue;
+					img.loading = "eager";
+					lazy.delete(img);
+				}
+				if (!reveal.size && !lazy.size) window.removeEventListener("scroll", onScroll);
+			};
+			const onScroll = () => {
+				if (queued) return;
+				queued = true;
+				requestAnimationFrame(check);
+			};
+			window.addEventListener("scroll", onScroll, { passive: true });
+			window.addEventListener("resize", onScroll, { passive: true });
+			check();
+		</script>
 	</body>
 </html>
+
+<style>
+	.mobile-book {
+		position: fixed;
+		inset: auto 0 0;
+		z-index: 50;
+		display: none;
+		gap: var(--space-2);
+		padding: var(--space-3) var(--gutter) calc(var(--space-3) + env(safe-area-inset-bottom));
+		background: rgb(18 16 16 / 0.92);
+		backdrop-filter: blur(12px);
+		border-top: var(--rule);
+	}
+
+	.mobile-book__btn {
+		flex: 1;
+	}
+
+	.mobile-book__call {
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border: 1px solid rgb(242 233 220 / 0.3);
+		border-radius: 50%;
+		color: var(--brass);
+	}
+
+	@media (max-width: 719px) {
+		.mobile-book {
+			display: flex;
+		}
+	}
+</style>

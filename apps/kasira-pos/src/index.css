@@ -1,1 +1,276 @@
 @import "tailwindcss";
+
+/*
+ * Kasira design system
+ * Type: Inter variable, fluid display sizes, tabular figures for money
+ * Spacing: Tailwind 4 px base scale (multiples of 4 and 8)
+ * Radii: 8 controls, 12 cards, 16 dialogs, full pills
+ * Colour: emerald brand (#059669) for accents and charts, emerald 700 for filled controls and text (AA on white),
+ * slate 900 sidebar, white surfaces on a cool grey canvas
+ * Motion: 160 to 320 ms, quart ease out for entrances, standard ease for exits
+ */
+@theme {
+	--font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+	--breakpoint-md: 46.5rem;
+	--breakpoint-lg: 64rem;
+	--breakpoint-xl: 80rem;
+
+	--color-brand: #059669;
+	--color-brand-strong: #047857;
+	--color-brand-deep: #065f46;
+	--color-brand-soft: #ecfdf5;
+	--color-brand-tint: #d1fae5;
+	--color-ink: #0f172a;
+	--color-ink-2: #334155;
+	--color-ink-3: #475569;
+	--color-ink-4: #64748b;
+	--color-line: #e2e8f0;
+	--color-line-strong: #cbd5e1;
+	--color-canvas: #f5f7fa;
+	--color-surface: #ffffff;
+	--color-sidebar: #0f172a;
+	--color-sidebar-2: #1e293b;
+	--color-warn: #b45309;
+	--color-warn-soft: #fffbeb;
+	--color-danger: #b91c1c;
+	--color-danger-soft: #fef2f2;
+	--color-info: #1d4ed8;
+	--color-info-soft: #eff6ff;
+
+	--text-display: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem);
+	--text-display--line-height: 1.15;
+	--text-kpi: clamp(1.375rem, 1.15rem + 0.7vw, 1.75rem);
+	--text-kpi--line-height: 1.1;
+	--text-money-xl: clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem);
+	--text-money-xl--line-height: 1.05;
+
+	--radius-control: 0.5rem;
+	--radius-card: 0.75rem;
+	--radius-dialog: 1rem;
+
+	--shadow-card: 0 1px 2px rgb(15 23 42 / 0.05), 0 1px 1px rgb(15 23 42 / 0.03);
+	--shadow-raised: 0 4px 12px -2px rgb(15 23 42 / 0.08), 0 2px 4px -2px rgb(15 23 42 / 0.06);
+	--shadow-overlay: 0 24px 48px -12px rgb(15 23 42 / 0.28), 0 8px 16px -8px rgb(15 23 42 / 0.12);
+
+	--ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+	--ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+	--animate-toast-in: toast-in 240ms var(--ease-out-quart);
+	--animate-fade-in: fade-in 200ms var(--ease-standard);
+	--animate-pop: pop 320ms var(--ease-out-quart);
+	--animate-shimmer: shimmer 1.4s linear infinite;
+
+	@keyframes toast-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px) scale(0.98);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+	@keyframes fade-in {
+		from {
+			opacity: 0;
+		}
+		to {
+			opacity: 1;
+		}
+	}
+	@keyframes pop {
+		0% {
+			transform: scale(1);
+		}
+		40% {
+			transform: scale(1.18);
+		}
+		100% {
+			transform: scale(1);
+		}
+	}
+	@keyframes shimmer {
+		from {
+			background-position: -200% 0;
+		}
+		to {
+			background-position: 200% 0;
+		}
+	}
+}
+
+@layer base {
+	html {
+		-webkit-text-size-adjust: 100%;
+		background: var(--color-canvas);
+		color: var(--color-ink);
+		font-feature-settings: "cv11", "ss01";
+	}
+	body {
+		min-height: 100dvh;
+		-webkit-font-smoothing: antialiased;
+		overflow-x: hidden;
+	}
+	:focus-visible {
+		outline: 2px solid var(--color-brand);
+		outline-offset: 2px;
+	}
+	button,
+	[role="button"] {
+		cursor: pointer;
+	}
+	button:disabled {
+		cursor: not-allowed;
+	}
+	input[type="number"]::-webkit-inner-spin-button,
+	input[type="number"]::-webkit-outer-spin-button {
+		-webkit-appearance: none;
+		margin: 0;
+	}
+	input[type="number"] {
+		-moz-appearance: textfield;
+	}
+}
+
+@layer components {
+	.money {
+		font-variant-numeric: tabular-nums;
+		font-feature-settings: "tnum", "cv11", "ss01";
+		letter-spacing: -0.01em;
+	}
+
+	/* Native <dialog> panels: centre modal, right slide-over and bottom sheet */
+	dialog.k-dialog {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		max-width: none;
+		max-height: none;
+		color: inherit;
+		overflow: visible;
+	}
+	dialog.k-dialog::backdrop {
+		background: rgb(15 23 42 / 0.5);
+		animation: fade-in 200ms var(--ease-standard);
+	}
+	dialog.k-dialog[data-variant="center"] {
+		inset: 0;
+		margin: auto;
+		width: min(100vw - 2rem, var(--dialog-w, 32rem));
+		animation: dialog-in 260ms var(--ease-out-quart);
+	}
+	dialog.k-dialog[data-variant="right"] {
+		inset: 0 0 0 auto;
+		height: 100dvh;
+		width: min(100vw, var(--dialog-w, 30rem));
+		animation: slide-in-right 300ms var(--ease-out-quart);
+	}
+	dialog.k-dialog[data-variant="sheet"] {
+		inset: auto 0 0 0;
+		width: 100vw;
+		height: var(--sheet-h, 100dvh);
+		animation: slide-in-up 320ms var(--ease-out-quart);
+	}
+	dialog.k-dialog[data-variant="left"] {
+		inset: 0 auto 0 0;
+		height: 100dvh;
+		width: min(86vw, 20rem);
+		animation: slide-in-left 280ms var(--ease-out-quart);
+	}
+	@keyframes dialog-in {
+		from {
+			opacity: 0;
+			transform: translateY(12px) scale(0.98);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+	@keyframes slide-in-right {
+		from {
+			transform: translateX(100%);
+		}
+		to {
+			transform: none;
+		}
+	}
+	@keyframes slide-in-left {
+		from {
+			transform: translateX(-100%);
+		}
+		to {
+			transform: none;
+		}
+	}
+	@keyframes slide-in-up {
+		from {
+			transform: translateY(100%);
+		}
+		to {
+			transform: none;
+		}
+	}
+
+	.skeleton {
+		background: linear-gradient(90deg, #eef2f6 25%, #e2e8f0 37%, #eef2f6 63%);
+		background-size: 400% 100%;
+		animation: var(--animate-shimmer);
+		border-radius: 0.5rem;
+	}
+
+	.scrollbar-thin {
+		scrollbar-width: thin;
+		scrollbar-color: #cbd5e1 transparent;
+	}
+	.no-scrollbar {
+		scrollbar-width: none;
+	}
+	.no-scrollbar::-webkit-scrollbar {
+		display: none;
+	}
+
+	.receipt {
+		font-family: "Inter Variable", ui-monospace, monospace;
+		font-variant-numeric: tabular-nums;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after,
+	dialog.k-dialog,
+	dialog.k-dialog::backdrop {
+		animation-duration: 1ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 1ms !important;
+	}
+}
+
+/* Print: only the 80 mm receipt leaves the printer */
+.print-only {
+	display: none;
+}
+@media print {
+	@page {
+		size: 80mm auto;
+		margin: 4mm;
+	}
+	html,
+	body {
+		background: #fff !important;
+	}
+	#root,
+	dialog,
+	.toast-region {
+		display: none !important;
+	}
+	.print-only {
+		display: block !important;
+		width: 72mm;
+		color: #000;
+	}
+}

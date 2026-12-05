@@ -1,0 +1,495 @@
+---
+import { breadcrumbNode, formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Ornament from "../../components/Ornament.astro";
+import Photo from "../../components/Photo.astro";
+import { LOOKBOOK_INTRO, LOOKS } from "../../data/lookbook";
+import { photo } from "../../data/photos";
+import { CATEGORY_LABEL, productBySlug, type Product } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { productPath, thumbFor } from "../../lib/catalog";
+
+const title = "Lookbook: Tide and Bark, Autumn 2026";
+const description = "Tide and Bark, the Kirana Atelier Autumn 2026 lookbook: natural indigo and soga batik shot in Jakarta's old town and Bogor. Tap any look to shop it.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Lookbook", path: "/lookbook/" },
+];
+
+const looks = await Promise.all(
+	LOOKS.map(async (look) => ({
+		...look,
+		spots: await Promise.all(
+			look.hotspots.map(async (spot) => {
+				const product = productBySlug(spot.product) as Product;
+				return { ...spot, product, thumb: await thumbFor(product.images[0], 160) };
+			}),
+		),
+	})),
+);
+const featured = [...new Map(looks.flatMap((look) => look.spots.map((spot) => [spot.product.slug, spot.product]))).values()];
+const jsonLd = [
+	webPageNode({ path: "/lookbook/", name: `${title} | Kirana Atelier`, description, image: photo("parang-kain-1").src, hasBreadcrumb: true }),
+	breadcrumbNode("/lookbook/", crumbs),
+	itemListNode("/lookbook/", featured.map((product) => ({ name: product.name, path: productPath(product) })), "Pieces in the Tide and Bark lookbook"),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={photo("parang-kain-1").src}>
+	<main id="main" class="lb">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="lb__head">
+				<p class="eyebrow">{LOOKBOOK_INTRO.season}</p>
+				<h1 class="display lb__title">Tide <em>and</em> Bark</h1>
+				<div class="lb__intro">
+					<p class="lede">{LOOKBOOK_INTRO.text}</p>
+					<p class="lb__credits">Six looks · Photographed in October 2026 · Styling by the Kirana atelier team</p>
+				</div>
+				<Ornament kind="kawung-rule" class="lb__rule" />
+			</header>
+
+			<div class="lb__looks">
+				{
+					looks.map((look, index) => (
+						<article class:list={["look", `look--${index % 3}`]} id={look.id} aria-labelledby={`${look.id}-title`}>
+							<figure class="look__figure" data-look>
+								<Photo src={look.image} alt={look.alt} ratio={look.ratio} position={look.position} sizes="(min-width: 64rem) 52vw, 100vw" widths={[600, 900, 1300]} eager={index === 0} reveal={index > 0} />
+								{look.spots.map((spot, spotIndex) => (
+									<div class:list={["spot", { "spot--left": spot.x > 55 }]} style={`left:${spot.x}%;top:${spot.y}%`} data-spot>
+										<button
+											class="spot__dot"
+											type="button"
+											aria-expanded="false"
+											aria-controls={`${look.id}-spot-${spotIndex}`}
+											aria-label={`Show ${spot.product.name}`}
+											data-spot-toggle
+										>
+											<span aria-hidden="true" />
+										</button>
+										<div class="spot__card" id={`${look.id}-spot-${spotIndex}`} data-spot-card>
+											<img src={spot.thumb} alt="" width="64" height="80" loading="lazy" />
+											<div>
+												<p class="spot__cat">{CATEGORY_LABEL[spot.product.category]}</p>
+												<p class="spot__name">{spot.product.name}</p>
+												<p class="spot__price">{formatRupiah(spot.product.price)}</p>
+												<a class="spot__link" href={href(productPath(spot.product))}>
+													Shop the piece <Icon name="arrow-right" size={16} />
+												</a>
+											</div>
+										</div>
+									</div>
+								))}
+								<figcaption class="visually-hidden">{look.alt}</figcaption>
+							</figure>
+							<div class="look__text" data-reveal>
+								<span class="look__num" aria-hidden="true">{look.number}</span>
+								<p class="eyebrow">{look.place}</p>
+								<h2 id={`${look.id}-title`}>{look.title}</h2>
+								<p>{look.text}</p>
+								<ul class="look__shop" aria-label={`Shop look ${look.number}`}>
+									{look.spots.map((spot) => (
+										<li>
+											<a href={href(productPath(spot.product))}>
+												<span>{spot.product.name}</span>
+												<span>{formatRupiah(spot.product.price)}</span>
+											</a>
+										</li>
+									))}
+								</ul>
+							</div>
+						</article>
+					))
+				}
+			</div>
+
+			<section class="lb__end" aria-labelledby="lb-end-title">
+				<h2 id="lb-end-title" class="display">Every look, <em>in the shop</em></h2>
+				<p class="lede">All pieces from Tide and Bark are in stock online and at Senopati and Prawirotaman.</p>
+				<a class="btn" href={href("/shop/?sort=newest")}>Shop the new collection</a>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	const spots = Array.from(document.querySelectorAll<HTMLElement>("[data-spot]"));
+	const closeAll = (except?: HTMLElement) =>
+		spots.forEach((spot) => {
+			if (spot === except) return;
+			spot.classList.remove("is-open");
+			spot.querySelector("[data-spot-toggle]")?.setAttribute("aria-expanded", "false");
+		});
+	spots.forEach((spot) => {
+		const toggle = spot.querySelector<HTMLButtonElement>("[data-spot-toggle]")!;
+		toggle.addEventListener("click", (event) => {
+			event.stopPropagation();
+			const open = !spot.classList.contains("is-open");
+			closeAll(spot);
+			spot.classList.toggle("is-open", open);
+			toggle.setAttribute("aria-expanded", String(open));
+		});
+	});
+	document.addEventListener("click", (event) => {
+		if (!(event.target as HTMLElement).closest("[data-spot]")) closeAll();
+	});
+	document.addEventListener("keydown", (event) => {
+		if (event.key !== "Escape") return;
+		const open = spots.find((spot) => spot.classList.contains("is-open"));
+		if (!open) return;
+		closeAll();
+		open.querySelector<HTMLButtonElement>("[data-spot-toggle]")?.focus();
+	});
+</script>
+
+<style>
+	.lb__head {
+		display: grid;
+		gap: var(--s-4);
+		padding-block: var(--s-6) var(--s-8);
+	}
+
+	.lb__title {
+		font-size: clamp(3.5rem, 1.5rem + 9vw, 11rem);
+		line-height: 0.88;
+	}
+
+	.lb__title em {
+		color: var(--soga-text);
+		font-weight: 300;
+	}
+
+	.lb__intro {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.lb__credits {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.lb__head :global(.lb__rule) {
+		margin-top: var(--s-6);
+	}
+
+	@media (min-width: 64rem) {
+		.lb__head {
+			grid-template-columns: 7fr 5fr;
+			align-items: end;
+			column-gap: var(--s-8);
+		}
+
+		.lb__head .eyebrow {
+			grid-column: 1 / -1;
+		}
+
+		.lb__head :global(.lb__rule) {
+			grid-column: 1 / -1;
+		}
+	}
+
+	.lb__looks {
+		display: grid;
+		gap: var(--s-9);
+	}
+
+	.look {
+		display: grid;
+		gap: var(--s-6);
+		align-items: end;
+		scroll-margin-top: calc(var(--header-h) + var(--s-4));
+	}
+
+	.look__figure {
+		position: relative;
+		margin: 0;
+		margin-inline: calc(var(--gutter) * -1);
+	}
+
+	@media (min-width: 48rem) {
+		.look__figure {
+			margin-inline: 0;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.look {
+			grid-template-columns: repeat(12, minmax(0, 1fr));
+			gap: var(--s-6);
+		}
+
+		.look--0 .look__figure {
+			grid-column: 1 / 8;
+		}
+
+		.look--0 .look__text {
+			grid-column: 9 / 13;
+		}
+
+		.look--1 .look__figure {
+			grid-column: 6 / 12;
+			grid-row: 1;
+		}
+
+		.look--1 .look__text {
+			grid-column: 1 / 5;
+			grid-row: 1;
+		}
+
+		.look--2 .look__figure {
+			grid-column: 2 / 8;
+		}
+
+		.look--2 .look__text {
+			grid-column: 9 / 13;
+			align-self: center;
+		}
+	}
+
+	@media (min-width: 48rem) and (max-width: 63.99rem) {
+		.look {
+			grid-template-columns: repeat(8, minmax(0, 1fr));
+		}
+
+		.look__figure {
+			grid-column: 1 / 7;
+		}
+
+		.look:nth-child(even) .look__figure {
+			grid-column: 3 / 9;
+		}
+
+		.look__text {
+			grid-column: 1 / 8;
+		}
+
+		.look:nth-child(even) .look__text {
+			grid-column: 2 / 9;
+		}
+	}
+
+	.look__text {
+		position: relative;
+	}
+
+	.look__num {
+		display: block;
+		font-family: var(--font-display);
+		font-size: clamp(4rem, 2rem + 6vw, 8rem);
+		line-height: 0.8;
+		color: var(--soga);
+		margin-bottom: var(--s-4);
+	}
+
+	.look__text h2 {
+		margin-top: var(--s-2);
+		font-size: var(--step-4);
+	}
+
+	.look__text > p:not(.eyebrow) {
+		margin-top: var(--s-4);
+		color: var(--ink-soft);
+		max-width: 30rem;
+	}
+
+	.look__shop {
+		margin: var(--s-5) 0 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--rule);
+	}
+
+	.look__shop a {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+		min-height: 3rem;
+		align-items: center;
+		border-bottom: 1px solid var(--rule);
+		font-size: var(--step--1);
+		text-decoration: none;
+		transition: padding var(--dur-2) var(--ease-out);
+	}
+
+	.look__shop a:hover {
+		padding-left: var(--s-2);
+		color: var(--indigo);
+	}
+
+	.look__shop span:first-child {
+		font-weight: 600;
+	}
+
+	/* Hotspots */
+	.spot {
+		position: absolute;
+		z-index: 2;
+		/* Margins rather than a transform, so the fixed mobile card is positioned against the viewport. */
+		margin: -1.375rem 0 0 -1.375rem;
+	}
+
+	.spot.is-open {
+		z-index: 3;
+	}
+
+	.spot__dot {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+	}
+
+	.spot__dot span {
+		position: relative;
+		width: 1.25rem;
+		height: 1.25rem;
+		border-radius: 50%;
+		background: var(--paper);
+		box-shadow: 0 0 0 1px rgb(28 26 23 / 0.25), var(--e-2);
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+
+	.spot__dot span::after {
+		content: "";
+		position: absolute;
+		inset: 0.4rem;
+		border-radius: 50%;
+		background: var(--indigo);
+	}
+
+	.spot__dot::before {
+		content: "";
+		position: absolute;
+		inset: 0.5rem;
+		border-radius: 50%;
+		border: 1px solid var(--paper);
+		animation: pulse 2.4s var(--ease-out) infinite;
+	}
+
+	@keyframes pulse {
+		0% {
+			transform: scale(0.8);
+			opacity: 0.9;
+		}
+
+		70%,
+		100% {
+			transform: scale(1.8);
+			opacity: 0;
+		}
+	}
+
+	.spot__dot:hover span,
+	.spot.is-open .spot__dot span {
+		transform: scale(1.2);
+	}
+
+	.spot__card {
+		position: absolute;
+		top: 50%;
+		left: calc(100% + var(--s-1));
+		display: flex;
+		gap: var(--s-3);
+		width: 17rem;
+		padding: var(--s-3);
+		background: var(--paper);
+		box-shadow: var(--e-3);
+		opacity: 0;
+		visibility: hidden;
+		transform: translate(-6px, -50%);
+		transition:
+			opacity var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out),
+			visibility 0s linear var(--dur-2);
+	}
+
+	.spot--left .spot__card {
+		left: auto;
+		right: calc(100% + var(--s-1));
+		transform: translate(6px, -50%);
+	}
+
+	.spot.is-open .spot__card {
+		opacity: 1;
+		visibility: visible;
+		transform: translate(0, -50%);
+		transition-delay: 0s;
+	}
+
+	.spot__card img {
+		width: 64px;
+		height: 80px;
+		object-fit: cover;
+		flex: none;
+	}
+
+	.spot__cat {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--soga-text);
+	}
+
+	.spot__name {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		line-height: 1.15;
+	}
+
+	.spot__price {
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	.spot__link {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-height: 2.75rem;
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	@media (max-width: 47.99rem) {
+		.spot__card {
+			position: fixed;
+			top: auto;
+			left: var(--s-4) !important;
+			right: var(--s-4) !important;
+			bottom: var(--s-4);
+			width: auto;
+			z-index: 50;
+			transform: translateY(12px) !important;
+		}
+
+		.spot.is-open .spot__card {
+			transform: none !important;
+		}
+	}
+
+	.lb__end {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		margin-top: var(--section);
+		padding-top: var(--s-8);
+		border-top: 1px solid var(--rule);
+		text-align: center;
+	}
+
+	.lb__end h2 {
+		font-size: var(--step-5);
+	}
+
+	.lb__end h2 em {
+		color: var(--indigo);
+	}
+</style>

@@ -1,0 +1,72 @@
+---
+import { type Crumb, href } from "@showcase/seo";
+import Icon from "./Icon.astro";
+
+interface Props {
+	crumbs: Crumb[];
+	tone?: "dark" | "light";
+}
+const { crumbs, tone = "dark" } = Astro.props;
+---
+
+<nav class:list={["crumbs", tone === "light" && "crumbs-light"]} aria-label="Breadcrumb">
+	<ol>
+		{
+			crumbs.map((crumb, index) => (
+				<li>
+					{index < crumbs.length - 1 ? (
+						<>
+							<a href={href(crumb.path)}>{crumb.name}</a>
+							<Icon name="chevronRight" size={14} />
+						</>
+					) : (
+						<span aria-current="page">{crumb.name}</span>
+					)}
+				</li>
+			))
+		}
+	</ol>
+</nav>
+
+<style>
+	.crumbs ol {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 2px 6px;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.crumbs li {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.crumbs a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 32px;
+		color: var(--brown);
+		font-weight: 500;
+		text-decoration: underline;
+		text-decoration-color: var(--line-strong);
+		text-underline-offset: 3px;
+	}
+	.crumbs a:hover {
+		text-decoration-color: var(--clay);
+	}
+	.crumbs [aria-current] {
+		color: var(--muted);
+	}
+	.crumbs-light ol,
+	.crumbs-light [aria-current] {
+		color: var(--on-dark-muted);
+	}
+	.crumbs-light a {
+		color: var(--on-dark);
+		text-decoration-color: rgb(244 236 223 / 0.4);
+	}
+</style>

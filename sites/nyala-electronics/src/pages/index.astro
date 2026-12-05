@@ -1,14 +1,1261 @@
 ---
-import { webPageNode } from "@showcase/seo";
+import { formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import Icon from "../components/Icon.astro";
+import Photo from "../components/Photo.astro";
+import ProductCard from "../components/ProductCard.astro";
+import { DEALS, dealState, formatWib } from "../data/deals";
+import { socialImage } from "../data/photos";
+import { CATEGORIES, getProduct, PRODUCTS, productPath, productsIn } from "../data/products";
+import { POLICY, SERVICE_CENTRES, SITE } from "../data/site";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { SITE } from "../data/site";
 
-const title = `${SITE.name}`;
-const description = SITE.description || "Replace this description.";
+const title = "Nyala | Audio, Wearables and Smart Home Electronics";
+const description =
+	"Shop earbuds, smartwatches, smart home and chargers from Nyala in Jakarta: 0% instalments up to 12 months, 14-day returns and a 2-year warranty on Nyala gear.";
+
+const launches = [...PRODUCTS].sort((a, b) => b.launched.localeCompare(a.launched)).slice(0, 4);
+const [spotlight, ...moreLaunches] = launches as [(typeof launches)[number], ...typeof launches];
+const buds = getProduct("nyala-pulse-buds-pro");
+const watch = getProduct("nyala-orbit-watch-2");
+const aura = getProduct("nyala-aura-anc");
+const tide = getProduct("ombak-tide-speaker");
+
+const now = new Date();
+const stripDeals = DEALS.filter((deal) => dealState(deal, now) !== "ended")
+	.sort((a, b) => Date.parse(a.ends) - Date.parse(b.ends))
+	.map((deal) => ({ deal, product: getProduct(deal.slug), state: dealState(deal, now) }));
+const budsDeal = DEALS.find((deal) => deal.slug === buds.slug && dealState(deal, now) !== "ended");
+
+const compareRows: [string, string, string][] = [
+	["Price", formatRupiah(buds.price), formatRupiah(aura.price)],
+	["Noise cancelling", "Up to 42 dB", "Up to 40 dB"],
+	["Battery", "8 h, 40 h with case", "45 h"],
+	["Weight", "4.6 g per bud", "268 g"],
+	["Water resistance", "IP55", "Not rated"],
+	["Warranty", "2 years", "2 years"],
+];
+
+const promises = [
+	{ icon: "shield", title: "2-year warranty", body: `Every Nyala product is covered for ${POLICY.warrantyHouseMonths} months; Ombak Acoustics and Kilat Labs for ${POLICY.warrantyPartnerMonths} months.` },
+	{ icon: "refresh", title: `${POLICY.returnDays}-day returns`, body: `Return unopened or faulty items within ${POLICY.returnDays} days of delivery; we collect from your door in Java and Bali.` },
+	{ icon: "truck", title: "Same-day in Jakarta", body: `GoSend Instant within 3 hours when you order before ${POLICY.sameDayCutoff}. Free JNE REG from ${formatRupiah(POLICY.freeShippingFrom)}.` },
+	{ icon: "wrench", title: `${SERVICE_CENTRES.length} service centres`, body: "Walk-in repairs in Jakarta, Bandung, Surabaya, Medan, Denpasar and Makassar." },
+] as const;
+
+const ogImage = await socialImage("aura");
 ---
 
-<BaseLayout title={title} description={description} jsonLd={[webPageNode({ path: "/", name: title, description })]}>
+<BaseLayout
+	title={title}
+	description={description}
+	image={ogImage}
+	imageAlt="Nyala Aura ANC headphones on a dark surface"
+	jsonLd={[
+		webPageNode({ path: "/", name: title, description, image: ogImage }),
+		itemListNode(
+			"/",
+			launches.map((product) => ({ name: product.name, path: productPath(product) })),
+			"Featured launches",
+		),
+	]}
+>
 	<main id="main">
-		<h1>{SITE.name}</h1>
+		<!-- bento hero -->
+		<section class="hero grid-bg" aria-labelledby="hero-title">
+			<div class="container bento">
+				<div class="tile tile--intro">
+					<p class="eyebrow">Jakarta electronics store since {SITE.founded}</p>
+					<h1 id="hero-title">Gear that stays <span class="hl">switched on.</span></h1>
+					<p class="lede">
+						Earbuds, watches, smart home and the chargers that keep them going. {PRODUCTS.length} products from Nyala, Ombak Acoustics and Kilat Labs, with 0% instalments
+						for up to 12 months.
+					</p>
+					<div class="hero__cta">
+						<a class="btn btn--primary" href={href("/shop/?sort=new")}>Shop new launches <Icon name="arrowRight" /></a>
+						<a class="btn btn--ghost" href={href("/compare/")}>Compare products</a>
+					</div>
+					<dl class="hero__stats mono">
+						<div><dt>Warranty on Nyala</dt><dd>2 yr</dd></div>
+						<div><dt>Returns window</dt><dd>14 d</dd></div>
+						<div><dt>GoSend in Jakarta</dt><dd>3 h</dd></div>
+					</dl>
+				</div>
+
+				<a class="tile tile--photo tile--buds" href={href(productPath(buds))}>
+					<Photo src="buds-pro" alt="Pulse Buds Pro in their open case on a dark surface" position="50% 42%" ratio="auto" sizes="(min-width: 1024px) 560px, 100vw" eager />
+					<span class="tile__label">
+						<span class="badge badge--cyan">New</span>
+						<strong>{buds.name}</strong>
+						<span class="mono">42 dB ANC · 40 h</span>
+					</span>
+					<span class="tile__price" data-deal-slug={budsDeal?.slug} data-deal-starts={budsDeal?.starts} data-deal-state={budsDeal ? dealState(budsDeal, now) : "ended"}>
+						{budsDeal && <span class="price if-deal-live">{formatRupiah(buds.price - budsDeal.discount)}</span>}
+						<span class="price if-deal-off">{formatRupiah(buds.price)}</span>
+					</span>
+				</a>
+
+				<a class="tile tile--photo tile--watch" href={href(productPath(watch))}>
+					<Photo src="orbit" alt="Orbit Watch 2 with a bold digital face on dark fabric" position="50% 55%" ratio="auto" sizes="(min-width: 1024px) 340px, 50vw" />
+					<span class="tile__stat"><span class="mono">7</span> days</span>
+					<span class="tile__label">
+						<strong>{watch.name}</strong>
+						<span class="mono">Dual-band GPS</span>
+					</span>
+				</a>
+
+				<a class="tile tile--lime" href={href(productPath(aura) + "#instalments")}>
+					<span class="tile__big mono">0%</span>
+					<span class="tile__lime-copy">
+						<strong>3, 6 or 12 months</strong>
+						<span>on the {POLICY.cardProgramme}, from {formatRupiah(POLICY.instalmentMin)}</span>
+					</span>
+					<Icon name="arrowRight" class="tile__arrow" />
+				</a>
+
+				<a class="tile tile--photo tile--aura" href={href(productPath(aura))}>
+					<Photo src="aura-3" alt="Aura ANC headphones resting on dark fabric" position="50% 50%" ratio="auto" sizes="(min-width: 1024px) 440px, 50vw" />
+					<span class="tile__label">
+						<strong>{aura.name}</strong>
+						<span class="mono">45 h with ANC</span>
+					</span>
+				</a>
+
+				<a class="tile tile--cyan" href={href("/trade-in/")}>
+					<Icon name="swap" size={28} />
+					<span>
+						<strong>Trade in, trade up</strong>
+						<span>Estimate credit for your old phone, watch or earbuds in 30 seconds</span>
+					</span>
+					<span class="link-arrow">Get an estimate <Icon name="arrowRight" /></span>
+				</a>
+
+				<a class="tile tile--photo tile--tide" href={href(productPath(tide))}>
+					<Photo src="tide" alt="Ombak Tide speaker on dark fabric with hard shadows" position="50% 60%" ratio="auto" sizes="(min-width: 1024px) 560px, 50vw" />
+					<span class="tile__label">
+						<strong>{tide.name}</strong>
+						<span class="mono">IP67 · floats · 18 h</span>
+					</span>
+				</a>
+			</div>
+		</section>
+
+		<!-- featured launches -->
+		<section class="section" aria-labelledby="launches-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Featured launches</p>
+						<h2 id="launches-title">New this season</h2>
+					</div>
+					<a class="link-arrow" href={href("/shop/?sort=new")}>All new products <Icon name="arrowRight" /></a>
+				</div>
+				<article class="spotlight" data-reveal>
+					<a class="spotlight__media" href={href(productPath(spotlight))} tabindex="-1" aria-hidden="true">
+						<Photo src={spotlight.photos[0]!.src} alt="" position={spotlight.photos[0]!.position} ratio="16/10" sizes="(min-width: 1024px) 760px, 100vw" />
+					</a>
+					<div class="spotlight__body">
+						<p class="mono spotlight__date">Launched {new Date(spotlight.launched).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</p>
+						<h3><a href={href(productPath(spotlight))}>{spotlight.name}</a></h3>
+						<p class="muted">{spotlight.description}</p>
+						<dl class="spec-chips">
+							{
+								spotlight.keySpecs.map((spec) => (
+									<div>
+										<dt>{spec.name}</dt>
+										<dd class="mono">{spec.value}</dd>
+									</div>
+								))
+							}
+						</dl>
+						<div class="spotlight__foot">
+							<p><span class="muted">From</span> <span class="price">{formatRupiah(spotlight.price)}</span></p>
+							<a class="btn btn--primary" href={href(productPath(spotlight))}>See {spotlight.name} <Icon name="arrowRight" /></a>
+						</div>
+					</div>
+				</article>
+				<div class="launch-grid">
+					{moreLaunches.map((product) => <ProductCard product={product} sizes="(min-width: 1024px) 440px, (min-width: 720px) 33vw, 50vw" />)}
+				</div>
+			</div>
+		</section>
+
+		<!-- categories -->
+		<section class="section section--tight" aria-labelledby="cats-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow eyebrow--cyan">Shop by category</p>
+						<h2 id="cats-title">Four aisles, no filler</h2>
+					</div>
+					<a class="link-arrow" href={href("/shop/")}>Shop all {PRODUCTS.length} products <Icon name="arrowRight" /></a>
+				</div>
+				<ul class="cats">
+					{
+						CATEGORIES.map((category) => (
+							<li data-reveal>
+								<a class="cat" href={href(category.path)}>
+									<Photo src={category.photo} alt="" position={category.position} ratio="4/5" sizes="(min-width: 1024px) 330px, 50vw" />
+									<span class="cat__body">
+										<span class="cat__count mono">{String(productsIn(category.key).length).padStart(2, "0")} products</span>
+										<strong>{category.name}</strong>
+										<span class="cat__blurb">{category.blurb}</span>
+									</span>
+									<span class="cat__arrow" aria-hidden="true">
+										<Icon name="arrowRight" />
+									</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<!-- deals strip -->
+		<section class="deals-strip" aria-labelledby="deals-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Deals with real end dates</p>
+						<h2 id="deals-title">Ending soon</h2>
+						<p>Every deal shows when it starts and ends in WIB. When the clock runs out the price goes back, no extensions.</p>
+					</div>
+					<a class="link-arrow" href={href("/deals/")}>All deals <Icon name="arrowRight" /></a>
+				</div>
+			</div>
+			<ul class="strip-row container" aria-label="Current and upcoming deals">
+				{
+					stripDeals.map(({ deal, product, state }) => (
+						<li class="strip-card" data-deal-slug={deal.slug} data-deal-starts={deal.starts} data-deal-state={state}>
+							<Photo src={product.photos[0]!.src} alt="" position={product.photos[0]!.position} ratio="1/1" sizes="96px" widths={[192, 288]} />
+							<div>
+								<p class="mono strip-card__title">{deal.title}</p>
+								<h3>
+									<a href={href(productPath(product))}>{product.name}</a>
+								</h3>
+								<p class="strip-card__price">
+									<span class="price">{formatRupiah(product.price - deal.discount)}</span>
+									<span class="price-was">{formatRupiah(product.price)}</span>
+								</p>
+								<p class="strip-card__time mono if-deal-live">
+									<Icon name="clock" size={14} />
+									Ends {formatWib(deal.ends)}
+								</p>
+								<p class="strip-card__time strip-card__time--soon mono if-deal-upcoming">
+									<Icon name="calendar" size={14} />
+									Starts {formatWib(deal.starts)}
+								</p>
+								<p class="strip-card__time mono if-deal-ended">Ended {formatWib(deal.ends)}</p>
+							</div>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<!-- compare + trade-in -->
+		<section class="section" aria-label="Compare and trade-in">
+			<div class="container duo">
+				<article class="duo__card duo__card--compare" data-reveal>
+					<p class="eyebrow">Compare</p>
+					<h2>Earbuds or over-ears?</h2>
+					<p class="muted">Put up to three products side by side and switch on "only differences" to see what you actually trade off.</p>
+					<div class="mini-compare" role="table" aria-label={`${buds.name} compared with ${aura.name}`}>
+						<div class="mini-compare__row mini-compare__head" role="row">
+							<span role="columnheader"><span class="visually-hidden">Spec</span></span>
+							<span role="columnheader">{buds.name}</span>
+							<span role="columnheader">{aura.name}</span>
+						</div>
+						{
+							compareRows.map(([label, a, b]) => (
+								<div class:list={["mini-compare__row", { "is-diff": a !== b }]} role="row">
+									<span role="rowheader">{label}</span>
+									<span role="cell" class="mono">{a}</span>
+									<span role="cell" class="mono">{b}</span>
+								</div>
+							))
+						}
+					</div>
+					<a class="btn" href={href(`/compare/?ids=${buds.slug},${aura.slug}`)}>Compare side by side <Icon name="arrowRight" /></a>
+				</article>
+				<article class="duo__card duo__card--trade" data-reveal>
+					<p class="eyebrow eyebrow--cyan">Trade-in</p>
+					<h2>Your old phone is worth something</h2>
+					<p class="muted">Pick the device, its age and condition, and get a credit range on the spot. Bring it to any service centre within {POLICY.tradeInValidDays} days and we grade it in 15 minutes.</p>
+					<div class="estimate-card">
+						<p class="mono estimate-card__label">Example estimate</p>
+						<p class="estimate-card__device">Flagship phone, 1 to 2 years old, good condition</p>
+						<p class="estimate-card__range price">Rp 2.950.000 <span>to</span> Rp 3.650.000</p>
+						<p class="estimate-card__note">Plus a Rp 250.000 bonus when the credit goes towards a Nyala product</p>
+					</div>
+					<ol class="steps">
+						<li><span class="mono">01</span> Estimate online</li>
+						<li><span class="mono">02</span> Grade in store</li>
+						<li><span class="mono">03</span> Credit at checkout</li>
+					</ol>
+					<a class="btn" href={href("/trade-in/")}>Estimate my device <Icon name="arrowRight" /></a>
+				</article>
+			</div>
+		</section>
+
+		<!-- promises -->
+		<section class="section section--tight" aria-labelledby="promise-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Support promises</p>
+						<h2 id="promise-title">What we promise, in numbers</h2>
+					</div>
+					<a class="link-arrow" href={href("/support/")}>Support and warranty <Icon name="arrowRight" /></a>
+				</div>
+				<ul class="promises">
+					{
+						promises.map((promise) => (
+							<li data-reveal>
+								<span class="promises__icon">
+									<Icon name={promise.icon} size={22} />
+								</span>
+								<h3>{promise.title}</h3>
+								<p>{promise.body}</p>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<!-- newsletter -->
+		<section class="section section--tight" aria-labelledby="news-title">
+			<div class="container">
+				<div class="newsletter grid-bg" data-reveal>
+					<div>
+						<p class="eyebrow">Launch alerts</p>
+						<h2 id="news-title">Hear about launches and deals first</h2>
+						<p class="muted">One email when something launches or a deal starts, about twice a month. Unsubscribe in one click.</p>
+					</div>
+					<form class="newsletter__form" novalidate data-newsletter>
+						<div class="field">
+							<label for="news-email">Email address</label>
+							<div class="newsletter__row">
+								<input class="input" id="news-email" name="email" type="email" autocomplete="email" placeholder="nama@email.example" aria-describedby="news-error" />
+								<button class="btn btn--primary" type="submit">Subscribe</button>
+							</div>
+							<p class="field-error" id="news-error" role="alert"></p>
+						</div>
+						<label class="checkbox">
+							<input type="checkbox" name="deals" checked />
+							<span>Also tell me when a deal starts</span>
+						</label>
+					</form>
+					<div class="newsletter__done" data-newsletter-done hidden tabindex="-1">
+						<span class="state__icon"><Icon name="check" /></span>
+						<div>
+							<h3>You are on the list</h3>
+							<p class="muted">This is a demo, so no address was stored and no email will be sent.</p>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
 	</main>
 </BaseLayout>
+
+<script>
+	const form = document.querySelector<HTMLFormElement>("[data-newsletter]");
+	const done = document.querySelector<HTMLElement>("[data-newsletter-done]");
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const input = form.querySelector<HTMLInputElement>("input[name=email]")!;
+		const error = form.querySelector<HTMLElement>("#news-error")!;
+		const value = input.value.trim();
+		const message = !value ? "Enter your email address." : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) ? "" : "Enter an email address like nama@email.example.";
+		error.textContent = message;
+		input.setAttribute("aria-invalid", String(Boolean(message)));
+		if (message) {
+			input.focus();
+			return;
+		}
+		const button = form.querySelector<HTMLButtonElement>("button[type=submit]")!;
+		button.classList.add("is-loading");
+		window.setTimeout(() => {
+			form.hidden = true;
+			if (done) {
+				done.hidden = false;
+				done.focus();
+			}
+		}, 500);
+	});
+</script>
+
+<style>
+	/* ---------- hero ---------- */
+	.hero {
+		position: relative;
+		padding-block: var(--s-5) var(--s-7);
+		border-bottom: 1px solid var(--line);
+		overflow: hidden;
+	}
+
+	.hero::before {
+		content: "";
+		position: absolute;
+		inset: auto -10% -40% 30%;
+		height: 80%;
+		background: radial-gradient(closest-side, rgb(61 220 255 / 0.08), transparent);
+		pointer-events: none;
+	}
+
+	.bento {
+		position: relative;
+		display: grid;
+		gap: var(--s-3);
+		grid-template-columns: repeat(2, 1fr);
+		grid-template-areas:
+			"intro intro"
+			"buds buds"
+			"watch lime";
+	}
+
+	.tile {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		border-radius: var(--r-xl);
+		border: 1px solid var(--line);
+		overflow: hidden;
+		text-decoration: none;
+		isolation: isolate;
+		transition:
+			border-color var(--dur) var(--ease-out),
+			box-shadow var(--dur) var(--ease-out),
+			transform var(--dur) var(--ease-out);
+	}
+
+	a.tile:hover {
+		border-color: var(--lime-line);
+		box-shadow: 0 0 0 1px rgb(198 255 61 / 0.2), 0 0 48px rgb(198 255 61 / 0.08);
+	}
+
+	a.tile:active {
+		transform: scale(0.99);
+	}
+
+	.tile--intro {
+		grid-area: intro;
+		justify-content: center;
+		gap: var(--s-4);
+		padding: var(--s-6) var(--s-5);
+		background:
+			radial-gradient(90% 70% at 100% 0%, rgb(198 255 61 / 0.1), transparent 60%),
+			linear-gradient(180deg, rgb(20 22 26 / 0.92), rgb(14 15 18 / 0.92));
+		border-color: var(--line-2);
+		backdrop-filter: blur(12px);
+	}
+
+	.tile--intro h1 {
+		font-size: var(--fs-4xl);
+		line-height: 0.98;
+		letter-spacing: -0.045em;
+		max-width: 11ch;
+	}
+
+	.hl {
+		color: var(--lime);
+		text-shadow: 0 0 40px rgb(198 255 61 / 0.35);
+	}
+
+	.hero__cta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+
+	.hero__stats {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-3);
+		margin: var(--s-3) 0 0;
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+	}
+
+	.hero__stats div {
+		display: flex;
+		flex-direction: column-reverse;
+		gap: 2px;
+	}
+
+	.hero__stats dt {
+		font-size: 0.75rem;
+		color: var(--text-2);
+	}
+
+	.hero__stats dd {
+		margin: 0;
+		font-size: var(--fs-xl);
+		font-weight: 600;
+		color: var(--text);
+	}
+
+	.tile--photo {
+		min-height: 220px;
+		background: #0d0e11;
+	}
+
+	.tile--photo :global(.photo) {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		height: 100%;
+	}
+
+	.tile--photo :global(img) {
+		transition: transform 800ms var(--ease-out);
+	}
+
+	.tile--photo:hover :global(img) {
+		transform: scale(1.04);
+	}
+
+	.tile--photo::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: linear-gradient(180deg, transparent 45%, rgb(10 11 13 / 0.85));
+	}
+
+	.tile__label {
+		display: grid;
+		justify-items: start;
+		gap: 4px;
+		margin-top: auto;
+		padding: var(--s-4);
+	}
+
+	.tile__label strong {
+		font-family: var(--font-display);
+		font-size: var(--fs-lg);
+		font-weight: 600;
+		letter-spacing: -0.02em;
+	}
+
+	.tile__label .mono {
+		font-size: 0.8125rem;
+		color: var(--text-2);
+	}
+
+	.tile__price {
+		position: absolute;
+		right: var(--s-4);
+		bottom: var(--s-4);
+		padding: 6px 12px;
+		border-radius: var(--r-pill);
+		background: var(--glass);
+		border: 1px solid var(--line-2);
+		backdrop-filter: blur(12px);
+		font-size: 0.9375rem;
+	}
+
+	.tile__stat {
+		position: absolute;
+		top: var(--s-4);
+		left: var(--s-4);
+		padding: 4px 12px;
+		border-radius: var(--r-pill);
+		background: var(--glass);
+		border: 1px solid var(--line-2);
+		backdrop-filter: blur(12px);
+		font-size: var(--fs-sm);
+	}
+
+	.tile__stat .mono {
+		color: var(--lime);
+		font-weight: 700;
+	}
+
+	.tile--buds {
+		grid-area: buds;
+		min-height: 260px;
+	}
+
+	.tile--watch {
+		grid-area: watch;
+	}
+
+	.tile--lime {
+		grid-area: lime;
+		justify-content: space-between;
+		gap: var(--s-3);
+		padding: var(--s-4);
+		background: var(--lime);
+		color: var(--on-lime);
+		border-color: var(--lime);
+	}
+
+	.tile--lime:hover {
+		box-shadow: 0 0 0 4px rgb(198 255 61 / 0.18), 0 0 60px rgb(198 255 61 / 0.25) !important;
+	}
+
+	.tile__big {
+		font-size: clamp(3rem, 2rem + 4vw, 5rem);
+		font-weight: 700;
+		line-height: 0.9;
+		letter-spacing: -0.06em;
+	}
+
+	.tile__lime-copy {
+		display: grid;
+		gap: 2px;
+		font-size: var(--fs-sm);
+		line-height: 1.35;
+	}
+
+	.tile__lime-copy strong {
+		font-family: var(--font-display);
+		font-size: var(--fs-md);
+	}
+
+	:global(.tile__arrow) {
+		position: absolute;
+		top: var(--s-4);
+		right: var(--s-4);
+		transition: transform var(--dur) var(--ease-out);
+	}
+
+	.tile--lime:hover :global(.tile__arrow) {
+		transform: translateX(4px);
+	}
+
+	.tile--aura,
+	.tile--cyan,
+	.tile--tide {
+		display: none;
+	}
+
+	.tile--cyan {
+		gap: var(--s-3);
+		padding: var(--s-5);
+		background:
+			radial-gradient(100% 80% at 0% 100%, rgb(61 220 255 / 0.18), transparent 70%),
+			var(--surface);
+		color: var(--text);
+	}
+
+	.tile--cyan > :global(svg) {
+		color: var(--cyan);
+	}
+
+	.tile--cyan strong {
+		display: block;
+		font-family: var(--font-display);
+		font-size: var(--fs-lg);
+		margin-bottom: 4px;
+	}
+
+	.tile--cyan > span:not(.link-arrow) {
+		color: var(--text-2);
+		font-size: var(--fs-sm);
+	}
+
+	.tile--cyan .link-arrow {
+		margin-top: auto;
+		color: var(--cyan);
+	}
+
+	@media (min-width: 720px) {
+		.bento {
+			grid-template-columns: repeat(6, 1fr);
+			grid-template-areas:
+				"intro intro intro intro intro intro"
+				"buds buds buds buds watch watch"
+				"lime lime aura aura aura aura"
+				"cyan cyan cyan tide tide tide";
+		}
+		.tile--intro {
+			padding: var(--s-7) var(--s-6);
+		}
+		.tile--aura,
+		.tile--cyan,
+		.tile--tide {
+			display: flex;
+		}
+		.tile--aura {
+			grid-area: aura;
+		}
+		.tile--cyan {
+			grid-area: cyan;
+		}
+		.tile--tide {
+			grid-area: tide;
+		}
+		.tile--buds {
+			min-height: 320px;
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.hero {
+			padding-block: var(--s-5) var(--s-8);
+		}
+		.bento {
+			grid-template-columns: repeat(12, 1fr);
+			grid-template-rows: 280px 260px 240px;
+			grid-template-areas:
+				"intro intro intro intro intro intro intro buds buds buds buds buds"
+				"intro intro intro intro intro intro intro watch watch watch lime lime"
+				"aura aura aura aura cyan cyan cyan tide tide tide tide tide";
+		}
+		.tile--intro {
+			padding: var(--s-7);
+		}
+		.tile--buds {
+			min-height: 0;
+		}
+	}
+
+	/* ---------- spotlight + launches ---------- */
+	.section--tight {
+		padding-block: 0 var(--section);
+	}
+
+	.spotlight {
+		display: grid;
+		border-radius: var(--r-xl);
+		border: 1px solid var(--line);
+		background: var(--surface);
+		overflow: hidden;
+	}
+
+	.spotlight__media {
+		display: block;
+	}
+
+	.spotlight__media :global(.photo) {
+		height: 100%;
+	}
+
+	.spotlight__body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+		padding: var(--s-5);
+	}
+
+	.spotlight__date {
+		font-size: var(--fs-xs);
+		color: var(--cyan);
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
+	.spotlight h3 {
+		font-size: var(--fs-2xl);
+	}
+
+	.spotlight h3 a {
+		text-decoration: none;
+	}
+
+	.spotlight h3 a:hover {
+		color: var(--lime);
+	}
+
+	.spec-chips {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: 1px;
+		margin: 0;
+		border-radius: var(--r-md);
+		overflow: hidden;
+		border: 1px solid var(--line);
+		background: var(--line);
+	}
+
+	.spec-chips div {
+		padding: var(--s-3);
+		background: var(--bg-raised);
+	}
+
+	.spec-chips dt {
+		font-size: 0.75rem;
+		color: var(--text-2);
+	}
+
+	.spec-chips dd {
+		margin: 2px 0 0;
+		font-size: 0.875rem;
+	}
+
+	.spotlight__foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		margin-top: auto;
+	}
+
+	.spotlight__foot .price {
+		font-size: var(--fs-xl);
+	}
+
+	.launch-grid {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: var(--s-3);
+		margin-top: var(--s-3);
+	}
+
+	.launch-grid > :global(:last-child) {
+		display: none;
+	}
+
+	@media (min-width: 720px) {
+		.launch-grid {
+			grid-template-columns: repeat(3, 1fr);
+			gap: var(--s-4);
+			margin-top: var(--s-4);
+		}
+		.launch-grid > :global(:last-child) {
+			display: flex;
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.spotlight {
+			grid-template-columns: 1.25fr 1fr;
+		}
+		.spotlight__body {
+			padding: var(--s-7) var(--s-6);
+		}
+	}
+
+	/* ---------- categories ---------- */
+	.cats {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: var(--s-3);
+	}
+
+	.cat {
+		position: relative;
+		display: block;
+		border-radius: var(--r-lg);
+		overflow: hidden;
+		border: 1px solid var(--line);
+		text-decoration: none;
+		isolation: isolate;
+		transition:
+			border-color var(--dur) var(--ease-out),
+			box-shadow var(--dur) var(--ease-out);
+	}
+
+	.cat:hover {
+		border-color: var(--lime-line);
+		box-shadow: 0 0 48px rgb(198 255 61 / 0.08);
+	}
+
+	.cat :global(img) {
+		transition: transform 700ms var(--ease-out);
+	}
+
+	.cat:hover :global(img) {
+		transform: scale(1.05);
+	}
+
+	.cat::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(180deg, transparent 35%, rgb(10 11 13 / 0.92));
+		z-index: 0;
+	}
+
+	.cat__body {
+		position: absolute;
+		inset: auto 0 0 0;
+		z-index: 1;
+		display: grid;
+		gap: 2px;
+		padding: var(--s-4);
+	}
+
+	.cat__count {
+		font-size: 0.75rem;
+		color: var(--lime);
+	}
+
+	.cat__body strong {
+		font-family: var(--font-display);
+		font-size: var(--fs-xl);
+		letter-spacing: -0.02em;
+	}
+
+	.cat__blurb {
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.cat__arrow {
+		position: absolute;
+		z-index: 1;
+		top: var(--s-3);
+		right: var(--s-3);
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		background: var(--glass);
+		border: 1px solid var(--line-2);
+		backdrop-filter: blur(10px);
+		transition:
+			background-color var(--dur) var(--ease-out),
+			color var(--dur) var(--ease-out),
+			transform var(--dur) var(--ease-out);
+	}
+
+	.cat:hover .cat__arrow {
+		background: var(--lime);
+		color: var(--on-lime);
+		transform: rotate(-45deg);
+	}
+
+	@media (min-width: 1024px) {
+		.cats {
+			grid-template-columns: repeat(4, 1fr);
+			gap: var(--s-4);
+		}
+	}
+
+	@media (max-width: 559px) {
+		.cat__blurb {
+			display: none;
+		}
+	}
+
+	/* ---------- deals strip ---------- */
+	.deals-strip {
+		padding-block: var(--s-8);
+		margin-bottom: var(--section);
+		border-block: 1px solid var(--line);
+		background:
+			linear-gradient(90deg, rgb(198 255 61 / 0.06), transparent 40%),
+			var(--bg-raised);
+	}
+
+	.strip-row {
+		list-style: none;
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: minmax(280px, 1fr);
+		gap: var(--s-3);
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		padding-bottom: var(--s-3);
+		scrollbar-width: thin;
+		scrollbar-color: var(--surface-3) transparent;
+	}
+
+	.strip-card {
+		display: grid;
+		grid-template-columns: 96px 1fr;
+		gap: var(--s-4);
+		align-items: center;
+		padding: var(--s-3);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--surface);
+		scroll-snap-align: start;
+		position: relative;
+		transition: border-color var(--dur) var(--ease-out);
+	}
+
+	.strip-card:hover {
+		border-color: var(--lime-line);
+	}
+
+	.strip-card :global(.photo) {
+		border-radius: var(--r-md);
+	}
+
+	.strip-card__title {
+		font-size: 0.75rem;
+		color: var(--lime);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+
+	.strip-card h3 {
+		font-size: var(--fs-md);
+	}
+
+	.strip-card h3 a {
+		text-decoration: none;
+	}
+
+	.strip-card h3 a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+	}
+
+	.strip-card__price {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 var(--s-2);
+		align-items: baseline;
+	}
+
+	.strip-card__time {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin-top: 4px;
+		font-size: 0.75rem;
+		color: var(--text-2);
+	}
+
+	.strip-card__time--soon {
+		color: var(--cyan);
+	}
+
+	@media (min-width: 1100px) {
+		.strip-row {
+			grid-auto-columns: calc((100% - 3 * var(--s-3)) / 4);
+		}
+	}
+
+	/* ---------- compare + trade-in ---------- */
+	.duo {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.duo__card {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: var(--s-4);
+		padding: var(--s-6) var(--s-5);
+		border-radius: var(--r-xl);
+		border: 1px solid var(--line);
+		background: var(--surface);
+	}
+
+	.duo__card h2 {
+		font-size: var(--fs-2xl);
+	}
+
+	.duo__card .btn {
+		margin-top: auto;
+	}
+
+	.duo__card--trade {
+		background:
+			radial-gradient(80% 60% at 100% 0%, rgb(61 220 255 / 0.1), transparent 60%),
+			var(--surface);
+	}
+
+	.mini-compare {
+		width: 100%;
+		border-radius: var(--r-md);
+		border: 1px solid var(--line);
+		overflow: hidden;
+		font-size: var(--fs-sm);
+	}
+
+	.mini-compare__row {
+		display: grid;
+		grid-template-columns: 1fr 1.1fr 1.1fr;
+		gap: var(--s-3);
+		padding: 10px var(--s-4);
+		border-top: 1px solid var(--line);
+	}
+
+	.mini-compare__head {
+		border-top: 0;
+		background: var(--bg-raised);
+		font-family: var(--font-display);
+		font-weight: 600;
+	}
+
+	.mini-compare__row [role="rowheader"] {
+		color: var(--text-2);
+	}
+
+	.mini-compare__row.is-diff {
+		background: rgb(198 255 61 / 0.05);
+		box-shadow: 2px 0 0 var(--lime) inset;
+	}
+
+	.estimate-card {
+		width: 100%;
+		padding: var(--s-5);
+		border-radius: var(--r-md);
+		border: 1px solid var(--cyan-line);
+		background: rgb(61 220 255 / 0.05);
+	}
+
+	.estimate-card__label {
+		font-size: 0.75rem;
+		color: var(--cyan);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+
+	.estimate-card__device {
+		margin-top: 4px;
+		color: var(--text-2);
+	}
+
+	.estimate-card__range {
+		margin-top: var(--s-2);
+		font-size: var(--fs-xl);
+	}
+
+	.estimate-card__range span {
+		font-family: var(--font-body);
+		font-weight: 400;
+		color: var(--text-2);
+		font-size: 0.7em;
+	}
+
+	.estimate-card__note {
+		margin-top: var(--s-2);
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.steps {
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-5);
+		font-size: var(--fs-sm);
+	}
+
+	.steps .mono {
+		color: var(--cyan);
+		margin-right: 4px;
+	}
+
+	@media (min-width: 1024px) {
+		.duo {
+			grid-template-columns: 1fr 1fr;
+		}
+		.duo__card {
+			padding: var(--s-7) var(--s-6);
+		}
+	}
+
+	/* ---------- promises ---------- */
+	.promises {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.promises li {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--surface);
+	}
+
+	.promises__icon {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		margin-bottom: var(--s-2);
+		border-radius: 12px;
+		background: var(--lime-soft);
+		color: var(--lime);
+		border: 1px solid var(--lime-line);
+	}
+
+	.promises h3 {
+		font-size: var(--fs-lg);
+	}
+
+	.promises p {
+		color: var(--text-2);
+	}
+
+	@media (min-width: 720px) {
+		.promises {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.promises {
+			grid-template-columns: repeat(4, 1fr);
+			gap: var(--s-4);
+		}
+	}
+
+	/* ---------- newsletter ---------- */
+	.newsletter {
+		display: grid;
+		gap: var(--s-6);
+		align-items: center;
+		padding: var(--s-6) var(--s-5);
+		border-radius: var(--r-xl);
+		border: 1px solid var(--line-2);
+		background-color: var(--surface);
+	}
+
+	.newsletter h2 {
+		font-size: var(--fs-2xl);
+		margin: var(--s-2) 0 var(--s-3);
+	}
+
+	.newsletter__form {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.newsletter__row {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.newsletter__done {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		border-radius: var(--r-md);
+		border: 1px solid var(--lime-line);
+		background: var(--lime-soft);
+	}
+
+	.newsletter__done:focus {
+		outline: none;
+	}
+
+	.newsletter__done h3 {
+		font-size: var(--fs-lg);
+	}
+
+	@media (min-width: 560px) {
+		.newsletter__row {
+			grid-template-columns: 1fr auto;
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.newsletter {
+			grid-template-columns: 1fr 1fr;
+			padding: var(--s-7);
+		}
+	}
+</style>

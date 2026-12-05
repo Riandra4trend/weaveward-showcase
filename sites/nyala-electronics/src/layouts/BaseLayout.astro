@@ -1,20 +1,31 @@
 ---
+import "@fontsource-variable/space-grotesk/wght.css";
+import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/jetbrains-mono/wght.css";
+import "../styles/global.css";
 import { href, type JsonLdNode, organizationNode, websiteNode } from "@showcase/seo";
 import SeoHead from "@showcase/seo/SeoHead.astro";
-import { SITE } from "../data/site";
+import BagDrawer from "../components/BagDrawer.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import { PAYMENT_METHODS, POLICY, SERVICE_CENTRES, SITE } from "../data/site";
 
 interface Props {
+	/** The page name; the layout appends "| Nyala" unless the title already carries it. */
 	title: string;
 	description: string;
-	/** This page's graph nodes; the layout adds Organization and WebSite. */
+	/** This page's graph nodes; the layout adds the ElectronicsStore and WebSite nodes. */
 	jsonLd?: JsonLdNode[];
 	image?: string;
 	imageAlt?: string;
 	type?: "website" | "article" | "product";
 	noindex?: boolean;
+	/** Pages with a sticky action bar on mobile reserve space for it above the footer. */
+	stickyBar?: boolean;
 }
 
-const { title, description, jsonLd = [], ...seo } = Astro.props;
+const { title, description, jsonLd = [], stickyBar = false, ...seo } = Astro.props;
+const fullTitle = title.includes(SITE.name) ? title : `${title} | ${SITE.name}`;
 
 const siteNodes: JsonLdNode[] = [
 	organizationNode({
@@ -25,8 +36,29 @@ const siteNodes: JsonLdNode[] = [
 		email: SITE.email,
 		telephone: SITE.telephone,
 		address: SITE.address,
+		extra: {
+			legalName: SITE.legalName,
+			foundingDate: String(SITE.founded),
+			priceRange: SITE.priceRange,
+			currenciesAccepted: "IDR",
+			paymentAccepted: PAYMENT_METHODS.map((method) => method.name).join(", "),
+			openingHours: [...SITE.openingHours],
+			areaServed: { "@type": "Country", name: "Indonesia" },
+			hasMerchantReturnPolicy: {
+				"@type": "MerchantReturnPolicy",
+				applicableCountry: "ID",
+				returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+				merchantReturnDays: POLICY.returnDays,
+			},
+			department: SERVICE_CENTRES.filter((centre) => centre.city !== "Jakarta").map((centre) => ({
+				"@type": "LocalBusiness",
+				name: centre.name,
+				telephone: centre.phone,
+				address: { "@type": "PostalAddress", streetAddress: centre.address, addressLocality: centre.city, addressCountry: "ID" },
+			})),
+		},
 	}),
-	websiteNode({ name: SITE.name, description: SITE.description }),
+	websiteNode({ name: SITE.name, description: SITE.description, searchPath: "/shop/?q={search_term_string}" }),
 ];
 ---
 
@@ -34,19 +66,40 @@ const siteNodes: JsonLdNode[] = [
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
-		<SeoHead
-			title={title}
-			description={description}
-			siteName={SITE.name}
-			jsonLd={[...siteNodes, ...jsonLd]}
-			themeColor={SITE.themeColor}
-			{...seo}
-		/>
+		<SeoHead title={fullTitle} description={description} siteName={SITE.name} jsonLd={[...siteNodes, ...jsonLd]} themeColor={SITE.themeColor} {...seo} />
 	</head>
-	<body>
+	<body data-free-shipping={POLICY.freeShippingFrom} class:list={{ "has-sticky-bar": stickyBar }}>
 		<a class="skip-link" href="#main">Skip to content</a>
+		<Header />
 		<slot />
+		<Footer />
+		<div class="scrim" data-scrim hidden></div>
+		<BagDrawer />
+		<div class="toast-region" data-toast-region role="status" aria-live="polite"></div>
+		<noscript><p class="noscript">Filters, the bag and checkout need JavaScript turned on.</p></noscript>
 	</body>
 </html>
+
+<script>
+	import "../scripts/site";
+</script>
+
+<style>
+	body.has-sticky-bar :global(.site-footer) {
+		padding-bottom: calc(var(--s-6) + 88px);
+	}
+
+	@media (min-width: 1024px) {
+		body.has-sticky-bar :global(.site-footer) {
+			padding-bottom: var(--s-6);
+		}
+	}
+
+	.noscript {
+		padding: var(--s-4);
+		text-align: center;
+		background: var(--surface);
+	}
+</style>

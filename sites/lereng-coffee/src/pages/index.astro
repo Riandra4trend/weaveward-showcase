@@ -1,14 +1,1118 @@
 ---
-import { webPageNode } from "@showcase/seo";
+import { formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import BagArt from "../components/BagArt.astro";
+import Contour from "../components/Contour.astro";
+import Icon from "../components/Icon.astro";
+import Newsletter from "../components/Newsletter.astro";
+import ProductCard from "../components/ProductCard.astro";
+import ProfileBars from "../components/ProfileBars.astro";
+import { GUIDES } from "../data/brew";
+import { bagColor, COFFEE_OF_THE_MONTH, COFFEES, roastLabel } from "../data/coffees";
+import { ORIGINS } from "../data/origins";
+import { CAFE, SITE } from "../data/site";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { SITE } from "../data/site";
+import { coffeeLine } from "../lib/lines";
+import { photo } from "../lib/photos";
+import { ROASTERS_CHOICE_BASE, subscriptionPrice } from "../lib/pricing";
 
-const title = `${SITE.name}`;
-const description = SITE.description || "Replace this description.";
+const title = `${SITE.name}: Indonesian Single Origin Coffee`;
+const description =
+	"Bandung roaster of single origin coffee from Gayo, Kerinci, Java, Kintamani, Toraja, Flores and Wamena. Beans from Rp 92.000, drip bags, gear and subscriptions.";
+const month = COFFEE_OF_THE_MONTH;
+const monthLine = coffeeLine({ ...month, color: bagColor(month) }, "200g", "whole");
+const bestsellers = COFFEES.filter((coffee) => coffee.kind === "beans" && coffee !== month)
+	.sort((a, b) => b.rating.count - a.rating.count)
+	.slice(0, 4);
+const fromSub = subscriptionPrice(ROASTERS_CHOICE_BASE, "200g", "whole", 4).perDelivery;
+const subBags = [COFFEES[3]!, COFFEES[0]!, COFFEES[9]!];
+const steps = [
+	{ title: "Picked ripe", text: "Growers pick only red cherry, often in five passes a season.", img: "picking", alt: "A hand picking ripe red coffee cherries from a branch" },
+	{ title: "Dried slowly", text: "Raised beds and bamboo racks, turned by hand for up to 24 days.", img: "drying-trays", alt: "A grower sorting red coffee cherries on round woven drying trays" },
+	{ title: "Roasted twice a week", text: "Small batches on Tuesday and Friday mornings in Bandung.", img: "roast-drum", alt: "Coffee beans tumbling inside an industrial roasting drum" },
+	{ title: "Cupped before it ships", text: "Every batch is tasted by our roasters before a single bag is sealed.", img: "cupping", alt: "Cups and spoons set out on a wooden table for a coffee tasting" },
+];
+
+const jsonLd = [
+	webPageNode({ path: "/", name: title, description, image: photo("hero-pour").src }),
+	itemListNode(
+		"/",
+		[month, ...bestsellers].map((coffee) => ({ name: coffee.name, path: `/coffee/${coffee.slug}/` })),
+		"This month's roast and bestsellers",
+	),
+];
 ---
 
-<BaseLayout title={title} description={description} jsonLd={[webPageNode({ path: "/", name: title, description })]}>
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={photo("hero-pour").src} imageAlt="Hot water poured over coffee in a dripper on a wooden table">
 	<main id="main">
-		<h1>{SITE.name}</h1>
+		<!-- Hero -->
+		<section class="hero">
+			<div class="contour-bg hero-contour">
+				<Contour seed={3} color="#2a1a12" opacity={0.13} width={1600} height={900} hills={[{ x: 0.72, y: 0.48, rings: 22, step: 26 }, { x: 0.05, y: 0.95, rings: 12, step: 30 }]} />
+			</div>
+			<div class="container hero-grid">
+				<div class="hero-copy">
+					<p class="eyebrow">Bandung roastery since 2019</p>
+					<h1>Coffee from the high <span class="wonk">slopes</span> of Indonesia</h1>
+					<p class="lede">
+						We buy from seven highland regions, from Gayo in Aceh to the Baliem Valley in Papua, name every grower on the bag and roast in small batches every Tuesday and Friday. Whole beans from {formatRupiah(92000)} per 200 g.
+					</p>
+					<div class="hero-cta">
+						<a class="btn btn-clay" href={href("/shop/")}>Shop coffee <Icon name="arrowRight" size={18} /></a>
+						<a class="btn btn-ghost" href={href("/quiz/")}><Icon name="sparkle" size={18} /> Find your coffee</a>
+					</div>
+					<dl class="hero-facts">
+						<div><dt>Origins</dt><dd>7 highlands</dd></div>
+						<div><dt>Altitude</dt><dd>1.100 to 2.000 m</dd></div>
+						<div><dt>Ships</dt><dd>Within 10 days of roast</dd></div>
+					</dl>
+				</div>
+				<div class="hero-visual">
+					<div class="hero-arch">
+						<Picture
+							src={photo("hero-pour")}
+							alt="Hot water poured from a white kettle over coffee in a dripper on a wooden table"
+							widths={[420, 640, 900, 1200]}
+							sizes="(max-width: 900px) 86vw, 44vw"
+							formats={["avif", "webp"]}
+							loading="eager"
+							fetchpriority="high"
+						/>
+					</div>
+					<svg class="hero-ring" viewBox="0 0 200 200" aria-hidden="true">
+						<defs><path id="ring-path" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0" /></defs>
+						<circle cx="100" cy="100" r="98" fill="#2a1a12" />
+						<text><textPath href="#ring-path" startOffset="0">SEVEN SLOPES · ONE ROASTER · BANDUNG · </textPath></text>
+						<g transform="translate(100 100)">
+							<path d="M-30 14c8-2 13-10 19-17s13-11 20-8 8 9 11 12" fill="none" stroke="#f4ecdf" stroke-width="3" stroke-linecap="round" />
+							<path d="M-26 24c8-1 14-6 20-12s12-9 18-7 8 6 9 8" fill="none" stroke="#f4ecdf" stroke-width="3" stroke-linecap="round" opacity=".55" />
+						</g>
+					</svg>
+					<a class="hero-month" href={href(`/coffee/${month.slug}/`)}>
+						<span class="hm-art"><BagArt coffee={month} /></span>
+						<span class="hm-copy">
+							<span class="hm-label">December's roast</span>
+							<span class="hm-name">{month.name}</span>
+							<span class="hm-notes">{month.notes.slice(0, 3).join(", ")}</span>
+						</span>
+						<Icon name="arrowRight" size={18} />
+					</a>
+				</div>
+			</div>
+		</section>
+
+		<!-- Origin ticker -->
+		<div class="ticker on-dark" aria-label="Our origins">
+			<div class="ticker-track">
+				{
+					[0, 1].map((copy) => (
+						<ul aria-hidden={copy === 1 ? "true" : undefined}>
+							{ORIGINS.map((origin) => (
+								<li>
+									<span class="tk-name">{origin.name}</span>
+									<span class="tk-alt">{origin.altitude.replace(" masl", " m")}</span>
+									<Icon name="bean" size={18} />
+								</li>
+							))}
+						</ul>
+					))
+				}
+			</div>
+		</div>
+
+		<!-- This month's roast -->
+		<section class="section month" aria-labelledby="month-title">
+			<div class="container month-grid">
+				<div class="month-photo reveal">
+					<Picture src={photo(month.photo)} alt={month.photoAlt} widths={[480, 720, 960]} sizes="(max-width: 900px) 90vw, 40vw" formats={["avif", "webp"]} />
+					<div class="month-bag"><BagArt coffee={month} labelled /></div>
+				</div>
+				<div class="month-copy reveal">
+					<p class="eyebrow">This month's roast · December 2026</p>
+					<h2 id="month-title">{month.name}</h2>
+					<p class="month-short">{month.short}. {month.story[1]}</p>
+					<ul class="chip-row month-notes">
+						{month.notes.map((note) => <li class="chip">{note}</li>)}
+					</ul>
+					<dl class="month-specs">
+						<div><dt>Producer</dt><dd>{month.producer}</dd></div>
+						<div><dt>Altitude</dt><dd>{month.altitude}</dd></div>
+						<div><dt>Process</dt><dd>{month.process}, 24 days on raised beds</dd></div>
+						<div><dt>Roast</dt><dd>{roastLabel(month.roast)}</dd></div>
+					</dl>
+					<ProfileBars profile={month.profile} />
+					<div class="month-cta">
+						<button class="btn btn-clay" type="button" data-quick-add={JSON.stringify(monthLine)}>
+							<Icon name="bag" size={18} /> <span data-label>Add 200 g, {formatRupiah(monthLine.unitPrice)}</span>
+						</button>
+						<a class="arrow-link" href={href(`/coffee/${month.slug}/`)}>Sizes, grinds and recipe <Icon name="arrowRight" size={18} /></a>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Bestsellers -->
+		<section class="section bestsellers" aria-labelledby="best-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Most reordered</p>
+						<h2 id="best-title">The bags people come back for</h2>
+					</div>
+					<a class="arrow-link" href={href("/shop/")}>Shop all 16 coffees <Icon name="arrowRight" size={18} /></a>
+				</div>
+				<div class="product-grid">
+					{bestsellers.map((coffee) => <ProductCard coffee={coffee} />)}
+				</div>
+			</div>
+		</section>
+
+		<!-- Shop by origin -->
+		<section class="section origins" aria-labelledby="origins-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Shop by origin</p>
+						<h2 id="origins-title">Seven slopes, seven characters</h2>
+					</div>
+					<p>Each region gives its coffee a signature: Gayo's weight, Kintamani's citrus, Wamena's caramel. Pick a slope and taste the difference.</p>
+				</div>
+			</div>
+			<div class="origin-scroller">
+				<ul class="origin-grid container">
+					{
+						ORIGINS.map((origin) => {
+							const count = COFFEES.filter((coffee) => coffee.origins.includes(origin.key)).length;
+							return (
+								<li class="origin-card">
+									<Picture src={photo(origin.photo)} alt="" widths={[320, 480, 640]} sizes="(max-width: 700px) 70vw, (max-width: 1100px) 30vw, 300px" formats={["avif", "webp"]} />
+									<div class="oc-body">
+										<span class="oc-dot" style={`background:${origin.color}`} />
+										<h3>
+											<a href={href(`/shop/?origin=${origin.key}`)}>{origin.name}</a>
+										</h3>
+										<p>{origin.island} · {origin.altitude.replace(" masl", " m")}</p>
+										<p class="oc-count">
+											{count} {count === 1 ? "coffee" : "coffees"} <Icon name="arrowRight" size={16} />
+										</p>
+									</div>
+								</li>
+							);
+						})
+					}
+					<li class="origin-card origin-map-card">
+						<svg viewBox="0 0 120 80" aria-hidden="true" class="omc-art">
+							<g fill="none" stroke="currentColor" stroke-width="1.4" opacity=".6">
+								<path d="M10 20c8 4 14 14 22 22M38 48c10 2 22 2 30 0M74 52c4-3 8-3 12 0M90 34c6 2 10 6 12 12" />
+							</g>
+							<g fill="var(--clay)">
+								<circle cx="14" cy="22" r="4" /><circle cx="28" cy="38" r="4" /><circle cx="48" cy="50" r="4" /><circle cx="70" cy="50" r="4" /><circle cx="84" cy="54" r="4" /><circle cx="86" cy="32" r="4" /><circle cx="108" cy="44" r="4" />
+							</g>
+						</svg>
+						<h3><a href={href("/origins/")}>See every slope on the map</a></h3>
+						<p>Altitudes, harvest months and the people behind each lot.</p>
+					</li>
+				</ul>
+			</div>
+		</section>
+
+		<!-- Cherry to cup -->
+		<section class="section process" aria-labelledby="process-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">From cherry to cup</p>
+						<h2 id="process-title">Slow on the slope, quick to your door</h2>
+					</div>
+					<p>We pay at least 30 percent above the local cherry price for the lots we choose and print the grower's name on every bag.</p>
+				</div>
+				<ol class="process-grid">
+					{
+						steps.map((step, index) => (
+							<li class="process-step reveal">
+								<div class="ps-img">
+									<Picture src={photo(step.img)} alt={step.alt} widths={[320, 480, 640]} sizes="(max-width: 700px) 80vw, (max-width: 1100px) 45vw, 300px" formats={["avif", "webp"]} />
+									<span class="ps-num">0{index + 1}</span>
+								</div>
+								<h3>{step.title}</h3>
+								<p>{step.text}</p>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<!-- Subscription -->
+		<section class="sub-pitch on-dark" aria-labelledby="sub-title">
+			<div class="contour-bg"><Contour seed={19} color="#f4ecdf" opacity={0.12} width={1400} height={800} hills={[{ x: 0.8, y: 0.5, rings: 20, step: 24 }]} /></div>
+			<div class="container sub-grid">
+				<div class="sub-copy">
+					<p class="eyebrow">Subscriptions</p>
+					<h2 id="sub-title">Fresh coffee on repeat, for <span class="wonk">up to 15 percent</span> less</h2>
+					<ol class="sub-steps">
+						<li><span>1</span><div><strong>Choose a coffee</strong> or let our head roaster pick a new origin each time</div></li>
+						<li><span>2</span><div><strong>Set the rhythm:</strong> every week, every 2 weeks or every 4 weeks</div></li>
+						<li><span>3</span><div><strong>We roast and ship free</strong> on roast day. Skip, pause or cancel any time</div></li>
+					</ol>
+					<div class="sub-cta">
+						<a class="btn btn-cream" href={href("/subscribe/")}>Build your subscription <Icon name="arrowRight" size={18} /></a>
+						<p>From <strong>{formatRupiah(fromSub)}</strong> per delivery</p>
+					</div>
+				</div>
+				<div class="sub-visual" aria-hidden="true">
+					{subBags.map((coffee, index) => <div class:list={["sub-bag", `sub-bag-${index}`]}><BagArt coffee={coffee} /></div>)}
+					<div class="sub-chip"><Icon name="calendar" size={18} /> Next roast: Tue 8 Dec</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- Brew guides -->
+		<section class="section brew" aria-labelledby="brew-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Brew guides</p>
+						<h2 id="brew-title">Three ways to a better cup</h2>
+					</div>
+					<a class="arrow-link" href={href("/brew/")}>All brew guides <Icon name="arrowRight" size={18} /></a>
+				</div>
+				<ul class="brew-grid">
+					{
+						GUIDES.map((guide) => (
+							<li class="brew-card reveal">
+								<div class="bc-img">
+									<Picture src={photo(guide.photo)} alt="" widths={[360, 540, 720]} sizes="(max-width: 700px) 90vw, (max-width: 1100px) 45vw, 400px" formats={["avif", "webp"]} />
+								</div>
+								<div class="bc-body">
+									<h3><a href={href(`/brew/${guide.slug}/`)}>{guide.name}</a></h3>
+									<p>{guide.short}</p>
+									<ul class="bc-meta">
+										<li><Icon name="scale" size={16} /> 1:{guide.ratio}</li>
+										<li><Icon name="timer" size={16} /> {guide.totalTime.replace("About ", "")}</li>
+										<li><Icon name="grind" size={16} /> {guide.grind.split(",")[0]}</li>
+									</ul>
+								</div>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<!-- Cafe -->
+		<section class="section cafe" aria-labelledby="cafe-title">
+			<div class="container cafe-grid">
+				<div class="cafe-photos reveal">
+					<div class="cp-main">
+						<Picture src={photo("cafe-interior")} alt="Wooden chairs and tables among tall plants inside a bright cafe" widths={[480, 720, 960]} sizes="(max-width: 900px) 90vw, 45vw" formats={["avif", "webp"]} />
+					</div>
+					<div class="cp-small">
+						<Picture src={photo("cafe-latte")} alt="A barista in a canvas apron holding a latte with latte art" widths={[240, 360, 480]} sizes="(max-width: 900px) 40vw, 18vw" formats={["avif", "webp"]} />
+					</div>
+				</div>
+				<div class="cafe-copy reveal">
+					<p class="eyebrow">Roastery cafe · Bukit Pakar, Bandung</p>
+					<h2 id="cafe-title">Drink it where it is roasted</h2>
+					<p class="lede">{CAFE.summary} Try any coffee on our shelf as a V60, or a three origin tasting flight for {formatRupiah(85000)}.</p>
+					<dl class="hours">
+						{
+							CAFE.hours.map((slot) => (
+								<div>
+									<dt>{slot.days}</dt>
+									<dd>
+										{slot.opens} to {slot.closes}
+									</dd>
+								</div>
+							))
+						}
+					</dl>
+					<p class="cafe-address"><Icon name="pin" size={18} /> {SITE.address.streetAddress}, {SITE.address.addressLocality}</p>
+					<a class="btn" href={href("/cafe/")}>Menu and directions <Icon name="arrowRight" size={18} /></a>
+				</div>
+			</div>
+		</section>
+
+		<Newsletter />
 	</main>
 </BaseLayout>
+
+<style>
+	/* Hero */
+	.hero {
+		position: relative;
+		overflow: hidden;
+		padding-block: clamp(var(--space-6), 4vw, var(--space-8)) clamp(var(--space-8), 7vw, var(--space-10));
+	}
+	.hero-contour {
+		color: var(--brown);
+	}
+	.hero-grid {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1.05fr 1fr;
+		gap: clamp(var(--space-6), 5vw, var(--space-9));
+		align-items: center;
+	}
+	.hero h1 {
+		font-size: var(--step-6);
+		line-height: 0.98;
+		letter-spacing: -0.03em;
+		font-weight: 600;
+		margin-bottom: var(--space-5);
+	}
+	.hero .wonk {
+		font-weight: 500;
+	}
+	.hero-cta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		margin-top: var(--space-6);
+	}
+	.hero-facts {
+		display: grid;
+		grid-template-columns: repeat(3, auto);
+		justify-content: start;
+		gap: var(--space-6);
+		margin: var(--space-7) 0 0;
+		padding-top: var(--space-5);
+		border-top: 1px solid var(--line);
+	}
+	.hero-facts dt {
+		font-size: 0.8125rem;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+	.hero-facts dd {
+		margin: 2px 0 0;
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 1;
+		font-size: var(--step-1);
+		font-weight: 560;
+	}
+	.hero-visual {
+		position: relative;
+		justify-self: center;
+		width: min(100%, 540px);
+	}
+	.hero-arch {
+		aspect-ratio: 4 / 5;
+		border-radius: 999px 999px var(--r-xl) var(--r-xl);
+		overflow: hidden;
+		box-shadow: var(--shadow-3);
+		background: var(--sand);
+	}
+	.hero-arch :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.hero-ring {
+		position: absolute;
+		top: 6%;
+		left: -9%;
+		width: clamp(110px, 12vw, 150px);
+		animation: spin 28s linear infinite;
+	}
+	.hero-ring text {
+		fill: var(--cream);
+		font-family: var(--font-body);
+		font-size: 15.5px;
+		font-weight: 700;
+		letter-spacing: 0.18em;
+	}
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+	.hero-month {
+		position: absolute;
+		right: -6%;
+		bottom: 8%;
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		max-width: 320px;
+		padding: 10px 18px 10px 10px;
+		border-radius: var(--r-lg);
+		background: var(--paper);
+		box-shadow: var(--shadow-3);
+		text-decoration: none;
+		transition: transform var(--dur-3) var(--ease-spring);
+	}
+	.hero-month:hover {
+		transform: translateY(-4px) rotate(-1deg);
+	}
+	.hm-art {
+		flex: none;
+		width: 58px;
+		padding: 6px;
+		border-radius: var(--r-md);
+		background: color-mix(in srgb, #3e5c8a 14%, var(--cream));
+	}
+	.hm-copy {
+		display: grid;
+		line-height: 1.25;
+	}
+	.hm-label {
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--clay-ink);
+	}
+	.hm-name {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 1;
+		font-weight: 600;
+		font-size: 1.1rem;
+	}
+	.hm-notes {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	/* Ticker */
+	.ticker {
+		background: var(--brown);
+		color: var(--on-dark);
+		overflow: hidden;
+		padding-block: var(--space-4);
+	}
+	.ticker-track {
+		display: flex;
+		width: max-content;
+		animation: ticker 48s linear infinite;
+	}
+	.ticker:hover .ticker-track {
+		animation-play-state: paused;
+	}
+	.ticker ul {
+		display: flex;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.ticker li {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		padding-right: var(--space-6);
+		white-space: nowrap;
+	}
+	.tk-name {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 1;
+		font-size: var(--step-2);
+		font-style: italic;
+	}
+	.tk-alt {
+		font-size: var(--step--1);
+		color: var(--on-dark-muted);
+	}
+	.ticker li :global(svg) {
+		color: var(--honey);
+	}
+	@keyframes ticker {
+		to {
+			transform: translateX(-50%);
+		}
+	}
+
+	/* Month */
+	.month-grid {
+		display: grid;
+		grid-template-columns: 1fr 1.05fr;
+		gap: clamp(var(--space-6), 5vw, var(--space-9));
+		align-items: center;
+	}
+	.month-photo {
+		position: relative;
+		padding-right: 16%;
+	}
+	.month-photo :global(picture),
+	.month-photo :global(img) {
+		border-radius: var(--r-xl);
+	}
+	.month-photo :global(img) {
+		width: 100%;
+		aspect-ratio: 4 / 5;
+		object-fit: cover;
+	}
+	.month-bag {
+		position: absolute;
+		right: 0;
+		bottom: -6%;
+		width: 42%;
+		padding: var(--space-4);
+		background: var(--cream);
+		border-radius: var(--r-xl);
+		transform: rotate(5deg);
+	}
+	.month-copy h2 {
+		font-size: var(--step-5);
+		margin-bottom: var(--space-4);
+	}
+	.month-short {
+		color: var(--muted);
+		font-size: var(--step-1);
+		max-width: 52ch;
+	}
+	.month-notes {
+		margin-block: var(--space-5);
+	}
+	.month-specs {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-4) var(--space-6);
+		margin: 0 0 var(--space-6);
+		padding: var(--space-5) 0;
+		border-block: 1px solid var(--line);
+	}
+	.month-specs dt {
+		font-size: 0.8125rem;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+	.month-specs dd {
+		margin: 2px 0 0;
+		font-weight: 500;
+	}
+	.month-cta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-5);
+		margin-top: var(--space-6);
+	}
+	.month-cta .btn:global(.is-added) {
+		--btn-bg: var(--leaf);
+	}
+
+	/* Bestsellers */
+	.bestsellers {
+		padding-top: 0;
+	}
+	.product-grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: var(--space-5);
+	}
+
+	/* Origins */
+	.origins {
+		background: var(--paper);
+	}
+	.origin-scroller {
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+	}
+	.origin-scroller::-webkit-scrollbar {
+		display: none;
+	}
+	.origin-grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: var(--space-5);
+		list-style: none;
+		padding: 0;
+	}
+	.origin-card {
+		position: relative;
+		border-radius: var(--r-lg);
+		overflow: hidden;
+		aspect-ratio: 4 / 5;
+		background: var(--brown);
+		color: var(--on-dark);
+		scroll-snap-align: start;
+		isolation: isolate;
+	}
+	.origin-card :global(img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		z-index: -2;
+		transition: transform 700ms var(--ease-out);
+	}
+	.origin-card::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: linear-gradient(180deg, rgb(42 26 18 / 0) 35%, rgb(42 26 18 / 0.88) 100%);
+	}
+	.origin-card:hover :global(img) {
+		transform: scale(1.06);
+	}
+	.oc-body {
+		position: absolute;
+		inset: auto 0 0 0;
+		padding: var(--space-5);
+		display: grid;
+		gap: 2px;
+	}
+	.oc-dot {
+		width: 14px;
+		height: 14px;
+		border-radius: 50%;
+		border: 2px solid var(--cream);
+		margin-bottom: var(--space-2);
+	}
+	.origin-card h3 {
+		font-size: var(--step-3);
+		color: var(--cream);
+	}
+	.origin-card h3 a {
+		text-decoration: none;
+	}
+	.origin-card h3 a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+	}
+	.origin-card:has(a:focus-visible) {
+		outline: 3px solid var(--brown);
+		outline-offset: 3px;
+	}
+	.origin-card h3 a:focus-visible {
+		outline: none;
+	}
+	.oc-body p {
+		color: #eadfcf;
+		font-size: var(--step--1);
+	}
+	.oc-count {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin-top: var(--space-2);
+		font-weight: 600;
+		color: var(--cream) !important;
+	}
+	.origin-map-card {
+		background: var(--leaf);
+		display: flex;
+		flex-direction: column;
+		justify-content: flex-end;
+		gap: var(--space-3);
+		padding: var(--space-5);
+	}
+	.origin-map-card::after {
+		display: none;
+	}
+	.omc-art {
+		width: 80%;
+		margin-bottom: auto;
+		color: var(--cream);
+	}
+	.origin-map-card p {
+		color: #e7efe4;
+		font-size: var(--step--1);
+	}
+
+	/* Process */
+	.process-grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: var(--space-5);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.ps-img {
+		position: relative;
+		border-radius: var(--r-lg);
+		overflow: hidden;
+		margin-bottom: var(--space-4);
+		aspect-ratio: 1;
+	}
+	.ps-img :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.ps-num {
+		position: absolute;
+		top: 12px;
+		left: 12px;
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
+		background: var(--cream);
+		font-family: var(--font-display);
+		font-weight: 600;
+	}
+	.process-step h3 {
+		margin-bottom: var(--space-2);
+	}
+	.process-step p {
+		color: var(--muted);
+	}
+
+	/* Subscription */
+	.sub-pitch {
+		position: relative;
+		overflow: hidden;
+		background: var(--leaf-deep);
+		color: var(--on-dark);
+		padding-block: var(--section);
+	}
+	.sub-grid {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1.15fr 1fr;
+		gap: var(--space-8);
+		align-items: center;
+	}
+	.sub-copy h2 {
+		color: var(--cream);
+		margin-bottom: var(--space-6);
+		max-width: 16ch;
+	}
+	.sub-steps {
+		display: grid;
+		gap: var(--space-4);
+		list-style: none;
+		margin: 0 0 var(--space-7);
+		padding: 0;
+		max-width: 520px;
+	}
+	.sub-steps li {
+		display: flex;
+		gap: var(--space-4);
+		align-items: flex-start;
+		font-size: var(--step-1);
+		color: #e9efe6;
+	}
+	.sub-steps strong {
+		color: var(--cream);
+	}
+	.sub-steps span {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 50%;
+		background: var(--honey);
+		color: var(--brown);
+		font-weight: 700;
+		font-size: 1rem;
+	}
+	.sub-cta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-5);
+	}
+	.sub-cta p {
+		color: #e9efe6;
+	}
+	.sub-cta strong {
+		color: var(--cream);
+		font-size: var(--step-1);
+	}
+	.sub-visual {
+		position: relative;
+		height: clamp(320px, 34vw, 460px);
+	}
+	.sub-bag {
+		position: absolute;
+		width: 44%;
+		filter: drop-shadow(0 30px 30px rgb(0 0 0 / 0.3));
+		transition: transform var(--dur-3) var(--ease-spring);
+	}
+	.sub-bag-0 {
+		left: 2%;
+		top: 14%;
+		transform: rotate(-12deg);
+	}
+	.sub-bag-1 {
+		left: 28%;
+		top: 2%;
+		z-index: 2;
+		transform: rotate(2deg);
+	}
+	.sub-bag-2 {
+		left: 54%;
+		top: 16%;
+		transform: rotate(13deg);
+	}
+	.sub-pitch:hover .sub-bag-0 {
+		transform: rotate(-16deg) translateX(-8px);
+	}
+	.sub-pitch:hover .sub-bag-2 {
+		transform: rotate(17deg) translateX(8px);
+	}
+	.sub-chip {
+		position: absolute;
+		left: 50%;
+		bottom: 0;
+		transform: translateX(-50%);
+		z-index: 3;
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 10px 18px;
+		border-radius: var(--r-pill);
+		background: var(--cream);
+		color: var(--brown);
+		font-weight: 700;
+		white-space: nowrap;
+		box-shadow: var(--shadow-2);
+	}
+
+	/* Brew */
+	.brew-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--space-5);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.brew-card {
+		position: relative;
+		background: var(--paper);
+		border-radius: var(--r-lg);
+		overflow: hidden;
+		border: 1px solid var(--line);
+		transition: transform var(--dur-3) var(--ease-out), box-shadow var(--dur-3) var(--ease-out);
+	}
+	.brew-card:hover {
+		transform: translateY(-4px);
+		box-shadow: var(--shadow-3);
+	}
+	.brew-card:has(a:focus-visible) {
+		outline: 3px solid var(--focus);
+		outline-offset: 3px;
+	}
+	.bc-img {
+		aspect-ratio: 4 / 3;
+		overflow: hidden;
+	}
+	.bc-img :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.bc-body {
+		padding: var(--space-5);
+		display: grid;
+		gap: var(--space-2);
+	}
+	.bc-body h3 a {
+		text-decoration: none;
+	}
+	.bc-body h3 a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+	}
+	.bc-body h3 a:focus-visible {
+		outline: none;
+	}
+	.bc-body p {
+		color: var(--muted);
+	}
+	.bc-meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		list-style: none;
+		margin: var(--space-3) 0 0;
+		padding: 0;
+	}
+	.bc-meta li {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 6px 10px;
+		border-radius: var(--r-pill);
+		background: var(--cream);
+		font-size: var(--step--1);
+		font-weight: 500;
+	}
+
+	/* Cafe */
+	.cafe {
+		padding-top: 0;
+	}
+	.cafe-grid {
+		display: grid;
+		grid-template-columns: 1.1fr 1fr;
+		gap: clamp(var(--space-6), 5vw, var(--space-9));
+		align-items: center;
+	}
+	.cafe-photos {
+		position: relative;
+		padding-bottom: 10%;
+	}
+	.cp-main {
+		width: 82%;
+		border-radius: var(--r-xl);
+		overflow: hidden;
+		aspect-ratio: 4 / 5;
+	}
+	.cp-small {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		width: 42%;
+		aspect-ratio: 3 / 4;
+		border-radius: var(--r-lg);
+		overflow: hidden;
+		border: 8px solid var(--cream);
+	}
+	.cp-main :global(img),
+	.cp-small :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.cafe-copy h2 {
+		margin-bottom: var(--space-4);
+	}
+	.hours {
+		margin: var(--space-6) 0 var(--space-4);
+		display: grid;
+		gap: 0;
+		max-width: 420px;
+	}
+	.hours div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-4);
+		padding: var(--space-3) 0;
+		border-bottom: 1px dashed var(--line-strong);
+	}
+	.hours dt {
+		font-weight: 500;
+	}
+	.hours dd {
+		margin: 0;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.cafe-address {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		margin-bottom: var(--space-6);
+		color: var(--muted);
+	}
+
+	/* Responsive */
+	@media (max-width: 1100px) {
+		.product-grid {
+			grid-template-columns: repeat(2, 1fr);
+		}
+		.process-grid {
+			grid-template-columns: repeat(2, 1fr);
+		}
+		.origin-grid {
+			grid-template-columns: repeat(4, minmax(220px, 1fr));
+			width: max-content;
+			max-width: none;
+			padding-inline: var(--gutter);
+			margin: 0;
+		}
+	}
+	@media (max-width: 900px) {
+		.hero-grid,
+		.month-grid,
+		.sub-grid,
+		.cafe-grid {
+			grid-template-columns: 1fr;
+		}
+		.hero-visual {
+			width: min(88%, 520px);
+		}
+		.hero-arch {
+			aspect-ratio: 5 / 5;
+		}
+		.month-photo {
+			max-width: 620px;
+		}
+		.brew-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+		.brew-card:last-child {
+			grid-column: 1 / -1;
+		}
+		.brew-card:last-child .bc-img {
+			aspect-ratio: 21 / 9;
+		}
+		.sub-visual {
+			height: clamp(300px, 60vw, 420px);
+			max-width: 560px;
+			width: 100%;
+			justify-self: center;
+		}
+		.cafe-photos {
+			max-width: 620px;
+		}
+	}
+	@media (max-width: 700px) {
+		.origin-grid {
+			grid-template-columns: repeat(8, 70vw);
+		}
+		.hero-facts {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--space-4);
+		}
+		.hero-facts div:last-child {
+			grid-column: 1 / -1;
+		}
+		.hero-month {
+			right: -4%;
+			left: 6%;
+			bottom: -6%;
+			max-width: none;
+		}
+		.hero-ring {
+			left: -6%;
+			top: -3%;
+		}
+		.hero-visual {
+			width: 92%;
+			margin-bottom: var(--space-5);
+		}
+		.month-specs {
+			grid-template-columns: 1fr;
+		}
+		.brew-grid {
+			grid-template-columns: 1fr;
+		}
+		.brew-card:last-child .bc-img {
+			aspect-ratio: 4 / 3;
+		}
+	}
+	@media (max-width: 560px) {
+		.product-grid,
+		.process-grid {
+			grid-template-columns: 1fr;
+		}
+		.process-grid {
+			gap: var(--space-6);
+		}
+		.ps-img {
+			aspect-ratio: 16 / 10;
+		}
+	}
+</style>
+
+<script>
+	import "../scripts/quick-add";
+</script>

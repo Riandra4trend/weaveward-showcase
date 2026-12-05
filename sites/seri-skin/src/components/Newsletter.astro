@@ -1,0 +1,150 @@
+---
+import Icon from "./Icon.astro";
+---
+
+<section class="newsletter" aria-labelledby="newsletter-title">
+	<svg class="newsletter__shape" viewBox="0 0 400 400" aria-hidden="true">
+		<path d="M320 60c60 50 70 150 30 220s-140 110-220 80S0 250 20 170 110 30 190 20s70-10 130 40Z" fill="#9CB59A" opacity="0.35"></path>
+	</svg>
+	<div class="newsletter__copy">
+		<p class="eyebrow">The Seri letter</p>
+		<h2 class="newsletter__title" id="newsletter-title">Skin notes for <em>humid</em> weeks</h2>
+		<p class="muted">One email every other Thursday: routines for the season, new launches before anyone else and 10% off your first order. No spam, unsubscribe in one tap.</p>
+	</div>
+	<form class="newsletter__form" novalidate data-newsletter>
+		<div class="field">
+			<label for="newsletter-email">Email address</label>
+			<div class="newsletter__row">
+				<input class="input" id="newsletter-email" name="email" type="email" autocomplete="email" placeholder="nama@email.com" aria-describedby="newsletter-error" required />
+				<button class="btn" type="submit">Subscribe</button>
+			</div>
+			<p class="field-error" id="newsletter-error" aria-live="polite"></p>
+		</div>
+		<label class="newsletter__check">
+			<input type="checkbox" name="skin" value="tips" checked />
+			<span>Also send me the 4-week sunscreen habit guide</span>
+		</label>
+	</form>
+	<div class="newsletter__done" data-newsletter-done hidden tabindex="-1">
+		<Icon name="check-circle" size={28} />
+		<div>
+			<p class="newsletter__done-title">You are on the list</p>
+			<p class="muted">Your 10% welcome code is SERIBARU. Because this is a demo site, no email will actually be sent.</p>
+		</div>
+	</div>
+</section>
+
+<style>
+	.newsletter {
+		position: relative;
+		display: grid;
+		gap: var(--s-6);
+		padding: clamp(var(--s-6), 5vw, var(--s-8));
+		border-radius: var(--r-xl);
+		background: var(--sand);
+		overflow: hidden;
+		isolation: isolate;
+	}
+
+	@media (min-width: 900px) {
+		.newsletter {
+			grid-template-columns: 1fr 1fr;
+			align-items: center;
+		}
+	}
+
+	.newsletter__shape {
+		position: absolute;
+		right: -120px;
+		bottom: -160px;
+		width: 420px;
+		z-index: -1;
+	}
+
+	.newsletter__copy {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.newsletter__title {
+		font-size: var(--step-4);
+	}
+
+	.newsletter__row {
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.newsletter__row .input {
+		flex: 1;
+		min-width: 0;
+	}
+
+	@media (max-width: 520px) {
+		.newsletter__row {
+			flex-direction: column;
+		}
+	}
+
+	.newsletter__check {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		margin-top: var(--s-4);
+		min-height: 44px;
+		font-size: var(--step--1);
+	}
+
+	.newsletter__check input {
+		width: 20px;
+		height: 20px;
+		accent-color: var(--sage-deep);
+	}
+
+	.newsletter__done {
+		display: flex;
+		gap: var(--s-4);
+		align-items: flex-start;
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--white);
+	}
+
+	.newsletter__done[hidden] {
+		display: none;
+	}
+
+	.newsletter__done svg {
+		color: var(--sage-deep);
+		flex: none;
+	}
+
+	.newsletter__done-title {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+	}
+</style>
+
+<script>
+	const form = document.querySelector<HTMLFormElement>("[data-newsletter]");
+	const done = document.querySelector<HTMLElement>("[data-newsletter-done]");
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const input = form.querySelector<HTMLInputElement>("input[type=email]");
+		const error = form.querySelector<HTMLElement>(".field-error");
+		if (!input || !error) return;
+		const value = input.value.trim();
+		const message = !value ? "Enter your email address so we can send the letter." : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) ? "That email looks incomplete. Check for a missing @ or domain, like nama@email.com." : "";
+		error.textContent = message;
+		input.setAttribute("aria-invalid", message ? "true" : "false");
+		if (message) {
+			input.focus();
+			return;
+		}
+		form.hidden = true;
+		if (done) {
+			done.hidden = false;
+			done.focus();
+		}
+	});
+</script>

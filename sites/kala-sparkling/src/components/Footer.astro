@@ -1,0 +1,189 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { FLAVORS } from "../data/flavors";
+import { POLICY, SITE } from "../data/site";
+import Icon from "./Icon.astro";
+---
+
+<footer class="site-footer">
+	<div class="container">
+		<div class="site-footer__top">
+			<div class="site-footer__brand">
+				<p class="site-footer__word" aria-hidden="true">KALA</p>
+				<p class="site-footer__tag">{SITE.tagline} Brewed and canned in Bandung since {SITE.founded}.</p>
+				<a class="btn btn--primary" href={href("/shop/")}>
+					Shop the range <Icon name="arrow-right" size={18} class="icon--nudge" />
+				</a>
+			</div>
+			<nav class="site-footer__cols" aria-label="Footer">
+				<div>
+					<h2>Flavours</h2>
+					<ul>
+						{
+							FLAVORS.map((flavor) => (
+								<li>
+									<a href={href(`/flavors/${flavor.slug}/`)}>
+										<span class="swatch" style={`--c:${flavor.color}`} />
+										{flavor.name}
+									</a>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+				<div>
+					<h2>Shop</h2>
+					<ul>
+						<li><a href={href("/shop/#singles")}>Single flavours</a></li>
+						<li><a href={href("/shop/#bundles")}>Mixed bundles</a></li>
+						<li><a href={href("/cart/")}>Your bag</a></li>
+						<li><a href={href("/stockists/")}>Find a stockist</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Kala</h2>
+					<ul>
+						<li><a href={href("/story/")}>Our story</a></li>
+						<li><a href={href("/story/#growers")}>The growers</a></li>
+						<li><a href={href("/faq/")}>FAQ</a></li>
+						<li><a href={href("/llms.txt")}>llms.txt</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Talk to us</h2>
+					<ul class="site-footer__contact">
+						<li><a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
+						<li><a href={`tel:${SITE.telephone.replaceAll(" ", "")}`}>{SITE.telephone}</a></li>
+						<li>{SITE.address.streetAddress}, {SITE.address.addressLocality} {SITE.address.postalCode}</li>
+						<li>{SITE.serviceHours}</li>
+					</ul>
+				</div>
+			</nav>
+		</div>
+		<div class="site-footer__pay">
+			<p><strong>We accept</strong> {POLICY.payments.join(", ")}</p>
+			<p><strong>Delivered by</strong> {POLICY.couriers.join(", ")}</p>
+		</div>
+		<div class="site-footer__bottom">
+			<p class="site-footer__notice">{DEMO_NOTICE}</p>
+			<p>© 2026 Kala Sparkling. Photography from Pexels; can renders and illustrations made for this site.</p>
+		</div>
+	</div>
+</footer>
+
+<style>
+	.site-footer {
+		position: relative;
+		z-index: 2;
+		padding-block: var(--s-9) var(--s-6);
+		border-top: 1px solid var(--line);
+		background: var(--stage);
+	}
+
+	.site-footer__top {
+		display: grid;
+		grid-template-columns: minmax(260px, 1fr) 2fr;
+		gap: var(--s-8);
+	}
+
+	.site-footer__word {
+		font-family: var(--font-display);
+		font-size: clamp(5rem, 3rem + 8vw, 10rem);
+		line-height: 0.85;
+		background: linear-gradient(90deg, var(--jahe), var(--markisa) 38%, var(--rosella) 68%, var(--pandan));
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
+	}
+
+	.site-footer__tag {
+		margin-block: var(--s-4) var(--s-5);
+		color: var(--text-2);
+		max-width: 34ch;
+	}
+
+	.site-footer__cols {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--s-6);
+	}
+
+	.site-footer h2 {
+		margin-bottom: var(--s-3);
+		font-family: var(--font-body);
+		font-size: var(--step--1);
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		color: var(--text-3);
+	}
+
+	.site-footer ul {
+		list-style: none;
+		display: grid;
+		gap: 2px;
+	}
+
+	.site-footer li {
+		font-size: 0.9375rem;
+		color: var(--text-2);
+	}
+
+	.site-footer a:not(.btn) {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 40px;
+		color: var(--text);
+		text-decoration: none;
+		overflow-wrap: anywhere;
+	}
+
+	.site-footer a:not(.btn):hover {
+		text-decoration: underline;
+	}
+
+	.site-footer__contact li {
+		padding-block: 4px;
+	}
+
+	.site-footer__pay {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-7);
+		margin-top: var(--s-8);
+		padding-block: var(--s-5);
+		border-block: 1px solid var(--line);
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+
+	.site-footer__pay strong {
+		color: var(--text);
+		margin-right: 6px;
+	}
+
+	.site-footer__bottom {
+		display: grid;
+		gap: var(--s-2);
+		margin-top: var(--s-5);
+		font-size: var(--step--1);
+		color: var(--text-3);
+	}
+
+	.site-footer__notice {
+		color: var(--text-2);
+	}
+
+	@media (max-width: 1100px) {
+		.site-footer__top {
+			grid-template-columns: 1fr;
+			gap: var(--s-7);
+		}
+	}
+
+	@media (max-width: 720px) {
+		.site-footer__cols {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+</style>

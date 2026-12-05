@@ -1,0 +1,179 @@
+---
+import { breadcrumbNode, faqNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Faq from "../components/Faq.astro";
+import Icon from "../components/Icon.astro";
+import { HELP } from "../data/help";
+import { SITE } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const path = "/help/";
+const title = "Help and FAQ";
+const description = "Answers on prices, pickup, free cancellation, weather, payment by card, virtual account, QRIS or e-wallet, and what to expect on the day of your trip.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Help", path },
+];
+const all = HELP.flatMap((group) => group.items);
+const jsonLd = [webPageNode({ type: "FAQPage", path, name: `${title} | Jelajah Trips`, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs), faqNode(path, all)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main" class="wrap page">
+		<Breadcrumbs crumbs={crumbs} />
+		<header class="head">
+			<div>
+				<h1>Help and FAQ</h1>
+				<p class="lede">Short answers to what travellers ask most. Every price on Jelajah is per person with every fee included, and free cancellation runs up to the cut-off shown on each trip.</p>
+			</div>
+			<div class="contact">
+				<p class="c-h">Talk to a person</p>
+				<p>{SITE.hours}</p>
+				<a class="link" href={`mailto:${SITE.email}`}><Icon name="mail" size={18} />{SITE.email}</a>
+				<a class="link" href={`tel:${SITE.telephone.replace(/\s/g, "")}`}><Icon name="phone" size={18} />{SITE.telephone}</a>
+			</div>
+		</header>
+		<div class="layout">
+			<nav class="toc" aria-label="Help topics">
+				<ul>
+					{HELP.map((group) => <li><a href={`#${group.id}`}>{group.title}</a></li>)}
+				</ul>
+			</nav>
+			<div class="groups">
+				{
+					HELP.map((group, index) => (
+						<section id={group.id} aria-labelledby={`${group.id}-h`} class="group">
+							<h2 id={`${group.id}-h`}>{group.title}</h2>
+							<Faq items={group.items} id={`help-${group.id}`} openFirst={index === 0} />
+						</section>
+					))
+				}
+				<p class="more">
+					Still stuck? <a class="link" href={href("/experiences/")}>Each trip page</a> lists what's included, the pickup areas and the cancellation timeline for that trip.
+				</p>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.page {
+		padding-top: var(--s-5);
+	}
+
+	.head {
+		display: grid;
+		grid-template-columns: 1fr 340px;
+		gap: var(--s-6);
+		align-items: end;
+		margin: var(--s-4) 0 var(--s-7);
+	}
+
+	.lede {
+		margin-top: var(--s-3);
+	}
+
+	.contact {
+		display: grid;
+		gap: 6px;
+		padding: var(--s-5);
+		border-radius: var(--r-lg) var(--r-lg) var(--r-lg) 48px;
+		background: var(--sunrise);
+		color: var(--jungle-900);
+	}
+
+	.c-h {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-weight: 750;
+	}
+
+	.contact .link {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 36px;
+		color: var(--jungle-900);
+		text-decoration-color: var(--jungle-900);
+	}
+
+	.layout {
+		display: grid;
+		grid-template-columns: 240px 1fr;
+		gap: var(--s-7);
+		align-items: start;
+	}
+
+	.toc {
+		position: sticky;
+		top: calc(var(--header-h) + 24px);
+	}
+
+	.toc ul {
+		display: grid;
+		gap: 2px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-left: 2px dashed var(--sunrise);
+	}
+
+	.toc a {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		padding-left: var(--s-4);
+		color: var(--jungle-900);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.toc a:hover {
+		color: var(--sunrise-ink);
+	}
+
+	.groups {
+		display: grid;
+		gap: var(--s-7);
+		max-width: 860px;
+	}
+
+	.group h2 {
+		font-size: var(--step-3);
+		margin-bottom: var(--s-4);
+	}
+
+	.more {
+		color: var(--muted);
+	}
+
+	@media (max-width: 1023px) {
+		.head {
+			grid-template-columns: 1fr;
+			align-items: start;
+		}
+
+		.layout {
+			grid-template-columns: 1fr;
+			gap: var(--s-5);
+		}
+
+		.toc {
+			position: static;
+		}
+
+		.toc ul {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--s-2);
+			border: 0;
+		}
+
+		.toc a {
+			padding: 0 var(--s-4);
+			border: 1.5px solid var(--line);
+			border-radius: var(--r-pill);
+			background: var(--sand-50);
+		}
+	}
+</style>

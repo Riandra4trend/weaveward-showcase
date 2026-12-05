@@ -1,0 +1,483 @@
+---
+import { breadcrumbNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Catalog from "../components/Catalog.astro";
+import CanImage from "../components/CanImage.astro";
+import Icon from "../components/Icon.astro";
+import { BUNDLES } from "../data/products";
+import { POLICY } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const path = "/cart/";
+const title = "Your bag | Kala Sparkling";
+const description = "Review the Kala Sparkling cans and bundles in your bag, change quantities and see shipping before you check out.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Bag", path },
+];
+const discovery = BUNDLES[0];
+---
+
+<BaseLayout title={title} description={description} noindex jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}>
+	<main id="main" class="container bag-page">
+		<div class="bag-page__head">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1>Your bag <span class="bag-page__count" data-bag-count></span></h1>
+		</div>
+
+		<div class="bag" data-bag data-state="loading">
+			<section class="bag__lines" aria-label="Items in your bag">
+				<div class="bag__loading" aria-hidden="true">
+					<div class="skeleton" style="height:120px"></div>
+					<div class="skeleton" style="height:120px"></div>
+				</div>
+				<ul class="lines" data-lines></ul>
+
+				<div class="state bag__empty">
+					<span class="state__icon"><Icon name="bag" size={32} /></span>
+					<h2>Your bag is empty</h2>
+					<p>Four flavours are waiting. Start with one of each in the Discovery Four, or pick a pack of your favourite.</p>
+					<div class="bag__empty-actions">
+						<button class="btn btn--primary" type="button" data-add={discovery?.id}>
+							<Icon name="plus" size={18} class="add-icon" />
+							<Icon name="check" size={18} class="added-icon" />
+							<span data-add-label>Add the Discovery Four, {formatRupiah(discovery?.price ?? 0)}</span>
+						</button>
+						<a class="btn" href={href("/shop/")}>Browse the shop</a>
+					</div>
+					<div class="bag__empty-art">
+						<CanImage subject="lineup" alt="" sizes="360px" widths={[480]} />
+					</div>
+				</div>
+			</section>
+
+			<aside class="summary card" aria-labelledby="summary-title">
+				<h2 id="summary-title">Summary</h2>
+				<div class="free" data-free>
+					<p data-free-text>Add {formatRupiah(POLICY.freeShippingFrom)} for free shipping</p>
+					<div class="free__track" aria-hidden="true"><span data-free-bar></span></div>
+				</div>
+				<dl class="summary__rows">
+					<div><dt>Subtotal <span data-cans></span></dt><dd data-subtotal>Rp 0</dd></div>
+					<div><dt>Shipping</dt><dd data-shipping>From Rp 20.000</dd></div>
+					<div class="summary__total"><dt>Estimated total</dt><dd data-total>Rp 0</dd></div>
+				</dl>
+				<p class="summary__note">Shipping shown for JNE or SiCepat on Java; outside Java it is {formatRupiah(POLICY.outerFlat)}. You pick the courier at checkout.</p>
+				<a class="btn btn--primary btn--block" href={href("/checkout/")} data-checkout>
+					Check out <Icon name="arrow-right" size={18} class="icon--nudge" />
+				</a>
+				<p class="summary__pay">Pay with {POLICY.payments.join(", ")}</p>
+			</aside>
+		</div>
+		<Catalog />
+	</main>
+</BaseLayout>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import { shippingFor } from "../data/products";
+	import { POLICY } from "../data/site";
+	import { iconSvg } from "../components/icons";
+	import { addToCart, cartCans, cartCount, cartItems, cartSubtotal, MAX_QTY, removeFromCart, setQty } from "../scripts/cart";
+	import { escapeHtml, readCatalog } from "../scripts/catalog";
+	import { toast } from "../scripts/ui";
+
+	const root = document.querySelector<HTMLElement>("[data-bag]");
+	const list = root?.querySelector<HTMLElement>("[data-lines]");
+	const catalog = readCatalog();
+	const set = (selector: string, text: string) => {
+		const node = document.querySelector(selector);
+		if (node) node.textContent = text;
+	};
+
+	function render() {
+		if (!root || !list) return;
+		const items = cartItems();
+		root.dataset.state = items.length ? "filled" : "empty";
+		const count = cartCount();
+		set("[data-bag-count]", count ? `(${count})` : "");
+		list.innerHTML = items
+			.map((item) => {
+				const entry = catalog[item.product.id];
+				const name = escapeHtml(item.product.name);
+				return `<li class="line" style="--c:${entry?.color ?? "#fff"}" data-id="${item.id}">
+					<a class="line__thumb" href="${entry?.url ?? "#"}" tabindex="-1" aria-hidden="true"><img src="${entry?.image ?? ""}" alt="" width="80" height="120" loading="lazy" /></a>
+					<div class="line__info">
+						<h3><a href="${entry?.url ?? "#"}">${name}</a></h3>
+						<p>${escapeHtml(item.product.detail)}</p>
+						<p class="line__unit">${formatRupiah(item.product.price)} each</p>
+					</div>
+					<div class="line__qty" role="group" aria-label="Quantity of ${name}">
+						<button type="button" data-step="-1" aria-label="One less ${name}">${iconSvg(item.qty === 1 ? "trash" : "minus", 18)}</button>
+						<output aria-live="polite">${item.qty}</output>
+						<button type="button" data-step="1" aria-label="One more ${name}" ${item.qty >= MAX_QTY ? "disabled" : ""}>${iconSvg("plus", 18)}</button>
+					</div>
+					<p class="line__total">${formatRupiah(item.total)}</p>
+					<button class="line__remove" type="button" data-remove aria-label="Remove ${name}">${iconSvg("close", 18)}</button>
+				</li>`;
+			})
+			.join("");
+
+		const subtotal = cartSubtotal();
+		const shipping = shippingFor(subtotal, "java");
+		const cans = cartCans();
+		set("[data-cans]", cans ? `(${cans} cans)` : "");
+		set("[data-subtotal]", formatRupiah(subtotal));
+		set("[data-shipping]", shipping ? formatRupiah(shipping) : "Free");
+		set("[data-total]", formatRupiah(subtotal + shipping));
+		const missing = Math.max(0, POLICY.freeShippingFrom - subtotal);
+		set("[data-free-text]", missing ? `Add ${formatRupiah(missing)} more for free shipping` : "Free shipping unlocked");
+		document.querySelector<HTMLElement>("[data-free]")?.classList.toggle("is-free", !missing);
+		document.querySelector<HTMLElement>("[data-free-bar]")?.style.setProperty("--p", String(Math.min(1, subtotal / POLICY.freeShippingFrom)));
+		const checkout = document.querySelector<HTMLAnchorElement>("[data-checkout]");
+		if (checkout) checkout.setAttribute("aria-disabled", String(!items.length));
+	}
+
+	list?.addEventListener("click", (event) => {
+		const target = event.target as Element;
+		const line = target.closest<HTMLElement>("[data-id]");
+		const id = line?.dataset.id;
+		if (!id) return;
+		const item = cartItems().find((candidate) => candidate.id === id);
+		if (!item) return;
+		const step = target.closest<HTMLButtonElement>("[data-step]");
+		const removing = target.closest("[data-remove]") || (step && Number(step.dataset.step) < 0 && item.qty === 1);
+		if (removing) {
+			line.classList.add("is-removing");
+			window.setTimeout(() => {
+				removeFromCart(id);
+				toast(`Removed ${item.product.name}, ${item.product.detail.toLowerCase()}.`, { label: "Undo", onClick: () => addToCart(id, item.qty) });
+			}, 220);
+			return;
+		}
+		if (step) setQty(id, item.qty + Number(step.dataset.step));
+	});
+
+	document.querySelector("[data-checkout]")?.addEventListener("click", (event) => {
+		if (!cartItems().length) event.preventDefault();
+	});
+
+	window.addEventListener("kala:cart", render);
+	window.addEventListener("storage", render);
+	render();
+</script>
+
+<style>
+	.bag-page {
+		padding-block: var(--s-5) var(--section);
+	}
+
+	.bag-page__head h1 {
+		margin-top: var(--s-5);
+		font-size: var(--step-5);
+	}
+
+	.bag-page__count {
+		color: var(--text-3);
+	}
+
+	.bag {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 380px;
+		gap: var(--s-6);
+		align-items: start;
+		margin-top: var(--s-6);
+	}
+
+	.bag__loading {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.bag__empty {
+		display: none;
+	}
+
+	.bag[data-state="filled"] .bag__loading,
+	.bag[data-state="empty"] .bag__loading {
+		display: none;
+	}
+
+	.bag[data-state="empty"] .bag__empty {
+		display: grid;
+	}
+
+	.bag[data-state="empty"] .summary {
+		opacity: 0.6;
+	}
+
+	.bag__empty-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+	}
+
+	.bag__empty-art {
+		width: min(100%, 360px);
+		margin-top: var(--s-4);
+		opacity: 0.9;
+	}
+
+	.lines {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.lines :global(.line) {
+		display: grid;
+		grid-template-columns: 80px minmax(0, 1fr) auto auto 44px;
+		align-items: center;
+		gap: var(--s-4);
+		padding: var(--s-4);
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		background: linear-gradient(90deg, color-mix(in srgb, var(--c) 10%, var(--surface)), var(--surface) 50%);
+		transition:
+			opacity var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+		animation: line-in var(--dur-3) var(--ease-out) both;
+	}
+
+	.lines :global(.line.is-removing) {
+		opacity: 0;
+		transform: translateX(24px);
+	}
+
+	@keyframes line-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
+
+	.lines :global(.line__thumb) {
+		display: grid;
+		place-items: center;
+		height: 112px;
+		border-radius: var(--r-md);
+		background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--c) 45%, transparent), transparent 70%);
+	}
+
+	.lines :global(.line__thumb img) {
+		height: 104px;
+		width: auto;
+		object-fit: contain;
+	}
+
+	.lines :global(.line__info h3) {
+		font-size: var(--step-2);
+	}
+
+	.lines :global(.line__info a) {
+		text-decoration: none;
+	}
+
+	.lines :global(.line__info a:hover) {
+		color: var(--c);
+	}
+
+	.lines :global(.line__info p) {
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+
+	.lines :global(.line__qty) {
+		display: flex;
+		align-items: center;
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--r-pill);
+	}
+
+	.lines :global(.line__qty button),
+	.lines :global(.line__remove) {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: transparent;
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+
+	.lines :global(.line__qty button:hover),
+	.lines :global(.line__remove:hover) {
+		background: rgb(255 255 255 / 0.08);
+	}
+
+	.lines :global(.line__qty button:disabled) {
+		opacity: 0.35;
+		cursor: not-allowed;
+	}
+
+	.lines :global(.line__qty output) {
+		min-width: 28px;
+		text-align: center;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.lines :global(.line__total) {
+		min-width: 110px;
+		text-align: right;
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+	}
+
+	.lines :global(.line__remove) {
+		color: var(--text-3);
+	}
+
+	.summary {
+		position: sticky;
+		top: calc(var(--header-h) + 16px);
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-6);
+		transition: opacity var(--dur-3) var(--ease-out);
+	}
+
+	.summary h2 {
+		font-size: var(--step-3);
+	}
+
+	.free {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--surface-2);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	.free__track {
+		height: 8px;
+		border-radius: var(--r-pill);
+		background: var(--surface-3);
+		overflow: hidden;
+	}
+
+	.free__track span {
+		display: block;
+		width: 100%;
+		height: 100%;
+		border-radius: inherit;
+		background: linear-gradient(90deg, var(--jahe), var(--markisa), var(--rosella), var(--pandan));
+		transform: scaleX(var(--p, 0));
+		transform-origin: left;
+		transition: transform 600ms var(--ease-out);
+	}
+
+	.free.is-free {
+		color: var(--success);
+	}
+
+	.summary__rows {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+	}
+
+	.summary__rows div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-4);
+	}
+
+	.summary__rows dt {
+		color: var(--text-2);
+	}
+
+	.summary__rows dt span {
+		font-size: var(--step--1);
+	}
+
+	.summary__rows dd {
+		margin: 0;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.summary__total {
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--line-strong);
+	}
+
+	.summary__total dt {
+		color: var(--text) !important;
+		font-weight: 700;
+	}
+
+	.summary__total dd {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		font-weight: 400 !important;
+	}
+
+	.summary__note,
+	.summary__pay {
+		font-size: var(--step--1);
+		color: var(--text-3);
+	}
+
+	.summary [aria-disabled="true"] {
+		opacity: 0.5;
+		pointer-events: none;
+	}
+
+	@media (max-width: 1023px) {
+		.bag {
+			grid-template-columns: 1fr;
+		}
+
+		.summary {
+			position: static;
+		}
+	}
+
+	@media (max-width: 699px) {
+		.lines :global(.line) {
+			grid-template-columns: 72px minmax(0, 1fr) auto;
+			grid-template-areas: "thumb info remove" "thumb qty total";
+			gap: var(--s-2) var(--s-3);
+			padding: var(--s-3);
+		}
+
+		.lines :global(.line__thumb) {
+			grid-area: thumb;
+			height: 100px;
+		}
+
+		.lines :global(.line__thumb img) {
+			height: 92px;
+		}
+
+		.lines :global(.line__info) {
+			grid-area: info;
+		}
+
+		.lines :global(.line__remove) {
+			grid-area: remove;
+			align-self: start;
+		}
+
+		.lines :global(.line__qty) {
+			grid-area: qty;
+			justify-self: start;
+		}
+
+		.lines :global(.line__total) {
+			grid-area: total;
+			min-width: 0;
+			justify-self: end;
+			white-space: nowrap;
+		}
+
+		.summary {
+			padding: var(--s-5);
+		}
+	}
+</style>

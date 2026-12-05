@@ -1,0 +1,356 @@
+---
+import { href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Contour from "../../components/Contour.astro";
+import Icon from "../../components/Icon.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const title = "Order Confirmation";
+const description = "Your demo order summary from Lereng Coffee Roasters. Nothing was ordered, shipped or paid; this confirmation shows how the real flow ends.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Checkout", path: "/checkout/" },
+	{ name: "Confirmation", path: "/checkout/confirmation/" },
+];
+const jsonLd = [webPageNode({ path: "/checkout/confirmation/", name: title, description, hasBreadcrumb: true })];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} crumbs={crumbs} noindex>
+	<main id="main" class="conf-page">
+		<div class="contour-bg"><Contour seed={101} color="#3f6b4c" opacity={0.14} width={1600} height={900} hills={[{ x: 0.5, y: 0.1, rings: 22, step: 24 }]} /></div>
+		<div class="container conf-wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1 class="sr-only">Order confirmation</h1>
+
+			<section class="conf-card" data-conf hidden aria-labelledby="conf-title">
+				<div class="conf-top">
+					<span class="conf-check" aria-hidden="true">
+						<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24" /><path d="m15 27 7 7 15-15" /></svg>
+					</span>
+					<div>
+						<p class="eyebrow">Order <span data-o="number"></span></p>
+						<h2 id="conf-title">Terima kasih, <span data-o="first"></span>!</h2>
+						<p class="lede">In a real order your coffee would now join the next roast day. Here we sent nothing and charged nothing: this is a demo.</p>
+					</div>
+				</div>
+				<p class="honest"><Icon name="info" size={20} /> <span><strong>Nothing was ordered or paid.</strong> Lereng Coffee Roasters is a Weaveward concept site. No coffee will be roasted or shipped, no email was sent and no payment was requested.</span></p>
+
+				<div class="conf-grid">
+					<div class="conf-block">
+						<h2>What happens next</h2>
+						<ol class="timeline">
+							<li class="done"><strong>Order received</strong><span data-o="placed"></span></li>
+							<li><strong>Payment</strong><span data-o="paynote"></span></li>
+							<li><strong>Roasted</strong><span data-o="roast"></span></li>
+							<li><strong>On its way</strong><span data-o="eta"></span></li>
+						</ol>
+						<div class="pay-sample" data-pay-sample></div>
+					</div>
+					<div class="conf-block">
+						<h2>Summary</h2>
+						<ul class="conf-lines" data-o-lines></ul>
+						<dl class="totals">
+							<div><dt>Subtotal</dt><dd data-o="subtotal"></dd></div>
+							<div><dt>Shipping, <span data-o="courier"></span></dt><dd data-o="shipping"></dd></div>
+							<div class="grand"><dt>Total</dt><dd data-o="total"></dd></div>
+						</dl>
+						<h3>Deliver to</h3>
+						<address data-o="address"></address>
+					</div>
+				</div>
+				<div class="conf-cta">
+					<a class="btn btn-clay" href={href("/shop/")}>Back to the shop</a>
+					<a class="btn btn-ghost" href={href("/brew/")}>Read a brew guide while you wait</a>
+				</div>
+			</section>
+
+			<section class="conf-card conf-none" data-none hidden aria-labelledby="none-title">
+				<h2 id="none-title">No recent order</h2>
+				<p class="lede">We could not find an order from this browser. Orders in this demo live only in your browser, and nothing is ever charged.</p>
+				<div class="conf-cta">
+					<a class="btn btn-clay" href={href("/shop/")}>Shop coffee</a>
+					<a class="btn btn-ghost" href={href("/cart/")}>Open your bag</a>
+				</div>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.conf-page {
+		position: relative;
+		overflow: hidden;
+		padding-bottom: var(--section);
+	}
+	.conf-wrap {
+		position: relative;
+		max-width: 1040px;
+		padding-top: var(--space-5);
+	}
+	.conf-card {
+		margin-top: var(--space-5);
+		padding: clamp(var(--space-5), 4vw, var(--space-8));
+		border-radius: var(--r-xl);
+		background: var(--paper);
+		border: 1px solid var(--line);
+		box-shadow: var(--shadow-3);
+		animation: rise var(--dur-3) var(--ease-out);
+	}
+	.conf-card[hidden] {
+		display: none;
+	}
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(16px);
+		}
+	}
+	.conf-top {
+		display: flex;
+		gap: var(--space-5);
+		align-items: flex-start;
+	}
+	.conf-check svg {
+		width: 72px;
+		height: 72px;
+		flex: none;
+	}
+	.conf-check circle {
+		fill: var(--leaf);
+	}
+	.conf-check path {
+		fill: none;
+		stroke: #fff;
+		stroke-width: 4;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-dasharray: 40;
+		stroke-dashoffset: 40;
+		animation: draw 500ms 200ms var(--ease-out) forwards;
+	}
+	@keyframes draw {
+		to {
+			stroke-dashoffset: 0;
+		}
+	}
+	.conf-top h2 {
+		font-size: var(--step-5);
+		margin-bottom: var(--space-3);
+	}
+	.honest {
+		display: flex;
+		gap: var(--space-3);
+		align-items: flex-start;
+		margin-block: var(--space-6);
+		padding: var(--space-4) var(--space-5);
+		border-radius: var(--r-md);
+		background: var(--clay-soft);
+		color: var(--clay-deep);
+	}
+	.honest :global(svg) {
+		flex: none;
+		margin-top: 2px;
+	}
+	.conf-grid {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-6);
+	}
+	.conf-block h2 {
+		font-size: var(--step-2);
+		margin-bottom: var(--space-4);
+	}
+	.conf-block h3 {
+		font-size: var(--step-1);
+		margin: var(--space-5) 0 var(--space-2);
+	}
+	.timeline {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 0;
+	}
+	.timeline li {
+		position: relative;
+		display: grid;
+		padding: 0 0 var(--space-5) var(--space-6);
+		border-left: 2px dashed var(--line-strong);
+		margin-left: 10px;
+	}
+	.timeline li:last-child {
+		border-left-color: transparent;
+	}
+	.timeline li::before {
+		content: "";
+		position: absolute;
+		left: -11px;
+		top: 0;
+		width: 20px;
+		height: 20px;
+		border-radius: 50%;
+		background: var(--paper);
+		border: 2px solid var(--line-strong);
+	}
+	.timeline li.done::before {
+		background: var(--leaf);
+		border-color: var(--leaf);
+	}
+	.timeline span {
+		color: var(--muted);
+		font-size: var(--step--1);
+	}
+	.pay-sample :global(.sample) {
+		display: flex;
+		gap: var(--space-4);
+		align-items: center;
+		padding: var(--space-4);
+		border-radius: var(--r-md);
+		background: var(--cream);
+		border: 1.5px dashed var(--line-strong);
+	}
+	.pay-sample :global(svg) {
+		flex: none;
+		width: 96px;
+		height: 96px;
+	}
+	.pay-sample :global(.va) {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.04em;
+	}
+	.pay-sample :global(small) {
+		display: block;
+		color: var(--muted);
+	}
+	.conf-lines {
+		list-style: none;
+		margin: 0 0 var(--space-3);
+		padding: 0;
+		display: grid;
+		gap: var(--space-2);
+	}
+	.conf-lines :global(li) {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-3);
+		font-size: var(--step--1);
+	}
+	.conf-lines :global(small) {
+		display: block;
+		color: var(--muted);
+	}
+	.totals {
+		margin: 0;
+		padding-top: var(--space-3);
+		border-top: 1px solid var(--line);
+	}
+	.totals div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding-block: 6px;
+	}
+	.totals dt {
+		color: var(--muted);
+	}
+	.totals dd {
+		margin: 0;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+	}
+	.totals .grand dt {
+		color: var(--brown);
+		font-weight: 700;
+	}
+	.totals .grand dd {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+	}
+	address {
+		font-style: normal;
+		color: var(--muted);
+		line-height: 1.7;
+	}
+	.conf-cta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		margin-top: var(--space-7);
+	}
+	.conf-none h2 {
+		font-size: var(--step-5);
+		margin-bottom: var(--space-3);
+	}
+	@media (max-width: 760px) {
+		.conf-grid {
+			grid-template-columns: 1fr;
+		}
+		.conf-top {
+			flex-direction: column;
+			gap: var(--space-3);
+		}
+		.conf-check svg {
+			width: 56px;
+			height: 56px;
+		}
+	}
+</style>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import { escapeHtml, readOrder } from "../../scripts/cart";
+
+	const card = document.querySelector<HTMLElement>("[data-conf]")!;
+	const none = document.querySelector<HTMLElement>("[data-none]")!;
+	const set = (key: string, value: string) => {
+		document.querySelectorAll<HTMLElement>(`[data-o="${key}"]`).forEach((el) => (el.textContent = value));
+	};
+
+	function render() {
+		const order = readOrder();
+		none.hidden = Boolean(order);
+		card.hidden = !order;
+		if (!order) return;
+		const placed = new Date(order.placedAt);
+		const fmt = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+		const roast = new Date(placed);
+		do roast.setDate(roast.getDate() + 1);
+		while (roast.getDay() !== 2 && roast.getDay() !== 5);
+		set("number", order.number);
+		set("first", order.customer.name.split(" ")[0] ?? order.customer.name);
+		set("placed", `${fmt.format(placed)} WIB`);
+		set("paynote", `${order.payment}: ${order.paymentNote}. In a real order you would pay within 24 hours.`);
+		set("roast", `${new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(roast)}, morning batch`);
+		set("eta", `${order.courier}, ${order.courierEta.charAt(0).toLowerCase()}${order.courierEta.slice(1)}`);
+		set("subtotal", formatRupiah(order.subtotal));
+		set("courier", order.courier);
+		set("shipping", order.shipping === 0 ? "Free" : formatRupiah(order.shipping));
+		set("total", formatRupiah(order.total));
+		const c = order.customer;
+		document.querySelector<HTMLElement>('[data-o="address"]')!.innerHTML = [c.name, c.address, `${c.city}, ${c.province} ${c.postal}`, c.phone, c.notes ? `Note: ${c.notes}` : ""]
+			.filter(Boolean)
+			.map(escapeHtml)
+			.join("<br />");
+		document.querySelector<HTMLElement>("[data-o-lines]")!.innerHTML = order.lines
+			.map((line) => `<li><span>${line.qty} x ${escapeHtml(line.name)}<small>${escapeHtml(line.variant)}</small></span><strong>${formatRupiah(line.unitPrice * line.qty)}</strong></li>`)
+			.join("");
+
+		const sample = document.querySelector<HTMLElement>("[data-pay-sample]")!;
+		if (order.payment === "QRIS") {
+			// A decorative pattern, deliberately not a scannable code.
+			let cells = "";
+			for (let y = 0; y < 11; y += 1)
+				for (let x = 0; x < 11; x += 1) if ((x * 7 + y * 13 + x * y) % 3 === 0) cells += `<rect x="${x * 8 + 4}" y="${y * 8 + 4}" width="7" height="7" rx="1.5"/>`;
+			sample.innerHTML = `<div class="sample"><svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" rx="8" fill="#fff"/><g fill="#2a1a12">${cells}</g></svg><p><strong>Sample QRIS, not a real code</strong><small>A real order shows a scannable QRIS code here, valid for 24 hours.</small></p></div>`;
+		} else if (order.payment === "Bank virtual account") {
+			sample.innerHTML = `<div class="sample"><p><small>Sample ${escapeHtml(order.paymentNote)} number</small><span class="va">8808 0000 0000 0000</span><small>A real order shows your own virtual account number here. Nothing is due.</small></p></div>`;
+		} else {
+			sample.innerHTML = `<div class="sample"><p><strong>${escapeHtml(order.paymentNote)} request (sample)</strong><small>A real order sends a payment request to your ${escapeHtml(order.paymentNote)} app. Nothing was sent.</small></p></div>`;
+		}
+	}
+
+	render();
+	document.addEventListener("order:change", render);
+</script>

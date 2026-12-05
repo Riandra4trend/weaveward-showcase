@@ -1,0 +1,932 @@
+---
+import { breadcrumbNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { PROMO } from "../../data/orders";
+import { getProduct } from "../../data/products";
+import { COURIERS, POLICY } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/cart/";
+const title = "Your bag";
+const description =
+	"Review your Nyala bag: change quantities, apply a promo code and see delivery, 0% instalment and 14-day return details before you check out.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Your bag", path },
+];
+
+const popular = ["nyala-pulse-buds-pro", "nyala-orbit-watch-2", "nyala-aura-anc", "ombak-tide-speaker"].map(getProduct);
+const setup = ["nyala-gan-65", "nyala-braid-cable", "nyala-magdock-3in1", "nyala-volt-power-bank"].map(getProduct);
+const minFee = Math.min(...COURIERS.map((courier) => courier.fee));
+const cardSizes = "(min-width: 1024px) 300px, 50vw";
+---
+
+<BaseLayout title={title} description={description} noindex stickyBar jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}>
+	<main id="main">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+		</div>
+
+		<header class="page-head container">
+			<p class="eyebrow">Bag</p>
+			<h1>Your bag <span class="h1-count mono" data-cart-count></span></h1>
+			<p class="lede">
+				Orders from {formatRupiah(POLICY.freeShippingFrom)} ship free with JNE REG or AnterAja. Pay 0% over 3, 6 or 12 months on the {POLICY.cardProgramme} from {
+					formatRupiah(POLICY.instalmentMin)
+				}, and return anything within {POLICY.returnDays} days of delivery.
+			</p>
+		</header>
+
+		<section
+			class="cart container"
+			aria-labelledby="cart-items-title"
+			data-cart
+			data-state="loading"
+			data-free-from={POLICY.freeShippingFrom}
+			data-instalment-min={POLICY.instalmentMin}
+			data-min-fee={minFee}
+		>
+			<h2 id="cart-items-title" class="visually-hidden" tabindex="-1">Items in your bag</h2>
+
+			<div class="cart__layout" data-cart-filled>
+				<div class="cart__main">
+					<ul class="lines" data-cart-list aria-busy="true">
+						{
+							[0, 1].map(() => (
+								<li class="line line--skeleton" aria-hidden="true">
+									<span class="skeleton line__thumb" />
+									<span class="line__sk">
+										<span class="skeleton" style="width: 40%; height: 12px" />
+										<span class="skeleton" style="width: 70%; height: 20px" />
+										<span class="skeleton" style="width: 30%; height: 14px" />
+									</span>
+								</li>
+							))
+						}
+					</ul>
+					<a class="link-arrow cart__continue" href={href("/shop/")}><Icon name="arrowLeft" size={18} /> Continue shopping</a>
+				</div>
+
+				<aside class="summary panel" aria-labelledby="summary-title" data-summary hidden>
+					<h2 id="summary-title" class="summary__title">Order summary</h2>
+					<dl class="sum-rows">
+						<div class="sum-row" data-row-regular hidden>
+							<dt>Regular price</dt>
+							<dd class="price" data-regular></dd>
+						</div>
+						<div class="sum-row sum-row--save" data-row-savings hidden>
+							<dt>Deal savings</dt>
+							<dd class="price" data-savings></dd>
+						</div>
+						<div class="sum-row">
+							<dt>Subtotal <span class="muted" data-items-label></span></dt>
+							<dd class="price" data-subtotal></dd>
+						</div>
+						<div class="sum-row sum-row--save" data-row-promo hidden>
+							<dt>Promo <span class="mono">{PROMO.code}</span></dt>
+							<dd class="price" data-promo-amount></dd>
+						</div>
+						<div class="sum-row sum-row--ship">
+							<dt>Shipping</dt>
+							<dd data-shipping></dd>
+						</div>
+					</dl>
+
+					<div class="ship" data-ship>
+						<p data-ship-text></p>
+						<div class="ship__bar" aria-hidden="true"><span data-ship-bar></span></div>
+					</div>
+
+					<form class="promo" data-promo-form novalidate>
+						<div class="field">
+							<label for="promo-code">Promo code</label>
+							<div class="promo__row">
+								<input class="input mono" id="promo-code" name="promo" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. NYALA50" aria-describedby="promo-error" />
+								<button class="btn" type="submit">Apply</button>
+							</div>
+							<p class="field-error" id="promo-error" data-promo-error></p>
+						</div>
+					</form>
+					<div class="promo-applied" data-promo-applied hidden>
+						<span class="promo-applied__icon"><Icon name="tag" size={18} /></span>
+						<p>
+							<strong class="mono">{PROMO.code}</strong>
+							<span data-promo-note></span>
+						</p>
+						<button class="text-btn" type="button" data-promo-remove>Remove<span class="visually-hidden"> promo code {PROMO.code}</span></button>
+					</div>
+
+					<div class="sum-total">
+						<span>Total</span>
+						<strong class="price" data-total></strong>
+					</div>
+					<p class="sum-total__note muted" data-total-note></p>
+
+					<p class="instal" data-instal>
+						<Icon name="card" size={18} />
+						<span data-instal-text></span>
+					</p>
+
+					<a class="btn btn--primary btn--block summary__cta" href={href("/checkout/")}>Checkout <Icon name="arrowRight" /></a>
+
+					<ul class="trust">
+						<li><Icon name="shield" size={18} /> {POLICY.warrantyHouseMonths}-month warranty on Nyala gear, {POLICY.warrantyPartnerMonths} months on Ombak Acoustics and Kilat Labs</li>
+						<li><Icon name="refresh" size={18} /> {POLICY.returnDays}-day returns, collected from your door in Java and Bali</li>
+						<li><Icon name="lock" size={18} /> Pay by QRIS, bank virtual account, card instalments or PayLater</li>
+					</ul>
+				</aside>
+			</div>
+
+			<div class="state cart__empty" data-cart-empty hidden>
+				<span class="state__icon"><Icon name="bag" /></span>
+				<h2>Your bag is empty</h2>
+				<p>Nothing in here yet. Start with the best sellers below, or browse earbuds, watches, smart home and chargers, all with a warranty of at least {POLICY.warrantyPartnerMonths} months.</p>
+				<div class="state__actions">
+					<a class="btn btn--primary" href={href("/shop/")}>Shop all products <Icon name="arrowRight" /></a>
+					<a class="btn btn--ghost" href={href("/deals/")}>See today's deals</a>
+				</div>
+			</div>
+
+			<p class="visually-hidden" role="status" aria-live="polite" data-cart-status></p>
+		</section>
+
+		<section class="section recs" aria-labelledby="recs-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow eyebrow--cyan" data-recs-eyebrow>Best sellers</p>
+						<h2 id="recs-title" data-recs-title>Popular right now</h2>
+						<p data-recs-lede>The four products Jakarta shoppers added to their bags most this week.</p>
+					</div>
+					<a class="link-arrow" href={href("/shop/")}>Shop all <Icon name="arrowRight" /></a>
+				</div>
+				<div class="recs__grid" data-recs="popular">
+					{popular.map((product) => <ProductCard product={product} level="h3" sizes={cardSizes} />)}
+				</div>
+				<div class="recs__grid" data-recs="setup" hidden>
+					{setup.map((product) => <ProductCard product={product} level="h3" sizes={cardSizes} />)}
+				</div>
+			</div>
+		</section>
+
+		<div class="mbar glass" data-mbar hidden>
+			<div class="mbar__total">
+				<span class="muted">Total</span>
+				<strong class="price" data-mbar-total></strong>
+			</div>
+			<a class="btn btn--primary" href={href("/checkout/")}>Checkout <Icon name="arrowRight" /></a>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import { checkPromo, PROMO } from "../../data/orders";
+	import { iconSvg } from "../../lib/icons";
+	import { BAG_EVENT, type BagItem, bagCount, bagSavings, bagSubtotal, getBag, removeFromBag, restoreToBag, setQty, toast } from "../../lib/store";
+
+	const root = document.querySelector<HTMLElement>("[data-cart]")!;
+	const FREE_FROM = Number(root.dataset.freeFrom);
+	const INSTAL_MIN = Number(root.dataset.instalmentMin);
+	const MIN_FEE = Number(root.dataset.minFee);
+	const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => document.querySelector<T>(selector)!;
+
+	const list = $<HTMLUListElement>("[data-cart-list]");
+	const promoForm = $<HTMLFormElement>("[data-promo-form]");
+	const promoInput = $<HTMLInputElement>("#promo-code");
+	const promoError = $("[data-promo-error]");
+	const status = $("[data-cart-status]");
+
+	function esc(value: string): string {
+		return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+	}
+
+	function storedPromo(): string | null {
+		try {
+			return localStorage.getItem(PROMO.storageKey);
+		} catch {
+			return null;
+		}
+	}
+
+	function setPromo(code: string | null): void {
+		try {
+			if (code) localStorage.setItem(PROMO.storageKey, code);
+			else localStorage.removeItem(PROMO.storageKey);
+		} catch {
+			/* storage blocked: the code still applies for this view */
+		}
+	}
+
+	function lineMarkup(item: BagItem): string {
+		const cap = Math.min(item.maxQty, 10);
+		const onDeal = item.unitPrice < item.regularPrice;
+		const variant = [item.colour, item.option].filter(Boolean).join(", ");
+		const key = encodeURIComponent(item.key);
+		return `<li class="line" data-key="${key}">
+			<a class="line__media" href="${esc(item.path)}" tabindex="-1" aria-hidden="true"><img class="line__thumb" src="${esc(item.image)}" alt="" width="120" height="120" loading="lazy" /></a>
+			<div class="line__info">
+				<p class="line__brand mono">${esc(item.brand)}</p>
+				<h3 class="line__name"><a href="${esc(item.path)}">${esc(item.name)}</a></h3>
+				<p class="line__variant">${esc(variant)}</p>
+				<p class="line__unit">
+					<span class="price${onDeal ? " is-deal" : ""}">${formatRupiah(item.unitPrice)}</span>
+					${onDeal ? `<span class="price-was"><span class="visually-hidden">was </span>${formatRupiah(item.regularPrice)}</span><span class="badge badge--lime">Save ${formatRupiah(item.regularPrice - item.unitPrice)}</span>` : ""}
+				</p>
+				${item.maxQty <= 5 ? `<p class="line__stock">${iconSvg("alert", 14)} Only ${item.maxQty} left in this colour</p>` : ""}
+			</div>
+			<div class="line__controls">
+				<div class="stepper stepper--sm" role="group" aria-label="Quantity of ${esc(item.name)}">
+					<button type="button" data-step="-1" aria-label="Decrease quantity of ${esc(item.name)}" ${item.qty <= 1 ? "disabled" : ""}>${iconSvg("minus", 16)}</button>
+					<output aria-label="Quantity">${item.qty}</output>
+					<button type="button" data-step="1" aria-label="Increase quantity of ${esc(item.name)}" ${item.qty >= cap ? "disabled" : ""}>${iconSvg("plus", 16)}</button>
+				</div>
+				<p class="line__total"><span class="visually-hidden">Line total </span><span class="price">${formatRupiah(item.unitPrice * item.qty)}</span></p>
+				<button class="text-btn line__remove" type="button" data-remove>${iconSvg("trash", 16)} Remove<span class="visually-hidden"> ${esc(item.name)}</span></button>
+				${item.qty >= cap ? `<p class="line__cap">Limit ${cap} per order</p>` : ""}
+			</div>
+		</li>`;
+	}
+
+	function render(): void {
+		const items = getBag();
+		const filled = items.length > 0;
+		root.dataset.state = filled ? "filled" : "empty";
+		list.removeAttribute("aria-busy");
+		$("[data-cart-filled]").hidden = !filled;
+		$("[data-summary]").hidden = !filled;
+		$("[data-cart-empty]").hidden = filled;
+		$("[data-mbar]").hidden = !filled;
+
+		const count = bagCount(items);
+		$("[data-cart-count]").textContent = filled ? `(${count})` : "";
+		$("#cart-items-title").textContent = filled ? `Items in your bag, ${count} in total` : "Items in your bag";
+
+		const popular = $("[data-recs='popular']");
+		const setup = $("[data-recs='setup']");
+		popular.hidden = filled;
+		setup.hidden = !filled;
+		$("[data-recs-eyebrow]").textContent = filled ? "Accessories" : "Best sellers";
+		$("[data-recs-title]").textContent = filled ? "Complete your setup" : "Popular right now";
+		$("[data-recs-lede]").textContent = filled
+			? "Chargers, cables and stands that our team pairs with almost every order."
+			: "The four products Jakarta shoppers added to their bags most this week.";
+
+		if (!filled) {
+			list.innerHTML = "";
+			return;
+		}
+
+		list.innerHTML = items.map(lineMarkup).join("");
+
+		const subtotal = bagSubtotal(items);
+		const savings = bagSavings(items);
+		$("[data-row-regular]").hidden = savings === 0;
+		$("[data-row-savings]").hidden = savings === 0;
+		$("[data-regular]").textContent = formatRupiah(subtotal + savings);
+		$("[data-savings]").textContent = `-${formatRupiah(savings)}`;
+		$("[data-subtotal]").textContent = formatRupiah(subtotal);
+		$("[data-items-label]").textContent = `(${count} ${count === 1 ? "item" : "items"})`;
+
+		/* promo */
+		const code = storedPromo();
+		let discount = 0;
+		const applied = $("[data-promo-applied]");
+		if (code) {
+			const check = checkPromo(code, subtotal);
+			if (check.ok) {
+				discount = check.discount;
+				$("[data-promo-note]").textContent = `${formatRupiah(PROMO.amount)} off, applied at checkout too`;
+				applied.classList.remove("is-pending");
+			} else if (check.reason === "minimum") {
+				$("[data-promo-note]").textContent = `Add ${formatRupiah(check.shortBy ?? 0)} more to use it, it needs ${formatRupiah(PROMO.minSubtotal)} in your bag`;
+				applied.classList.add("is-pending");
+			} else {
+				setPromo(null);
+			}
+		}
+		const hasCode = Boolean(storedPromo());
+		applied.hidden = !hasCode;
+		promoForm.hidden = hasCode;
+		$("[data-row-promo]").hidden = discount === 0;
+		$("[data-promo-amount]").textContent = `-${formatRupiah(discount)}`;
+
+		/* shipping */
+		const free = subtotal >= FREE_FROM;
+		const shipping = $("[data-shipping]");
+		shipping.innerHTML = free
+			? `<span class="ship-free">Free</span> <span class="muted">with JNE REG or AnterAja</span>`
+			: `<span class="muted">From</span> <span class="price">${formatRupiah(MIN_FEE)}</span><span class="muted">, chosen at checkout</span>`;
+		const ship = $("[data-ship]");
+		ship.classList.toggle("is-done", free);
+		$("[data-ship-text]").innerHTML = free
+			? `${iconSvg("check", 16)} <strong>Free delivery unlocked</strong> with JNE REG or AnterAja`
+			: `${iconSvg("truck", 16)} Add <strong>${formatRupiah(FREE_FROM - subtotal)}</strong> more for free delivery`;
+		$("[data-ship-bar]").style.width = `${Math.min(100, (subtotal / FREE_FROM) * 100)}%`;
+
+		/* totals */
+		const total = subtotal - discount;
+		$("[data-total]").textContent = formatRupiah(total);
+		$("[data-mbar-total]").textContent = formatRupiah(total);
+		$("[data-total-note]").textContent = free ? "Includes free delivery and VAT" : "Includes VAT, delivery is added at checkout";
+
+		const instal = $("[data-instal]");
+		const eligible = total >= INSTAL_MIN;
+		instal.classList.toggle("is-eligible", eligible);
+		$("[data-instal-text]").innerHTML = eligible
+			? `Or <strong class="price">${formatRupiah(Math.ceil(total / 12))}</strong> a month for 12 months at 0% on the Nyala Plus Card`
+			: `0% instalments on the Nyala Plus Card start at ${formatRupiah(INSTAL_MIN)}. Add ${formatRupiah(INSTAL_MIN - total)} more to qualify`;
+	}
+
+	/* quantity and remove */
+	list.addEventListener("click", (event) => {
+		const target = event.target as HTMLElement;
+		const row = target.closest<HTMLElement>("li[data-key]");
+		if (!row) return;
+		const rawKey = row.dataset.key ?? "";
+		const key = decodeURIComponent(rawKey);
+		const step = target.closest<HTMLButtonElement>("[data-step]");
+		if (step) {
+			const item = getBag().find((entry) => entry.key === key);
+			if (!item) return;
+			const direction = step.dataset.step ?? "1";
+			setQty(key, item.qty + Number(direction));
+			const updated = getBag().find((entry) => entry.key === key);
+			status.textContent = `${item.name}: quantity ${updated?.qty ?? item.qty}`;
+			const same = list.querySelector<HTMLButtonElement>(`li[data-key="${rawKey}"] [data-step="${direction}"]`);
+			const other = list.querySelector<HTMLButtonElement>(`li[data-key="${rawKey}"] [data-step="${direction === "1" ? "-1" : "1"}"]`);
+			(same && !same.disabled ? same : other)?.focus();
+			return;
+		}
+		if (target.closest("[data-remove]")) {
+			const rows = Array.from(list.querySelectorAll<HTMLElement>("li[data-key]"));
+			const index = rows.indexOf(row);
+			const removed = removeFromBag(key);
+			if (!removed) return;
+			toast({
+				title: "Removed from bag",
+				body: removed.name,
+				tone: "info",
+				icon: "trash",
+				action: { label: "Undo", onClick: () => restoreToBag(removed) },
+			});
+			const next = list.querySelectorAll<HTMLElement>("li[data-key] .line__name a")[Math.max(0, index - 1)];
+			if (next) next.focus();
+			else $("[data-cart-empty] a")?.focus();
+		}
+	});
+
+	/* promo code */
+	function showPromoError(message: string): void {
+		promoError.innerHTML = message ? `${iconSvg("alert", 16)} <span></span>` : "";
+		const span = promoError.querySelector("span");
+		if (span) span.textContent = message;
+		promoInput.setAttribute("aria-invalid", String(Boolean(message)));
+	}
+
+	promoInput.addEventListener("input", () => {
+		if (promoInput.getAttribute("aria-invalid") === "true") showPromoError("");
+	});
+
+	promoForm.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const subtotal = bagSubtotal();
+		const raw = promoInput.value.trim();
+		const check = checkPromo(raw, subtotal);
+		if (!check.ok) {
+			const messages = {
+				empty: "Enter a promo code, for example NYALA50.",
+				unknown: `"${raw.toUpperCase()}" is not a Nyala promo code. Check the spelling; codes are not case sensitive.`,
+				minimum: `${PROMO.code} takes ${formatRupiah(PROMO.amount)} off orders from ${formatRupiah(PROMO.minSubtotal)}. Add ${formatRupiah(check.shortBy ?? 0)} more to use it.`,
+			} as const;
+			showPromoError(messages[check.reason]);
+			promoInput.focus();
+			return;
+		}
+		showPromoError("");
+		promoInput.value = "";
+		setPromo(PROMO.code);
+		render();
+		toast({ title: "Promo applied", body: `${PROMO.code} takes ${formatRupiah(check.discount)} off your order.`, icon: "tag" });
+		$<HTMLButtonElement>("[data-promo-remove]").focus();
+	});
+
+	$("[data-promo-remove]").addEventListener("click", () => {
+		setPromo(null);
+		render();
+		promoInput.focus();
+		status.textContent = `Promo code ${PROMO.code} removed`;
+	});
+
+	window.addEventListener(BAG_EVENT, render);
+	window.addEventListener("storage", (event) => {
+		if (event.key === "nyala:bag" || event.key === PROMO.storageKey) render();
+	});
+	render();
+</script>
+
+<style>
+	.h1-count {
+		font-size: 0.5em;
+		color: var(--text-3);
+		vertical-align: middle;
+		letter-spacing: 0;
+	}
+
+	.cart {
+		padding-block: var(--s-6) var(--s-7);
+	}
+
+	.cart__layout {
+		display: grid;
+		gap: var(--s-5);
+		align-items: start;
+	}
+
+	.cart__continue {
+		margin-top: var(--s-3);
+		color: var(--text-2);
+	}
+
+	/* ---------- lines ---------- */
+	.lines {
+		list-style: none;
+		display: grid;
+		border-top: 1px solid var(--line);
+	}
+
+	.lines :global(.line) {
+		display: grid;
+		grid-template-columns: 88px minmax(0, 1fr);
+		grid-template-areas:
+			"media info"
+			"controls controls";
+		gap: var(--s-3) var(--s-4);
+		padding-block: var(--s-5);
+		border-bottom: 1px solid var(--line);
+		animation: toast-in var(--dur-slow) var(--ease-out) both;
+	}
+
+	.lines :global(.line__media) {
+		grid-area: media;
+		display: block;
+		border-radius: var(--r-md);
+		overflow: hidden;
+		border: 1px solid var(--line);
+		background: radial-gradient(120% 90% at 50% 20%, #1c1f24 0%, #0d0e11 70%);
+		aspect-ratio: 1;
+	}
+
+	.lines :global(.line__thumb) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform 500ms var(--ease-out);
+	}
+
+	.lines :global(.line:hover .line__thumb) {
+		transform: scale(1.05);
+	}
+
+	.lines :global(.line__info) {
+		grid-area: info;
+		display: grid;
+		gap: 2px;
+		align-content: start;
+		min-width: 0;
+	}
+
+	.lines :global(.line__brand) {
+		font-size: 0.75rem;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--text-3);
+	}
+
+	.lines :global(.line__name) {
+		font-size: var(--fs-md);
+		line-height: 1.25;
+	}
+
+	.lines :global(.line__name a) {
+		text-decoration: none;
+	}
+
+	.lines :global(.line__name a:hover) {
+		color: var(--lime);
+	}
+
+	.lines :global(.line__variant) {
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.lines :global(.line__unit) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px var(--s-2);
+		margin-top: var(--s-1);
+	}
+
+	.lines :global(.line__unit .is-deal) {
+		color: var(--lime);
+	}
+
+	.lines :global(.line__stock) {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		margin-top: var(--s-1);
+		font-size: var(--fs-sm);
+		color: var(--warn);
+	}
+
+	.lines :global(.line__controls) {
+		grid-area: controls;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-4);
+	}
+
+	.lines :global(.line__total) {
+		margin-left: auto;
+		font-size: var(--fs-md);
+	}
+
+	.lines :global(.line__remove) {
+		order: 3;
+		min-height: 44px;
+		color: var(--text-2);
+		text-decoration: none;
+	}
+
+	.lines :global(.line__remove:hover) {
+		color: var(--danger);
+	}
+
+	.lines :global(.line__cap) {
+		order: 4;
+		width: 100%;
+		font-size: var(--fs-xs);
+		color: var(--text-3);
+	}
+
+	.lines :global(.line--skeleton) {
+		animation: none;
+	}
+
+	.lines :global(.line--skeleton .line__thumb) {
+		display: block;
+		width: 88px;
+		height: 88px;
+		border-radius: var(--r-md);
+	}
+
+	.lines :global(.line__sk) {
+		display: grid;
+		gap: var(--s-2);
+		align-content: center;
+	}
+
+	.lines :global(.line__sk .skeleton) {
+		display: block;
+	}
+
+	/* ---------- summary ---------- */
+	.summary {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		box-shadow: var(--shadow-1);
+	}
+
+	.summary__title {
+		font-size: var(--fs-lg);
+	}
+
+	.sum-rows {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+	}
+
+	.sum-row {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: var(--s-3);
+	}
+
+	.sum-row dt {
+		color: var(--text-2);
+	}
+
+	.sum-row dd {
+		margin: 0;
+		text-align: right;
+	}
+
+	.sum-row--save,
+	.sum-row--save dt {
+		color: var(--lime);
+	}
+
+	.sum-row--ship dd {
+		font-size: var(--fs-sm);
+	}
+
+	.sum-row--ship :global(.ship-free) {
+		font-family: var(--font-mono);
+		font-weight: 600;
+		color: var(--lime);
+	}
+
+	.ship {
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--bg-raised);
+		border: 1px solid var(--line);
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.ship p {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		flex-wrap: wrap;
+	}
+
+	.ship :global(svg) {
+		color: var(--cyan);
+	}
+
+	.ship :global(strong) {
+		color: var(--text);
+	}
+
+	.ship.is-done :global(svg) {
+		color: var(--lime);
+	}
+
+	.ship__bar {
+		height: 6px;
+		margin-top: var(--s-2);
+		border-radius: 6px;
+		background: var(--surface-3);
+		overflow: hidden;
+	}
+
+	.ship__bar span {
+		display: block;
+		height: 100%;
+		width: 0;
+		border-radius: inherit;
+		background: linear-gradient(90deg, var(--cyan), var(--lime));
+		transition: width var(--dur-slow) var(--ease-out);
+	}
+
+	.promo__row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: var(--s-2);
+	}
+
+	.promo__row .input {
+		text-transform: uppercase;
+	}
+
+	.promo__row .input::placeholder {
+		text-transform: none;
+	}
+
+	.promo-applied {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		border: 1px solid var(--lime-line);
+		background: var(--lime-soft);
+		font-size: var(--fs-sm);
+	}
+
+	.promo-applied p {
+		display: grid;
+		color: var(--text-2);
+	}
+
+	.promo-applied strong {
+		color: var(--text);
+	}
+
+	.promo-applied__icon {
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		border-radius: 10px;
+		background: var(--lime);
+		color: var(--on-lime);
+	}
+
+	.promo-applied.is-pending {
+		border-color: rgb(255 193 94 / 0.4);
+		background: var(--warn-soft);
+	}
+
+	.promo-applied.is-pending .promo-applied__icon {
+		background: var(--warn);
+	}
+
+	.promo-applied .text-btn {
+		min-height: 44px;
+	}
+
+	.sum-total {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: var(--s-3);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+		font-family: var(--font-display);
+		font-weight: 600;
+		font-size: var(--fs-lg);
+	}
+
+	.sum-total .price {
+		font-size: var(--fs-xl);
+	}
+
+	.sum-total__note {
+		margin-top: calc(var(--s-3) * -1);
+		font-size: var(--fs-sm);
+	}
+
+	.instal {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		border: 1px solid var(--line);
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.instal :global(svg) {
+		flex: none;
+		margin-top: 2px;
+		color: var(--text-3);
+	}
+
+	.instal.is-eligible {
+		border-color: var(--cyan-line);
+		background: var(--cyan-soft);
+		color: var(--text);
+	}
+
+	.instal.is-eligible :global(svg),
+	.instal.is-eligible :global(strong) {
+		color: var(--cyan);
+	}
+
+	.summary__cta {
+		min-height: 52px;
+	}
+
+	.trust {
+		list-style: none;
+		display: grid;
+		gap: var(--s-2);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.trust li {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-2);
+	}
+
+	.trust :global(svg) {
+		margin-top: 2px;
+		color: var(--lime);
+	}
+
+	/* ---------- empty ---------- */
+	.cart__empty {
+		padding-block: var(--s-8);
+		background-image:
+			radial-gradient(60% 80% at 50% 0%, rgb(198 255 61 / 0.06), transparent 70%),
+			linear-gradient(var(--grid-line) 1px, transparent 1px),
+			linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+		background-size:
+			auto,
+			48px 48px,
+			48px 48px;
+	}
+
+	.state__actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+
+	/* ---------- recommendations ---------- */
+	.recs {
+		padding-top: var(--s-6);
+		border-top: 1px solid var(--line);
+	}
+
+	.recs__grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-3);
+	}
+
+	/* ---------- mobile sticky bar ---------- */
+	.mbar {
+		position: fixed;
+		z-index: 50;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-4);
+		padding: var(--s-3) var(--gutter) calc(var(--s-3) + env(safe-area-inset-bottom));
+		border-width: 1px 0 0;
+		border-radius: 0;
+	}
+
+	.mbar__total {
+		display: grid;
+		line-height: 1.2;
+		font-size: var(--fs-sm);
+	}
+
+	.mbar__total .price {
+		font-size: var(--fs-lg);
+	}
+
+	.mbar .btn {
+		flex: 0 1 220px;
+	}
+
+	@media (min-width: 720px) {
+		.lines :global(.line) {
+			grid-template-columns: 120px minmax(0, 1fr) auto;
+			grid-template-areas: "media info controls";
+			align-items: start;
+		}
+		.lines :global(.line__controls) {
+			flex-direction: column;
+			align-items: flex-end;
+			flex-wrap: nowrap;
+		}
+		.lines :global(.line__total) {
+			margin-left: 0;
+			order: -1;
+		}
+		.lines :global(.line__cap) {
+			width: auto;
+			text-align: right;
+		}
+		.lines :global(.line--skeleton .line__thumb) {
+			width: 120px;
+			height: 120px;
+		}
+		.recs__grid {
+			gap: var(--s-4);
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.cart__layout {
+			grid-template-columns: minmax(0, 1fr) 400px;
+			gap: var(--s-7);
+		}
+		.summary {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-5));
+		}
+		.recs__grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+		.mbar {
+			display: none;
+		}
+	}
+</style>

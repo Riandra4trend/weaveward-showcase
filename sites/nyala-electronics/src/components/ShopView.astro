@@ -1,0 +1,808 @@
+---
+import { href } from "@showcase/seo";
+import {
+	BATTERY_BUCKETS,
+	batteryBucket,
+	CATEGORIES,
+	COLOUR_FAMILIES,
+	type CategoryKey,
+	PRICE_BUCKETS,
+	type Product,
+} from "../data/products";
+import { BRANDS } from "../data/site";
+import Icon from "./Icon.astro";
+import ProductCard from "./ProductCard.astro";
+
+interface Props {
+	products: Product[];
+	/** Set on category pages; hides the category facet. */
+	category?: CategoryKey;
+}
+
+const { products, category } = Astro.props;
+
+const count = (predicate: (product: Product) => boolean) => products.filter(predicate).length;
+
+const groups = [
+	...(category
+		? []
+		: [
+				{
+					key: "cat",
+					label: "Category",
+					options: CATEGORIES.map((entry) => ({ value: entry.key, label: entry.name, count: count((p) => p.category === entry.key) })),
+				},
+			]),
+	{
+		key: "brand",
+		label: "Brand",
+		options: BRANDS.map((brand) => ({ value: brand.name, label: brand.name, count: count((p) => p.brand === brand.name) })),
+	},
+	{
+		key: "price",
+		label: "Price",
+		options: PRICE_BUCKETS.map((bucket) => ({
+			value: bucket.id,
+			label: bucket.label,
+			count: count((p) => p.price >= bucket.min && p.price <= bucket.max),
+		})),
+	},
+	{
+		key: "battery",
+		label: "Battery life",
+		options: BATTERY_BUCKETS.map((bucket) => ({ value: bucket, label: bucket, count: count((p) => batteryBucket(p.batteryHours) === bucket) })),
+	},
+	{
+		key: "conn",
+		label: "Connectivity",
+		options: Array.from(new Set(products.flatMap((p) => p.connectivity)))
+			.sort()
+			.map((value) => ({ value, label: value, count: count((p) => p.connectivity.includes(value)) })),
+	},
+].map((group) => ({ ...group, options: group.options.filter((option) => option.count > 0) }));
+
+const colours = COLOUR_FAMILIES.map((family) => ({
+	...family,
+	count: count((p) => p.colours.some((colour) => colour.family === family.name)),
+})).filter((family) => family.count > 0);
+
+const ratingOptions = [
+	{ value: "", label: "Any rating" },
+	{ value: "4.5", label: "4.5 and up" },
+	{ value: "4", label: "4.0 and up" },
+];
+
+const SORTS = [
+	{ value: "featured", label: "Featured" },
+	{ value: "new", label: "Newest" },
+	{ value: "price-asc", label: "Price, low to high" },
+	{ value: "price-desc", label: "Price, high to low" },
+	{ value: "rating", label: "Top rated" },
+	{ value: "reviews", label: "Most reviewed" },
+];
+
+const priceRanges = JSON.stringify(PRICE_BUCKETS.map(({ id, min, max }) => ({ id, min, max: Number.isFinite(max) ? max : 1e12 })));
+---
+
+<div class="shop" data-shop data-price-ranges={priceRanges}>
+	<aside class="filters" id="shop-filters" aria-labelledby="filters-title" data-filters>
+		<div class="filters__head">
+			<h2 id="filters-title">Filters</h2>
+			<button class="text-btn" type="button" data-clear-filters>Clear all</button>
+			<button class="icon-btn filters__close" type="button" aria-label="Close filters" data-close-overlay><Icon name="close" /></button>
+		</div>
+		<form class="filters__form" data-filter-form>
+			{
+				groups.map((group) => (
+					<fieldset class="fgroup">
+						<legend>{group.label}</legend>
+						<ul>
+							{group.options.map((option) => (
+								<li>
+									<label class="checkbox fopt">
+										<input type="checkbox" name={group.key} value={option.value} />
+										<span class="fopt__label">{option.label}</span>
+										<span class="fopt__count mono" data-count-for={`${group.key}:${option.value}`}>
+											{option.count}
+										</span>
+									</label>
+								</li>
+							))}
+						</ul>
+					</fieldset>
+				))
+			}
+			<fieldset class="fgroup">
+				<legend>Rating</legend>
+				<ul>
+					{
+						ratingOptions.map((option, index) => (
+							<li>
+								<label class="checkbox fopt fopt--radio">
+									<input type="radio" name="rating" value={option.value} checked={index === 0} />
+									<span class="fopt__label">
+										{option.value && <span class="stars" style={`--rating: ${option.value}`} aria-hidden="true" />}
+										{option.label}
+									</span>
+									<span class="fopt__count mono" data-count-for={`rating:${option.value}`} />
+								</label>
+							</li>
+						))
+					}
+				</ul>
+			</fieldset>
+			<fieldset class="fgroup">
+				<legend>Colour</legend>
+				<ul class="swatches">
+					{
+						colours.map((family) => (
+							<li>
+								<label class="swatch">
+									<input type="checkbox" name="colour" value={family.name} />
+									<span class="swatch__dot" style={`--swatch: ${family.hex}`} aria-hidden="true" />
+									<span class="swatch__name">{family.name}</span>
+									<span class="fopt__count mono" data-count-for={`colour:${family.name}`}>
+										{family.count}
+									</span>
+								</label>
+							</li>
+						))
+					}
+				</ul>
+			</fieldset>
+		</form>
+		<div class="filters__foot">
+			<button class="btn btn--primary btn--block" type="button" data-close-overlay>Show <span data-result-count>{products.length}</span> products</button>
+		</div>
+	</aside>
+
+	<div class="results">
+		<div class="toolbar">
+			<form class="toolbar__search" role="search" data-shop-search>
+				<label class="visually-hidden" for="shop-q">Search in {category ? "this category" : "all products"}</label>
+				<Icon name="search" size={18} />
+				<input class="input" id="shop-q" name="q" type="search" placeholder={category ? "Search this category" : "Search 24 products"} autocomplete="off" />
+			</form>
+			<button class="btn toolbar__filter-btn" type="button" aria-controls="shop-filters" aria-expanded="false" data-open-filters>
+				<Icon name="filter" /> Filters <span class="toolbar__badge mono" data-active-count hidden>0</span>
+			</button>
+			<div class="toolbar__sort">
+				<label for="shop-sort">Sort</label>
+				<select class="select" id="shop-sort" data-sort>
+					{SORTS.map((sort) => <option value={sort.value}>{sort.label}</option>)}
+				</select>
+			</div>
+			<div class="toolbar__view" role="group" aria-label="Layout">
+				<button class="icon-btn" type="button" aria-pressed="true" aria-label="Grid view" data-view="grid"><Icon name="grid" size={18} /></button>
+				<button class="icon-btn" type="button" aria-pressed="false" aria-label="List view" data-view="list"><Icon name="list" size={18} /></button>
+			</div>
+		</div>
+
+		<div class="status-row">
+			<p class="status-row__count" aria-live="polite"><strong class="mono" data-result-count>{products.length}</strong> <span data-result-noun>products</span></p>
+			<ul class="active-chips" data-active-chips aria-label="Active filters"></ul>
+		</div>
+
+		<div class="pgrid" data-grid>
+			{products.map((product, index) => <ProductCard product={product} level="h2" filterable eager={index < 2} />)}
+		</div>
+
+		<div class="state" data-empty hidden>
+			<span class="state__icon"><Icon name="search" /></span>
+			<h2>No products match these filters</h2>
+			<p>Try removing a filter or two. Battery life and connectivity narrow the list fastest.</p>
+			<div class="state__actions">
+				<button class="btn btn--primary" type="button" data-clear-filters>Clear all filters</button>
+				{category && <a class="btn btn--ghost" href={href("/shop/")}>Search all products</a>}
+			</div>
+		</div>
+	</div>
+</div>
+
+<script>
+	import { openOverlay, closeOverlay, isOverlayOpen } from "../lib/ui";
+	import { iconSvg } from "../lib/icons";
+
+	const root = document.querySelector<HTMLElement>("[data-shop]");
+	if (root) initShop(root);
+
+	function initShop(root: HTMLElement): void {
+		const form = root.querySelector<HTMLFormElement>("[data-filter-form]")!;
+		const grid = root.querySelector<HTMLElement>("[data-grid]")!;
+		const cards = Array.from(grid.querySelectorAll<HTMLElement>("[data-product]"));
+		const initialOrder = [...cards];
+		const sortSelect = root.querySelector<HTMLSelectElement>("[data-sort]")!;
+		const search = root.querySelector<HTMLInputElement>("#shop-q")!;
+		const searchForm = root.querySelector<HTMLFormElement>("[data-shop-search]")!;
+		const empty = root.querySelector<HTMLElement>("[data-empty]")!;
+		const chips = root.querySelector<HTMLElement>("[data-active-chips]")!;
+		const panel = root.querySelector<HTMLElement>("[data-filters]")!;
+		const opener = root.querySelector<HTMLButtonElement>("[data-open-filters]")!;
+		const ranges = JSON.parse(root.dataset.priceRanges ?? "[]") as { id: string; min: number; max: number }[];
+		const sheetQuery = window.matchMedia("(max-width: 1023px)");
+		const MULTI = ["cat", "brand", "price", "battery", "conn", "colour"] as const;
+		type Multi = (typeof MULTI)[number];
+		type State = Record<Multi, string[]> & { rating: string; q: string };
+
+		const labelFor = (name: string, value: string) =>
+			form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${CSS.escape(value)}"]`)?.closest("label")?.querySelector(".fopt__label, .swatch__name")?.textContent?.trim() ?? value;
+
+		function readState(): State {
+			const data = new FormData(form);
+			const state = { rating: String(data.get("rating") ?? ""), q: search.value.trim().toLowerCase() } as State;
+			for (const key of MULTI) state[key] = data.getAll(key).map(String);
+			return state;
+		}
+
+		function matches(card: HTMLElement, state: State, skip?: string): boolean {
+			const d = card.dataset;
+			const price = Number(d.price);
+			if (skip !== "cat" && state.cat.length && !state.cat.includes(d.category ?? "")) return false;
+			if (skip !== "brand" && state.brand.length && !state.brand.includes(d.brand ?? "")) return false;
+			if (skip !== "price" && state.price.length && !state.price.some((id) => {
+				const range = ranges.find((entry) => entry.id === id);
+				return range ? price >= range.min && price <= range.max : false;
+			})) return false;
+			if (skip !== "battery" && state.battery.length && !state.battery.includes(d.battery ?? "")) return false;
+			if (skip !== "conn" && state.conn.length) {
+				const list = (d.connectivity ?? "").split("|");
+				if (!state.conn.some((value) => list.includes(value))) return false;
+			}
+			if (skip !== "colour" && state.colour.length) {
+				const list = (d.colours ?? "").split("|");
+				if (!state.colour.some((value) => list.includes(value))) return false;
+			}
+			if (skip !== "rating" && state.rating && Number(d.rating) < Number(state.rating)) return false;
+			if (state.q) {
+				const words = state.q.split(/\s+/).filter(Boolean);
+				if (!words.every((word) => (d.search ?? "").includes(word))) return false;
+			}
+			return true;
+		}
+
+		function sortCards(list: HTMLElement[], mode: string): HTMLElement[] {
+			const by = (fn: (card: HTMLElement) => number) => [...list].sort((a, b) => fn(b) - fn(a));
+			switch (mode) {
+				case "new":
+					return [...list].sort((a, b) => (b.dataset.launched ?? "").localeCompare(a.dataset.launched ?? ""));
+				case "price-asc":
+					return [...list].sort((a, b) => Number(a.dataset.price) - Number(b.dataset.price));
+				case "price-desc":
+					return by((card) => Number(card.dataset.price));
+				case "rating":
+					return by((card) => Number(card.dataset.rating) * 10000 + Number(card.dataset.reviews));
+				case "reviews":
+					return by((card) => Number(card.dataset.reviews));
+				default:
+					return initialOrder.filter((card) => list.includes(card));
+			}
+		}
+
+		function render(updateUrl = true): void {
+			const state = readState();
+			const visible = cards.filter((card) => matches(card, state));
+			for (const card of cards) card.hidden = !visible.includes(card);
+			for (const card of sortCards(cards, sortSelect.value)) grid.append(card);
+
+			root.querySelectorAll<HTMLElement>("[data-result-count]").forEach((el) => (el.textContent = String(visible.length)));
+			root.querySelector<HTMLElement>("[data-result-noun]")!.textContent = visible.length === 1 ? "product" : "products";
+			empty.hidden = visible.length > 0;
+			grid.hidden = visible.length === 0;
+
+			/* facet counts: each option counts products matching every other active group */
+			root.querySelectorAll<HTMLElement>("[data-count-for]").forEach((el) => {
+				const [group, value] = (el.dataset.countFor ?? "").split(/:(.*)/s) as [string, string];
+				const pool = cards.filter((card) => matches(card, state, group));
+				let n = 0;
+				if (group === "rating") n = value ? pool.filter((card) => Number(card.dataset.rating) >= Number(value)).length : pool.length;
+				else {
+					const probe = { ...state, [group]: [value] } as State;
+					n = pool.filter((card) => matches(card, probe)).length;
+				}
+				el.textContent = String(n);
+				const input = el.closest("label")?.querySelector("input");
+				el.closest("label")?.classList.toggle("is-zero", n === 0 && !input?.checked);
+			});
+
+			/* active chips */
+			const active: { name: string; value: string; label: string }[] = [];
+			for (const key of MULTI) for (const value of state[key]) active.push({ name: key, value, label: labelFor(key, value) });
+			if (state.rating) active.push({ name: "rating", value: state.rating, label: `${state.rating} stars and up` });
+			if (state.q) active.push({ name: "q", value: state.q, label: `"${search.value.trim()}"` });
+			chips.innerHTML = active
+				.map(
+					(chip) =>
+						`<li><button type="button" class="chip chip--active" data-remove-name="${chip.name}" data-remove-value="${encodeURIComponent(chip.value)}" aria-label="Remove filter ${chip.label.replace(/"/g, "&quot;")}"><span></span>${iconSvg("close", 14)}</button></li>`,
+				)
+				.join("");
+			chips.querySelectorAll("button span").forEach((span, index) => (span.textContent = active[index]!.label));
+			const filterCount = active.filter((chip) => chip.name !== "q").length;
+			const badge = root.querySelector<HTMLElement>("[data-active-count]")!;
+			badge.textContent = String(filterCount);
+			badge.hidden = filterCount === 0;
+
+			if (updateUrl) {
+				const params = new URLSearchParams();
+				for (const key of MULTI) if (state[key].length) params.set(key, state[key].join(","));
+				if (state.rating) params.set("rating", state.rating);
+				if (search.value.trim()) params.set("q", search.value.trim());
+				if (sortSelect.value !== "featured") params.set("sort", sortSelect.value);
+				if (grid.classList.contains("pgrid--list")) params.set("view", "list");
+				const query = params.toString();
+				history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}`);
+			}
+		}
+
+		function setView(view: string): void {
+			grid.classList.toggle("pgrid--list", view === "list");
+			root.querySelectorAll<HTMLButtonElement>("[data-view]").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.view === view)));
+		}
+
+		/* restore from the URL */
+		const params = new URLSearchParams(location.search);
+		for (const key of MULTI) {
+			for (const value of (params.get(key) ?? "").split(",").filter(Boolean)) {
+				const input = form.querySelector<HTMLInputElement>(`input[name="${key}"][value="${CSS.escape(value)}"]`);
+				if (input) input.checked = true;
+			}
+		}
+		const rating = form.querySelector<HTMLInputElement>(`input[name="rating"][value="${CSS.escape(params.get("rating") ?? "")}"]`);
+		if (rating) rating.checked = true;
+		search.value = params.get("q") ?? "";
+		const sort = params.get("sort");
+		if (sort && Array.from(sortSelect.options).some((option) => option.value === sort)) sortSelect.value = sort;
+		setView(params.get("view") === "list" ? "list" : "grid");
+		render(false);
+
+		form.addEventListener("change", () => render());
+		sortSelect.addEventListener("change", () => render());
+		search.addEventListener("input", () => render());
+		searchForm.addEventListener("submit", (event) => {
+			event.preventDefault();
+			render();
+		});
+		root.querySelectorAll<HTMLButtonElement>("[data-view]").forEach((button) =>
+			button.addEventListener("click", () => {
+				setView(button.dataset.view ?? "grid");
+				render();
+			}),
+		);
+		root.querySelectorAll<HTMLButtonElement>("[data-clear-filters]").forEach((button) =>
+			button.addEventListener("click", () => {
+				form.reset();
+				search.value = "";
+				render();
+			}),
+		);
+		chips.addEventListener("click", (event) => {
+			const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-remove-name]");
+			if (!button) return;
+			const name = button.dataset.removeName ?? "";
+			const value = decodeURIComponent(button.dataset.removeValue ?? "");
+			if (name === "q") search.value = "";
+			else if (name === "rating") form.querySelector<HTMLInputElement>('input[name="rating"][value=""]')!.checked = true;
+			else {
+				const input = form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${CSS.escape(value)}"]`);
+				if (input) input.checked = false;
+			}
+			render();
+			(chips.querySelector("button") ?? search).focus();
+		});
+
+		/* filters become a full-width sheet below 1024 px */
+		opener.addEventListener("click", () => {
+			panel.setAttribute("role", "dialog");
+			openOverlay(panel, { opener, onClose: () => panel.removeAttribute("role") });
+		});
+		sheetQuery.addEventListener("change", () => {
+			if (!sheetQuery.matches && isOverlayOpen(panel)) closeOverlay(false);
+		});
+	}
+</script>
+
+<style>
+	.shop {
+		display: grid;
+		gap: var(--s-6);
+		align-items: start;
+	}
+
+	/* ---------- filters ---------- */
+	.filters {
+		position: fixed;
+		z-index: 100;
+		inset: auto 0 0 0;
+		max-height: 88vh;
+		display: flex;
+		flex-direction: column;
+		border-radius: var(--r-xl) var(--r-xl) 0 0;
+		border-top: 1px solid var(--line-2);
+		background: var(--surface);
+		box-shadow: var(--shadow-2);
+		transform: translateY(100%);
+		visibility: hidden;
+		transition:
+			transform var(--dur-slow) var(--ease-out),
+			visibility 0s linear var(--dur-slow);
+	}
+
+	.filters:global(.is-open) {
+		transform: none;
+		visibility: visible;
+		transition:
+			transform var(--dur-slow) var(--ease-out),
+			visibility 0s;
+	}
+
+	.filters__head {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		padding: var(--s-4) var(--s-5);
+		border-bottom: 1px solid var(--line);
+	}
+
+	.filters__head h2 {
+		font-size: var(--fs-lg);
+		margin-right: auto;
+	}
+
+	.filters__form {
+		flex: 1;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 0 var(--s-5);
+	}
+
+	.filters__foot {
+		padding: var(--s-4) var(--s-5) calc(var(--s-4) + env(safe-area-inset-bottom));
+		border-top: 1px solid var(--line);
+	}
+
+	.fgroup {
+		margin: 0;
+		padding: var(--s-5) 0;
+		border: 0;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.fgroup:last-child {
+		border-bottom: 0;
+	}
+
+	.fgroup legend {
+		float: left;
+		width: 100%;
+		margin-bottom: var(--s-3);
+		font-family: var(--font-mono);
+		font-size: var(--fs-xs);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--text-2);
+	}
+
+	.fgroup ul {
+		clear: both;
+		list-style: none;
+		display: grid;
+		gap: 2px;
+	}
+
+	.fopt {
+		min-height: 44px;
+		padding: 0 var(--s-2);
+		margin: 0 calc(-1 * var(--s-2));
+		border-radius: var(--r-xs);
+		transition:
+			background-color var(--dur-fast) var(--ease-out),
+			opacity var(--dur-fast) var(--ease-out);
+	}
+
+	.fopt:hover {
+		background: rgb(255 255 255 / 0.04);
+	}
+
+	.fopt__label {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		flex: 1;
+		font-size: 0.9375rem;
+	}
+
+	.fopt__count {
+		font-size: 0.75rem;
+		color: var(--text-2);
+		min-width: 24px;
+		text-align: right;
+	}
+
+	.fopt--radio input {
+		border-radius: 50%;
+	}
+
+	.fopt--radio input:checked::after {
+		width: 8px;
+		height: 8px;
+		border: 0;
+		border-radius: 50%;
+		background: var(--on-lime);
+		transform: none;
+	}
+
+	:global(.is-zero) {
+		opacity: 0.45;
+	}
+
+	.swatches {
+		grid-template-columns: repeat(2, 1fr);
+	}
+
+	.swatch {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 44px;
+		padding: 0 var(--s-2);
+		border-radius: var(--r-sm);
+		border: 1px solid transparent;
+		cursor: pointer;
+		transition:
+			border-color var(--dur-fast) var(--ease-out),
+			background-color var(--dur-fast) var(--ease-out);
+	}
+
+	.swatch:hover {
+		background: rgb(255 255 255 / 0.04);
+	}
+
+	.swatch input {
+		position: absolute;
+		opacity: 0;
+		inset: 0;
+		margin: 0;
+		cursor: pointer;
+	}
+
+	.swatch:has(input:checked) {
+		border-color: var(--lime);
+		background: var(--lime-soft);
+	}
+
+	.swatch:has(input:focus-visible) {
+		outline: 2px solid var(--cyan);
+		outline-offset: 2px;
+	}
+
+	.swatch__dot {
+		width: 20px;
+		height: 20px;
+		border-radius: 50%;
+		background: var(--swatch);
+		box-shadow:
+			0 0 0 1px rgb(255 255 255 / 0.3) inset,
+			0 0 0 2px var(--surface);
+		flex: none;
+	}
+
+	.swatch__name {
+		flex: 1;
+		font-size: 0.9375rem;
+	}
+
+	/* ---------- toolbar ---------- */
+	.toolbar {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: var(--s-3);
+		align-items: center;
+	}
+
+	.toolbar__search {
+		position: relative;
+		grid-column: 1 / -1;
+	}
+
+	.toolbar__search :global(svg) {
+		position: absolute;
+		left: 14px;
+		top: 50%;
+		transform: translateY(-50%);
+		color: var(--text-3);
+		pointer-events: none;
+	}
+
+	.toolbar__search .input {
+		padding-left: 42px;
+		border-radius: var(--r-pill);
+	}
+
+	.toolbar__filter-btn {
+		justify-self: start;
+	}
+
+	.toolbar__badge {
+		display: grid;
+		place-items: center;
+		min-width: 22px;
+		height: 22px;
+		padding: 0 6px;
+		border-radius: var(--r-pill);
+		background: var(--lime);
+		color: var(--on-lime);
+		font-size: 0.75rem;
+	}
+
+	.toolbar__sort {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.toolbar__sort label {
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.toolbar__sort .select {
+		width: auto;
+		min-width: 170px;
+		border-radius: var(--r-pill);
+	}
+
+	.toolbar__view {
+		display: none;
+		gap: 4px;
+		padding: 3px;
+		border-radius: var(--r-pill);
+		border: 1px solid var(--line-2);
+	}
+
+	.toolbar__view .icon-btn {
+		width: 40px;
+		height: 40px;
+		border: 0;
+	}
+
+	.toolbar__view .icon-btn[aria-pressed="true"] {
+		background: var(--surface-3);
+		color: var(--lime);
+	}
+
+	.status-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3);
+		margin: var(--s-5) 0 var(--s-4);
+	}
+
+	.status-row__count {
+		color: var(--text-2);
+	}
+
+	.status-row__count strong {
+		color: var(--text);
+	}
+
+	.active-chips {
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.active-chips :global(.chip) {
+		min-height: 36px;
+		padding: 0 10px 0 14px;
+		border-color: var(--lime-line);
+		background: var(--lime-soft);
+	}
+
+	.active-chips :global(.chip:hover) {
+		border-color: var(--lime);
+	}
+
+	/* ---------- grid ---------- */
+	.pgrid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-3);
+	}
+
+	.pgrid:global(.pgrid--list) {
+		grid-template-columns: 1fr;
+	}
+
+	.state__actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+
+	@media (min-width: 560px) {
+		.toolbar {
+			grid-template-columns: auto 1fr auto auto;
+		}
+		.toolbar__search {
+			grid-column: auto;
+			order: 2;
+		}
+		.toolbar__filter-btn {
+			order: 1;
+		}
+		.toolbar__sort {
+			order: 3;
+		}
+		.toolbar__view {
+			display: inline-flex;
+			order: 4;
+		}
+	}
+
+	@media (min-width: 720px) {
+		.pgrid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--s-4);
+		}
+		.filters {
+			inset: auto 0 0 auto;
+			top: 0;
+			width: min(420px, 100vw);
+			max-height: none;
+			border-radius: 0;
+			border-top: 0;
+			border-left: 1px solid var(--line-2);
+			transform: translateX(100%);
+		}
+		.swatches {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.shop {
+			grid-template-columns: 260px minmax(0, 1fr);
+			gap: var(--s-7);
+		}
+		.filters {
+			position: sticky;
+			top: calc(var(--header-h) + 48px);
+			inset: auto;
+			z-index: 1;
+			width: auto;
+			max-height: calc(100vh - var(--header-h) - 64px);
+			transform: none;
+			visibility: visible;
+			border: 0;
+			box-shadow: none;
+			background: none;
+			transition: none;
+		}
+		.filters__head {
+			padding: 0 0 var(--s-3);
+		}
+		.filters__form {
+			padding: 0;
+			scrollbar-width: thin;
+			scrollbar-color: var(--surface-3) transparent;
+		}
+		.filters__close,
+		.filters__foot,
+		.toolbar__filter-btn {
+			display: none;
+		}
+		.toolbar {
+			grid-template-columns: 1fr auto auto;
+		}
+	}
+
+	@media (min-width: 1280px) {
+		.shop {
+			grid-template-columns: 280px minmax(0, 1fr);
+		}
+	}
+</style>

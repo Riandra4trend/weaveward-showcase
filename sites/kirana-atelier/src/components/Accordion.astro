@@ -1,0 +1,83 @@
+---
+import Icon from "./Icon.astro";
+
+export interface AccordionItem {
+	id: string;
+	title: string;
+	body?: string;
+	list?: string[];
+	open?: boolean;
+}
+
+interface Props {
+	items: AccordionItem[];
+	headingLevel?: 2 | 3;
+	class?: string;
+}
+
+const { items, headingLevel = 3, class: className } = Astro.props;
+const Heading = `h${headingLevel}` as "h2" | "h3";
+---
+
+<div class:list={["accordion", className]} data-accordion>
+	{
+		items.map((item) => (
+			<div class="accordion__item" id={item.id}>
+				<Heading class="accordion__heading">
+					<button class="accordion__trigger" type="button" aria-expanded={item.open ? "true" : "false"} aria-controls={`${item.id}-panel`} data-accordion-trigger>
+						<span>{item.title}</span>
+						<Icon name="plus" size={20} />
+					</button>
+				</Heading>
+				<div class:list={["accordion__panel", { "is-open": item.open }]} id={`${item.id}-panel`} role="region" aria-label={item.title} inert={!item.open}>
+					<div>
+						<div class="accordion__content">
+							{item.body && <p>{item.body}</p>}
+							{item.list && (
+								<ul>
+									{item.list.map((entry) => (
+										<li>{entry}</li>
+									))}
+								</ul>
+							)}
+						</div>
+					</div>
+				</div>
+			</div>
+		))
+	}
+</div>
+
+<script>
+	if (!document.documentElement.dataset.accordionWired) {
+		document.documentElement.dataset.accordionWired = "true";
+		const setOpen = (trigger: HTMLButtonElement, open: boolean) => {
+			const panel = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
+			trigger.setAttribute("aria-expanded", String(open));
+			panel?.classList.toggle("is-open", open);
+			panel?.toggleAttribute("inert", !open);
+		};
+		document.addEventListener("click", (event) => {
+			const trigger = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-accordion-trigger]");
+			if (trigger) setOpen(trigger, trigger.getAttribute("aria-expanded") !== "true");
+		});
+		/* Opening a deep link such as /help/#returns expands the matching item. */
+		const openFromHash = () => {
+			if (!location.hash) return;
+			const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+			const trigger = target?.querySelector<HTMLButtonElement>(":scope > .accordion__heading [data-accordion-trigger]");
+			if (trigger) setOpen(trigger, true);
+		};
+		openFromHash();
+		window.addEventListener("hashchange", openFromHash);
+	}
+</script>
+
+<style>
+	.accordion__heading {
+		font-family: var(--font-ui);
+		font-size: inherit;
+		letter-spacing: 0;
+		line-height: inherit;
+	}
+</style>

@@ -1,0 +1,1026 @@
+---
+import { breadcrumbNode, formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import { DEALS, dealState, formatWib, formatWibDate, type Deal, type DealState } from "../../data/deals";
+import { socialImage, thumb } from "../../data/photos";
+import { CATEGORIES, getProduct, productPath, type Product } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { defaultVariant, variantPrice, variantStock } from "../../lib/catalog";
+import { countdown } from "../../lib/ui";
+
+const path = "/deals/";
+const title = "Deals with honest end dates";
+const description =
+	"Live Nyala deals with fixed start and end times in WIB. The was price is what we charged in the 30 days before, and prices reset when the timer ends.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Deals", path },
+];
+
+const now = new Date();
+
+interface DealView {
+	deal: Deal;
+	product: Product;
+	state: DealState;
+	path: string;
+	regular: number;
+	dealPrice: number;
+	inStock: boolean;
+	payload: string;
+}
+
+const views: DealView[] = await Promise.all(
+	DEALS.map(async (deal) => {
+		const product = getProduct(deal.slug);
+		const ref = defaultVariant(product);
+		const regular = variantPrice(product, ref);
+		const productHref = href(productPath(product));
+		const stock = variantStock(product, ref);
+		return {
+			deal,
+			product,
+			state: dealState(deal, now),
+			path: productHref,
+			regular,
+			dealPrice: regular - deal.discount,
+			inStock: stock > 0,
+			payload: JSON.stringify({
+				slug: product.slug,
+				name: product.name,
+				brand: product.brand,
+				path: productHref,
+				image: await thumb(product.photos[0]!.src),
+				colour: product.colours[ref.colour]!.name,
+				option: product.option?.values[ref.option]?.label,
+				unitPrice: regular,
+				regularPrice: regular,
+				maxQty: stock,
+				warrantyMonths: product.warrantyMonths,
+			}),
+		};
+	}),
+);
+/* Ended deals stay listed for 30 days after their end time. */
+const shown = views.filter((view) => view.state !== "ended" || now.getTime() - Date.parse(view.deal.ends) <= 30 * 86_400_000);
+const live = shown.filter((view) => view.state === "live").sort((a, b) => Date.parse(a.deal.ends) - Date.parse(b.deal.ends));
+const upcoming = shown.filter((view) => view.state === "upcoming").sort((a, b) => Date.parse(a.deal.starts) - Date.parse(b.deal.starts));
+const ended = shown.filter((view) => view.state === "ended").sort((a, b) => Date.parse(b.deal.ends) - Date.parse(a.deal.ends));
+const endedThumbs = await Promise.all(ended.map((view) => thumb(view.product.photos[0]!.src)));
+
+const filters = [
+	{ key: "all", label: "All", count: shown.length },
+	...CATEGORIES.map((category) => ({ key: category.key, label: category.name, count: shown.filter((view) => view.product.category === category.key).length })),
+];
+const biggestSaving = Math.max(...live.map((view) => view.deal.discount), 0);
+const lastEnd = live.length ? formatWibDate(live.reduce((a, b) => (Date.parse(a.deal.ends) > Date.parse(b.deal.ends) ? a : b)).deal.ends) : null;
+
+const ogImage = await socialImage("audio-flatlay");
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	image={ogImage}
+	imageAlt="Pulse Buds Pro and an Ombak Tide speaker on black fabric"
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: title, description, image: ogImage, hasBreadcrumb: true }),
+		breadcrumbNode(path, crumbs),
+		itemListNode(
+			path,
+			[...live, ...upcoming].map((view) => ({ name: view.product.name, path: productPath(view.product) })),
+			"Live and upcoming Nyala deals",
+		),
+	]}
+>
+	<main id="main">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+		</div>
+
+		<header class="page-head deals-head">
+			<div class="container deals-head__grid">
+				<div>
+					<p class="eyebrow">Deals, timed in WIB</p>
+					<h1>Deals with honest end dates</h1>
+					<p class="lede">
+						Every deal has a start and an end time in WIB, and the price goes back to normal the minute the timer ends. No fake "was" prices: the was price is the price we sold
+						at for the 30 days before the deal started.
+					</p>
+				</div>
+				<dl class="deals-stats">
+					<div>
+						<dt>Live now</dt>
+						<dd class="mono">{String(live.length).padStart(2, "0")}</dd>
+					</div>
+					<div>
+						<dt>Starting soon</dt>
+						<dd class="mono">{String(upcoming.length).padStart(2, "0")}</dd>
+					</div>
+					<div>
+						<dt>Biggest saving</dt>
+						<dd class="mono">{formatRupiah(biggestSaving)}</dd>
+					</div>
+					{
+						lastEnd && (
+							<div>
+								<dt>Last one ends</dt>
+								<dd class="mono">{lastEnd}</dd>
+							</div>
+						)
+					}
+				</dl>
+			</div>
+		</header>
+
+		<section class="rules" aria-label="How our deals work">
+			<ul class="container rules__list">
+				<li>
+					<Icon name="clock" size={20} />
+					<span><strong>Fixed times in WIB.</strong> Start and end are set before a deal goes live and never extended.</span>
+				</li>
+				<li>
+					<Icon name="tag" size={20} />
+					<span><strong>Real was prices.</strong> The crossed-out price is what the product cost for the 30 days before.</span>
+				</li>
+				<li>
+					<Icon name="box" size={20} />
+					<span><strong>Honest caps.</strong> Each deal states how many units we set aside for it.</span>
+				</li>
+			</ul>
+		</section>
+
+		<div class="container deals-body">
+			<div class="filter-bar" role="group" aria-label="Filter deals by category">
+				{
+					filters.map((filter) => (
+						<button class="chip" type="button" data-deal-filter={filter.key} aria-pressed={filter.key === "all" ? "true" : "false"} disabled={filter.count === 0}>
+							{filter.label} <span class="mono chip-count">{filter.count}</span>
+						</button>
+					))
+				}
+				<p class="visually-hidden" aria-live="polite" data-filter-status></p>
+			</div>
+
+			<!-- live -->
+			<section class="deal-section" aria-labelledby="live-title" data-deal-section>
+				<div class="section-head">
+					<div>
+						<p class="eyebrow"><span class="live-dot" aria-hidden="true"></span>Live now</p>
+						<h2 id="live-title">{live.length} deals running</h2>
+					</div>
+					<p>Sorted by what ends first. The timer counts down in your browser against the WIB end time.</p>
+				</div>
+				{
+					live.length > 0 ? (
+						<ul class="live-grid" role="list">
+							{live.map((view, index) => (
+								<li class="dcard" data-cat={view.product.category} data-deal-slug={view.deal.slug} data-deal-starts={view.deal.starts} data-deal-state={view.state}>
+									<a class="dcard__media" href={view.path} tabindex="-1" aria-hidden="true">
+										<Photo
+											src={view.product.photos[0]!.src}
+											alt=""
+											position={view.product.photos[0]!.position}
+											ratio="4/3"
+											sizes="(min-width: 1100px) 440px, (min-width: 640px) 50vw, 100vw"
+											eager={index === 0}
+										/>
+										<span class="dcard__flag badge badge--lime if-deal-live">Save {formatRupiah(view.deal.discount)}</span>
+										<span class="dcard__flag badge if-deal-ended">Ended</span>
+									</a>
+									<div class="dcard__body">
+										<p class="dcard__title mono">{view.deal.title}</p>
+										<h3 class="dcard__name">
+											<a href={view.path}>{view.product.name}</a>
+										</h3>
+										<p class="dcard__brand">
+											{view.product.brand} <span aria-hidden="true">/</span> {view.product.kind}
+										</p>
+
+										<div class="dcard__price if-deal-live">
+											<span class="price dcard__now">{formatRupiah(view.dealPrice)}</span>
+											<span class="price-was">
+												<span class="visually-hidden">Was </span>
+												{formatRupiah(view.regular)}
+											</span>
+											<span class="dcard__save mono">Save {formatRupiah(view.deal.discount)}</span>
+										</div>
+										<div class="dcard__price if-deal-ended">
+											<span class="price">{formatRupiah(view.regular)}</span>
+											<span class="dcard__muted">Normal price</span>
+										</div>
+
+										<div class="dcard__timer if-deal-live">
+											<Icon name="clock" size={16} />
+											<span>
+												Ends in{" "}
+												<strong class="mono" data-countdown={view.deal.ends}>
+													{countdown(view.deal.ends, now.getTime()) ?? "0h 00m"}
+												</strong>
+											</span>
+											<span class="dcard__end mono">{formatWib(view.deal.ends)}</span>
+										</div>
+										<p class="dcard__timer dcard__timer--ended if-deal-ended">
+											<Icon name="info" size={16} />
+											<span>Ended {formatWib(view.deal.ends)}. The price is back to normal.</span>
+										</p>
+
+										<ul class="dcard__facts" role="list">
+											<li>
+												<Icon name="box" size={14} /> Limited to {view.deal.cap.toLocaleString("en-US")} units
+											</li>
+											<li>
+												<Icon name="check" size={14} /> {view.deal.note}
+											</li>
+										</ul>
+
+										<div class="dcard__actions">
+											<button
+												class="btn btn--primary btn--sm if-deal-live"
+												type="button"
+												data-quick-add={view.payload}
+												disabled={!view.inStock}
+												aria-label={view.inStock ? `Add ${view.product.name} to bag at the deal price` : `${view.product.name} is sold out`}
+											>
+												<Icon name="bag" size={16} />
+												{view.inStock ? "Add to bag" : "Sold out"}
+											</button>
+											<a class="link-arrow" href={view.path}>
+												Details <span class="visually-hidden">for {view.product.name}</span>
+												<Icon name="arrowRight" />
+											</a>
+										</div>
+									</div>
+								</li>
+							))}
+						</ul>
+					) : (
+						<div class="state">
+							<span class="state__icon">
+								<Icon name="clock" />
+							</span>
+							<h3>No deal is live right now</h3>
+							<p>The next one is listed under Starting soon, with its start time in WIB.</p>
+						</div>
+					)
+				}
+				<p class="deal-empty" hidden data-section-empty>No live deals in this category. Try All or another aisle.</p>
+			</section>
+
+			<!-- upcoming -->
+			<section class="deal-section" aria-labelledby="soon-title" data-deal-section>
+				<div class="section-head">
+					<div>
+						<p class="eyebrow eyebrow--cyan">Starting soon</p>
+						<h2 id="soon-title">Announced ahead, so you can plan</h2>
+					</div>
+					<p>Prices drop at the start time shown, not before. Reminders are kept in this browser only, so you can see which deals you were waiting for when you come back.</p>
+				</div>
+				{
+					upcoming.length > 0 ? (
+						<ul class="soon-list" role="list">
+							{upcoming.map((view) => (
+								<li class="scard" data-cat={view.product.category} data-deal-slug={view.deal.slug} data-deal-starts={view.deal.starts} data-deal-state={view.state}>
+									<a class="scard__media" href={view.path} tabindex="-1" aria-hidden="true">
+										<Photo src={view.product.photos[0]!.src} alt="" position={view.product.photos[0]!.position} ratio="1/1" sizes="(min-width: 720px) 220px, 100vw" />
+									</a>
+									<div class="scard__body">
+										<p class="dcard__title mono">{view.deal.title}</p>
+										<h3 class="dcard__name">
+											<a href={view.path}>{view.product.name}</a>
+										</h3>
+										<p class="dcard__brand">
+											{view.product.brand} <span aria-hidden="true">/</span> {view.product.kind}
+										</p>
+										<p class="scard__note">{view.deal.note}</p>
+										<ul class="dcard__facts" role="list">
+											<li>
+												<Icon name="box" size={14} /> Limited to {view.deal.cap.toLocaleString("en-US")} units
+											</li>
+											<li>
+												<Icon name="calendar" size={14} /> Runs to {formatWib(view.deal.ends)}
+											</li>
+										</ul>
+									</div>
+									<div class="scard__side">
+										<div class="if-deal-upcoming scard__when">
+											<p class="scard__label mono">Starts {formatWib(view.deal.starts)}</p>
+											<p class="scard__count">
+												<span class="visually-hidden">Starts in </span>
+												<strong class="mono" data-countdown={view.deal.starts}>
+													{countdown(view.deal.starts, now.getTime()) ?? "0h 00m"}
+												</strong>
+											</p>
+											<p class="scard__prices">
+												<span class="price">{formatRupiah(view.regular)}</span>
+												<span class="dcard__muted">
+													today, <span class="mono">{formatRupiah(view.dealPrice)}</span> from the start
+												</span>
+											</p>
+											<button class="btn btn--sm scard__remind" type="button" aria-pressed="false" data-remind={`${view.deal.slug}|${view.deal.starts}`} data-name={view.product.name}>
+												<Icon name="calendar" size={16} />
+												<span data-remind-label>Remind me</span>
+											</button>
+										</div>
+										<div class="if-deal-live scard__when">
+											<p class="scard__label mono">Live now</p>
+											<p class="scard__prices">
+												<span class="price dcard__now">{formatRupiah(view.dealPrice)}</span>
+												<span class="price-was">{formatRupiah(view.regular)}</span>
+											</p>
+											<a class="btn btn--primary btn--sm" href={view.path}>
+												View deal <Icon name="arrowRight" size={16} />
+											</a>
+										</div>
+										<div class="if-deal-ended scard__when">
+											<p class="scard__label mono">Ended {formatWib(view.deal.ends)}</p>
+											<p class="scard__prices">
+												<span class="price">{formatRupiah(view.regular)}</span>
+											</p>
+										</div>
+									</div>
+								</li>
+							))}
+						</ul>
+					) : (
+						<div class="state">
+							<span class="state__icon">
+								<Icon name="calendar" />
+							</span>
+							<h3>Nothing announced yet</h3>
+							<p>New deals are listed here at least 7 days before they start.</p>
+						</div>
+					)
+				}
+				<p class="deal-empty" hidden data-section-empty>Nothing starting soon in this category.</p>
+			</section>
+
+			<!-- ended -->
+			<section class="deal-section" aria-labelledby="ended-title" data-deal-section>
+				<div class="section-head">
+					<div>
+						<p class="eyebrow eyebrow--cyan">Recently ended</p>
+						<h2 id="ended-title">Price history stays visible</h2>
+					</div>
+					<p>Ended deals stay listed for 30 days with the normal price they went back to, so you can check what we promised.</p>
+				</div>
+				{
+					ended.length > 0 ? (
+						<ul class="ended-list" role="list">
+							{ended.map((view, index) => (
+								<li class="ended-row" data-cat={view.product.category}>
+									<img src={endedThumbs[index]} alt="" width="56" height="56" loading="lazy" decoding="async" />
+									<div class="ended-row__main">
+										<a href={view.path}>{view.product.name}</a>
+										<span class="mono">{view.deal.title}</span>
+									</div>
+									<p class="ended-row__date">
+										<span class="dcard__muted">Ended</span>
+										<span class="mono">{formatWib(view.deal.ends)}</span>
+									</p>
+									<p class="ended-row__price">
+										<span class="dcard__muted">Normal price</span>
+										<span class="price">{formatRupiah(view.regular)}</span>
+									</p>
+								</li>
+							))}
+						</ul>
+					) : (
+						<p class="deal-empty">No deal has ended in the last 30 days.</p>
+					)
+				}
+				<p class="deal-empty" hidden data-section-empty>No recently ended deals in this category.</p>
+			</section>
+
+			<aside class="notice deals-notice">
+				<Icon name="info" />
+				<p>
+					Deal prices apply to every colour and option listed in the note, while the capped units last. Once the cap is reached the normal price returns, even if the timer
+					is still running. <a href={href("/support/#faq")}>Delivery and returns</a> work exactly as they do at the normal price.
+				</p>
+			</aside>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { toast } from "../../lib/store";
+
+	const REMIND_KEY = "nyala:deal-reminders";
+	const chips = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-deal-filter]"));
+	const status = document.querySelector<HTMLElement>("[data-filter-status]");
+
+	function applyFilter(key: string): void {
+		let shown = 0;
+		chips.forEach((chip) => chip.setAttribute("aria-pressed", String(chip.dataset.dealFilter === key)));
+		document.querySelectorAll<HTMLElement>("[data-deal-section]").forEach((section) => {
+			const items = Array.from(section.querySelectorAll<HTMLElement>("[data-cat]"));
+			let visible = 0;
+			items.forEach((item) => {
+				const match = key === "all" || item.dataset.cat === key;
+				item.hidden = !match;
+				if (match) visible += 1;
+			});
+			shown += visible;
+			const empty = section.querySelector<HTMLElement>("[data-section-empty]");
+			if (empty) empty.hidden = items.length === 0 || visible > 0;
+		});
+		const label = chips.find((chip) => chip.dataset.dealFilter === key)?.firstChild?.textContent?.trim() ?? "All";
+		if (status) status.textContent = `Showing ${shown} deal${shown === 1 ? "" : "s"} in ${label}`;
+	}
+
+	chips.forEach((chip) => chip.addEventListener("click", () => applyFilter(chip.dataset.dealFilter ?? "all")));
+
+	function readReminders(): string[] {
+		try {
+			const list = JSON.parse(localStorage.getItem(REMIND_KEY) ?? "[]") as unknown;
+			return Array.isArray(list) ? list.filter((entry): entry is string => typeof entry === "string") : [];
+		} catch {
+			return [];
+		}
+	}
+
+	function paintReminders(): void {
+		const saved = readReminders();
+		document.querySelectorAll<HTMLButtonElement>("[data-remind]").forEach((button) => {
+			const on = saved.includes(button.dataset.remind ?? "");
+			button.setAttribute("aria-pressed", String(on));
+			const label = button.querySelector("[data-remind-label]");
+			if (label) label.textContent = on ? "Reminder set" : "Remind me";
+		});
+	}
+
+	document.querySelectorAll<HTMLButtonElement>("[data-remind]").forEach((button) => {
+		button.addEventListener("click", () => {
+			const id = button.dataset.remind ?? "";
+			const saved = readReminders();
+			const on = !saved.includes(id);
+			const next = on ? [...saved, id] : saved.filter((entry) => entry !== id);
+			try {
+				localStorage.setItem(REMIND_KEY, JSON.stringify(next));
+			} catch {
+				toast({ title: "Could not save the reminder", body: "Your browser blocked storage for this site.", tone: "error" });
+				return;
+			}
+			paintReminders();
+			toast(
+				on
+					? {
+							title: "Reminder saved on this device",
+							body: `${button.dataset.name ?? "This deal"} is marked here. Reminders stay in this browser only; we do not send emails or notifications.`,
+							tone: "info",
+							icon: "calendar",
+						}
+					: { title: "Reminder removed", body: button.dataset.name ?? "", tone: "info", icon: "calendar" },
+			);
+		});
+	});
+
+	paintReminders();
+</script>
+
+<style>
+	.deals-head__grid {
+		display: grid;
+		gap: var(--s-6);
+		align-items: end;
+	}
+
+	.deals-stats {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1px;
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--line);
+		overflow: hidden;
+	}
+
+	.deals-stats div {
+		display: grid;
+		gap: 4px;
+		padding: var(--s-4);
+		background: var(--surface);
+	}
+
+	.deals-stats dt {
+		font-size: var(--fs-xs);
+		color: var(--text-2);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+
+	.deals-stats dd {
+		font-size: var(--fs-lg);
+		font-weight: 600;
+		color: var(--text);
+	}
+
+	.deals-stats div:first-child dd {
+		color: var(--lime);
+	}
+
+	@media (min-width: 1024px) {
+		.deals-head__grid {
+			grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+		}
+	}
+
+	.rules {
+		border-bottom: 1px solid var(--line);
+		background: var(--bg-raised);
+	}
+
+	.rules__list {
+		display: grid;
+		gap: var(--s-3);
+		padding-block: var(--s-4);
+		list-style: none;
+	}
+
+	.rules__list li {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-3);
+		color: var(--text-2);
+	}
+
+	.rules__list svg {
+		flex: none;
+		margin-top: 3px;
+		color: var(--lime);
+	}
+
+	.rules__list strong {
+		color: var(--text);
+	}
+
+	@media (min-width: 820px) {
+		.rules__list {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--s-6);
+			padding-block: var(--s-5);
+		}
+	}
+
+	.deals-body {
+		padding-bottom: var(--section);
+	}
+
+	.filter-bar {
+		position: sticky;
+		top: var(--header-h);
+		z-index: 5;
+		display: flex;
+		gap: var(--s-2);
+		margin-inline: calc(var(--gutter) * -1);
+		padding: var(--s-3) var(--gutter);
+		overflow-x: auto;
+		scrollbar-width: none;
+		background: linear-gradient(var(--bg) 70%, rgb(10 11 13 / 0));
+	}
+
+	.filter-bar::-webkit-scrollbar {
+		display: none;
+	}
+
+	.filter-bar .chip {
+		flex: none;
+	}
+
+	.chip-count {
+		font-size: var(--fs-xs);
+		color: var(--text-2);
+	}
+
+	.chip[aria-pressed="true"] .chip-count {
+		color: var(--lime);
+	}
+
+	.chip:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
+	}
+
+	.deal-section {
+		padding-top: var(--s-7);
+	}
+
+	.deal-section .section-head h2 {
+		font-size: var(--fs-xl);
+	}
+
+	.live-dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--lime);
+		animation: pulse-dot 1.8s ease-in-out infinite;
+	}
+
+	.deal-section .eyebrow:has(.live-dot)::before {
+		display: none;
+	}
+
+	.deal-empty {
+		padding: var(--s-5);
+		border: 1px dashed var(--line-2);
+		border-radius: var(--r-md);
+		color: var(--text-2);
+		text-align: center;
+	}
+
+	/* live cards */
+	.live-grid {
+		display: grid;
+		gap: var(--s-4);
+		list-style: none;
+	}
+
+	@media (min-width: 640px) {
+		.live-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.live-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--s-5);
+		}
+	}
+
+	.dcard {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--surface);
+		overflow: hidden;
+		transition:
+			border-color var(--dur) var(--ease-out),
+			box-shadow var(--dur) var(--ease-out),
+			transform var(--dur) var(--ease-out);
+	}
+
+	.dcard:hover {
+		border-color: var(--lime-line);
+		box-shadow: 0 0 0 1px rgb(198 255 61 / 0.18), 0 18px 48px rgb(0 0 0 / 0.45);
+		transform: translateY(-2px);
+	}
+
+	.dcard[data-deal-state="ended"] {
+		opacity: 0.7;
+	}
+
+	.dcard__media {
+		position: relative;
+		display: block;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.dcard__media :global(img) {
+		transition: transform 600ms var(--ease-out);
+	}
+
+	.dcard:hover .dcard__media :global(img) {
+		transform: scale(1.04);
+	}
+
+	.dcard__flag {
+		position: absolute;
+		top: 12px;
+		left: 12px;
+	}
+
+	.dcard__body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		gap: var(--s-2);
+		padding: var(--s-4) var(--s-4) var(--s-5);
+	}
+
+	.dcard__title {
+		font-size: var(--fs-xs);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--cyan);
+	}
+
+	.dcard__name {
+		font-size: var(--fs-lg);
+		line-height: 1.2;
+	}
+
+	.dcard__name a {
+		text-decoration: none;
+	}
+
+	.dcard__name a:hover {
+		color: var(--lime);
+	}
+
+	.dcard__brand {
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.dcard__price {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-1) var(--s-3);
+		margin-top: var(--s-2);
+	}
+
+	.dcard__price .price {
+		font-size: var(--fs-xl);
+	}
+
+	.dcard__now {
+		color: var(--lime);
+	}
+
+	.dcard__save {
+		padding: 2px 8px;
+		border-radius: var(--r-pill);
+		background: var(--lime-soft);
+		color: var(--lime);
+		font-size: var(--fs-xs);
+		font-weight: 600;
+	}
+
+	.dcard__muted {
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.dcard__timer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--bg-raised);
+		border: 1px solid var(--line);
+		font-size: var(--fs-sm);
+	}
+
+	.dcard__timer svg {
+		color: var(--lime);
+	}
+
+	.dcard__timer strong {
+		color: var(--lime);
+	}
+
+	.dcard__end {
+		margin-left: auto;
+		color: var(--text-2);
+		font-size: var(--fs-xs);
+	}
+
+	.dcard__timer--ended svg {
+		color: var(--text-2);
+	}
+
+	.dcard__facts {
+		display: grid;
+		gap: 4px;
+		list-style: none;
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.dcard__facts li {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-2);
+	}
+
+	.dcard__facts svg {
+		flex: none;
+		margin-top: 4px;
+		color: var(--text-3);
+	}
+
+	.dcard__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2) var(--s-4);
+		margin-top: auto;
+		padding-top: var(--s-3);
+	}
+
+	.dcard__actions .btn {
+		min-height: 44px;
+	}
+
+	.dcard__actions :global(.btn.is-added) {
+		box-shadow: 0 0 0 4px rgb(198 255 61 / 0.2);
+	}
+
+	/* upcoming cards */
+	.soon-list {
+		display: grid;
+		gap: var(--s-4);
+		list-style: none;
+	}
+
+	.scard {
+		display: grid;
+		grid-template-columns: 96px minmax(0, 1fr);
+		gap: var(--s-4);
+		padding: var(--s-4);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--cyan-line);
+		background:
+			radial-gradient(120% 140% at 100% 0%, rgb(61 220 255 / 0.08), transparent 55%),
+			var(--surface);
+	}
+
+	.scard__media {
+		display: block;
+		border-radius: var(--r-md);
+		overflow: hidden;
+		align-self: start;
+	}
+
+	.scard__body {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+	}
+
+	.scard__note {
+		color: var(--text-2);
+		font-size: var(--fs-sm);
+	}
+
+	.scard__side {
+		grid-column: 1 / -1;
+	}
+
+	.scard__when {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--bg-raised);
+		border: 1px solid var(--line);
+	}
+
+	.scard__label {
+		font-size: var(--fs-xs);
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--cyan);
+	}
+
+	.scard__count strong {
+		font-size: var(--fs-2xl);
+		font-weight: 600;
+		color: var(--text);
+		letter-spacing: -0.02em;
+	}
+
+	.scard__prices {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-1) var(--s-2);
+	}
+
+	.scard__remind[aria-pressed="true"] {
+		--btn-bg: var(--cyan-soft);
+		--btn-line: var(--cyan);
+		color: var(--cyan);
+	}
+
+	.scard__when .btn {
+		min-height: 44px;
+		justify-self: start;
+	}
+
+	@media (min-width: 720px) {
+		.scard {
+			grid-template-columns: 180px minmax(0, 1fr) minmax(260px, 320px);
+			gap: var(--s-5);
+			padding: var(--s-5);
+		}
+		.scard__side {
+			grid-column: auto;
+		}
+	}
+
+	@media (min-width: 720px) and (max-width: 1023px) {
+		.scard {
+			grid-template-columns: 140px minmax(0, 1fr);
+		}
+		.scard__side {
+			grid-column: 1 / -1;
+		}
+	}
+
+	/* ended list */
+	.ended-list {
+		display: grid;
+		list-style: none;
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--bg-raised);
+		overflow: hidden;
+	}
+
+	.ended-row {
+		display: grid;
+		grid-template-columns: 56px minmax(0, 1fr);
+		gap: var(--s-2) var(--s-4);
+		align-items: center;
+		padding: var(--s-4);
+		color: var(--text-2);
+	}
+
+	.ended-row + .ended-row {
+		border-top: 1px solid var(--line);
+	}
+
+	.ended-row img {
+		width: 56px;
+		height: 56px;
+		border-radius: var(--r-sm);
+		filter: grayscale(0.7);
+		opacity: 0.75;
+		grid-row: span 2;
+	}
+
+	.ended-row__main {
+		display: grid;
+		gap: 2px;
+	}
+
+	.ended-row__main a {
+		color: var(--text);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.ended-row__main a:hover {
+		color: var(--lime);
+	}
+
+	.ended-row__main .mono {
+		font-size: var(--fs-xs);
+	}
+
+	.ended-row__date,
+	.ended-row__price {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-2);
+		align-items: baseline;
+		font-size: var(--fs-sm);
+	}
+
+	.ended-row__price .price {
+		color: var(--text);
+	}
+
+	@media (max-width: 719px) {
+		.ended-row__price {
+			grid-column: 2;
+		}
+	}
+
+	@media (min-width: 720px) {
+		.ended-row {
+			grid-template-columns: 56px minmax(0, 1.4fr) minmax(0, 1fr) auto;
+		}
+		.ended-row img {
+			grid-row: auto;
+		}
+		.ended-row__date,
+		.ended-row__price {
+			display: grid;
+			gap: 2px;
+		}
+		.ended-row__price {
+			text-align: right;
+		}
+	}
+
+	.deals-notice {
+		margin-top: var(--s-7);
+	}
+
+	.deals-notice a {
+		color: var(--text);
+	}
+</style>

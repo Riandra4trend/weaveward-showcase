@@ -1,0 +1,245 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { categoryLabel, concernLabel, productBySlug, productPath } from "../data/products";
+import { type Bundle, bundlePrice, bundleValue } from "../data/routines";
+import Icon from "./Icon.astro";
+import Photo from "./Photo.astro";
+
+interface Props {
+	bundle: Bundle;
+	/** The full layout shows the description and every step; compact is for teasers. */
+	variant?: "full" | "compact";
+	level?: "h2" | "h3";
+}
+
+const { bundle, variant = "full", level = "h3" } = Astro.props;
+const price = bundlePrice(bundle);
+const value = bundleValue(bundle);
+const Heading = level;
+---
+
+<article class:list={["bundle", `bundle--${bundle.tone}`, `bundle--${variant}`]} id={variant === "full" ? bundle.slug : undefined}>
+	<div class="bundle__media">
+		<Photo src={bundle.photo} alt={bundle.photoAlt} ratio={variant === "full" ? "4/5" : "16/11"} sizes="(min-width: 1100px) 420px, (min-width: 700px) 45vw, 100vw" widths={[400, 700, 1000]} />
+		<span class="bundle__save">Save {formatRupiah(value - price)}</span>
+	</div>
+	<div class="bundle__body">
+		<p class="bundle__meta">
+			<span class="chip">{concernLabel(bundle.concern)}</span>
+			<span class="bundle__mins"><Icon name="clock" size={16} /> {bundle.minutes} minutes a day</span>
+		</p>
+		<Heading class="bundle__name">{bundle.name}</Heading>
+		<p class="bundle__tagline">{bundle.tagline}</p>
+		{variant === "full" && <p class="bundle__desc">{bundle.description}</p>}
+		<ol class="bundle__steps">
+			{
+				bundle.items.map((slug, index) => {
+					const product = productBySlug(slug);
+					return (
+						<li>
+							<span class="bundle__num">{index + 1}</span>
+							<span>
+								<a href={href(productPath(product))}>{product.name}</a>
+								{variant === "full" && <small>{categoryLabel(product.category)}, {product.sizes[0].label}</small>}
+							</span>
+						</li>
+					);
+				})
+			}
+		</ol>
+		<div class="bundle__foot">
+			<p class="bundle__price price">
+				{formatRupiah(price)} <s>{formatRupiah(value)}</s>
+				<span class="bundle__pct">{bundle.discount}% off, ships free</span>
+			</p>
+			<button class="btn bundle__add" type="button" data-add-bundle={bundle.slug}>
+				<Icon name="bag" /> Add routine
+			</button>
+		</div>
+	</div>
+</article>
+
+<style>
+	.bundle {
+		display: grid;
+		background: var(--blush);
+		border-radius: var(--r-xl);
+		overflow: hidden;
+	}
+
+	.bundle--sage {
+		background: var(--sage-soft);
+	}
+
+	.bundle--sand {
+		background: var(--sand);
+	}
+
+	.bundle--full {
+		grid-template-columns: 1fr;
+	}
+
+	@media (min-width: 760px) {
+		.bundle--full {
+			grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+		}
+
+		.bundle--full .bundle__media :global(.photo) {
+			height: 100%;
+			aspect-ratio: auto !important;
+			min-height: 420px;
+		}
+	}
+
+	.bundle__media {
+		position: relative;
+	}
+
+	.bundle__save {
+		position: absolute;
+		top: var(--s-4);
+		left: var(--s-4);
+		padding: 0.4rem 0.85rem;
+		border-radius: var(--r-pill);
+		background: var(--ink);
+		color: var(--cream);
+		font-size: var(--step--1);
+		font-weight: 500;
+	}
+
+	.bundle__body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+		padding: var(--s-5);
+	}
+
+	@media (min-width: 760px) {
+		.bundle--full .bundle__body {
+			padding: var(--s-7) var(--s-6);
+		}
+	}
+
+	.bundle__meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3);
+	}
+
+	.bundle__meta .chip {
+		background: var(--cream);
+	}
+
+	.bundle__mins {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.bundle__name {
+		font-family: var(--font-display);
+		font-weight: 400;
+		font-size: var(--step-3);
+		line-height: 1.05;
+	}
+
+	.bundle__tagline {
+		font-weight: 500;
+	}
+
+	.bundle__desc {
+		color: var(--muted);
+	}
+
+	.bundle__steps {
+		display: grid;
+		gap: var(--s-2);
+		margin: var(--s-2) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.bundle__steps li {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-3);
+	}
+
+	.bundle__steps a {
+		display: inline-block;
+		padding-block: 3px;
+		text-decoration: none;
+		font-size: var(--step--1);
+		font-weight: 500;
+	}
+
+	.bundle__steps a:hover {
+		text-decoration: underline;
+	}
+
+	.bundle__steps small {
+		display: block;
+		color: var(--muted);
+		font-size: 0.8rem;
+	}
+
+	.bundle__num {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 24px;
+		height: 24px;
+		border-radius: 50%;
+		background: var(--cream);
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+
+	.bundle__foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--s-4);
+		margin-top: auto;
+		padding-top: var(--s-4);
+		border-top: 1px solid rgb(43 32 36 / 0.1);
+	}
+
+	.bundle__price {
+		font-size: var(--step-2);
+		line-height: 1.2;
+	}
+
+	.bundle__price s {
+		font-size: var(--step-0);
+	}
+
+	.bundle__pct {
+		display: block;
+		font-size: var(--step--1);
+		font-weight: 400;
+		color: var(--sage-deep);
+	}
+
+	.bundle--blush .bundle__pct {
+		color: var(--rose);
+	}
+</style>
+
+<script>
+	import { addBundle, catalog } from "../lib/bag";
+	import { openBag, toast } from "../lib/ui";
+
+	document.addEventListener("click", (event) => {
+		const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-add-bundle]");
+		if (!button) return;
+		const slug = button.dataset.addBundle ?? "";
+		addBundle(slug);
+		toast(`${catalog().bundles[slug]?.name ?? "Routine"} added to your bag`);
+		openBag();
+	});
+</script>

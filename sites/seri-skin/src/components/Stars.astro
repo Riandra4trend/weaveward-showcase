@@ -1,0 +1,59 @@
+---
+import Icon from "./Icon.astro";
+
+interface Props {
+	value: number;
+	size?: number;
+	/** Visible review count next to the stars. */
+	count?: number;
+}
+
+const { value, size = 14, count } = Astro.props;
+const label = `Rated ${value.toFixed(1)} out of 5${count !== undefined ? ` from ${count} reviews` : ""}`;
+---
+
+<span class="rating" role="img" aria-label={label}>
+	<span class="rating__stars" style={`--fill: ${(value / 5) * 100}%; --size: ${size}px`} aria-hidden="true">
+		<span class="rating__base">{[1, 2, 3, 4, 5].map(() => <Icon name="star" size={size} />)}</span>
+		<span class="rating__top">{[1, 2, 3, 4, 5].map(() => <Icon name="star" size={size} filled />)}</span>
+	</span>
+	{count !== undefined && <span class="rating__count" aria-hidden="true">{value.toFixed(1)} ({count})</span>}
+</span>
+
+<style>
+	.rating {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+	}
+
+	.rating__stars {
+		position: relative;
+		display: inline-block;
+		line-height: 0;
+	}
+
+	.rating__base,
+	.rating__top {
+		display: inline-flex;
+		gap: 1px;
+	}
+
+	.rating__base {
+		color: var(--line-strong);
+	}
+
+	.rating__top {
+		position: absolute;
+		inset: 0;
+		width: var(--fill);
+		overflow: hidden;
+		color: var(--ink);
+	}
+
+	.rating__count {
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+	}
+</style>

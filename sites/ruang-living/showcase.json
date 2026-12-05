@@ -3,19 +3,128 @@
   "name": "Ruang Living",
   "kind": "site",
   "category": "3D",
-  "tagline": "",
-  "summary": "",
+  "tagline": "Jepara teak craft you can turn, place and plan before it leaves the workshop",
+  "summary": "Ruang Living is a design-led furniture and home store from Jakarta that pairs Jepara teak workshops with modern proportions. Visitors turn every modelled piece in 3D, switch its fabric, place it in their room in AR, lay out their room to scale and check out with white-glove delivery and assembly.",
+  "highlights": [
+    "three.js hero room vignette built from real glTF catalogue models, with contact shadows, camera drift, pointer parallax and hotspots that open product cards",
+    "Product cards that spin their model-viewer 3D model on hover or focus, with posters rendered from the same scene for no-WebGL visitors",
+    "Product stage with orbit and zoom limits, KHR_materials_variants colour swatches, a measured dimensions overlay and View in your room AR",
+    "Top-down room planner with true-size footprints, drag and keyboard moves, rotation, door and walkway clearance warnings, saved in localStorage",
+    "Nine openly licensed Khronos glTF models optimised to WebP textures and served from the site, each credited with author and licence",
+    "Bag, checkout with city-aware white-glove or courier delivery, assembly and delivery dates, and an honest demo confirmation"
+  ],
+  "palette": [
+    { "name": "Warm white", "hex": "#F5F2EC", "role": "Page background" },
+    { "name": "Linen", "hex": "#FBF9F5", "role": "Cards, panels and inputs" },
+    { "name": "Sand", "hex": "#E4DCCF", "role": "Product stages and image placeholders" },
+    { "name": "Clay", "hex": "#C66B4A", "role": "Accent, hero arch, stars and progress" },
+    { "name": "Clay deep", "hex": "#A24E30", "role": "Primary buttons, links and focus rings (AA on warm white)" },
+    { "name": "Olive", "hex": "#6E7351", "role": "Secondary accent, badges and success" },
+    { "name": "Charcoal", "hex": "#232120", "role": "Text, footer and checkout summary" }
+  ],
+  "typography": {
+    "display": "Instrument Serif",
+    "body": "Instrument Sans"
+  },
+  "stack": ["Astro 7", "TypeScript", "CSS custom properties", "three.js", "@google/model-viewer", "GSAP", "glTF Transform", "Astro view transitions"],
   "pages": [
     {
       "key": "home",
       "name": "Home",
       "path": "/",
-      "summary": "",
-      "jsonLd": [
-        "Organization",
-        "WebSite",
-        "WebPage"
-      ]
+      "summary": "A three.js room vignette with hotspots, featured 3D product cards, shop by room, the Jepara craft story, AR and planner tools, a shoppable look and reviews.",
+      "jsonLd": ["FurnitureStore", "WebSite", "SearchAction", "WebPage", "ItemList"],
+      "motion": true,
+      "settleMs": 9000
+    },
+    {
+      "key": "shop",
+      "name": "Shop",
+      "path": "/shop/",
+      "summary": "All fifteen pieces with category tabs, search, a 3D and AR filter, room, material and price filters, sorting and a mobile filter sheet.",
+      "jsonLd": ["FurnitureStore", "WebSite", "CollectionPage", "BreadcrumbList", "ItemList"]
+    },
+    {
+      "key": "category",
+      "name": "Category",
+      "path": "/shop/sofas/",
+      "summary": "One category, here sofas, with the same filters and its own ItemList.",
+      "jsonLd": ["FurnitureStore", "WebSite", "CollectionPage", "BreadcrumbList", "ItemList"]
+    },
+    {
+      "key": "product",
+      "name": "Product with 3D and variants",
+      "path": "/products/sora-curved-velvet-sofa/",
+      "summary": "A large 3D stage with orbit and zoom limits, five velvet variants, dimensions overlay and AR, plus specs, materials, care, delivery and assembly, reviews and related pieces.",
+      "jsonLd": ["FurnitureStore", "WebSite", "ItemPage", "BreadcrumbList", "Product", "Offer", "AggregateRating", "Review", "3DModel", "MediaObject"],
+      "motion": true,
+      "settleMs": 6000
+    },
+    {
+      "key": "product-photo",
+      "name": "Product with photos",
+      "path": "/products/bale-carved-teak-daybed/",
+      "summary": "A photo-led product page for a piece without a 3D model, with the same buy box, specs and reviews.",
+      "jsonLd": ["FurnitureStore", "WebSite", "ItemPage", "BreadcrumbList", "Product", "Offer", "AggregateRating", "Review"]
+    },
+    {
+      "key": "planner",
+      "name": "Room planner",
+      "path": "/room-planner/",
+      "summary": "A top-down planner: room size in centimetres, true-size draggable footprints, rotation, door and walkway warnings, saved locally and added to the bag in one click.",
+      "jsonLd": ["FurnitureStore", "WebSite", "WebPage", "BreadcrumbList"]
+    },
+    {
+      "key": "inspiration",
+      "name": "Shop the look",
+      "path": "/inspiration/",
+      "summary": "Four styled rooms with hotspots that open the matching pieces, colour palettes and product lists.",
+      "jsonLd": ["FurnitureStore", "WebSite", "CollectionPage", "BreadcrumbList", "ItemList"]
+    },
+    {
+      "key": "cart",
+      "name": "Bag",
+      "path": "/cart/",
+      "summary": "Bag lines with colour and quantity changes, remove with undo, a free-delivery progress bar and a designed empty state.",
+      "jsonLd": ["FurnitureStore", "WebSite", "WebPage", "BreadcrumbList"],
+      "setup": "localStorage.setItem('ruang-cart-v1', JSON.stringify([{slug:'sora-curved-velvet-sofa',variant:'Champagne',qty:1},{slug:'awan-tufted-silk-pouf',qty:2},{slug:'lentera-rattan-pendant',qty:1}])); window.dispatchEvent(new CustomEvent('cart:change'))"
+    },
+    {
+      "key": "checkout",
+      "name": "Checkout",
+      "path": "/checkout/",
+      "summary": "Contact and address with validation, city-aware white-glove or courier delivery, assembly, delivery date and payment by QRIS, virtual account, e-wallet or card.",
+      "jsonLd": ["FurnitureStore", "WebSite", "CheckoutPage", "BreadcrumbList"],
+      "setup": "localStorage.setItem('ruang-cart-v1', JSON.stringify([{slug:'sora-curved-velvet-sofa',variant:'Champagne',qty:1},{slug:'awan-tufted-silk-pouf',qty:2}])); window.dispatchEvent(new CustomEvent('cart:change'))"
+    },
+    {
+      "key": "confirmation",
+      "name": "Order confirmation",
+      "path": "/checkout/confirmation/",
+      "summary": "The demo order summary with payment, workshop, delivery and assembly steps, stating plainly that nothing was ordered or paid.",
+      "jsonLd": ["FurnitureStore", "WebSite", "WebPage", "BreadcrumbList"],
+      "setup": "localStorage.setItem('ruang-last-order', JSON.stringify({number:'RL-20261206-4821',placedAt:'2026-12-06T10:00:00.000Z',name:'Nadia Putri',email:'nadia@email.example',phone:'0812 3456 7890',address:'Jl. Kemang Timur No. 7, Bangka',city:'Jakarta',postalCode:'12730',deliveryLabel:'White-glove delivery',deliveryDate:'2027-01-08',payment:'Bank virtual account',lines:[{name:'Sora Curved Velvet Sofa',variant:'Champagne',qty:1,price:18900000,image:document.querySelector('link[rel=icon]').href,photo:false,url:'../../products/sora-curved-velvet-sofa/',assembly:true}],subtotal:18900000,delivery:0,assembly:150000,total:19050000})); document.dispatchEvent(new Event('order:refresh'))"
+    },
+    {
+      "key": "about",
+      "name": "About",
+      "path": "/about/",
+      "summary": "The Jepara workshop story, numbers, the five-step making process, why the store is built around 3D, and the Kemang showroom.",
+      "jsonLd": ["FurnitureStore", "WebSite", "AboutPage", "BreadcrumbList"]
+    },
+    {
+      "key": "faq",
+      "name": "FAQ",
+      "path": "/faq/",
+      "summary": "Grouped answers on 3D and AR, delivery and assembly, returns and warranty, payment and teak care.",
+      "jsonLd": ["FurnitureStore", "WebSite", "WebPage", "BreadcrumbList", "FAQPage"]
+    },
+    {
+      "key": "credits",
+      "name": "Credits",
+      "path": "/credits/",
+      "summary": "Author, owner, licence and source for every glTF model, plus every Pexels photograph and the fonts and libraries used.",
+      "jsonLd": ["FurnitureStore", "WebSite", "WebPage", "BreadcrumbList"]
     }
   ]
 }

@@ -1,0 +1,717 @@
+---
+import { href } from "@showcase/seo";
+import { searchSuggestions } from "../data/catalog";
+import { DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT, formatDay, nightsBetween } from "../lib/pricing";
+import Icon from "./Icon.astro";
+
+interface Props {
+	/** "hero" is the large home search; "compact" sits on top of results; "stay" changes dates on a hotel page. */
+	variant?: "hero" | "compact" | "stay";
+	id: string;
+	/** Prefills the destination box, for example on a destination guide. */
+	initial?: { q: string; region: string; area?: string };
+	/** On a hotel page the bar only changes dates and guests for this hotel. */
+	hotel?: string;
+}
+
+const { variant = "hero", id, initial, hotel } = Astro.props;
+const suggestions = searchSuggestions();
+const nights = nightsBetween(DEFAULT_CHECK_IN, DEFAULT_CHECK_OUT);
+const counters = [
+	{ key: "adults", label: "Adults", hint: "Age 13 or over", min: 1, max: 16, value: 2 },
+	{ key: "children", label: "Children", hint: "Age 0 to 12, half price breakfast", min: 0, max: 8, value: 0 },
+	{ key: "rooms", label: "Rooms", hint: "We spread guests across rooms", min: 1, max: 8, value: 1 },
+];
+---
+
+<form
+	class:list={["sb", `sb-${variant}`]}
+	action={hotel ? href(`/hotels/${hotel}/`) : href("/search/")}
+	method="get"
+	role="search"
+	aria-label={hotel ? "Change dates and guests" : "Search hotels"}
+	data-search-bar
+	data-sb-id={id}
+	data-hotel={hotel}
+	data-initial={initial ? JSON.stringify(initial) : undefined}
+>
+	{
+		variant === "compact" && (
+			<button type="button" class="sb-summary" aria-expanded="false" aria-controls={`${id}-fields`} data-sb-summary>
+				<Icon name="search" size={20} />
+				<span class="sb-summary-text">
+					<strong data-summary-where>{initial?.q || "All destinations"}</strong>
+					<span data-summary-when>
+						{formatDay(DEFAULT_CHECK_IN)} to {formatDay(DEFAULT_CHECK_OUT)}, 2 guests
+					</span>
+				</span>
+				<span class="sb-summary-edit">Edit</span>
+			</button>
+		)
+	}
+	<div class="sb-fields" id={`${id}-fields`}>
+		{!hotel && <div class="sb-field sb-dest">
+			<label class="sb-label" for={`${id}-q`}>Where to?</label>
+			<div class="sb-control sb-input-wrap">
+				<Icon name="pin" size={20} class="sb-icon" />
+				<input
+					id={`${id}-q`}
+					name="q"
+					type="text"
+					class="sb-input"
+					placeholder="City, area or hotel name"
+					autocomplete="off"
+					spellcheck="false"
+					role="combobox"
+					aria-autocomplete="list"
+					aria-expanded="false"
+					aria-controls={`${id}-list`}
+					value={initial?.q ?? ""}
+					data-sb-q
+				/>
+				<button type="button" class="sb-clear" aria-label="Clear destination" data-sb-clear hidden><Icon name="x" size={16} /></button>
+			</div>
+			<div class="sb-pop sb-suggest" id={`${id}-list`} role="listbox" aria-label="Suggestions" hidden data-sb-list></div>
+		</div>}
+
+		<div class="sb-field sb-dates">
+			<span class="sb-label" id={`${id}-dates-label`}>Check-in and check-out</span>
+			<button
+				type="button"
+				class="sb-control sb-trigger"
+				aria-haspopup="dialog"
+				aria-expanded="false"
+				aria-controls={`${id}-cal`}
+				aria-describedby={`${id}-dates-label`}
+				data-sb-dates
+			>
+				<Icon name="calendar" size={20} class="sb-icon" />
+				<span class="sb-value" data-dates-text>{formatDay(DEFAULT_CHECK_IN)} to {formatDay(DEFAULT_CHECK_OUT)}</span>
+				<span class="sb-nights" data-nights-text>{nights} nights</span>
+			</button>
+			<div class="sb-pop sb-cal" id={`${id}-cal`} role="dialog" aria-label="Choose your dates" hidden data-sb-cal>
+				<div class="cal-head">
+					<p class="cal-title" data-cal-status>Select your check-in date</p>
+					<button type="button" class="icon-btn cal-close" aria-label="Close calendar" data-cal-close><Icon name="x" size={20} /></button>
+				</div>
+				<div class="cal-nav">
+					<button type="button" class="icon-btn" aria-label="Previous month" data-cal-prev><Icon name="chevron-left" size={20} /></button>
+					<button type="button" class="icon-btn" aria-label="Next month" data-cal-next><Icon name="chevron-right" size={20} /></button>
+				</div>
+				<div class="cal-months" data-cal-months></div>
+				<div class="cal-foot">
+					<p data-cal-summary aria-live="polite"></p>
+					<div class="cal-actions">
+						<button type="button" class="link-btn" data-cal-reset>Reset</button>
+						<button type="button" class="btn btn-sm" data-cal-done>Done</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="sb-field sb-guests">
+			<span class="sb-label" id={`${id}-guests-label`}>Guests</span>
+			<button
+				type="button"
+				class="sb-control sb-trigger"
+				aria-haspopup="dialog"
+				aria-expanded="false"
+				aria-controls={`${id}-guests`}
+				aria-describedby={`${id}-guests-label`}
+				data-sb-guests
+			>
+				<Icon name="users" size={20} class="sb-icon" />
+				<span class="sb-value" data-guests-text>2 guests, 1 room</span>
+			</button>
+			<div class="sb-pop sb-guest-pop" id={`${id}-guests`} role="dialog" aria-label="Guests and rooms" hidden data-sb-guest-pop>
+				{
+					counters.map((counter) => (
+						<div class="counter" data-counter={counter.key} data-min={counter.min} data-max={counter.max}>
+							<div>
+								<p class="counter-label" id={`${id}-${counter.key}-label`}>
+									{counter.label}
+								</p>
+								<p class="counter-hint">{counter.hint}</p>
+							</div>
+							<div class="counter-ctrl">
+								<button type="button" class="icon-btn" data-step="-1" aria-label={`Fewer ${counter.label.toLowerCase()}`}>
+									<Icon name="minus" size={18} />
+								</button>
+								<output aria-labelledby={`${id}-${counter.key}-label`} aria-live="polite" data-counter-value>
+									{counter.value}
+								</output>
+								<button type="button" class="icon-btn" data-step="1" aria-label={`More ${counter.label.toLowerCase()}`}>
+									<Icon name="plus" size={18} />
+								</button>
+							</div>
+						</div>
+					))
+				}
+				<button type="button" class="btn btn-sm btn-block" data-guests-done>Done</button>
+			</div>
+		</div>
+
+		<input type="hidden" name="region" value={initial?.region ?? ""} data-sb-region />
+		<input type="hidden" name="area" value={initial?.area ?? ""} data-sb-area />
+		<input type="hidden" name="in" value={DEFAULT_CHECK_IN} data-sb-in />
+		<input type="hidden" name="out" value={DEFAULT_CHECK_OUT} data-sb-out />
+		<input type="hidden" name="adults" value="2" data-sb-adults />
+		<input type="hidden" name="children" value="0" data-sb-children />
+		<input type="hidden" name="rooms" value="1" data-sb-rooms />
+
+		<button class="btn btn-cta sb-submit" type="submit">
+			<Icon name="search" size={20} />
+			<span>{hotel ? "Update prices" : "Search"}</span>
+		</button>
+	</div>
+	<script type="application/json" data-sb-suggestions set:html={JSON.stringify(suggestions)} />
+</form>
+
+<style>
+	.sb {
+		position: relative;
+		z-index: 20;
+		background: var(--white);
+		border-radius: var(--r-xl);
+		box-shadow: var(--e-3);
+		border: 1px solid var(--line);
+	}
+	.sb-fields {
+		display: grid;
+		grid-template-columns: 1.35fr 1.2fr 1fr auto;
+		align-items: stretch;
+		padding: var(--s-2);
+		gap: 0;
+	}
+	.sb-field {
+		position: relative;
+		display: grid;
+		align-content: center;
+		padding: var(--s-2) var(--s-4);
+		border-radius: var(--r-lg);
+		min-width: 0;
+		transition: background-color var(--d-fast) var(--ease-out);
+	}
+	.sb-field + .sb-field::before {
+		content: "";
+		position: absolute;
+		left: 0;
+		top: 22%;
+		bottom: 22%;
+		width: 1px;
+		background: var(--line-strong);
+	}
+	.sb-field:hover,
+	.sb-field:focus-within {
+		background: var(--sand-100);
+	}
+	.sb-field:hover + .sb-field::before,
+	.sb-field:hover::before,
+	.sb-field:focus-within::before,
+	.sb-field:focus-within + .sb-field::before {
+		opacity: 0;
+	}
+	.sb-label {
+		font-size: var(--step--1);
+		font-weight: 650;
+		color: var(--ink-900);
+		padding-left: calc(20px + var(--s-3));
+	}
+	.sb-control {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 2.75rem;
+		min-width: 0;
+		background: none;
+		border: 0;
+		padding: 0;
+		text-align: left;
+		color: var(--ink-900);
+		border-radius: var(--r-sm);
+	}
+	.sb-control :global(.sb-icon) {
+		color: var(--teal-700);
+	}
+	.sb-input {
+		flex: 1;
+		min-width: 0;
+		border: 0;
+		background: none;
+		font-size: 1.0625rem;
+		font-weight: 560;
+		padding: 0.25rem 0;
+		outline: none;
+	}
+	.sb-input::placeholder {
+		color: var(--ink-600);
+		font-weight: 450;
+	}
+	.sb-input-wrap:focus-within {
+		box-shadow: 0 2px 0 var(--teal-600);
+		border-radius: 0;
+	}
+	.sb-clear {
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border-radius: 50%;
+		border: 0;
+		background: var(--sand-200);
+		color: var(--ink-700);
+	}
+	.sb-clear[hidden] {
+		display: none;
+	}
+	.sb-value {
+		font-weight: 560;
+		font-size: 1.0625rem;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.sb-nights {
+		margin-left: auto;
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--teal-700);
+		background: var(--teal-50);
+		padding: 0.1rem 0.5rem;
+		border-radius: var(--r-pill);
+		white-space: nowrap;
+	}
+	.sb-submit {
+		align-self: center;
+		min-height: 3.5rem;
+		padding-inline: 1.75rem;
+		margin-left: var(--s-2);
+		font-size: var(--step-1);
+	}
+
+	/* popovers */
+	.sb-pop {
+		position: absolute;
+		top: calc(100% + 0.75rem);
+		left: 0;
+		z-index: 40;
+		background: var(--white);
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		box-shadow: var(--e-3);
+		animation: pop-in var(--d-med) var(--ease-out);
+	}
+	.sb-pop[hidden] {
+		display: none;
+	}
+	.sb-suggest {
+		width: min(26rem, 92vw);
+		padding: var(--s-2);
+		max-height: 26rem;
+		overflow-y: auto;
+	}
+	.sb-suggest :global(.sg-group) {
+		margin: var(--s-3) var(--s-3) var(--s-1);
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+	.sb-suggest :global(.sg-opt) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-2) var(--s-3);
+		min-height: 3.25rem;
+		border-radius: var(--r-md);
+		cursor: pointer;
+	}
+	.sb-suggest :global(.sg-opt[aria-selected="true"]),
+	.sb-suggest :global(.sg-opt:hover) {
+		background: var(--teal-50);
+	}
+	.sb-suggest :global(.sg-ico) {
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: var(--r-sm);
+		background: var(--sand-100);
+		color: var(--teal-700);
+		flex: none;
+	}
+	.sb-suggest :global(.sg-text) {
+		display: grid;
+		line-height: 1.3;
+		min-width: 0;
+	}
+	.sb-suggest :global(.sg-text strong) {
+		font-weight: 620;
+	}
+	.sb-suggest :global(.sg-text mark) {
+		background: none;
+		color: var(--teal-700);
+		font-weight: 760;
+	}
+	.sb-suggest :global(.sg-text span) {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.sb-suggest :global(.sg-count) {
+		margin-left: auto;
+		font-size: var(--step--1);
+		color: var(--muted);
+		white-space: nowrap;
+	}
+	.sb-suggest :global(.sg-empty) {
+		padding: var(--s-4);
+		color: var(--text-2);
+	}
+
+	.sb-cal {
+		width: 44rem;
+		padding: var(--s-5);
+		left: 50%;
+		transform: translateX(-35%);
+	}
+	.cal-head {
+		display: none;
+	}
+	.cal-nav {
+		position: absolute;
+		left: var(--s-4);
+		right: var(--s-4);
+		top: var(--s-4);
+		display: flex;
+		justify-content: space-between;
+		pointer-events: none;
+	}
+	.cal-nav button {
+		pointer-events: auto;
+		width: 2.5rem;
+		height: 2.5rem;
+	}
+	.cal-nav button[disabled] {
+		opacity: 0.35;
+		cursor: not-allowed;
+	}
+	.cal-months {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-6);
+	}
+	.cal-months :global(.cal-month h3) {
+		text-align: center;
+		font-size: var(--step-0);
+		min-height: 2.5rem;
+		display: grid;
+		place-items: center;
+		margin-bottom: var(--s-2);
+	}
+	.cal-months :global(.cal-grid) {
+		display: grid;
+		grid-template-columns: repeat(7, 1fr);
+		row-gap: 2px;
+	}
+	.cal-months :global(.cal-dow) {
+		text-align: center;
+		font-size: 0.75rem;
+		font-weight: 650;
+		color: var(--muted);
+		padding-bottom: var(--s-2);
+	}
+	.cal-months :global(.cal-day) {
+		position: relative;
+		height: 2.75rem;
+		border: 0;
+		background: none;
+		font-weight: 560;
+		font-variant-numeric: tabular-nums;
+		color: var(--ink-900);
+		border-radius: 0;
+		z-index: 0;
+	}
+	.cal-months :global(.cal-day::after) {
+		content: "";
+		position: absolute;
+		inset: 1px;
+		border-radius: var(--r-pill);
+		z-index: -1;
+		transition: background-color var(--d-fast) var(--ease-out);
+	}
+	.cal-months :global(.cal-day:hover:not([disabled])::after) {
+		background: var(--teal-50);
+		box-shadow: inset 0 0 0 1.5px var(--teal-500);
+	}
+	.cal-months :global(.cal-day[disabled]) {
+		color: #a9b5bb;
+		cursor: not-allowed;
+		text-decoration: line-through;
+		text-decoration-color: transparent;
+	}
+	.cal-months :global(.cal-day.in-range) {
+		background: var(--teal-50);
+	}
+	.cal-months :global(.cal-day.is-start),
+	.cal-months :global(.cal-day.is-end) {
+		color: var(--white);
+	}
+	.cal-months :global(.cal-day.is-start::after),
+	.cal-months :global(.cal-day.is-end::after) {
+		background: var(--teal-700);
+	}
+	.cal-months :global(.cal-day.is-start.has-end) {
+		background: linear-gradient(90deg, transparent 50%, var(--teal-50) 50%);
+	}
+	.cal-months :global(.cal-day.is-end) {
+		background: linear-gradient(90deg, var(--teal-50) 50%, transparent 50%);
+	}
+	.cal-months :global(.cal-day.is-today) {
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+	.cal-foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-4);
+		margin-top: var(--s-4);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+	}
+	.cal-foot p {
+		font-weight: 600;
+		color: var(--ink-900);
+	}
+	.cal-actions {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+	}
+
+	.sb-guest-pop {
+		right: 0;
+		left: auto;
+		width: 22rem;
+		padding: var(--s-4) var(--s-5) var(--s-5);
+		display: grid;
+		gap: var(--s-2);
+	}
+	.counter {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-4);
+		padding-block: var(--s-3);
+		border-bottom: 1px solid var(--line);
+	}
+	.counter-label {
+		font-weight: 620;
+	}
+	.counter-hint {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.counter-ctrl {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.counter-ctrl output {
+		min-width: 1.5rem;
+		text-align: center;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.counter-ctrl button[disabled] {
+		opacity: 0.35;
+		cursor: not-allowed;
+	}
+	.sb-guest-pop [data-guests-done] {
+		margin-top: var(--s-3);
+	}
+
+	.sb-summary {
+		display: none;
+	}
+
+	/* compact variant */
+	.sb-stay {
+		box-shadow: none;
+		border-radius: var(--r-lg);
+	}
+	.sb-stay .sb-fields {
+		grid-template-columns: 1.3fr 1fr auto;
+		padding: var(--s-1);
+	}
+	.sb-stay .sb-submit {
+		min-height: 3rem;
+		font-size: var(--step-0);
+	}
+	.sb-compact {
+		border-radius: var(--r-lg);
+		box-shadow: var(--e-2);
+	}
+	.sb-compact .sb-fields {
+		padding: var(--s-1);
+	}
+	.sb-compact .sb-field {
+		padding: var(--s-1) var(--s-4);
+	}
+	.sb-compact .sb-submit {
+		min-height: 3rem;
+		font-size: var(--step-0);
+	}
+
+	@media (max-width: 1100px) {
+		.sb-cal {
+			transform: translateX(-50%);
+			width: min(44rem, calc(100vw - 2rem));
+		}
+	}
+
+	@media (max-width: 900px) {
+		.sb-fields {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--s-1);
+		}
+		.sb-dest {
+			grid-column: 1 / -1;
+		}
+		.sb-field + .sb-field::before {
+			display: none;
+		}
+		.sb-dates::before {
+			display: none;
+		}
+		.sb-field {
+			border: 1px solid var(--line);
+			background: var(--sand-50);
+			padding: var(--s-2) var(--s-4);
+		}
+		.sb-submit {
+			grid-column: 1 / -1;
+			margin: var(--s-1) 0 0;
+			width: 100%;
+		}
+		.sb-cal {
+			left: 0;
+			transform: none;
+		}
+		.sb-compact .sb-summary {
+			display: flex;
+		}
+		.sb-compact .sb-fields {
+			display: none;
+			padding: 0 var(--s-2) var(--s-2);
+		}
+		.sb-compact.is-expanded .sb-fields {
+			display: grid;
+		}
+		.sb-summary {
+			align-items: center;
+			gap: var(--s-3);
+			width: 100%;
+			min-height: 3.5rem;
+			padding: var(--s-2) var(--s-4);
+			border: 0;
+			background: none;
+			text-align: left;
+			color: var(--teal-700);
+			border-radius: var(--r-lg);
+		}
+		.sb-summary-text {
+			display: grid;
+			flex: 1;
+			min-width: 0;
+			line-height: 1.3;
+			color: var(--ink-900);
+		}
+		.sb-summary-text strong {
+			font-weight: 650;
+		}
+		.sb-summary-text span {
+			font-size: var(--step--1);
+			color: var(--muted);
+			white-space: nowrap;
+			overflow: hidden;
+			text-overflow: ellipsis;
+		}
+		.sb-summary-edit {
+			font-weight: 650;
+			font-size: var(--step--1);
+			padding: 0.35rem 0.8rem;
+			border-radius: var(--r-pill);
+			background: var(--teal-50);
+		}
+	}
+
+	@media (max-width: 640px) {
+		.sb-fields {
+			grid-template-columns: 1fr;
+		}
+		.sb {
+			border-radius: var(--r-lg);
+		}
+		/* popovers become bottom sheets on phones */
+		.sb-cal,
+		.sb-guest-pop {
+			position: fixed;
+			inset: auto 0 0 0;
+			top: auto;
+			width: 100%;
+			max-height: 88dvh;
+			overflow-y: auto;
+			border-radius: var(--r-xl) var(--r-xl) 0 0;
+			transform: none;
+			padding: var(--s-4) var(--s-4) max(var(--s-4), env(safe-area-inset-bottom));
+			box-shadow: 0 -12px 48px rgb(5 37 53 / 0.35);
+			animation: sheet-up var(--d-slow) var(--ease-out);
+			z-index: 90;
+		}
+		.cal-head {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			margin-bottom: var(--s-2);
+		}
+		.cal-title {
+			font-weight: 650;
+			font-size: var(--step-1);
+		}
+		.cal-nav {
+			top: 4.4rem;
+		}
+		.cal-months {
+			grid-template-columns: 1fr;
+		}
+		.cal-months :global(.cal-month + .cal-month) {
+			display: none;
+		}
+		.cal-foot {
+			position: sticky;
+			bottom: calc(-1 * var(--s-4));
+			background: var(--white);
+			flex-wrap: wrap;
+		}
+		.sb-suggest {
+			width: 100%;
+		}
+	}
+	@media (max-width: 900px) {
+		.sb-stay .sb-fields {
+			grid-template-columns: 1fr 1fr;
+			padding: var(--s-2);
+		}
+	}
+	@media (max-width: 640px) {
+		.sb-stay .sb-fields {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>
+
+<script>
+	import "../scripts/search-bar";
+</script>

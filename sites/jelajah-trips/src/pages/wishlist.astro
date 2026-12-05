@@ -1,0 +1,328 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import { EXPERIENCES } from "../data/experiences";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { clientTrips } from "../lib/catalog";
+
+const path = "/wishlist/";
+const title = "Saved Trips";
+const description = "The Jelajah trips you saved on this device, with today's prices and next open dates. Send them to the trip planner to arrange them into days.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Saved trips", path },
+];
+const trips = await clientTrips();
+const suggestions = ["komodo-padar-speedboat-day", "bromo-sunrise-jeep", "ubud-downhill-cycling"];
+const jsonLd = [webPageNode({ path, name: `${title} | Jelajah Trips`, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<main id="main" class="wrap page">
+		<Breadcrumbs crumbs={crumbs} />
+		<header class="head">
+			<div>
+				<h1>Saved trips</h1>
+				<p class="lede" data-lede>Trips you save are kept on this device. Nothing is booked until you check out.</p>
+			</div>
+			<a class="btn btn--sun" href={href("/planner/")} data-to-planner hidden><Icon name="route" />Plan these into days</a>
+		</header>
+
+		<div class="loading" data-loading aria-hidden="true">
+			{Array.from({ length: 3 }, () => <div class="skel-row"><span class="skeleton s-img" /><span class="skel-lines"><span class="skeleton s-l1" /><span class="skeleton s-l2" /></span></div>)}
+		</div>
+
+		<ul class="list" data-list hidden></ul>
+
+		<div class="empty" data-empty hidden>
+			<svg class="empty-art" viewBox="0 0 120 120" aria-hidden="true">
+				<circle cx="60" cy="60" r="56" fill="#ede3d1"></circle>
+				<path d="M60 88s-26-15-26-34a14 14 0 0 1 26-7 14 14 0 0 1 26 7c0 19-26 34-26 34Z" fill="#fde3d2" stroke="#123d2e" stroke-width="4" stroke-linejoin="round"></path>
+				<path d="M14 98c18-10 30-8 46-2s30 4 46-6" fill="none" stroke="#f26b1d" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 8"></path>
+			</svg>
+			<h2>Nothing saved yet</h2>
+			<p>Tap the heart on any trip to keep it here. When you have two or more, the planner lays them out in days and checks the travel time between them.</p>
+			<div class="actions">
+				<a class="btn btn--sun" href={href("/experiences/")}>Browse experiences</a>
+				<button class="btn btn--ghost" type="button" data-sample>Save three popular trips</button>
+			</div>
+		</div>
+	</main>
+	<script type="application/json" id="trip-data" set:html={JSON.stringify(trips)} />
+	<script type="application/json" id="sample-data" set:html={JSON.stringify(suggestions.filter((slug) => EXPERIENCES.some((item) => item.slug === slug)))} />
+</BaseLayout>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import { formatDate, nextOpenDate } from "../lib/availability";
+	import { readTrips } from "../lib/client-trip";
+	import { CHANGE_EVENT, escapeHtml, KEYS, savedSlugs, toast, toggleSaved, writeJson } from "../lib/store";
+	import { iconSvg } from "../data/icons";
+
+	const trips = new Map(readTrips().map((trip) => [trip.slug, trip]));
+	const list = document.querySelector<HTMLUListElement>("[data-list]")!;
+	const empty = document.querySelector<HTMLElement>("[data-empty]")!;
+	const loading = document.querySelector<HTMLElement>("[data-loading]")!;
+	const toPlanner = document.querySelector<HTMLElement>("[data-to-planner]")!;
+	const lede = document.querySelector<HTMLElement>("[data-lede]")!;
+
+	function render(): void {
+		const saved = savedSlugs().filter((slug) => trips.has(slug));
+		loading.remove();
+		empty.hidden = saved.length > 0;
+		list.hidden = saved.length === 0;
+		toPlanner.hidden = saved.length === 0;
+		lede.textContent = saved.length
+			? `${saved.length} ${saved.length === 1 ? "trip" : "trips"} saved on this device. Prices are per adult with every fee included.`
+			: "Trips you save are kept on this device. Nothing is booked until you check out.";
+		list.innerHTML = saved
+			.map((slug) => {
+				const trip = trips.get(slug)!;
+				const next = nextOpenDate(trip);
+				const seats = next ? Math.max(...next.slots.map((slot) => slot.seatsLeft)) : 0;
+				return `<li class="row" data-slug="${slug}">
+					<img src="${trip.image}" alt="${escapeHtml(trip.imageAlt)}" width="720" height="540" loading="lazy" />
+					<div class="info">
+						<p class="where">${iconSvg("pin")}${escapeHtml(trip.destinationName)} · ${escapeHtml(trip.durationLabel)}</p>
+						<h2><a href="${trip.url}">${escapeHtml(trip.title)}</a></h2>
+						<p class="next">${iconSvg("calendar")}${next ? `Next open: ${formatDate(next.date, false)}, ${seats} ${seats === 1 ? "seat" : "seats"} left` : "No open dates in the next six months"}</p>
+						<p class="tags">${trip.freeCancelHours ? `<span class="chip">${iconSvg("shield")}Free cancellation</span>` : ""}<span class="chip">${iconSvg("star")}${trip.rating}</span></p>
+					</div>
+					<div class="side">
+						<p class="price">${formatRupiah(trip.price.adult)}<small>per adult</small></p>
+						<a class="btn btn--sm" href="${trip.url}#availability">Check dates</a>
+						<button type="button" class="remove" data-remove="${slug}">${iconSvg("trash")}Remove</button>
+					</div>
+				</li>`;
+			})
+			.join("");
+	}
+
+	list.addEventListener("click", (event) => {
+		const button = (event.target as Element).closest<HTMLButtonElement>("[data-remove]");
+		if (!button) return;
+		const slug = button.dataset.remove!;
+		const row = button.closest<HTMLElement>(".row");
+		row?.classList.add("is-leaving");
+		window.setTimeout(() => {
+			toggleSaved(slug);
+			toast(`${trips.get(slug)?.title ?? "Trip"} removed`);
+		}, 220);
+	});
+
+	document.querySelector("[data-sample]")?.addEventListener("click", () => {
+		const sample = JSON.parse(document.getElementById("sample-data")?.textContent ?? "[]") as string[];
+		writeJson(KEYS.saved, Array.from(new Set([...savedSlugs(), ...sample])));
+		toast("Three trips saved");
+	});
+
+	window.addEventListener(CHANGE_EVENT, render);
+	render();
+</script>
+
+<style>
+	.page {
+		padding-top: var(--s-5);
+	}
+
+	.head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--s-4);
+		margin: var(--s-4) 0 var(--s-6);
+	}
+
+	.lede {
+		margin-top: var(--s-3);
+	}
+
+	.list,
+	.loading {
+		display: grid;
+		gap: var(--s-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.skel-row {
+		display: grid;
+		grid-template-columns: 220px 1fr;
+		gap: var(--s-5);
+		padding: var(--s-3);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+	}
+
+	.s-img {
+		height: 150px;
+	}
+
+	.skel-lines {
+		display: grid;
+		align-content: center;
+		gap: var(--s-3);
+	}
+
+	.s-l1 {
+		height: 28px;
+		width: 70%;
+	}
+
+	.s-l2 {
+		height: 18px;
+		width: 45%;
+	}
+
+	.list :global(.row) {
+		display: grid;
+		grid-template-columns: 220px 1fr auto;
+		gap: var(--s-5);
+		align-items: center;
+		padding: var(--s-3);
+		border-radius: var(--r-lg);
+		background: var(--sand-50);
+		border: 1px solid var(--line);
+		transition:
+			opacity var(--base) var(--ease-out),
+			transform var(--base) var(--ease-out);
+	}
+
+	.list :global(.row.is-leaving) {
+		opacity: 0;
+		transform: translateX(24px);
+	}
+
+	.list :global(img) {
+		width: 100%;
+		height: 150px;
+		object-fit: cover;
+		border-radius: calc(var(--r-lg) - 6px) calc(var(--r-lg) - 6px) calc(var(--r-lg) - 6px) 48px;
+	}
+
+	.list :global(.info) {
+		display: grid;
+		gap: 6px;
+	}
+
+	.list :global(.where),
+	.list :global(.next) {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	.list :global(.next) {
+		color: var(--jungle-500);
+		font-weight: 600;
+	}
+
+	.list :global(.where svg),
+	.list :global(.next svg) {
+		width: 16px;
+		height: 16px;
+	}
+
+	.list :global(h2) {
+		font-size: var(--step-2);
+	}
+
+	.list :global(h2 a) {
+		color: var(--jungle-900);
+		text-decoration: none;
+	}
+
+	.list :global(h2 a:hover) {
+		text-decoration: underline;
+		text-decoration-color: var(--sunrise);
+	}
+
+	.list :global(.tags) {
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.list :global(.side) {
+		display: grid;
+		justify-items: end;
+		gap: var(--s-2);
+		padding-right: var(--s-3);
+	}
+
+	.list :global(.price) {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-weight: 750;
+		text-align: right;
+		color: var(--jungle-900);
+	}
+
+	.list :global(.price small) {
+		display: block;
+		font-family: var(--font-body);
+		font-size: 0.875rem;
+		font-weight: 500;
+		color: var(--muted);
+	}
+
+	.list :global(.remove) {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 44px;
+		padding: 0 var(--s-2);
+		border: 0;
+		background: none;
+		color: var(--danger);
+		font-weight: 600;
+	}
+
+	.list :global(.remove:hover) {
+		text-decoration: underline;
+	}
+
+	.list :global(.remove svg) {
+		width: 18px;
+		height: 18px;
+	}
+
+	@media (max-width: 743px) {
+		.list :global(.row) {
+			grid-template-columns: 1fr;
+			gap: var(--s-3);
+		}
+
+		.list :global(img) {
+			height: 190px;
+		}
+
+		.list :global(.info) {
+			padding: 0 var(--s-2);
+		}
+
+		.list :global(.side) {
+			grid-template-columns: 1fr auto auto;
+			align-items: center;
+			justify-items: start;
+			padding: var(--s-3) var(--s-2) var(--s-2);
+			border-top: 1.5px dashed var(--line);
+		}
+
+		.list :global(.price) {
+			text-align: left;
+		}
+
+		.skel-row {
+			grid-template-columns: 1fr;
+		}
+
+		.head .btn {
+			width: 100%;
+		}
+	}
+</style>

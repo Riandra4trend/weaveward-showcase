@@ -1,20 +1,29 @@
 ---
-import { href, type JsonLdNode, organizationNode, websiteNode } from "@showcase/seo";
+import "@fontsource-variable/fraunces/full.css";
+import "@fontsource-variable/fraunces/full-italic.css";
+import "@fontsource-variable/dm-sans/index.css";
+import "../styles/global.css";
+import { breadcrumbNode, type Crumb, href, type JsonLdNode, nodeId, organizationNode, websiteNode, absoluteUrl } from "@showcase/seo";
 import SeoHead from "@showcase/seo/SeoHead.astro";
-import { SITE } from "../data/site";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import { CAFE, SITE } from "../data/site";
 
 interface Props {
 	title: string;
 	description: string;
-	/** This page's graph nodes; the layout adds Organization and WebSite. */
+	/** This page's graph nodes; the layout adds Organization, CafeOrCoffeeShop and WebSite. */
 	jsonLd?: JsonLdNode[];
+	/** Inner pages pass their trail; the layout adds the BreadcrumbList node. */
+	crumbs?: Crumb[];
 	image?: string;
 	imageAlt?: string;
 	type?: "website" | "article" | "product";
 	noindex?: boolean;
 }
 
-const { title, description, jsonLd = [], ...seo } = Astro.props;
+const { title, description, jsonLd = [], crumbs, ...seo } = Astro.props;
+const fullTitle = title.includes(SITE.name) ? title : `${title} | ${SITE.shortName} Coffee`;
 
 const siteNodes: JsonLdNode[] = [
 	organizationNode({
@@ -25,9 +34,33 @@ const siteNodes: JsonLdNode[] = [
 		email: SITE.email,
 		telephone: SITE.telephone,
 		address: SITE.address,
+		extra: { foundingDate: SITE.foundingDate, department: { "@id": nodeId("/cafe/", "cafe") } },
 	}),
-	websiteNode({ name: SITE.name, description: SITE.description }),
+	{
+		"@type": "CafeOrCoffeeShop",
+		"@id": nodeId("/cafe/", "cafe"),
+		name: CAFE.name,
+		url: absoluteUrl("/cafe/"),
+		description: CAFE.summary,
+		telephone: SITE.telephone,
+		email: SITE.email,
+		priceRange: CAFE.priceRange,
+		servesCuisine: ["Coffee", "Indonesian"],
+		acceptsReservations: false,
+		hasMenu: absoluteUrl("/cafe/#menu"),
+		address: { "@type": "PostalAddress", addressCountry: "ID", ...SITE.address },
+		geo: { "@type": "GeoCoordinates", latitude: SITE.geo.latitude, longitude: SITE.geo.longitude },
+		openingHoursSpecification: CAFE.hours.map((slot) => ({
+			"@type": "OpeningHoursSpecification",
+			dayOfWeek: slot.schema.map((day) => `https://schema.org/${day}`),
+			opens: slot.opens,
+			closes: slot.closes,
+		})),
+		parentOrganization: { "@id": nodeId("/", "organization") },
+	},
+	websiteNode({ name: SITE.name, description: SITE.description, searchPath: "/shop/?q={search_term_string}" }),
 ];
+if (crumbs?.length) siteNodes.push(breadcrumbNode(Astro.url.pathname.replace(href("/"), "/"), crumbs));
 ---
 
 <!doctype html>
@@ -36,17 +69,151 @@ const siteNodes: JsonLdNode[] = [
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
-		<SeoHead
-			title={title}
-			description={description}
-			siteName={SITE.name}
-			jsonLd={[...siteNodes, ...jsonLd]}
-			themeColor={SITE.themeColor}
-			{...seo}
-		/>
+		<SeoHead title={fullTitle} description={description} siteName={SITE.name} jsonLd={[...siteNodes, ...jsonLd]} themeColor={SITE.themeColor} {...seo} />
 	</head>
 	<body>
 		<a class="skip-link" href="#main">Skip to content</a>
+		<Header />
 		<slot />
+		<Footer />
+		<div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
+		<style is:global>
+			.toast-region {
+				position: fixed;
+				z-index: 80;
+				right: var(--space-5);
+				bottom: var(--space-5);
+				display: grid;
+				gap: var(--space-3);
+				width: min(400px, calc(100vw - 2rem));
+				pointer-events: none;
+			}
+			.toast {
+				pointer-events: auto;
+				display: flex;
+				align-items: center;
+				gap: var(--space-3);
+				padding: 12px 12px 12px 14px;
+				border-radius: var(--r-md);
+				background: var(--brown);
+				color: var(--on-dark);
+				box-shadow: var(--shadow-3);
+				opacity: 0;
+				transform: translateY(16px) scale(0.98);
+				transition:
+					opacity var(--dur-2) var(--ease-out),
+					transform var(--dur-3) var(--ease-spring);
+			}
+			.toast.is-in {
+				opacity: 1;
+				transform: none;
+			}
+			.toast-icon {
+				flex: none;
+				display: grid;
+				place-items: center;
+				width: 32px;
+				height: 32px;
+				border-radius: 50%;
+				background: var(--leaf);
+				color: #fff;
+			}
+			.toast-error .toast-icon {
+				background: var(--danger);
+			}
+			.toast-info .toast-icon {
+				background: var(--honey);
+				color: var(--brown);
+			}
+			.toast-body {
+				display: grid;
+				flex: 1;
+				min-width: 0;
+				line-height: 1.35;
+			}
+			.toast-body span {
+				color: var(--on-dark-muted);
+				font-size: var(--step--1);
+			}
+			.toast-action {
+				flex: none;
+				display: inline-flex;
+				align-items: center;
+				min-height: 40px;
+				padding: 0 14px;
+				border-radius: var(--r-pill);
+				background: var(--cream);
+				color: var(--brown);
+				font-weight: 700;
+				font-size: var(--step--1);
+				text-decoration: none;
+			}
+			.toast-action:hover {
+				background: #fff;
+			}
+			.toast-close {
+				flex: none;
+				display: grid;
+				place-items: center;
+				width: 36px;
+				height: 36px;
+				border: 0;
+				border-radius: 50%;
+				background: transparent;
+				color: var(--on-dark-muted);
+			}
+			.toast-close:hover {
+				background: rgb(244 236 223 / 0.12);
+				color: var(--on-dark);
+			}
+			.toast :focus-visible {
+				outline-color: var(--cream);
+			}
+			@media (max-width: 640px) {
+				.toast-region {
+					left: 1rem;
+					right: 1rem;
+					bottom: calc(var(--toast-offset, 0px) + 1rem);
+					width: auto;
+				}
+			}
+		</style>
+		<script>
+			const pending = new Set(document.querySelectorAll<HTMLElement>(".reveal"));
+			const show = (item: HTMLElement) => {
+				item.classList.add("is-in");
+				pending.delete(item);
+			};
+			if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+				pending.forEach(show);
+			} else {
+				const observer = new IntersectionObserver(
+					(entries) => {
+						for (const entry of entries) {
+							if (entry.isIntersecting) {
+								show(entry.target as HTMLElement);
+								observer.unobserve(entry.target);
+							}
+						}
+					},
+					{ rootMargin: "0px 0px -8% 0px" },
+				);
+				pending.forEach((item) => observer.observe(item));
+				// A fast scroll or jump link can skip an element between frames; reveal anything already above the fold line.
+				let queued = false;
+				const sweep = () => {
+					queued = false;
+					for (const item of pending) if (item.getBoundingClientRect().top < innerHeight * 0.92) show(item);
+					if (!pending.size) removeEventListener("scroll", onScroll);
+				};
+				const onScroll = () => {
+					if (!queued) {
+						queued = true;
+						setTimeout(sweep, 60);
+					}
+				};
+				addEventListener("scroll", onScroll, { passive: true });
+			}
+		</script>
 	</body>
 </html>

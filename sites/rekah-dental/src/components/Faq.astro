@@ -1,0 +1,139 @@
+---
+import type { FaqItem } from "../data/treatments";
+import Icon from "./Icon.astro";
+
+interface Props {
+	items: readonly FaqItem[];
+	/** Prefix for element ids, unique per page. */
+	id: string;
+	headingLevel?: "h3" | "h4";
+}
+
+const { items, id, headingLevel = "h3" } = Astro.props;
+const Heading = headingLevel;
+---
+
+<div class="faq" data-faq>
+	{
+		items.map((item, index) => (
+			<div class="faq-item">
+				<Heading class="faq-q">
+					<button type="button" aria-expanded="false" aria-controls={`${id}-${index}`} id={`${id}-${index}-q`}>
+						<span>{item.question}</span>
+						<span class="faq-icon" aria-hidden="true">
+							<Icon name="chevron-down" size={20} />
+						</span>
+					</button>
+				</Heading>
+				<div class="faq-panel" id={`${id}-${index}`} role="region" aria-labelledby={`${id}-${index}-q`}>
+					<div class="faq-panel-inner">
+						<p>{item.answer}</p>
+					</div>
+				</div>
+			</div>
+		))
+	}
+</div>
+
+<script>
+	document.querySelectorAll<HTMLElement>("[data-faq]").forEach((faq) => {
+		faq.querySelectorAll<HTMLButtonElement>(".faq-q button").forEach((button) => {
+			const panel = document.getElementById(button.getAttribute("aria-controls") ?? "");
+			if (!panel) return;
+			panel.inert = true;
+			button.addEventListener("click", () => {
+				const open = button.getAttribute("aria-expanded") !== "true";
+				button.setAttribute("aria-expanded", String(open));
+				panel.classList.toggle("is-open", open);
+				panel.inert = !open;
+			});
+		});
+	});
+</script>
+
+<style>
+	.faq {
+		display: grid;
+		gap: var(--space-3);
+	}
+
+	.faq-item {
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--white);
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out);
+	}
+
+	.faq-item:has([aria-expanded="true"]) {
+		border-color: var(--teal-200);
+		box-shadow: var(--shadow-1);
+	}
+
+	.faq-q {
+		font-size: var(--step-0);
+		font-weight: 500;
+		letter-spacing: 0;
+	}
+
+	.faq-q button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+		width: 100%;
+		min-height: 3.75rem;
+		padding: var(--space-4) var(--space-5);
+		border: 0;
+		border-radius: var(--radius);
+		background: none;
+		text-align: left;
+		font-weight: 500;
+		line-height: 1.4;
+	}
+
+	.faq-q button:hover {
+		color: var(--teal-800);
+	}
+
+	.faq-icon {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 2.25rem;
+		height: 2.25rem;
+		border-radius: 50%;
+		background: var(--sky);
+		color: var(--teal-700);
+		transition:
+			transform var(--dur-2) var(--ease-out),
+			background-color var(--dur-2) var(--ease-out);
+	}
+
+	[aria-expanded="true"] .faq-icon {
+		transform: rotate(180deg);
+		background: var(--teal-600);
+		color: var(--white);
+	}
+
+	.faq-panel {
+		display: grid;
+		grid-template-rows: 1fr;
+		transition: grid-template-rows var(--dur-3) var(--ease-out);
+	}
+
+	:global(.js) .faq-panel:not(.is-open) {
+		grid-template-rows: 0fr;
+	}
+
+	.faq-panel-inner {
+		overflow: hidden;
+	}
+
+	.faq-panel-inner p {
+		padding: 0 var(--space-5) var(--space-5);
+		color: var(--navy-700);
+		max-width: 46rem;
+	}
+</style>

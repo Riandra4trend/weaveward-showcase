@@ -1,0 +1,1019 @@
+---
+import { breadcrumbNode, faqNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { SAMPLE_ORDERS, TRACK_STEPS } from "../../data/orders";
+import { thumb } from "../../data/photos";
+import { getProduct, productPath } from "../../data/products";
+import { POLICY, SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/track/";
+const title = "Track your order";
+const description =
+	"Track a Nyala order by its number: payment, packing and courier hand-off with times in WIB, plus the JNE, SiCepat, AnterAja or GoSend waybill number.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Track your order", path },
+];
+
+const faqs = [
+	{
+		question: "When does my order get a waybill number?",
+		answer: `Orders paid before ${POLICY.dispatchCutoff} are packed at our Cikarang warehouse and handed to the courier the same working day. The courier waybill (AWB) appears on this page once the courier scans the parcel, usually by 18:00 WIB. We do not dispatch on Sundays.`,
+	},
+	{
+		question: "What time do couriers collect from the warehouse?",
+		answer: `JNE, SiCepat and AnterAja collect from Cikarang Monday to Saturday at ${POLICY.dispatchCutoff}. GoSend Instant orders for Jakarta placed before ${POLICY.sameDayCutoff} leave our Panglima Polim flagship within the hour and arrive within 3 hours.`,
+	},
+	{
+		question: "What happens if a delivery fails?",
+		answer:
+			"The courier calls the mobile number on your order and tries again on the next working day. After two failed attempts the parcel waits at the nearest courier hub for 3 days, then comes back to us and we refund the full amount, shipping included.",
+	},
+	{
+		question: "Can I change the delivery address after ordering?",
+		answer: `Yes, until the order is packed. Chat with us or call ${SITE.telephone} (${SITE.supportHours.toLowerCase()}) with your order number. Once the parcel is with the courier, the address can only be changed through the courier's own service.`,
+	},
+];
+
+const samples = await Promise.all(
+	SAMPLE_ORDERS.map(async (order) => ({
+		...order,
+		items: await Promise.all(
+			order.items.map(async (item) => {
+				const product = getProduct(item.slug);
+				return {
+					name: product.name,
+					path: href(productPath(product)),
+					image: await thumb(product.photos[0]!.src),
+					variant: [item.colour, item.option].filter(Boolean).join(", "),
+					qty: item.qty,
+				};
+			}),
+		),
+	})),
+);
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[webPageNode({ type: "WebPage", path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs), faqNode(path, faqs)]}
+>
+	<main id="main">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+		</div>
+
+		<header class="page-head container">
+			<p class="eyebrow eyebrow--cyan">Order status</p>
+			<h1>Track your order</h1>
+			<p class="lede">
+				Enter the order number from your confirmation email, in the format NY-YYMM-NNNNN. You will see payment, packing and courier progress with times in WIB. Orders paid before {
+					POLICY.dispatchCutoff
+				} leave our Cikarang warehouse the same working day, Monday to Saturday.
+			</p>
+		</header>
+
+		<div class="track container" data-track data-samples={JSON.stringify(samples)} data-steps={JSON.stringify(TRACK_STEPS)}>
+			<div class="lookup panel grid-bg">
+				<form class="lookup__form" novalidate data-track-form>
+					<div class="field">
+						<label for="order-number">Order number</label>
+						<div class="lookup__row">
+							<div class="lookup__input">
+								<Icon name="search" size={18} />
+								<input
+									class="input mono"
+									id="order-number"
+									name="order"
+									type="text"
+									autocomplete="off"
+									autocapitalize="characters"
+									spellcheck="false"
+									placeholder="NY-2612-50377"
+									aria-describedby="order-hint order-error"
+								/>
+							</div>
+							<button class="btn btn--primary lookup__btn" type="submit" data-track-submit>Track order <Icon name="arrowRight" /></button>
+						</div>
+						<p class="hint" id="order-hint">NY, then year and month, then five digits. Capitals and spaces do not matter.</p>
+						<p class="field-error" id="order-error" data-order-error></p>
+					</div>
+				</form>
+				<div class="samples">
+					<p class="samples__label mono" id="samples-label">Try a sample order</p>
+					<ul class="samples__list" aria-labelledby="samples-label">
+						{
+							samples.map((order) => (
+								<li>
+									<button class="chip sample" type="button" data-sample={order.number}>
+										<span class="mono">{order.number}</span>
+										<span class={`sample__dot sample__dot--${order.tone}`} aria-hidden="true" />
+										<span class="sample__status">
+											{order.statusLabel}, {order.destination}
+										</span>
+									</button>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</div>
+
+			<section class="results" aria-live="polite" aria-labelledby="results-title" data-results>
+				<h2 class="visually-hidden" id="results-title" tabindex="-1" data-results-title>Tracking result</h2>
+
+				<div class="idle" data-view="idle">
+					<span class="idle__icon"><Icon name="truck" size={28} /></span>
+					<div>
+						<p class="idle__title">Your parcel's journey shows up here</p>
+						<p class="muted">Six steps from order to doorstep: order placed, payment confirmed, packed, handed to courier, out for delivery and delivered.</p>
+					</div>
+				</div>
+
+				<div class="loading" data-view="loading" hidden aria-busy="true">
+					<span class="skeleton" style="height: 220px"></span>
+					<span class="skeleton" style="height: 320px"></span>
+					<span class="visually-hidden">Looking up your order</span>
+				</div>
+
+				<div class="state notfound" data-view="notfound" hidden>
+					<span class="state__icon"><Icon name="alert" /></span>
+					<h3>We could not find that order</h3>
+					<p><span>No order matches </span><strong class="mono" data-notfound-number></strong>. Check the number in your confirmation email; demo orders placed on another device do not show here. Or try one of these samples:</p>
+					<ul class="notfound__list">
+						{
+							samples.map((order) => (
+								<li>
+									<button class="chip" type="button" data-sample={order.number}>
+										<span class="mono">{order.number}</span>
+									</button>
+								</li>
+							))
+						}
+					</ul>
+					<p class="muted notfound__help">
+						Still stuck? <a href={href("/support/")}>Contact support</a> with your name and phone number.
+					</p>
+				</div>
+
+				<div class="found" data-view="found" hidden>
+					<article class="ocard panel" aria-labelledby="ocard-title">
+						<header class="ocard__head">
+							<div>
+								<p class="ocard__eyebrow mono">Order</p>
+								<h3 class="ocard__num mono" id="ocard-title" data-o-number></h3>
+								<p class="muted ocard__placed" data-o-placed></p>
+							</div>
+							<span class="badge" data-o-badge></span>
+						</header>
+						<p class="ocard__note" data-o-note hidden></p>
+						<dl class="ocard__facts">
+							<div>
+								<dt>Courier</dt>
+								<dd data-o-courier></dd>
+							</div>
+							<div>
+								<dt>Waybill (AWB)</dt>
+								<dd class="mono" data-o-awb></dd>
+							</div>
+							<div>
+								<dt>Destination</dt>
+								<dd data-o-destination></dd>
+							</div>
+							<div>
+								<dt>Payment</dt>
+								<dd data-o-payment></dd>
+							</div>
+						</dl>
+						<ul class="ocard__items" data-o-items></ul>
+					</article>
+
+					<section class="timeline panel" aria-labelledby="timeline-title">
+						<h3 id="timeline-title">Status timeline</h3>
+						<ol class="tl" data-o-timeline></ol>
+					</section>
+				</div>
+			</section>
+		</div>
+
+		<section class="section faq" aria-labelledby="faq-title">
+			<div class="container faq__inner">
+				<div class="section-head faq__head">
+					<div>
+						<p class="eyebrow">Delivery questions</p>
+						<h2 id="faq-title">Tracking, courier hand-off and failed deliveries</h2>
+						<p>Free delivery from {formatRupiah(POLICY.freeShippingFrom)} with JNE REG or AnterAja. Anything else, our team answers {SITE.supportHours.toLowerCase()}.</p>
+					</div>
+				</div>
+				<div class="faq__list">
+					{
+						faqs.map((item, index) => (
+							<div class="faq__item">
+								<h3>
+									<button class="faq__q" type="button" aria-expanded="false" aria-controls={`faq-${index}`} data-faq>
+										<span>{item.question}</span>
+										<Icon name="plus" size={20} class="faq__icon" />
+									</button>
+								</h3>
+								<div class="faq__a" id={`faq-${index}`} hidden>
+									<p>{item.answer}</p>
+								</div>
+							</div>
+						))
+					}
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import { formatWib } from "../../data/deals";
+	import { normalizeOrderNumber, ORDER_PATTERN, type SampleOrder, type TrackEvent, type TrackStep } from "../../data/orders";
+	import { iconSvg } from "../../lib/icons";
+	import { type DemoOrder, getOrders, ORDERS_EVENT } from "../../lib/store";
+
+	interface ViewItem {
+		name: string;
+		path: string;
+		image: string;
+		variant: string;
+		qty: number;
+	}
+	interface ViewOrder extends Omit<SampleOrder, "items"> {
+		items: ViewItem[];
+		demo?: boolean;
+		total?: number;
+	}
+
+	const root = document.querySelector<HTMLElement>("[data-track]")!;
+	const SAMPLES = JSON.parse(root.dataset.samples ?? "[]") as ViewOrder[];
+	const STEPS = JSON.parse(root.dataset.steps ?? "[]") as { key: TrackStep; label: string }[];
+	const $ = <T extends HTMLElement = HTMLElement>(selector: string): T => root.querySelector<T>(selector)!;
+
+	const form = $<HTMLFormElement>("[data-track-form]");
+	const input = $<HTMLInputElement>("#order-number");
+	const error = $("[data-order-error]");
+	const submit = $<HTMLButtonElement>("[data-track-submit]");
+	let timer = 0;
+
+	function esc(value: string): string {
+		return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+	}
+
+	function fromDemo(order: DemoOrder): ViewOrder {
+		return {
+			number: order.number,
+			placedAt: order.placedAt,
+			status: "paid",
+			statusLabel: "Order placed, payment pending (demo)",
+			tone: "warn",
+			note: "You placed this demo order on this device. Nothing was charged or shipped, so it stays at payment pending.",
+			recipient: order.contact.name,
+			destination: order.address.city,
+			courier: order.courier,
+			courierId: order.courierId,
+			awb: null,
+			payment: order.paymentDetail && order.payment !== "QRIS" && order.payment !== "PayLater" ? `${order.payment}, ${order.paymentDetail}` : order.payment,
+			items: order.items.map((item) => ({ name: item.name, path: item.path, image: item.image, variant: [item.colour, item.option].filter(Boolean).join(", "), qty: item.qty })),
+			events: [{ step: "placed", detail: "Demo order placed on this device", at: order.placedAt, location: "Nyala online store" }],
+			demo: true,
+			total: order.total,
+		};
+	}
+
+	function find(number: string): ViewOrder | undefined {
+		const sample = SAMPLES.find((order) => order.number === number);
+		if (sample) return sample;
+		const demo = getOrders().find((order) => order.number === number);
+		return demo ? fromDemo(demo) : undefined;
+	}
+
+	function show(view: "idle" | "loading" | "notfound" | "found"): void {
+		root.querySelectorAll<HTMLElement>("[data-view]").forEach((node) => {
+			node.hidden = node.dataset.view !== view;
+		});
+	}
+
+	function setError(message: string): void {
+		error.innerHTML = message ? `${iconSvg("alert", 16)}<span>${esc(message)}</span>` : "";
+		input.setAttribute("aria-invalid", String(Boolean(message)));
+	}
+
+	function eventRow(event: TrackEvent): string {
+		return `<li class="tl__event"><span class="tl__time mono">${esc(formatWib(event.at))}</span><span class="tl__detail">${esc(event.detail)}</span><span class="tl__loc">${iconSvg("pin", 14)} ${esc(event.location)}</span></li>`;
+	}
+
+	function renderOrder(order: ViewOrder): void {
+		$("[data-o-number]").textContent = order.number;
+		$("[data-o-placed]").textContent = `Placed ${formatWib(order.placedAt)} for ${order.recipient}`;
+		const badge = $("[data-o-badge]");
+		badge.className = `badge badge--${order.tone}`;
+		badge.textContent = order.statusLabel;
+		const note = $("[data-o-note]");
+		note.hidden = !order.demo;
+		note.className = `ocard__note${order.demo ? " ocard__note--demo" : ""}`;
+		note.innerHTML = order.note ? `${iconSvg(order.demo ? "info" : "clock", 16)}<span>${esc(order.note)}</span>` : "";
+		$("[data-o-courier]").textContent = order.courier;
+		$("[data-o-awb]").textContent = order.awb ?? "Issued at courier hand-off";
+		$("[data-o-awb]").classList.toggle("is-pending", !order.awb);
+		$("[data-o-destination]").textContent = order.destination;
+		$("[data-o-payment]").textContent = order.total ? `${order.payment}, ${formatRupiah(order.total)}` : order.payment;
+		$("[data-o-items]").innerHTML = order.items
+			.map(
+				(item) =>
+					`<li><img src="${esc(item.image)}" alt="" width="56" height="56" loading="lazy" /><span class="oi__info"><a href="${esc(item.path)}">${esc(item.name)}</a><span class="muted">${esc(item.variant)}</span></span><span class="oi__qty mono">x${item.qty}</span></li>`,
+			)
+			.join("");
+
+		const currentIndex = STEPS.findIndex((step) => step.key === order.status);
+		const delivered = order.status === "delivered";
+		$("[data-o-timeline]").innerHTML = STEPS.map((step, index) => {
+			const state = delivered || index < currentIndex ? "done" : index === currentIndex ? "current" : "pending";
+			const events = order.events.filter((event) => event.step === step.key);
+			const label = state === "done" ? "Done" : state === "current" ? "Current step" : "Not yet";
+			const extra = state === "current" && order.note && !order.demo ? `<p class="tl__note">${iconSvg("clock", 14)} <span>${esc(order.note)}</span></p>` : "";
+			const dot = state === "done" ? iconSvg("check", 14) : "";
+			return `<li class="tl__step is-${state}"${state === "current" ? ' aria-current="step"' : ""}>
+				<span class="tl__dot" aria-hidden="true">${dot}</span>
+				<div class="tl__body">
+					<p class="tl__label"><strong>${esc(step.label)}</strong> <span class="visually-hidden">(${label})</span></p>
+					${events.length ? `<ul class="tl__events">${events.map(eventRow).join("")}</ul>` : ""}
+					${extra}
+				</div>
+			</li>`;
+		}).join("");
+	}
+
+	function lookup(raw: string, focusResult = true): void {
+		window.clearTimeout(timer);
+		let number = normalizeOrderNumber(raw);
+		if (/^NY\d{9}$/.test(number)) number = `NY-${number.slice(2, 6)}-${number.slice(6)}`;
+		input.value = number;
+		if (!number) {
+			setError("Enter your order number, for example NY-2612-50377.");
+			show("idle");
+			input.focus();
+			return;
+		}
+		if (!ORDER_PATTERN.test(number)) {
+			setError(`"${raw.trim()}" is not an order number. Order numbers look like NY-2612-50377: NY, four digits for year and month, then five digits.`);
+			show("idle");
+			input.focus();
+			return;
+		}
+		setError("");
+		const url = new URL(location.href);
+		url.searchParams.set("order", number);
+		history.replaceState(null, "", url);
+		show("loading");
+		submit.classList.add("is-loading");
+		submit.setAttribute("aria-busy", "true");
+		timer = window.setTimeout(() => {
+			submit.classList.remove("is-loading");
+			submit.removeAttribute("aria-busy");
+			const order = find(number);
+			const heading = $("[data-results-title]");
+			if (order) {
+				renderOrder(order);
+				heading.textContent = `Tracking result for ${number}`;
+				show("found");
+			} else {
+				$("[data-notfound-number]").textContent = number;
+				heading.textContent = `No order found for ${number}`;
+				show("notfound");
+			}
+			if (focusResult) {
+				heading.focus({ preventScroll: true });
+				$("[data-results]").scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+			}
+		}, 450);
+	}
+
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		lookup(input.value);
+	});
+
+	input.addEventListener("input", () => {
+		if (input.getAttribute("aria-invalid") === "true") setError("");
+	});
+
+	root.addEventListener("click", (event) => {
+		const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-sample]");
+		if (!button) return;
+		input.value = button.dataset.sample ?? "";
+		lookup(input.value);
+	});
+
+	/* refresh a shown demo order if orders change in another tab */
+	window.addEventListener(ORDERS_EVENT, () => {
+		const current = $("[data-o-number]").textContent ?? "";
+		if (current && !$("[data-view='found']").hidden) {
+			const order = find(current);
+			if (order) renderOrder(order);
+		}
+	});
+
+	/* FAQ accordion */
+	document.querySelectorAll<HTMLButtonElement>("[data-faq]").forEach((button) => {
+		button.addEventListener("click", () => {
+			const open = button.getAttribute("aria-expanded") !== "true";
+			button.setAttribute("aria-expanded", String(open));
+			const panel = document.getElementById(button.getAttribute("aria-controls") ?? "");
+			if (panel) panel.hidden = !open;
+		});
+	});
+
+	const initial = new URLSearchParams(location.search).get("order");
+	if (initial) lookup(initial, false);
+</script>
+
+<style>
+	.track {
+		display: grid;
+		gap: var(--s-5);
+		padding-block: var(--s-6) var(--s-7);
+		align-items: start;
+	}
+
+	/* ---------- lookup ---------- */
+	.lookup {
+		display: grid;
+		gap: var(--s-5);
+		padding: var(--s-5);
+		box-shadow: var(--shadow-1);
+	}
+
+	.lookup__row {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.lookup__input {
+		position: relative;
+	}
+
+	.lookup__input :global(svg) {
+		position: absolute;
+		left: 16px;
+		top: 50%;
+		transform: translateY(-50%);
+		color: var(--text-3);
+		pointer-events: none;
+	}
+
+	.lookup__input .input {
+		min-height: 56px;
+		padding-left: 46px;
+		font-size: 1.0625rem;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
+	.lookup__input .input::placeholder {
+		letter-spacing: 0.04em;
+	}
+
+	.lookup__btn {
+		min-height: 56px;
+	}
+
+	.samples {
+		display: grid;
+		gap: var(--s-2);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+	}
+
+	.samples__label {
+		font-size: var(--fs-xs);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--text-3);
+	}
+
+	.samples__list {
+		list-style: none;
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.sample {
+		width: 100%;
+		justify-content: flex-start;
+		flex-wrap: wrap;
+		gap: 4px var(--s-2);
+		padding-block: var(--s-2);
+		border-radius: var(--r-md);
+		text-align: left;
+	}
+
+	.sample .mono {
+		color: var(--text);
+	}
+
+	.sample__status {
+		color: var(--text-2);
+	}
+
+	.sample__dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--text-3);
+	}
+
+	.sample__dot--lime {
+		background: var(--lime);
+	}
+
+	.sample__dot--cyan {
+		background: var(--cyan);
+	}
+
+	.sample__dot--warn {
+		background: var(--warn);
+	}
+
+	/* ---------- results ---------- */
+	.results {
+		display: grid;
+		min-width: 0;
+		scroll-margin-top: calc(var(--header-h) + var(--s-4));
+	}
+
+	.results h2:focus {
+		outline: none;
+	}
+
+	.idle {
+		display: flex;
+		gap: var(--s-4);
+		align-items: center;
+		padding: var(--s-6) var(--s-5);
+		border-radius: var(--r-lg);
+		border: 1px dashed var(--line-2);
+		background: var(--bg-raised);
+	}
+
+	.idle__icon {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 56px;
+		height: 56px;
+		border-radius: 18px;
+		background: var(--surface-2);
+		border: 1px solid var(--line-2);
+		color: var(--cyan);
+	}
+
+	.idle__title {
+		font-family: var(--font-display);
+		font-weight: 600;
+		font-size: var(--fs-md);
+	}
+
+	.loading {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.loading .skeleton {
+		display: block;
+		border-radius: var(--r-lg);
+	}
+
+	.notfound__list {
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-2);
+	}
+
+	.notfound strong {
+		color: var(--text);
+		overflow-wrap: anywhere;
+	}
+
+	.notfound__help {
+		font-size: var(--fs-sm);
+	}
+
+	.found {
+		display: grid;
+		gap: var(--s-4);
+		animation: toast-in var(--dur-slow) var(--ease-out) both;
+	}
+
+	/* order card */
+	.ocard {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-5);
+	}
+
+	.ocard__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+
+	.ocard__eyebrow {
+		font-size: var(--fs-xs);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--text-3);
+	}
+
+	.ocard__num {
+		font-size: var(--fs-xl);
+		letter-spacing: 0.01em;
+	}
+
+	.ocard__placed {
+		font-size: var(--fs-sm);
+	}
+
+	.ocard__head .badge {
+		white-space: normal;
+		height: auto;
+		min-height: 24px;
+		padding-block: 3px;
+	}
+
+	.ocard__note {
+		display: flex;
+		gap: var(--s-2);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--warn-soft);
+		border: 1px solid rgb(255 193 94 / 0.35);
+		font-size: var(--fs-sm);
+	}
+
+	.ocard__note :global(svg) {
+		flex: none;
+		margin-top: 3px;
+		color: var(--warn);
+	}
+
+	.ocard__note.ocard__note--demo {
+		background: var(--cyan-soft);
+		border-color: var(--cyan-line);
+	}
+
+	.ocard__note.ocard__note--demo :global(svg) {
+		color: var(--cyan);
+	}
+
+	.ocard__facts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-3);
+		margin: 0;
+	}
+
+	.ocard__facts div {
+		display: grid;
+		gap: 2px;
+		padding: var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--bg-raised);
+		border: 1px solid var(--line);
+		min-width: 0;
+	}
+
+	.ocard__facts dt {
+		font-family: var(--font-mono);
+		font-size: var(--fs-xs);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--text-3);
+	}
+
+	.ocard__facts dd {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.ocard__facts dd.is-pending {
+		font-family: var(--font-body);
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.ocard__items {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+	}
+
+	.ocard__items :global(li) {
+		display: grid;
+		grid-template-columns: 56px minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--s-3);
+	}
+
+	.ocard__items :global(img) {
+		width: 56px;
+		height: 56px;
+		border-radius: var(--r-sm);
+		border: 1px solid var(--line);
+		object-fit: cover;
+		background: var(--surface-2);
+	}
+
+	.ocard__items :global(.oi__info) {
+		display: grid;
+		min-width: 0;
+		font-size: var(--fs-sm);
+		line-height: 1.4;
+	}
+
+	.ocard__items :global(.oi__info a) {
+		font-family: var(--font-display);
+		font-weight: 600;
+		font-size: 1rem;
+		text-decoration: none;
+	}
+
+	.ocard__items :global(.oi__info a:hover) {
+		color: var(--lime);
+	}
+
+	.ocard__items :global(.oi__qty) {
+		color: var(--text-2);
+	}
+
+	/* timeline */
+	.timeline {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-5);
+	}
+
+	.timeline h3 {
+		font-size: var(--fs-lg);
+	}
+
+	.tl {
+		list-style: none;
+		display: grid;
+	}
+
+	.tl :global(.tl__step) {
+		position: relative;
+		display: grid;
+		grid-template-columns: 28px minmax(0, 1fr);
+		gap: var(--s-3);
+		padding-bottom: var(--s-5);
+	}
+
+	.tl :global(.tl__step:last-child) {
+		padding-bottom: 0;
+	}
+
+	.tl :global(.tl__step::before) {
+		content: "";
+		position: absolute;
+		left: 13px;
+		top: 28px;
+		bottom: 0;
+		width: 2px;
+		background: var(--line-2);
+	}
+
+	.tl :global(.tl__step:last-child::before) {
+		display: none;
+	}
+
+	.tl :global(.tl__step.is-done::before) {
+		background: linear-gradient(var(--lime), var(--lime-line));
+	}
+
+	.tl :global(.tl__dot) {
+		position: relative;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		border-radius: 50%;
+		border: 2px solid var(--line-3);
+		background: var(--bg);
+	}
+
+	.tl :global(.is-done .tl__dot) {
+		border-color: var(--lime);
+		background: var(--lime);
+		color: var(--on-lime);
+	}
+
+	.tl :global(.is-done .tl__dot svg) {
+		stroke-width: 2.5;
+	}
+
+	.tl :global(.is-current .tl__dot) {
+		border-color: var(--lime);
+		background: var(--bg);
+	}
+
+	.tl :global(.is-current .tl__dot::after) {
+		content: "";
+		width: 12px;
+		height: 12px;
+		border-radius: 50%;
+		background: var(--lime);
+		animation: pulse-dot 1.6s var(--ease-in-out) infinite;
+	}
+
+	.tl :global(.tl__body) {
+		display: grid;
+		gap: var(--s-2);
+		padding-top: 2px;
+		min-width: 0;
+	}
+
+	.tl :global(.tl__label) {
+		font-family: var(--font-display);
+		font-size: var(--fs-md);
+	}
+
+	.tl :global(.is-pending .tl__label) {
+		color: var(--text-3);
+	}
+
+	.tl :global(.is-current .tl__label strong) {
+		color: var(--lime);
+	}
+
+	.tl :global(.tl__events) {
+		list-style: none;
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.tl :global(.tl__event) {
+		display: grid;
+		gap: 2px;
+		padding: var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--bg-raised);
+		border: 1px solid var(--line);
+		font-size: var(--fs-sm);
+	}
+
+	.tl :global(.tl__time) {
+		font-size: var(--fs-xs);
+		color: var(--cyan);
+	}
+
+	.tl :global(.tl__loc) {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--text-2);
+	}
+
+	.tl :global(.tl__loc svg) {
+		flex: none;
+	}
+
+	.tl :global(.tl__note) {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-2);
+		padding: var(--s-3);
+		border-radius: var(--r-md);
+		border: 1px dashed rgb(255 193 94 / 0.4);
+		background: var(--warn-soft);
+		font-size: var(--fs-sm);
+		color: var(--warn);
+	}
+
+	.tl :global(.tl__note svg) {
+		flex: none;
+		margin-top: 3px;
+	}
+
+	/* ---------- faq ---------- */
+	.faq {
+		border-top: 1px solid var(--line);
+	}
+
+	.faq__inner {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.faq__head {
+		margin-bottom: 0;
+	}
+
+	.faq__list {
+		display: grid;
+		border-top: 1px solid var(--line);
+	}
+
+	.faq__item {
+		border-bottom: 1px solid var(--line);
+	}
+
+	.faq__item h3 {
+		font-size: var(--fs-md);
+	}
+
+	.faq__q {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-4);
+		width: 100%;
+		min-height: 64px;
+		padding: var(--s-4) 0;
+		border: 0;
+		background: none;
+		color: var(--text);
+		font: inherit;
+		text-align: left;
+		transition: color var(--dur-fast) var(--ease-out);
+	}
+
+	.faq__q:hover {
+		color: var(--lime);
+	}
+
+	.faq__q:active {
+		color: var(--lime-press);
+	}
+
+	.faq__q :global(.faq__icon) {
+		flex: none;
+		transition: transform var(--dur) var(--ease-out);
+	}
+
+	.faq__q[aria-expanded="true"] :global(.faq__icon) {
+		transform: rotate(45deg);
+		color: var(--lime);
+	}
+
+	.faq__a {
+		padding-bottom: var(--s-5);
+		color: var(--text-2);
+		max-width: 68ch;
+	}
+
+	@media (min-width: 560px) {
+		.lookup__row {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+		.ocard__facts {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 720px) {
+		.lookup,
+		.ocard,
+		.timeline {
+			padding: var(--s-6);
+		}
+	}
+
+	@media (min-width: 1024px) {
+		.track {
+			grid-template-columns: 420px minmax(0, 1fr);
+			gap: var(--s-6);
+		}
+		.lookup {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-5));
+		}
+		.ocard__facts {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.faq__inner {
+			grid-template-columns: 1fr 1.4fr;
+			gap: var(--s-8);
+			align-items: start;
+		}
+	}
+
+	@media (min-width: 1280px) {
+		.ocard__facts {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+</style>

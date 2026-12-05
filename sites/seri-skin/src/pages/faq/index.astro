@@ -1,0 +1,379 @@
+---
+import { breadcrumbNode, faqNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { ALL_FAQ, FAQ } from "../../data/faq";
+import { COURIERS, FREE_SHIPPING_THRESHOLD, PAYMENTS, SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/faq/";
+const title = "FAQ: shipping, returns and ingredients";
+const description = `Answers on shipping (free from ${formatRupiah(FREE_SHIPPING_THRESHOLD)}), 30-day returns, payment methods, ingredients, sensitive skin and the Seri Skin quiz.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "FAQ", path },
+];
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs), faqNode(path, ALL_FAQ)]}
+>
+	<main id="main" class="faq">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="faq__head">
+				<p class="eyebrow">Help</p>
+				<h1>Questions, <em>answered</em></h1>
+				<p class="lede">The short version: free shipping from {formatRupiah(FREE_SHIPPING_THRESHOLD)}, dispatch the same day before 14.00 WIB, 30-day returns on unopened products and one exchange if a formula does not suit you.</p>
+			</header>
+
+			<div class="faq__layout">
+				<aside class="faq__side">
+					<nav class="faq__nav" aria-label="FAQ topics">
+						<ul>
+							{FAQ.map((group) => <li><a href={`#${group.id}`}>{group.title}</a></li>)}
+						</ul>
+					</nav>
+					<div class="contact">
+						<p class="contact__title">Still stuck?</p>
+						<p class="muted">Our skin advisers answer on WhatsApp and email, {SITE.customerCareHours}.</p>
+						<ul>
+							<li><Icon name="chat" size={18} /> WhatsApp <a href={`tel:${SITE.whatsapp.replace(/\s/g, "")}`}>{SITE.whatsapp}</a></li>
+							<li><Icon name="mail" size={18} /> <a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
+							<li><Icon name="pin" size={18} /> {SITE.address.streetAddress}, {SITE.address.addressLocality}</li>
+						</ul>
+					</div>
+				</aside>
+
+				<div class="faq__groups">
+					{
+						FAQ.map((group) => (
+							<section class="group" id={group.id} aria-labelledby={`${group.id}-title`}>
+								<h2 id={`${group.id}-title`}>{group.title}</h2>
+								<div class="qa-list">
+									{group.items.map((item, index) => (
+										<div class="qa">
+											<h3>
+												<button type="button" class="qa__btn" aria-expanded={group.id === "orders" && index === 0 ? "true" : "false"} aria-controls={`${group.id}-${index}`} data-qa>
+													<span>{item.question}</span>
+													<span class="qa__icon" aria-hidden="true">
+														<Icon name="plus" size={18} />
+													</span>
+												</button>
+											</h3>
+											<div class="qa__panel" id={`${group.id}-${index}`} hidden={!(group.id === "orders" && index === 0)}>
+												<p>{item.answer}</p>
+											</div>
+										</div>
+									))}
+								</div>
+							</section>
+						))
+					}
+
+					<section class="group" aria-labelledby="rates-title">
+						<h2 id="rates-title">Couriers and payment methods</h2>
+						<div class="rates">
+							<table>
+								<caption class="visually-hidden">Courier rates below the free shipping threshold</caption>
+								<thead>
+									<tr><th scope="col">Courier</th><th scope="col">Delivery time</th><th scope="col">Rate</th></tr>
+								</thead>
+								<tbody>
+									{COURIERS.map((courier) => (
+										<tr>
+											<th scope="row">{courier.name}{courier.note && <small> ({courier.note})</small>}</th>
+											<td>{courier.eta}</td>
+											<td class="num">{formatRupiah(courier.price)}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+							<p class="muted rates__note">Free on every courier from {formatRupiah(FREE_SHIPPING_THRESHOLD)} and on every <a href={href("/routines/")}>routine bundle</a>.</p>
+							<ul class="rates__pay">
+								{PAYMENTS.map((payment) => <li><strong>{payment.name}</strong><span>{payment.detail}</span></li>)}
+							</ul>
+						</div>
+					</section>
+				</div>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.faq {
+		padding-top: var(--s-5);
+	}
+
+	.faq__head {
+		display: grid;
+		gap: var(--s-3);
+		max-width: 760px;
+		margin-top: var(--s-4);
+	}
+
+	.faq__head h1 {
+		font-size: var(--step-5);
+	}
+
+	.faq__layout {
+		display: grid;
+		gap: var(--s-6);
+		margin-top: var(--s-7);
+	}
+
+	@media (min-width: 1000px) {
+		.faq__layout {
+			grid-template-columns: 300px minmax(0, 1fr);
+			gap: var(--s-8);
+			align-items: start;
+		}
+
+		.faq__side {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-5));
+		}
+	}
+
+	.faq__side {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.faq__nav ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	@media (min-width: 1000px) {
+		.faq__nav ul {
+			flex-direction: column;
+			gap: 0;
+		}
+	}
+
+	.faq__nav a {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 var(--s-4);
+		border-radius: var(--r-pill);
+		background: var(--sand);
+		text-decoration: none;
+		transition: background-color var(--d-2) var(--ease-out);
+	}
+
+	@media (min-width: 1000px) {
+		.faq__nav a {
+			background: none;
+			border-bottom: 1px solid var(--line);
+			border-radius: 0;
+			padding: 0;
+		}
+	}
+
+	.faq__nav a:hover {
+		background: var(--blush);
+	}
+
+	.contact {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-5);
+		border-radius: var(--r-xl);
+		background: var(--sage-soft);
+		font-size: var(--step--1);
+	}
+
+	@media (max-width: 999px) {
+		.contact {
+			display: none;
+		}
+	}
+
+	.contact__title {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+	}
+
+	.contact ul {
+		display: grid;
+		gap: var(--s-2);
+		margin: var(--s-2) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.contact li {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+	}
+
+	.contact svg {
+		flex: none;
+		margin-top: 3px;
+	}
+
+	.group + .group {
+		margin-top: var(--s-8);
+	}
+
+	.group {
+		scroll-margin-top: calc(var(--header-h) + var(--s-4));
+	}
+
+	.group h2 {
+		font-size: var(--step-3);
+		margin-bottom: var(--s-4);
+	}
+
+	.qa-list {
+		border-top: 1px solid var(--line-strong);
+	}
+
+	.qa {
+		border-bottom: 1px solid var(--line-strong);
+	}
+
+	.qa h3 {
+		font-size: var(--step-1);
+		font-weight: 500;
+	}
+
+	.qa__btn {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-4);
+		width: 100%;
+		min-height: 68px;
+		padding: var(--s-4) 0;
+		border: 0;
+		background: none;
+		text-align: left;
+		font: inherit;
+	}
+
+	.qa__btn:hover {
+		color: var(--sage-deep);
+	}
+
+	.qa__icon {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 36px;
+		height: 36px;
+		border-radius: 50%;
+		background: var(--blush);
+		transition:
+			transform var(--d-3) var(--ease-out),
+			background-color var(--d-2) var(--ease-out);
+	}
+
+	.qa__btn[aria-expanded="true"] .qa__icon {
+		transform: rotate(45deg);
+		background: var(--ink);
+		color: var(--cream);
+	}
+
+	.qa__panel {
+		padding-bottom: var(--s-5);
+		max-width: 68ch;
+		color: var(--muted);
+		animation: fade var(--d-3) var(--ease-out);
+	}
+
+	@keyframes fade {
+		from {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
+	}
+
+	.rates {
+		padding: var(--s-5);
+		border-radius: var(--r-xl);
+		background: var(--white);
+		box-shadow: var(--shadow-1);
+	}
+
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: var(--step--1);
+	}
+
+	th,
+	td {
+		padding: var(--s-3) var(--s-2);
+		border-bottom: 1px solid var(--line);
+		text-align: left;
+		vertical-align: top;
+	}
+
+	thead th {
+		font-size: 0.8rem;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+
+	tbody th {
+		font-weight: 500;
+	}
+
+	tbody th small {
+		color: var(--muted);
+		font-weight: 400;
+	}
+
+	.num {
+		text-align: right;
+		white-space: nowrap;
+	}
+
+	.rates__note {
+		margin-top: var(--s-3);
+		font-size: var(--step--1);
+	}
+
+	.rates__pay {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+		gap: var(--s-3);
+		margin: var(--s-5) 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--step--1);
+	}
+
+	.rates__pay li {
+		display: grid;
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sand);
+	}
+
+	.rates__pay span {
+		color: var(--muted);
+	}
+</style>
+
+<script>
+	document.querySelectorAll<HTMLButtonElement>("[data-qa]").forEach((button) =>
+		button.addEventListener("click", () => {
+			const panel = document.getElementById(button.getAttribute("aria-controls") ?? "");
+			const open = button.getAttribute("aria-expanded") !== "true";
+			button.setAttribute("aria-expanded", String(open));
+			if (panel) panel.hidden = !open;
+		}),
+	);
+</script>

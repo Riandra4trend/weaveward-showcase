@@ -1,0 +1,1368 @@
+---
+import { breadcrumbNode, faqNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { TRADEIN_FAQ } from "../../data/faq";
+import { SERVICE_CENTRES } from "../../data/site";
+import {
+	estimateTradeIn,
+	TRADEIN_AGES,
+	TRADEIN_BASE,
+	TRADEIN_CONDITIONS,
+	TRADEIN_DEFAULTS,
+	TRADEIN_DEVICES,
+	TRADEIN_RULES,
+	TRADEIN_TIERS,
+} from "../../data/tradein";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/trade-in/";
+const title = "Trade-in estimate";
+const description =
+	"Estimate trade-in credit for your phone, tablet, laptop, smartwatch or earbuds in seconds, graded in store in 15 minutes and valid for 7 days at Nyala.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Trade-in", path },
+];
+
+const gradingCentres = SERVICE_CENTRES.filter((centre) => (centre.services as readonly string[]).includes("Trade-in grading"));
+const gradingCities = Array.from(new Set(gradingCentres.map((centre) => centre.city)));
+const initial = estimateTradeIn(TRADEIN_DEFAULTS);
+const initialCredit = initial.kind === "credit" ? initial : null;
+const defaultAge = TRADEIN_AGES.find((age) => age.id === TRADEIN_DEFAULTS.age)!;
+const defaultCondition = TRADEIN_CONDITIONS.find((condition) => condition.id === TRADEIN_DEFAULTS.condition)!;
+const defaultDevice = TRADEIN_DEVICES.find((device) => device.id === TRADEIN_DEFAULTS.device)!;
+const defaultTier = TRADEIN_TIERS.find((tier) => tier.id === TRADEIN_DEFAULTS.tier)!;
+const validUntil = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric" }).format(
+	new Date(Date.now() + TRADEIN_RULES.validDays * 86_400_000),
+);
+const pct = (factor: number) => `${Math.round(factor * 100)}%`;
+
+const steps = [
+	{ icon: "sparkle", title: "Estimate online", body: "Answer four questions and save the estimate. You get a TI reference and a credit range that holds for 7 days." },
+	{ icon: "wrench", title: "Grade in store", body: `Bring the device to a service centre in ${gradingCities.join(", ")}. A technician checks it in about 15 minutes while you wait.` },
+	{ icon: "card", title: "Use the credit", body: `Accept the offer and spend the credit the same day, or take a voucher for the online shop. Add ${formatRupiah(TRADEIN_RULES.nyalaBonus)} when it goes towards a Nyala product.` },
+] as const;
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	stickyBar
+	jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs), faqNode(path, TRADEIN_FAQ)]}
+>
+	<main id="main">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="page-head ti-head">
+				<p class="eyebrow eyebrow--cyan">Trade-in</p>
+				<h1>Trade-in estimate</h1>
+				<p class="lede">
+					We accept smartphones, tablets, laptops, smartwatches and earbuds or headphones from any brand, as long as they power on. Your estimate depends on the model tier, age
+					and condition; a technician grades the device in store in about 15 minutes, and the estimate stays valid for {TRADEIN_RULES.validDays} days.
+				</p>
+				<ul class="ti-facts" role="list">
+					<li><Icon name="check" size={16} /> Any brand, five device types</li>
+					<li><Icon name="clock" size={16} /> Valid {TRADEIN_RULES.validDays} days</li>
+					<li><Icon name="gift" size={16} /> +{formatRupiah(TRADEIN_RULES.nyalaBonus)} towards Nyala gear</li>
+				</ul>
+			</header>
+		</div>
+
+		<section class="section ti-section" aria-labelledby="estimator-title">
+			<div class="container">
+				<h2 id="estimator-title" class="visually-hidden">Estimate your device</h2>
+				<div class="ti-layout">
+					<form class="ti-form" data-ti-form novalidate aria-describedby="ti-form-note">
+						<p id="ti-form-note" class="ti-form__note muted">Every answer updates the estimate straight away. Nothing is sent anywhere.</p>
+
+						<fieldset class="ti-group">
+							<legend><span class="ti-step mono">01</span> What are you trading in?</legend>
+							<div class="ti-options ti-options--device">
+								{
+									TRADEIN_DEVICES.map((device) => (
+										<label class="option-card ti-device">
+											<input type="radio" name="device" value={device.id} checked={device.id === TRADEIN_DEFAULTS.device} />
+											<span class="ti-option__text">
+												<strong>{device.label}</strong>
+												<span>{device.examples}</span>
+											</span>
+											<span class="ti-device__icon">
+												<Icon name={device.icon} size={22} />
+											</span>
+										</label>
+									))
+								}
+							</div>
+						</fieldset>
+
+						<fieldset class="ti-group">
+							<legend><span class="ti-step mono">02</span> Which tier was it when new?</legend>
+							<div class="ti-options ti-options--tier">
+								{
+									TRADEIN_TIERS.map((tier) => (
+										<label class="option-card">
+											<input type="radio" name="tier" value={tier.id} checked={tier.id === TRADEIN_DEFAULTS.tier} />
+											<span class="ti-option__text">
+												<strong>{tier.label}</strong>
+												<span>{tier.note}</span>
+											</span>
+										</label>
+									))
+								}
+							</div>
+						</fieldset>
+
+						<fieldset class="ti-group">
+							<legend><span class="ti-step mono">03</span> How old is it?</legend>
+							<p class="ti-hint">Count from the day it was first bought, by you or anyone before you.</p>
+							<div class="ti-options ti-options--age">
+								{
+									TRADEIN_AGES.map((age) => (
+										<label class="option-card">
+											<input type="radio" name="age" value={age.id} checked={age.id === TRADEIN_DEFAULTS.age} />
+											<span class="ti-option__text">
+												<strong>{age.label}</strong>
+											</span>
+											<span class="ti-factor mono">{pct(age.factor)}</span>
+										</label>
+									))
+								}
+							</div>
+						</fieldset>
+
+						<fieldset class="ti-group">
+							<legend><span class="ti-step mono">04</span> What condition is it in?</legend>
+							<div class="ti-options ti-options--condition">
+								{
+									TRADEIN_CONDITIONS.map((condition) => (
+										<label class="option-card">
+											<input type="radio" name="condition" value={condition.id} checked={condition.id === TRADEIN_DEFAULTS.condition} />
+											<span class="ti-option__text">
+												<strong>{condition.label}</strong>
+												<span>{condition.description}</span>
+											</span>
+											<span class="ti-factor mono">{pct(condition.factor)}</span>
+										</label>
+									))
+								}
+							</div>
+						</fieldset>
+
+						<fieldset class="ti-group ti-group--checks">
+							<legend><span class="ti-step mono">05</span> Two quick checks</legend>
+							<label class="checkbox ti-check">
+								<input type="checkbox" name="powersOn" checked={TRADEIN_DEFAULTS.powersOn} />
+								<span>
+									<strong>It powers on and the screen responds</strong>
+									<span class="ti-check__hint">Charge it for 30 minutes first if the battery is flat. If it stays dark it can only be recycled.</span>
+								</span>
+							</label>
+							<label class="checkbox ti-check">
+								<input type="checkbox" name="boxed" checked={TRADEIN_DEFAULTS.boxed} />
+								<span>
+									<strong>Original box and charger included (+5%)</strong>
+									<span class="ti-check__hint" data-box-hint>Bring both to the counter; a third-party charger does not count.</span>
+								</span>
+							</label>
+						</fieldset>
+					</form>
+
+					<aside class="ti-result" id="estimate-result" aria-labelledby="result-title" data-ti-result>
+						<div class="ti-card glass" data-ti-estimate>
+							<div class="ti-card__top">
+								<p class="eyebrow" id="result-title">Your estimate</p>
+								<p class="ti-card__device" data-out="summary">
+									{defaultTier.label} {defaultDevice.label.toLowerCase()}, {defaultAge.label.toLowerCase()}, {defaultCondition.label.toLowerCase()}
+								</p>
+							</div>
+
+							<div class="ti-card__range" aria-live="polite" aria-atomic="true" data-out="range-wrap">
+								<p class="ti-card__label" data-out="range-label">Trade-in credit</p>
+								<p class="ti-range price" data-out="range">
+									{initialCredit ? formatRupiah(initialCredit.low) : "Rp 0"} <span>to</span> {initialCredit ? formatRupiah(initialCredit.high) : formatRupiah(TRADEIN_RULES.recycleMax)}
+								</p>
+							</div>
+
+							<div class="ti-recycle" hidden data-out="recycle">
+								<Icon name="alert" size={20} />
+								<p data-out="recycle-text">
+									A device that does not power on cannot be graded, so it goes to recycling. We pay up to {formatRupiah(TRADEIN_RULES.recycleMax)} for usable parts or
+									recycle it free of charge, and the Nyala bonus does not apply.
+								</p>
+							</div>
+
+							<dl class="ti-breakdown" data-out="breakdown">
+								<div>
+									<dt>Starting value <span data-out="base-label">{defaultTier.label}, under 1 year</span></dt>
+									<dd class="mono" data-out="base">{initialCredit ? formatRupiah(initialCredit.base) : ""}</dd>
+								</div>
+								<div>
+									<dt>Age <span data-out="age-label">{defaultAge.label}</span></dt>
+									<dd class="mono" data-out="age">x {defaultAge.factor.toFixed(2)}</dd>
+								</div>
+								<div>
+									<dt>Condition <span data-out="condition-label">{defaultCondition.label}</span></dt>
+									<dd class="mono" data-out="condition">x {defaultCondition.factor.toFixed(2)}</dd>
+								</div>
+								<div>
+									<dt>Box and charger</dt>
+									<dd class="mono" data-out="box">Not included</dd>
+								</div>
+								<div class="ti-breakdown__total">
+									<dt>Graded value <span>before the in-store check</span></dt>
+									<dd class="mono" data-out="value">{initialCredit ? formatRupiah(Math.round(initialCredit.value / 1000) * 1000) : ""}</dd>
+								</div>
+							</dl>
+
+							<p class="ti-bonus" data-out="bonus">
+								<Icon name="gift" size={18} />
+								<span>
+									<strong class="mono">+ {formatRupiah(TRADEIN_RULES.nyalaBonus)}</strong> when the credit goes towards a Nyala-brand product
+								</span>
+							</p>
+
+							<p class="ti-valid">
+								<Icon name="calendar" size={16} />
+								<span>Valid until <strong class="mono" data-out="valid">{validUntil}</strong>, {TRADEIN_RULES.validDays} days from today</span>
+							</p>
+
+							<button class="btn btn--primary btn--block" type="button" data-ti-save>
+								<Icon name="check" size={18} />
+								Save this estimate
+							</button>
+							<p class="ti-card__fine">The range covers the in-store check: grading can move the final offer up or down within it.</p>
+						</div>
+
+						<div class="ti-card ti-saved" hidden data-ti-saved tabindex="-1">
+							<span class="ti-saved__icon">
+								<Icon name="check" size={26} />
+							</span>
+							<p class="eyebrow">Estimate saved</p>
+							<h3 id="saved-title">Reference <span class="mono" data-out="ref">TI-26-0000</span></h3>
+							<p class="ti-range ti-range--sm price" data-out="saved-range"></p>
+							<p class="ti-saved__valid">Valid until <strong class="mono" data-out="saved-valid"></strong></p>
+							<ol class="ti-next" role="list">
+								<li>
+									<span class="mono">1</span>
+									<span>Back up the device, sign out of your accounts and switch off activation lock</span>
+								</li>
+								<li>
+									<span class="mono">2</span>
+									<span>
+										Bring it with the reference to a <a href={href("/support/#centres")}>service centre that grades trade-ins</a> ({gradingCities.join(", ")})
+									</span>
+								</li>
+								<li>
+									<span class="mono">3</span>
+									<span>Accept the graded offer and use the credit the same day, in store or as an online voucher</span>
+								</li>
+							</ol>
+							<p class="ti-saved__honest">
+								<Icon name="info" size={16} />
+								<span>This is a demo: the reference is kept in this browser only, and nothing was sent to Nyala or reserved.</span>
+							</p>
+							<div class="ti-saved__actions">
+								<a class="btn btn--primary btn--sm" href={href("/support/#centres")}>
+									<Icon name="pin" size={16} />
+									Find a service centre
+								</a>
+								<button class="btn btn--ghost btn--sm" type="button" data-ti-edit>Change answers</button>
+							</div>
+						</div>
+					</aside>
+				</div>
+			</div>
+		</section>
+
+		<div class="ti-bar glass" data-ti-bar>
+			<p class="ti-bar__value">
+				<span class="ti-bar__label">Estimate</span>
+				<span class="price" data-out="bar-range">{initialCredit ? `${formatRupiah(initialCredit.low)} to ${formatRupiah(initialCredit.high)}` : ""}</span>
+			</p>
+			<a class="btn btn--primary btn--sm" href="#estimate-result">See breakdown</a>
+		</div>
+
+		<section class="section ti-how" aria-labelledby="how-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow eyebrow--cyan">How it works</p>
+						<h2 id="how-title">Three steps, about 20 minutes in store</h2>
+					</div>
+				</div>
+				<ol class="ti-steps" role="list">
+					{
+						steps.map((step, index) => (
+							<li class="ti-steps__item" data-reveal>
+								<span class="ti-steps__num mono">0{index + 1}</span>
+								<span class="ti-steps__icon">
+									<Icon name={step.icon} size={22} />
+								</span>
+								<h3>{step.title}</h3>
+								<p>{step.body}</p>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="section ti-factors" aria-labelledby="factors-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">What affects the price</p>
+						<h2 id="factors-title">The whole formula, in the open</h2>
+						<p>
+							Starting value for the device and tier, times the age and condition factors, plus 5% with the original box and charger. The range runs from 88% to 108% of that
+							value, rounded to {formatRupiah(TRADEIN_RULES.roundTo)}.
+						</p>
+					</div>
+				</div>
+
+				<div class="ti-factors__grid">
+					<div class="panel ti-table-card">
+						<h3>Starting values, under 1 year and like new</h3>
+						<div class="ti-table-wrap" tabindex="0" role="region" aria-label="Starting values by device and tier">
+							<table class="ti-table">
+								<thead>
+									<tr>
+										<th scope="col">Device</th>
+										{TRADEIN_TIERS.map((tier) => <th scope="col">{tier.label}</th>)}
+									</tr>
+								</thead>
+								<tbody>
+									{
+										TRADEIN_DEVICES.map((device) => (
+											<tr>
+												<th scope="row">{device.label}</th>
+												{TRADEIN_TIERS.map((tier) => (
+													<td class="mono">{formatRupiah(TRADEIN_BASE[device.id][tier.id])}</td>
+												))}
+											</tr>
+										))
+									}
+								</tbody>
+							</table>
+						</div>
+					</div>
+
+					<div class="panel ti-factor-card">
+						<h3>Age</h3>
+						<ul role="list">
+							{
+								TRADEIN_AGES.map((age) => (
+									<li>
+										<span>{age.label}</span>
+										<span class="ti-meter" style={`--w: ${age.factor * 100}%`} aria-hidden="true" />
+										<span class="mono">{pct(age.factor)}</span>
+									</li>
+								))
+							}
+						</ul>
+					</div>
+
+					<div class="panel ti-factor-card">
+						<h3>Condition</h3>
+						<ul role="list">
+							{
+								TRADEIN_CONDITIONS.map((condition) => (
+									<li>
+										<span>{condition.label}</span>
+										<span class="ti-meter" style={`--w: ${condition.factor * 100}%`} aria-hidden="true" />
+										<span class="mono">{pct(condition.factor)}</span>
+										<small>{condition.description}</small>
+									</li>
+								))
+							}
+						</ul>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section ti-faq" aria-labelledby="ti-faq-title">
+			<div class="container ti-faq__grid">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow eyebrow--cyan">Trade-in questions</p>
+						<h2 id="ti-faq-title">Before you bring it in</h2>
+						<p>More on delivery, returns and warranty on the <a href={href("/support/#faq")}>support page</a>.</p>
+					</div>
+				</div>
+				<div class="acc" data-accordion>
+					{
+						TRADEIN_FAQ.map((item, index) => (
+							<div class="acc__item">
+								<h3 class="acc__heading">
+									<button class="acc__btn" type="button" aria-expanded="false" aria-controls={`ti-faq-${index}`} id={`ti-faq-btn-${index}`}>
+										<span>{item.question}</span>
+										<Icon name="plus" size={18} class="acc__icon" />
+									</button>
+								</h3>
+								<div class="acc__panel" id={`ti-faq-${index}`} role="region" aria-labelledby={`ti-faq-btn-${index}`}>
+									<div class="acc__inner">
+										<p>{item.answer}</p>
+									</div>
+								</div>
+							</div>
+						))
+					}
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import {
+		estimateTradeIn,
+		TRADEIN_AGES,
+		TRADEIN_CONDITIONS,
+		TRADEIN_DEFAULTS,
+		TRADEIN_DEVICES,
+		TRADEIN_RULES,
+		TRADEIN_TIERS,
+		type AgeId,
+		type ConditionId,
+		type DeviceId,
+		type TierId,
+		type TradeInInput,
+	} from "../../data/tradein";
+	import { toast } from "../../lib/store";
+
+	const SAVED_KEY = "nyala:tradein-estimates";
+	const form = document.querySelector<HTMLFormElement>("[data-ti-form]");
+	const estimateCard = document.querySelector<HTMLElement>("[data-ti-estimate]");
+	const savedCard = document.querySelector<HTMLElement>("[data-ti-saved]");
+	const saveButton = document.querySelector<HTMLButtonElement>("[data-ti-save]");
+	const bar = document.querySelector<HTMLElement>("[data-ti-bar]");
+	const result = document.querySelector<HTMLElement>("[data-ti-result]");
+	const dateFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", day: "numeric", month: "short", year: "numeric" });
+
+	const out = (name: string) => document.querySelector<HTMLElement>(`[data-out="${name}"]`);
+	const setText = (name: string, text: string) => {
+		const el = out(name);
+		if (el) el.textContent = text;
+	};
+
+	function readInput(): TradeInInput {
+		const data = new FormData(form ?? undefined);
+		return {
+			device: (data.get("device") as DeviceId | null) ?? TRADEIN_DEFAULTS.device,
+			tier: (data.get("tier") as TierId | null) ?? TRADEIN_DEFAULTS.tier,
+			age: (data.get("age") as AgeId | null) ?? TRADEIN_DEFAULTS.age,
+			condition: (data.get("condition") as ConditionId | null) ?? TRADEIN_DEFAULTS.condition,
+			powersOn: data.get("powersOn") !== null,
+			boxed: data.get("boxed") !== null,
+		};
+	}
+
+	function validUntil(): string {
+		return dateFormat.format(new Date(Date.now() + TRADEIN_RULES.validDays * 86_400_000));
+	}
+
+	let lastRange = "";
+
+	function render(): void {
+		const input = readInput();
+		const estimate = estimateTradeIn(input);
+		const device = TRADEIN_DEVICES.find((entry) => entry.id === input.device)!;
+		const tier = TRADEIN_TIERS.find((entry) => entry.id === input.tier)!;
+		const age = TRADEIN_AGES.find((entry) => entry.id === input.age)!;
+		const condition = TRADEIN_CONDITIONS.find((entry) => entry.id === input.condition)!;
+
+		const boxInput = form?.querySelector<HTMLInputElement>('input[name="boxed"]');
+		if (boxInput) boxInput.disabled = !input.powersOn;
+
+		setText("summary", `${tier.label} ${device.label.toLowerCase()}, ${age.label.toLowerCase()}, ${condition.label.toLowerCase()}${input.powersOn ? "" : ", does not power on"}`);
+		setText("valid", validUntil());
+
+		const recycle = estimate.kind === "recycle";
+		estimateCard?.classList.toggle("is-recycle", recycle);
+		out("recycle")!.hidden = !recycle;
+		out("breakdown")!.hidden = recycle;
+		out("bonus")!.hidden = recycle;
+		lastRange = `${formatRupiah(estimate.low)} to ${formatRupiah(estimate.high)}`;
+		setText("range-label", recycle ? "Recycling value" : "Trade-in credit");
+		const range = out("range");
+		if (range) range.innerHTML = `${formatRupiah(estimate.low)} <span>to</span> ${formatRupiah(estimate.high)}`;
+		setText("bar-range", lastRange);
+
+		if (estimate.kind === "recycle") {
+			setText(
+				"recycle-text",
+				estimate.reason === "no-power"
+					? `A device that does not power on cannot be graded, so it goes to recycling. We pay up to ${formatRupiah(TRADEIN_RULES.recycleMax)} for usable parts or recycle it free of charge, and the Nyala bonus does not apply.`
+					: `At this age and condition the device is worth less than ${formatRupiah(TRADEIN_RULES.recycleMax)}, so we can only offer the recycling value. Bring it in anyway and we recycle it free of charge.`,
+			);
+		} else {
+			setText("base-label", `${tier.label} ${device.label.toLowerCase()}, under 1 year`);
+			setText("base", formatRupiah(estimate.base));
+			setText("age-label", age.label);
+			setText("age", `x ${estimate.ageFactor.toFixed(2)}`);
+			setText("condition-label", condition.label);
+			setText("condition", `x ${estimate.conditionFactor.toFixed(2)}`);
+			setText("box", input.boxed ? "+ 5%" : "Not included");
+			setText("value", formatRupiah(Math.round(estimate.value / 1000) * 1000));
+		}
+		showEstimate();
+	}
+
+	function showEstimate(): void {
+		if (savedCard && !savedCard.hidden) {
+			savedCard.hidden = true;
+			estimateCard!.hidden = false;
+		}
+	}
+
+	function newReference(): string {
+		const yy = String(new Date().getFullYear()).slice(2);
+		return `TI-${yy}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+	}
+
+	saveButton?.addEventListener("click", () => {
+		const input = readInput();
+		const estimate = estimateTradeIn(input);
+		const reference = newReference();
+		const valid = validUntil();
+		saveButton.classList.add("is-loading");
+		saveButton.setAttribute("aria-busy", "true");
+		window.setTimeout(() => {
+			saveButton.classList.remove("is-loading");
+			saveButton.removeAttribute("aria-busy");
+			try {
+				const saved = JSON.parse(localStorage.getItem(SAVED_KEY) ?? "[]") as unknown;
+				const list = Array.isArray(saved) ? saved : [];
+				localStorage.setItem(SAVED_KEY, JSON.stringify([{ reference, input, low: estimate.low, high: estimate.high, validUntil: valid, savedAt: new Date().toISOString() }, ...list].slice(0, 5)));
+			} catch {
+				toast({ title: "Saved for this visit only", body: "Your browser blocked storage, so note the reference down.", tone: "info" });
+			}
+			setText("ref", reference);
+			setText("saved-range", `${formatRupiah(estimate.low)} to ${formatRupiah(estimate.high)}`);
+			setText("saved-valid", valid);
+			estimateCard!.hidden = true;
+			savedCard!.hidden = false;
+			savedCard!.focus({ preventScroll: true });
+			savedCard!.scrollIntoView({ behavior: "smooth", block: "nearest" });
+		}, 600);
+	});
+
+	document.querySelector("[data-ti-edit]")?.addEventListener("click", () => {
+		showEstimate();
+		form?.querySelector<HTMLInputElement>("input:checked")?.focus();
+	});
+
+	form?.addEventListener("change", render);
+
+	/* The mobile bar hides while the result panel is on screen. */
+	if (bar && result && "IntersectionObserver" in window) {
+		new IntersectionObserver(([entry]) => bar.classList.toggle("is-hidden", Boolean(entry?.isIntersecting)), { threshold: 0.15 }).observe(result);
+	}
+
+	/* Accordion */
+	document.querySelectorAll<HTMLButtonElement>("[data-accordion] .acc__btn").forEach((button) => {
+		button.addEventListener("click", () => {
+			const open = button.getAttribute("aria-expanded") !== "true";
+			button.setAttribute("aria-expanded", String(open));
+			button.closest(".acc__item")?.classList.toggle("is-open", open);
+		});
+	});
+
+	render();
+</script>
+
+<style>
+	.ti-head {
+		border-bottom: 0;
+		padding-bottom: var(--s-5);
+	}
+
+	.ti-facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: var(--s-5);
+		list-style: none;
+	}
+
+	.ti-facts li {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 36px;
+		padding: 0 var(--s-3);
+		border-radius: var(--r-pill);
+		border: 1px solid var(--line-2);
+		background: var(--surface);
+		font-size: var(--fs-sm);
+	}
+
+	.ti-facts svg {
+		color: var(--cyan);
+	}
+
+	.ti-section {
+		padding-top: var(--s-4);
+	}
+
+	.ti-layout {
+		display: grid;
+		gap: var(--s-6);
+		align-items: start;
+	}
+
+	@media (min-width: 1024px) {
+		.ti-layout {
+			grid-template-columns: minmax(0, 1fr) 400px;
+			gap: var(--s-7);
+		}
+		.ti-result {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-5));
+		}
+	}
+
+	@media (min-width: 1280px) {
+		.ti-layout {
+			grid-template-columns: minmax(0, 1fr) 440px;
+		}
+	}
+
+	/* form */
+	.ti-form {
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	.ti-form__note {
+		font-size: var(--fs-sm);
+	}
+
+	.ti-group {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-width: 0;
+	}
+
+	.ti-group legend {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		margin-bottom: var(--s-3);
+		padding: 0;
+		font-family: var(--font-display);
+		font-size: var(--fs-lg);
+		font-weight: 600;
+	}
+
+	.ti-step {
+		display: inline-grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		border-radius: var(--r-xs);
+		background: var(--surface-2);
+		border: 1px solid var(--line-2);
+		color: var(--lime);
+		font-size: var(--fs-xs);
+	}
+
+	.ti-hint {
+		margin-top: calc(var(--s-2) * -1);
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.ti-options {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.ti-options .option-card {
+		min-height: 64px;
+	}
+
+	.ti-option__text {
+		display: grid;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	.ti-option__text strong {
+		font-weight: 600;
+	}
+
+	.ti-option__text span {
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.ti-device__icon {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: var(--r-sm);
+		background: var(--surface-2);
+		color: var(--text-2);
+		transition:
+			color var(--dur-fast) var(--ease-out),
+			background-color var(--dur-fast) var(--ease-out);
+	}
+
+	.ti-device:has(input:checked) .ti-device__icon {
+		background: var(--lime-soft);
+		color: var(--lime);
+	}
+
+	.ti-factor {
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.option-card:has(input:checked) .ti-factor {
+		color: var(--lime);
+	}
+
+	.ti-options--age {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	@media (min-width: 640px) {
+		.ti-options--device {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.ti-options--condition {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 820px) {
+		.ti-options--tier {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.ti-options--tier .option-card {
+			align-items: start;
+		}
+		.ti-options--age {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 1024px) and (max-width: 1279px) {
+		.ti-options--tier {
+			grid-template-columns: 1fr;
+		}
+		.ti-options--age {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 1280px) {
+		.ti-options--device {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.ti-group--checks {
+		gap: var(--s-2);
+	}
+
+	.ti-check {
+		align-items: flex-start;
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		border: 1px solid var(--line-2);
+		background: var(--bg-raised);
+		transition: border-color var(--dur-fast) var(--ease-out);
+	}
+
+	.ti-check:hover {
+		border-color: var(--line-3);
+	}
+
+	.ti-check input {
+		margin-top: 2px;
+	}
+
+	.ti-check > span {
+		display: grid;
+		gap: 2px;
+	}
+
+	.ti-check__hint {
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.ti-check:has(input:disabled) {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+
+	/* result */
+	.ti-card {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		border-radius: var(--r-xl);
+		box-shadow: var(--shadow-2);
+	}
+
+	.ti-card[data-ti-estimate] {
+		background:
+			radial-gradient(120% 80% at 100% 0%, rgb(198 255 61 / 0.1), transparent 60%),
+			var(--glass-strong);
+		border-color: var(--lime-line);
+	}
+
+	.ti-card.is-recycle {
+		background: var(--glass-strong);
+		border-color: var(--warn-soft);
+	}
+
+	.ti-card__top {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.ti-card__device {
+		color: var(--text-2);
+		font-size: var(--fs-sm);
+	}
+
+	.ti-card__label {
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.ti-range {
+		font-size: clamp(1.625rem, 1.3rem + 1.4vw, 2.25rem);
+		line-height: 1.15;
+		color: var(--lime);
+	}
+
+	.ti-range :global(span) {
+		color: var(--text-2);
+		font-family: var(--font-body);
+		font-weight: 400;
+		font-size: 0.55em;
+	}
+
+	.ti-card.is-recycle .ti-range {
+		color: var(--warn);
+	}
+
+	.ti-range--sm {
+		font-size: var(--fs-xl);
+	}
+
+	.ti-recycle {
+		display: flex;
+		gap: var(--s-3);
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--warn-soft);
+		font-size: var(--fs-sm);
+	}
+
+	.ti-recycle svg {
+		flex: none;
+		color: var(--warn);
+	}
+
+	.ti-breakdown {
+		display: grid;
+		border-top: 1px solid var(--line);
+	}
+
+	.ti-breakdown div {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: var(--s-3);
+		padding: var(--s-2) 0;
+		border-bottom: 1px dashed var(--line);
+		font-size: var(--fs-sm);
+	}
+
+	.ti-breakdown dt {
+		color: var(--text-2);
+	}
+
+	.ti-breakdown dt span {
+		display: block;
+		color: var(--text-3);
+		font-size: var(--fs-xs);
+	}
+
+	.ti-breakdown dd {
+		white-space: nowrap;
+	}
+
+	.ti-breakdown__total {
+		border-bottom: 0 !important;
+	}
+
+	.ti-breakdown__total dt,
+	.ti-breakdown__total dd {
+		color: var(--text);
+		font-weight: 600;
+	}
+
+	.ti-bonus {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-3);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--lime-soft);
+		border: 1px solid var(--lime-line);
+		font-size: var(--fs-sm);
+	}
+
+	.ti-bonus svg {
+		flex: none;
+		color: var(--lime);
+		margin-top: 2px;
+	}
+
+	.ti-bonus strong {
+		color: var(--lime);
+	}
+
+	.ti-valid {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.ti-valid strong {
+		color: var(--text);
+	}
+
+	.ti-card__fine {
+		font-size: var(--fs-xs);
+		color: var(--text-2);
+	}
+
+	.ti-saved {
+		background: var(--surface);
+		border: 1px solid var(--lime-line);
+		outline: none;
+	}
+
+	.ti-saved:focus-visible {
+		box-shadow: 0 0 0 2px var(--cyan);
+	}
+
+	.ti-saved__icon {
+		display: grid;
+		place-items: center;
+		width: 56px;
+		height: 56px;
+		border-radius: 18px;
+		background: var(--lime);
+		color: var(--on-lime);
+		animation: pop 500ms var(--ease-spring);
+	}
+
+	.ti-saved h3 {
+		font-size: var(--fs-xl);
+	}
+
+	.ti-saved h3 .mono {
+		color: var(--lime);
+	}
+
+	.ti-saved__valid {
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.ti-next {
+		display: grid;
+		gap: var(--s-3);
+		list-style: none;
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--bg-raised);
+		border: 1px solid var(--line);
+		font-size: var(--fs-sm);
+	}
+
+	.ti-next li {
+		display: grid;
+		grid-template-columns: 24px 1fr;
+		gap: var(--s-2);
+	}
+
+	.ti-next li > .mono {
+		display: grid;
+		place-items: center;
+		width: 24px;
+		height: 24px;
+		border-radius: 50%;
+		background: var(--surface-3);
+		color: var(--lime);
+		font-size: var(--fs-xs);
+	}
+
+	.ti-next a {
+		color: var(--text);
+	}
+
+	.ti-saved__honest {
+		display: flex;
+		gap: var(--s-2);
+		font-size: var(--fs-sm);
+		color: var(--text-2);
+	}
+
+	.ti-saved__honest svg {
+		flex: none;
+		margin-top: 3px;
+		color: var(--cyan);
+	}
+
+	.ti-saved__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.ti-saved__actions .btn {
+		min-height: 44px;
+	}
+
+	/* mobile bar */
+	.ti-bar {
+		position: fixed;
+		z-index: 40;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		padding: var(--s-3) var(--gutter) calc(var(--s-3) + env(safe-area-inset-bottom));
+		border-width: 1px 0 0;
+		transition:
+			transform var(--dur) var(--ease-out),
+			opacity var(--dur) var(--ease-out);
+	}
+
+	.ti-bar.is-hidden {
+		transform: translateY(110%);
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.ti-bar__value {
+		display: grid;
+		min-width: 0;
+		line-height: 1.25;
+	}
+
+	.ti-bar__label {
+		font-size: var(--fs-xs);
+		color: var(--text-2);
+	}
+
+	.ti-bar .price {
+		color: var(--lime);
+		font-size: var(--fs-sm);
+	}
+
+	.ti-bar .btn {
+		flex: none;
+		min-height: 44px;
+	}
+
+	@media (min-width: 1024px) {
+		.ti-bar {
+			display: none;
+		}
+	}
+
+	/* how it works */
+	.ti-how {
+		border-top: 1px solid var(--line);
+	}
+
+	.ti-steps {
+		display: grid;
+		gap: var(--s-4);
+		list-style: none;
+		counter-reset: step;
+	}
+
+	@media (min-width: 820px) {
+		.ti-steps {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.ti-steps__item {
+		position: relative;
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		border: 1px solid var(--line);
+		background: var(--surface);
+	}
+
+	.ti-steps__num {
+		position: absolute;
+		top: var(--s-5);
+		right: var(--s-5);
+		font-size: var(--fs-2xl);
+		font-weight: 600;
+		color: var(--surface-3);
+	}
+
+	.ti-steps__icon {
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border-radius: var(--r-md);
+		background: var(--cyan-soft);
+		border: 1px solid var(--cyan-line);
+		color: var(--cyan);
+	}
+
+	.ti-steps__item h3 {
+		font-size: var(--fs-lg);
+	}
+
+	.ti-steps__item p {
+		color: var(--text-2);
+	}
+
+	/* factors */
+	.ti-factors {
+		padding-top: 0;
+	}
+
+	.ti-factors__grid {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	@media (min-width: 820px) {
+		.ti-factors__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.ti-table-card {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (min-width: 1280px) {
+		.ti-factors__grid {
+			grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+		}
+		.ti-table-card {
+			grid-column: auto;
+		}
+	}
+
+	.ti-table-card,
+	.ti-factor-card {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+		padding: var(--s-5);
+		min-width: 0;
+	}
+
+	.ti-table-card h3,
+	.ti-factor-card h3 {
+		font-size: var(--fs-md);
+	}
+
+	.ti-table-wrap {
+		overflow-x: auto;
+		border-radius: var(--r-sm);
+	}
+
+	.ti-table {
+		width: 100%;
+		min-width: 460px;
+		font-size: var(--fs-sm);
+	}
+
+	.ti-table th,
+	.ti-table td {
+		padding: var(--s-2) var(--s-3);
+		text-align: right;
+		border-bottom: 1px solid var(--line);
+		white-space: nowrap;
+	}
+
+	.ti-table th:first-child {
+		text-align: left;
+	}
+
+	.ti-table thead th {
+		color: var(--text-2);
+		font-weight: 500;
+		font-size: var(--fs-xs);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+
+	.ti-table tbody th {
+		font-weight: 600;
+	}
+
+	.ti-factor-card ul {
+		display: grid;
+		gap: var(--s-3);
+		list-style: none;
+	}
+
+	.ti-factor-card li {
+		display: grid;
+		grid-template-columns: 7.5rem 1fr 3rem;
+		align-items: center;
+		gap: var(--s-1) var(--s-3);
+		font-size: var(--fs-sm);
+	}
+
+	.ti-factor-card li .mono {
+		text-align: right;
+		color: var(--lime);
+	}
+
+	.ti-factor-card small {
+		grid-column: 1 / -1;
+		color: var(--text-2);
+		font-size: var(--fs-xs);
+	}
+
+	.ti-meter {
+		position: relative;
+		height: 6px;
+		border-radius: var(--r-pill);
+		background: var(--surface-3);
+		overflow: hidden;
+	}
+
+	.ti-meter::after {
+		content: "";
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: var(--w);
+		border-radius: inherit;
+		background: linear-gradient(90deg, var(--cyan), var(--lime));
+	}
+
+	/* FAQ */
+	.ti-faq {
+		border-top: 1px solid var(--line);
+	}
+
+	.ti-faq__grid {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.ti-faq .section-head a {
+		color: var(--text);
+	}
+
+	@media (min-width: 1024px) {
+		.ti-faq__grid {
+			grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+			gap: var(--s-8);
+			align-items: start;
+		}
+	}
+
+	.acc {
+		border-top: 1px solid var(--line-2);
+	}
+
+	.acc__item {
+		border-bottom: 1px solid var(--line-2);
+	}
+
+	.acc__heading {
+		font-size: var(--fs-md);
+	}
+
+	.acc__btn {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-4);
+		width: 100%;
+		min-height: 56px;
+		padding: var(--s-4) 0;
+		border: 0;
+		background: none;
+		color: var(--text);
+		font: inherit;
+		font-weight: 600;
+		text-align: left;
+		transition: color var(--dur-fast) var(--ease-out);
+	}
+
+	.acc__btn:hover {
+		color: var(--lime);
+	}
+
+	.acc__btn:active :global(.acc__icon) {
+		transform: scale(0.85);
+	}
+
+	.acc__btn :global(.acc__icon) {
+		flex: none;
+		transition: transform var(--dur) var(--ease-out);
+	}
+
+	.acc__btn[aria-expanded="true"] :global(.acc__icon) {
+		transform: rotate(45deg);
+		color: var(--lime);
+	}
+
+	.acc__panel {
+		display: grid;
+		grid-template-rows: 0fr;
+		visibility: hidden;
+		transition:
+			grid-template-rows var(--dur) var(--ease-out),
+			visibility 0s linear var(--dur);
+	}
+
+	.acc__item.is-open .acc__panel {
+		grid-template-rows: 1fr;
+		visibility: visible;
+		transition:
+			grid-template-rows var(--dur) var(--ease-out),
+			visibility 0s;
+	}
+
+	.acc__inner {
+		overflow: hidden;
+	}
+
+	.acc__inner p {
+		padding-bottom: var(--s-5);
+		color: var(--text-2);
+		max-width: 68ch;
+	}
+</style>
