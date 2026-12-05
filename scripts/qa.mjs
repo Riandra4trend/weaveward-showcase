@@ -88,8 +88,11 @@ for (const page of pages) {
 		try {
 			const response = await tab.goto(entry.url, { waitUntil: "networkidle", timeout: 90000 });
 			if (!response || response.status() >= 400) entry.errors.push(`HTTP ${response?.status() ?? "no response"}`);
-			if (page.setup) await tab.evaluate(page.setup);
 			await primePage(tab, { settleMs: page.settleMs ?? 600 });
+			if (page.setup) {
+				await tab.evaluate(page.setup);
+				await tab.waitForTimeout(page.settleMs ?? 600);
+			}
 
 			const overflow = await findOverflow(tab);
 			if (overflow.overflow) {

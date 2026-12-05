@@ -61,8 +61,11 @@ for (const project of projects) {
 			const context = await newDeviceContext(browser, device, { reducedMotion: page.motion ? "no-preference" : "reduce" });
 			const tab = await context.newPage();
 			await tab.goto(pageUrl(baseUrl, page), { waitUntil: "networkidle", timeout: 120000 });
-			if (page.setup) await tab.evaluate(page.setup);
 			await primePage(tab, { settleMs: page.settleMs ?? 900 });
+			if (page.setup) {
+				await tab.evaluate(page.setup);
+				await tab.waitForTimeout(page.settleMs ?? 900);
+			}
 			if (device.key === "laptop" && project.kind !== "app") entry.jsonLdTypes = (await readJsonLd(tab)).types;
 
 			const fullHeight = await tab.evaluate(() => document.documentElement.scrollHeight);
