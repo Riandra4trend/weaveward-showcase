@@ -60,17 +60,18 @@ export async function newDeviceContext(browser, device, options = {}) {
 export async function primePage(page, { settleMs = 600 } = {}) {
 	await page.evaluate(async () => {
 		const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-		const step = Math.max(200, Math.floor(window.innerHeight * 0.8));
+		for (const img of document.querySelectorAll('img[loading="lazy"]')) img.loading = "eager";
+		const step = Math.max(200, Math.floor(window.innerHeight * 0.6));
 		let last = -1;
-		for (let guard = 0; guard < 200; guard += 1) {
+		for (let guard = 0; guard < 300; guard += 1) {
 			const max = document.documentElement.scrollHeight - window.innerHeight;
 			const next = Math.min(window.scrollY + step, max);
 			window.scrollTo(0, next);
-			await pause(120);
+			await pause(220);
 			if (next >= max || window.scrollY === last) break;
 			last = window.scrollY;
 		}
-		await pause(300);
+		await pause(400);
 		window.scrollTo(0, 0);
 	});
 	await page
