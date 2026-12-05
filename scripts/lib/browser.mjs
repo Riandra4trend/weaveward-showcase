@@ -4,26 +4,56 @@
 import { chromium } from "playwright";
 import sharp from "sharp";
 
-/** Device pixels per tile; SwiftShader's 8192 px texture limit repeats the top of taller captures. */
-const TILE_DEVICE_PX = 7680;
-
 /**
- * Captures the top `cssHeight` pixels of the page in tiles and stitches them,
- * so pages taller than the GPU texture limit are captured correctly.
+ * Captures the top `cssHeight` pixels of the page by scrolling one viewport at
+ * a time and stitching ordinary viewport screenshots. Unlike a full-page
+ * capture, every frame is painted the way a visitor sees it, so lazy images,
+ * reveal-on-scroll content and WebGL render reliably even under the software
+ * renderer. Sticky elements are flattened into the flow so headers do not
+ * repeat, and fixed elements (floating bars, toasts) appear in the first frame only.
  * @returns {Promise<import("sharp").Sharp>}
  */
 export async function stitchedScreenshot(page, { cssWidth, cssHeight, deviceScaleFactor }) {
-	const tileCss = Math.floor(TILE_DEVICE_PX / deviceScaleFactor);
+	const viewportHeight = page.viewportSize()?.height ?? 900;
+	await page.evaluate(() => {
+		for (const element of document.querySelectorAll("body *")) {
+			if (getComputedStyle(element).position !== "sticky") continue;
+			element.style.setProperty("position", "relative", "important");
+			element.style.setProperty("top", "auto", "important");
+			element.style.setProperty("bottom", "auto", "important");
+		}
+		window.scrollTo(0, 0);
+	});
 	const tiles = [];
-	for (let y = 0; y < cssHeight; y += tileCss) {
-		const height = Math.min(tileCss, cssHeight - y);
-		const input = await page.screenshot({ type: "png", fullPage: true, clip: { x: 0, y, width: cssWidth, height } });
-		tiles.push({ input, left: 0, top: Math.round(y * deviceScaleFactor) });
+	let target = 0;
+	for (let guard = 0; guard < 60; guard += 1) {
+		const top = await page.evaluate((y) => {
+			window.scrollTo(0, y);
+			return window.scrollY;
+		}, target);
+		await page.waitForTimeout(450);
+		await page.waitForFunction(() => Array.from(document.images).every((img) => img.complete), null, { timeout: 8000 }).catch(() => {});
+		tiles.push({ input: await page.screenshot({ type: "png" }), left: 0, top: Math.round(top * deviceScaleFactor) });
+		if (guard === 0) {
+			await page.evaluate(() => {
+				for (const element of document.querySelectorAll("body *")) {
+					if (getComputedStyle(element).position === "fixed") element.style.setProperty("visibility", "hidden", "important");
+				}
+			});
+		}
+		if (top + viewportHeight >= cssHeight || (guard > 0 && top < target)) break;
+		target = top + viewportHeight;
 	}
 	const width = Math.round(cssWidth * deviceScaleFactor);
 	const height = Math.round(cssHeight * deviceScaleFactor);
+	const placed = tiles.filter((tile) => tile.top < height);
 	const canvas = await sharp({ create: { width, height, channels: 3, background: "#ffffff" } })
-		.composite(tiles)
+		.composite(await Promise.all(placed.map(async (tile) => {
+			const room = height - tile.top;
+			const meta = await sharp(tile.input).metadata();
+			const input = meta.height > room ? await sharp(tile.input).extract({ left: 0, top: 0, width: meta.width, height: room }).toBuffer() : tile.input;
+			return { input, left: 0, top: tile.top };
+		})))
 		.png()
 		.toBuffer();
 	return sharp(canvas);
