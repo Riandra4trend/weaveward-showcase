@@ -1,5 +1,5 @@
 /** Garments, fabric weights, colours, print pricing, tiers and size charts. Every fact is fictional. */
-import type { GarmentId, ZoneId } from "../scene/garment";
+import type { GarmentId, ZoneId } from "./zones";
 
 export type { GarmentId, ZoneId };
 export type SizeId = "S" | "M" | "L" | "XL" | "XXL";

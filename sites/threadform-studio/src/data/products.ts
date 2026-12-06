@@ -104,7 +104,7 @@ export const PRODUCTS: Product[] = [
 		badge: "New",
 		summary: "A geometric wayang gunungan across the back of a 330 gsm brushed fleece hoodie, with WAYANG down the left sleeve.",
 		story: "In a wayang kulit performance the gunungan opens and closes the story. Ours keeps the nested leaf, the tree of life and the gate, rebuilt from straight lines and diamonds.",
-		print: "DTG back print, 24 x 32 cm, and a 22 cm sleeve word",
+		print: "DTG back print, 22 x 29 cm below the hood, and a 22 cm sleeve word",
 		photo: { name: "model-black-hoodie", alt: "A man in a plain black hoodie standing against a white studio backdrop" },
 		soldOut: [],
 		rating: 4.9,
@@ -115,7 +115,7 @@ export const PRODUCTS: Product[] = [
 		],
 		zones: {
 			front: [],
-			back: [layer("gh1", { kind: "graphic", graphic: "gunungan", color: "#f2f1ec", x: 0, y: -1, scale: 1.2, rotation: 0 })],
+			back: [layer("gh1", { kind: "graphic", graphic: "gunungan", color: "#f2f1ec", x: 0, y: 0, scale: 1.1, rotation: 0 })],
 			sleeve: [layer("gh2", { kind: "text", text: "WAYANG", font: "unbounded", curve: 0, color: "#f2f1ec", x: 0, y: 0, scale: 1.7, rotation: 90 })],
 		},
 	},

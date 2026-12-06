@@ -21,7 +21,7 @@ export const FAQS: Faq[] = [
 	{
 		topic: "Design and print",
 		question: "How big can a print be?",
-		answer: "The front zone is up to 28 x 34 cm on tees (30 x 34 cm on the boxy tee, 28 x 22 cm above the pocket on hoodies), the back zone up to 30 x 40 cm and the left sleeve 9 x 9 cm on short sleeves or 8 x 24 cm down the forearm on long sleeves and hoodies.",
+		answer: "The front zone is up to 28 x 34 cm on tees (30 x 34 cm on the boxy tee, 28 x 22 cm above the pocket on hoodies), the back zone up to 30 x 40 cm on tees and long sleeves (32 x 40 cm on the boxy tee, 32 x 34 cm below the hood on hoodies) and the left sleeve 9 x 9 cm on short sleeves or 8 x 24 cm down the forearm on long sleeves and hoodies.",
 	},
 	{
 		topic: "Design and print",

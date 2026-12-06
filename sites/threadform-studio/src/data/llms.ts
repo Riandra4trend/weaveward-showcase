@@ -61,7 +61,7 @@ export const LLMS_DOCUMENTS: LlmsDocument[] = [
 		title: "Customise a shirt in 3D",
 		path: "/customize/",
 		markdown: [
-			"The configurator shows the garment in 3D (drag to spin, wheel or pinch to zoom, front, back and side buttons) and updates the price live.",
+			"The configurator shows the garment hanging on its hanger in 3D (drag to spin, wheel or pinch to zoom, front, back and side buttons) and updates the price live. The garments are Threadform's own: drafted as sewing patterns and hung by cloth simulation in Blender, with a hood, kangaroo pocket and drawstrings on the hoodie, so prints follow the real folds of the cloth.",
 			"### Steps",
 			list(HOWTO_STEPS.map((step, index) => `${index + 1}. ${step.name}: ${step.text}`)),
 			"### Blanks",

@@ -4,7 +4,7 @@
  */
 import { graphicById, graphicSvg } from "../data/graphics";
 import { type Assets, FONTS, type Layer } from "../lib/design";
-import type { ZoneSize } from "./garment";
+import type { ZoneSize } from "../data/zones";
 
 export const PX_PER_CM = 28;
 

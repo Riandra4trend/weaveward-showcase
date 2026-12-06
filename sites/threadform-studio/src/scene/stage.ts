@@ -20,6 +20,7 @@ import {
 	Scene,
 	ShaderMaterial,
 	type Texture,
+	Vector3,
 	WebGLRenderer,
 	WebGLRenderTarget,
 } from "three";
@@ -42,10 +43,17 @@ export interface Stage {
 
 export const isPhone = (): boolean => matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600;
 
-const SHADOW_SIZE = 120;
-const SHADOW_HEIGHT = 26;
+export interface StageOptions {
+	preserveDrawingBuffer?: boolean;
+	pixelRatio?: number;
+	/** Contact shadow square in metres and how far above the floor it still darkens; false for none. */
+	shadow?: { size: number; height: number } | false;
+}
 
-export function createStage(canvas: HTMLCanvasElement, options: { preserveDrawingBuffer?: boolean; pixelRatio?: number } = {}): Stage {
+export function createStage(canvas: HTMLCanvasElement, options: StageOptions = {}): Stage {
+	const shadowOptions = options.shadow === undefined ? { size: 1.4, height: 0.32 } : options.shadow;
+	const SHADOW_SIZE = shadowOptions ? shadowOptions.size : 1;
+	const SHADOW_HEIGHT = shadowOptions ? shadowOptions.height : 1;
 	const renderer = new WebGLRenderer({
 		canvas,
 		antialias: true,
@@ -63,7 +71,8 @@ export function createStage(canvas: HTMLCanvasElement, options: { preserveDrawin
 	const room = new RoomEnvironment();
 	const environment: Texture = pmrem.fromScene(room, 0.04).texture;
 	scene.environment = environment;
-	scene.environmentIntensity = 0.42;
+	// A low environment keeps the shadow side of each fold from washing out; the lights do the shaping.
+	scene.environmentIntensity = 0.24;
 	room.traverse((object: Object3D) => {
 		if (object instanceof Mesh) {
 			object.geometry.dispose();
@@ -72,17 +81,25 @@ export function createStage(canvas: HTMLCanvasElement, options: { preserveDrawin
 	});
 	pmrem.dispose();
 
-	const camera = new PerspectiveCamera(28, 1, 10, 900);
-	camera.position.set(0, 4, 200);
+	// Metres, like the garment models.
+	const camera = new PerspectiveCamera(28, 1, 0.05, 60);
+	camera.position.set(0, -0.3, 2.4);
 
-	// Studio: a warm key from the upper left, a cool fill from the right and a rim that separates the shoulders.
-	const key = new DirectionalLight(new Color("#fff3e4"), 2.6);
-	key.position.set(-60, 90, 110);
-	const fill = new DirectionalLight(new Color("#e8eeff"), 0.35);
-	fill.position.set(90, 20, 60);
-	const rim = new DirectionalLight(new Color("#ffffff"), 2.2);
-	rim.position.set(30, 70, -120);
-	const sky = new HemisphereLight(new Color("#ffffff"), new Color("#8f8a7e"), 0.3);
+	// Studio: a clear key from the upper front left that rakes across the folds, a soft fill from the right
+	// so the shadow side keeps its colour, and a little rim from behind to separate the shoulders.
+	// The lights are placed relative to the camera, so a back or side view is lit as well as the front.
+	const key = new DirectionalLight(new Color("#fff6ec"), 2.7);
+	const fill = new DirectionalLight(new Color("#eef2ff"), 0.55);
+	const rim = new DirectionalLight(new Color("#ffffff"), 1.1);
+	const rig = [
+		{ light: key, offset: new Vector3(-1.6, 1.9, 1.5) },
+		{ light: fill, offset: new Vector3(1.8, 0.3, 1.2) },
+		{ light: rim, offset: new Vector3(0.6, 1.4, -1.8) },
+	];
+	const aimLights = () => {
+		for (const { light, offset } of rig) light.position.copy(offset).applyQuaternion(camera.quaternion);
+	};
+	const sky = new HemisphereLight(new Color("#ffffff"), new Color("#8f8a7e"), 0.18);
 	scene.add(key, fill, rim, sky);
 
 	const subject = new Group();
@@ -173,7 +190,9 @@ export function createStage(canvas: HTMLCanvasElement, options: { preserveDrawin
 			return true;
 		},
 		render() {
-			renderShadow();
+			aimLights();
+			if (shadowOptions) renderShadow();
+			else plane.visible = false;
 			renderer.render(scene, camera);
 		},
 		dispose() {

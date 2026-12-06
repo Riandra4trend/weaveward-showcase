@@ -10,7 +10,7 @@ import { productBySlug, productDesign } from "../data/products";
 import { addLine, type CartLine, readCart, writeCart } from "../lib/cart";
 import { type Assets, type Design, decodeDesign, defaultDesign, encodeDesign, type FontId, type Layer, layerId, presetLayer, sanitiseDesign, textLayer, usedZones } from "../lib/design";
 import { toast } from "../lib/ui";
-import { zoneSize } from "../scene/garment";
+import { zoneSize } from "../data/zones";
 import { drawZone, loadPrintFonts, measureLayer, onImagesReady, zoneCanvas } from "../scene/prints";
 import type { GarmentViewer, View } from "../scene/viewer";
 
@@ -984,8 +984,8 @@ function init(root: HTMLElement): void {
 
 	// Poster export hook for scripts/render-posters.mjs; never loaded for normal visits.
 	if (params.has("export")) {
-		void import("../scene/export").then(({ renderPoster, exportData }) => {
-			Object.assign(window, { threadformExport: renderPoster, threadformExportData: exportData });
+		void import("../scene/export").then(({ renderPoster, renderRackPoster, exportData }) => {
+			Object.assign(window, { threadformExport: renderPoster, threadformExportRack: renderRackPoster, threadformExportData: exportData });
 		});
 	}
 

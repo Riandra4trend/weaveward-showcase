@@ -1,6 +1,6 @@
 /**
- * The home page scroll story: one garment on a sticky stage that spins slowly, then changes base,
- * colour and print as the reader scrolls through three chapters. GSAP ScrollTrigger reports progress;
+ * The home page scroll story under the rack: one hanging garment on a sticky stage turns slowly, then
+ * changes base, colour and print as the reader scrolls through three chapters. GSAP ScrollTrigger reports progress;
  * a short tween smooths it; the viewer renders only while something moves.
  */
 import { gsap } from "gsap";
@@ -39,27 +39,29 @@ const printed: Design["zones"] = {
 };
 
 export const STEPS: Step[] = [
-	{ at: 0, chapter: 0, design: base("tee", "arang", { front: [layer("h1", { kind: "graphic", graphic: "bandung-block", color: "#f2f1ec", x: 0, y: -4, scale: 1.35, rotation: 0 })], back: [], sleeve: [] }) },
-	{ at: 0.13, chapter: 1, pick: "tee", design: base("tee", "kapas") },
-	{ at: 0.21, chapter: 1, pick: "boxy", design: base("boxy", "kapas") },
-	{ at: 0.29, chapter: 1, pick: "longsleeve", design: base("longsleeve", "kapas") },
-	{ at: 0.36, chapter: 1, pick: "hoodie", design: base("hoodie", "kapas") },
-	{ at: 0.43, chapter: 2, pick: "heather", design: base("hoodie", "heather") },
-	{ at: 0.5, chapter: 2, pick: "blaze", design: base("hoodie", "blaze") },
-	{ at: 0.57, chapter: 2, pick: "hutan", design: base("hoodie", "hutan") },
-	{ at: 0.63, chapter: 2, pick: "laut", design: base("hoodie", "laut") },
-	{ at: 0.69, chapter: 3, pick: "front", design: base("boxy", "arang", { ...blank, front: printed.front }) },
-	{ at: 0.77, chapter: 3, pick: "back", design: base("boxy", "arang", { ...blank, front: printed.front, back: printed.back }) },
+	{ at: 0, chapter: 1, pick: "tee", design: base("tee", "kapas") },
+	{ at: 0.09, chapter: 1, pick: "boxy", design: base("boxy", "kapas") },
+	{ at: 0.18, chapter: 1, pick: "longsleeve", design: base("longsleeve", "kapas") },
+	{ at: 0.26, chapter: 1, pick: "hoodie", design: base("hoodie", "kapas") },
+	{ at: 0.35, chapter: 2, pick: "heather", design: base("hoodie", "heather") },
+	{ at: 0.43, chapter: 2, pick: "blaze", design: base("hoodie", "blaze") },
+	{ at: 0.51, chapter: 2, pick: "hutan", design: base("hoodie", "hutan") },
+	{ at: 0.58, chapter: 2, pick: "laut", design: base("hoodie", "laut") },
+	{ at: 0.66, chapter: 3, pick: "front", design: base("boxy", "arang", { ...blank, front: printed.front }) },
+	{ at: 0.76, chapter: 3, pick: "back", design: base("boxy", "arang", { ...blank, front: printed.front, back: printed.back }) },
 	{ at: 0.86, chapter: 3, pick: "sleeve", design: base("boxy", "arang", printed) },
 ];
+
+/** Where the print chapter starts: from here the scroll turns the garment instead of the turntable. */
+const PRINT_AT = 0.66;
 
 /** Garment yaw for the print chapter: front, then the back, then the left sleeve, then a three-quarter finish. */
 function printYaw(progress: number): number {
 	const keys = [
-		[0.69, 0],
-		[0.74, 0],
-		[0.82, Math.PI],
-		[0.88, Math.PI * 1.5],
+		[0.66, 0],
+		[0.71, 0],
+		[0.8, Math.PI],
+		[0.87, Math.PI * 1.5],
 		[0.96, Math.PI * 1.88],
 	] as const;
 	if (progress <= keys[0][0]) return 0;
@@ -84,7 +86,6 @@ export function initStory(section: HTMLElement, canvas: HTMLCanvasElement): () =
 	let yawTarget = 0;
 	let easing = 0;
 	let colorTween: gsap.core.Tween | undefined;
-	let scaleTween: gsap.core.Tween | undefined;
 
 	const apply = (next: number) => {
 		const step = STEPS[next];
@@ -95,15 +96,10 @@ export function initStory(section: HTMLElement, canvas: HTMLCanvasElement): () =
 		section.querySelectorAll<HTMLElement>("[data-pick]").forEach((chip) => chip.classList.toggle("is-on", chip.dataset.pick === step.pick));
 		// A newer step always wins over tweens still running from a step the reader scrolled past.
 		colorTween?.kill();
-		scaleTween?.kill();
 		const garmentChanged = !previous || previous.design.garment !== step.design.garment;
 		const colorChanged = previous && previous.design.color !== step.design.color && !garmentChanged;
-		viewer.setDesign(step.design);
-		const group = viewer.garment?.group;
-		if (garmentChanged && group && previous) {
-			group.scale.setScalar(0.86);
-			scaleTween = gsap.to(group.scale, { x: 1, y: 1, z: 1, duration: 0.55, ease: "back.out(2.2)", onUpdate: () => viewer.requestRender() });
-		}
+		// The viewer keeps the old garment until the new model loads, then lets the new one swing to rest.
+		void viewer.setDesign(step.design);
 		if (colorChanged && previous && viewer.garment) {
 			const from = new Color(colorById(previous.design.color).hex);
 			const to = new Color(colorById(step.design.color).hex);
@@ -125,7 +121,7 @@ export function initStory(section: HTMLElement, canvas: HTMLCanvasElement): () =
 	/** Eases the garment toward the scroll-driven yaw during the print chapter. */
 	const ease = () => {
 		easing = 0;
-		const group = viewer.garment?.group;
+		const group = viewer.garment?.yaw;
 		if (!group || viewer.spin) return;
 		const delta = yawTarget - group.rotation.y;
 		group.rotation.y += delta * 0.14;
@@ -139,9 +135,9 @@ export function initStory(section: HTMLElement, canvas: HTMLCanvasElement): () =
 			if (progress >= step.at) next = i;
 		});
 		apply(next);
-		const group = viewer.garment?.group;
+		const group = viewer.garment?.yaw;
 		if (!group) return;
-		if (progress >= 0.69) {
+		if (progress >= PRINT_AT) {
 			if (viewer.spin) {
 				// Leave the idle spin at the nearest whole turn so the print chapter starts from the front.
 				viewer.spin = 0;
@@ -172,7 +168,6 @@ export function initStory(section: HTMLElement, canvas: HTMLCanvasElement): () =
 	return () => {
 		trigger.kill();
 		colorTween?.kill();
-		scaleTween?.kill();
 		cancelAnimationFrame(easing);
 		viewer.dispose();
 	};
