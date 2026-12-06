@@ -91,6 +91,7 @@ The manifest feeds the QA gate, the page captures, the Pages landing page and th
 | `palette` | Four to eight design tokens actually used: `{ "name", "hex", "role" }` |
 | `typography` | `{ "display": "...", "body": "..." }` and any third family |
 | `stack` | The tools actually used, for example `["Astro 7", "TypeScript", "CSS custom properties", "three.js"]` |
+| `clock` | Optional ISO date-time, for example `"2026-12-07T14:30:00+07:00"`: QA and captures start the browser clock there, for screens that depend on the time of day such as today's sales or open slots |
 | `pages` | Every page template: `{ "key", "name", "path", "summary", "jsonLd": [types] }`; add `"capture": "viewport"` for a page whose content lives in one pinned screen (3D scroll scenes, app screens), `"motion": true` to capture with animation on, `"settleMs"` to wait longer before a capture, and `"setup"` (a JavaScript expression) to put the page into a state first, such as opening a dialog |
 
 ## Dependencies

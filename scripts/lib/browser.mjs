@@ -71,10 +71,12 @@ export async function launchBrowser() {
 /**
  * @param {import("playwright").Browser} browser
  * @param {{ width: number, height: number, deviceScaleFactor: number, isMobile: boolean, hasTouch: boolean }} device
- * @param {{ reducedMotion?: "reduce" | "no-preference" }} [options]
+ * @param {{ reducedMotion?: "reduce" | "no-preference", clock?: string }} [options]
+ *   `clock` is an ISO date-time the page's clock starts from and then runs on,
+ *   so screens that depend on the time of day (today's sales, slots) look the same on every run.
  */
 export async function newDeviceContext(browser, device, options = {}) {
-	return browser.newContext({
+	const context = await browser.newContext({
 		viewport: { width: device.width, height: device.height },
 		deviceScaleFactor: device.deviceScaleFactor,
 		isMobile: device.isMobile,
@@ -84,6 +86,11 @@ export async function newDeviceContext(browser, device, options = {}) {
 		timezoneId: "Asia/Jakarta",
 		colorScheme: "light",
 	});
+	if (options.clock) {
+		await context.clock.install({ time: new Date(options.clock) });
+		await context.clock.resume();
+	}
+	return context;
 }
 
 /** Scrolls to the bottom in viewport steps so lazy images and reveal-on-scroll content load, then back to the top. */

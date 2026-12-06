@@ -71,7 +71,7 @@ if (!isApp) {
 for (const page of pages) {
 	for (const device of devices) {
 		const entry = { page: page.key, device: device.key, url: pageUrl(baseUrl, page), errors: [], warnings: [] };
-		const context = await newDeviceContext(browser, device);
+		const context = await newDeviceContext(browser, device, { clock: project.clock });
 		const tab = await context.newPage();
 		const origin = new URL(baseUrl).origin;
 		tab.on("console", (message) => {

@@ -61,7 +61,7 @@ for (const project of projects) {
 	for (const page of project.pages) {
 		const entry = { key: page.key, name: page.name, path: page.path, summary: page.summary, images: {} };
 		for (const device of DEVICES) {
-			const context = await newDeviceContext(browser, device, { reducedMotion: page.motion ? "no-preference" : "reduce" });
+			const context = await newDeviceContext(browser, device, { reducedMotion: page.motion ? "no-preference" : "reduce", clock: project.clock });
 			const tab = await context.newPage();
 			await tab.goto(pageUrl(baseUrl, page), { waitUntil: "networkidle", timeout: 120000 });
 			await primePage(tab, { settleMs: page.settleMs ?? 900 });
