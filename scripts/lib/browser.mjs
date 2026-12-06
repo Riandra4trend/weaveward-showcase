@@ -1,6 +1,8 @@
 // Shared Playwright helpers for QA and captures. Uses the installed Microsoft
 // Edge locally (no browser download); set PLAYWRIGHT_CHANNEL=chromium to use
-// Playwright's own Chromium instead.
+// Playwright's own Chromium instead. WebGL runs on the machine's GPU, as it
+// does for visitors; set SHOWCASE_SOFTWARE_GL=1 to force the SwiftShader
+// software renderer on a machine without one.
 import { chromium } from "playwright";
 import sharp from "sharp";
 
@@ -64,7 +66,10 @@ export async function launchBrowser() {
 	return chromium.launch({
 		channel: channel === "chromium" ? undefined : channel,
 		headless: true,
-		args: ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--use-angle=swiftshader"],
+		args:
+			process.env.SHOWCASE_SOFTWARE_GL === "1"
+				? ["--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--use-angle=swiftshader"]
+				: ["--ignore-gpu-blocklist", "--use-angle=d3d11", "--enable-gpu"],
 	});
 }
 
