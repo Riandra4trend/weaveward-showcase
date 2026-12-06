@@ -1,0 +1,63 @@
+---
+/**
+ * The stylised dot map of the archipelago that every route drawing sits on.
+ * Pages pass their own route lines and hub markers through the slot.
+ */
+import { LAND_INDONESIA, LAND_NEIGHBOURS, MAP_VIEWBOX } from "../data/map-dots";
+
+interface Props {
+	/** Accessible name; leave empty when the map is decorative. */
+	label?: string;
+	class?: string;
+	/** Crop of the full map as [x, y, width, height]. */
+	viewBox?: [number, number, number, number];
+	tone?: "dark" | "light";
+	id?: string;
+	/** The map holds focusable hubs, so it is a labelled group rather than an image. */
+	interactive?: boolean;
+}
+
+const { label, class: className, viewBox, tone = "dark", id, interactive = false } = Astro.props;
+const box = viewBox ?? [0, 0, MAP_VIEWBOX.width, MAP_VIEWBOX.height];
+---
+
+<svg
+	class:list={["archipelago", `archipelago--${tone}`, className]}
+	viewBox={box.join(" ")}
+	xmlns="http://www.w3.org/2000/svg"
+	role={label ? (interactive ? "group" : "img") : undefined}
+	aria-label={label}
+	aria-hidden={label ? undefined : "true"}
+	id={id}
+	preserveAspectRatio="xMidYMid meet"
+>
+	<path class="land-nb" d={LAND_NEIGHBOURS}></path>
+	<path class="land-id" d={LAND_INDONESIA}></path>
+	<slot />
+</svg>
+
+<style>
+	.archipelago {
+		width: 100%;
+		height: auto;
+		overflow: visible;
+	}
+	.land-nb,
+	.land-id {
+		fill: none;
+		stroke-linecap: round;
+		stroke-width: 2.6;
+	}
+	.archipelago--dark .land-nb {
+		stroke: #1c3550;
+	}
+	.archipelago--dark .land-id {
+		stroke: #5a7896;
+	}
+	.archipelago--light .land-nb {
+		stroke: #dfe5eb;
+	}
+	.archipelago--light .land-id {
+		stroke: #a9b8c7;
+	}
+</style>

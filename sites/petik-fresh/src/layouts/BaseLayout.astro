@@ -1,20 +1,28 @@
 ---
-import { href, type JsonLdNode, organizationNode, websiteNode } from "@showcase/seo";
+import "@fontsource-variable/figtree/wght.css";
+import "../styles/global.css";
+import { breadcrumbNode, type Crumb, href, type JsonLdNode, organizationNode, websiteNode } from "@showcase/seo";
 import SeoHead from "@showcase/seo/SeoHead.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
 import { SITE } from "../data/site";
+import { AREAS } from "../lib/delivery";
 
 interface Props {
 	title: string;
 	description: string;
-	/** This page's graph nodes; the layout adds Organization and WebSite. */
+	/** This page's graph nodes; the layout adds GroceryStore and WebSite. */
 	jsonLd?: JsonLdNode[];
+	/** Inner pages pass their trail; the layout adds the BreadcrumbList node. */
+	crumbs?: Crumb[];
 	image?: string;
 	imageAlt?: string;
 	type?: "website" | "article" | "product";
 	noindex?: boolean;
 }
 
-const { title, description, jsonLd = [], ...seo } = Astro.props;
+const { title, description, jsonLd = [], crumbs, ...seo } = Astro.props;
+const fullTitle = title.includes(SITE.shortName) ? title : `${title} | ${SITE.shortName}`;
 
 const siteNodes: JsonLdNode[] = [
 	organizationNode({
@@ -25,28 +33,184 @@ const siteNodes: JsonLdNode[] = [
 		email: SITE.email,
 		telephone: SITE.telephone,
 		address: SITE.address,
+		extra: {
+			foundingDate: SITE.foundingDate,
+			priceRange: SITE.priceRange,
+			currenciesAccepted: "IDR",
+			paymentAccepted: "QRIS, bank virtual account, e-wallet, cash on delivery",
+			geo: { "@type": "GeoCoordinates", latitude: SITE.geo.latitude, longitude: SITE.geo.longitude },
+			areaServed: AREAS.map((area) => ({ "@type": "AdministrativeArea", name: area.name, containedInPlace: { "@type": "State", name: area.key.startsWith("jakarta") ? "DKI Jakarta" : area.key === "tangerang-selatan" ? "Banten" : "West Java" } })),
+			openingHoursSpecification: {
+				"@type": "OpeningHoursSpecification",
+				dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((day) => `https://schema.org/${day}`),
+				opens: SITE.hours.opens,
+				closes: SITE.hours.closes,
+			},
+		},
 	}),
-	websiteNode({ name: SITE.name, description: SITE.description }),
+	websiteNode({ name: SITE.name, description: SITE.description, searchPath: "/search/?q={search_term_string}" }),
 ];
+if (crumbs?.length) siteNodes.push(breadcrumbNode(Astro.url.pathname.replace(href("/"), "/"), crumbs));
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
-		<SeoHead
-			title={title}
-			description={description}
-			siteName={SITE.name}
-			jsonLd={[...siteNodes, ...jsonLd]}
-			themeColor={SITE.themeColor}
-			{...seo}
-		/>
+		<SeoHead title={fullTitle} description={description} siteName={SITE.name} jsonLd={[...siteNodes, ...jsonLd]} themeColor={SITE.themeColor} {...seo} />
 	</head>
 	<body>
 		<a class="skip-link" href="#main">Skip to content</a>
+		<Header />
 		<slot />
+		<Footer />
+		<div class="toast-region" id="toast-region" aria-live="polite"></div>
+		<style is:global>
+			.toast-region {
+				position: fixed;
+				z-index: 90;
+				right: var(--s-6);
+				bottom: var(--s-6);
+				display: grid;
+				gap: var(--s-2);
+				width: min(400px, calc(100vw - 32px));
+				pointer-events: none;
+			}
+			.toast {
+				pointer-events: auto;
+				display: flex;
+				align-items: center;
+				gap: var(--s-3);
+				padding: 10px 10px 10px 12px;
+				border-radius: var(--r-md);
+				background: var(--ink);
+				color: #fff;
+				box-shadow: var(--shadow-3);
+				opacity: 0;
+				transform: translateY(16px) scale(0.98);
+				transition:
+					opacity var(--dur-2) var(--ease-out),
+					transform var(--dur-3) var(--ease-spring);
+			}
+			.toast.is-in {
+				opacity: 1;
+				transform: none;
+			}
+			.toast-icon {
+				display: grid;
+				place-items: center;
+				width: 32px;
+				height: 32px;
+				flex: none;
+				border-radius: 50%;
+				background: var(--green-500);
+			}
+			.toast-error .toast-icon {
+				background: var(--tomato-500);
+			}
+			.toast-info .toast-icon {
+				background: var(--sun-400);
+				color: var(--ink);
+			}
+			.toast-body {
+				display: grid;
+				flex: 1;
+				min-width: 0;
+				line-height: 1.35;
+			}
+			.toast-body span {
+				color: rgb(255 255 255 / 0.78);
+				font-size: var(--step--1);
+				overflow: hidden;
+				text-overflow: ellipsis;
+				white-space: nowrap;
+			}
+			.toast-action {
+				display: inline-flex;
+				align-items: center;
+				min-height: 40px;
+				padding: 0 14px;
+				border: 0;
+				border-radius: var(--r-pill);
+				background: var(--sun-400);
+				color: var(--ink);
+				font-weight: 800;
+				font-size: var(--step--1);
+				text-decoration: none;
+				white-space: nowrap;
+			}
+			.toast-action:hover {
+				background: #fff;
+			}
+			.toast-close {
+				display: grid;
+				place-items: center;
+				width: 36px;
+				height: 36px;
+				flex: none;
+				border: 0;
+				border-radius: 50%;
+				background: transparent;
+				color: rgb(255 255 255 / 0.78);
+			}
+			.toast-close:hover {
+				background: rgb(255 255 255 / 0.12);
+				color: #fff;
+			}
+			.toast :focus-visible {
+				outline-color: var(--sun-400);
+			}
+			@media (max-width: 760px) {
+				.toast-region {
+					left: 12px;
+					right: 12px;
+					bottom: calc(var(--tabbar-h) + var(--toast-offset, 0px) + 12px);
+					width: auto;
+				}
+			}
+		</style>
+		<script>
+			import { initQuickAdd } from "../scripts/ui";
+
+			initQuickAdd();
+
+			const pending = new Set(document.querySelectorAll<HTMLElement>(".reveal"));
+			const show = (item: HTMLElement) => {
+				item.classList.add("is-in");
+				pending.delete(item);
+			};
+			if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+				pending.forEach(show);
+			} else {
+				const observer = new IntersectionObserver(
+					(entries) => {
+						for (const entry of entries) {
+							if (entry.isIntersecting) {
+								show(entry.target as HTMLElement);
+								observer.unobserve(entry.target);
+							}
+						}
+					},
+					{ rootMargin: "0px 0px -6% 0px" },
+				);
+				pending.forEach((item) => observer.observe(item));
+				// A jump link or fast scroll can skip an element between frames; reveal anything already above the fold line.
+				let queued = false;
+				const sweep = () => {
+					queued = false;
+					for (const item of pending) if (item.getBoundingClientRect().top < innerHeight * 0.94) show(item);
+					if (!pending.size) removeEventListener("scroll", onScroll);
+				};
+				const onScroll = () => {
+					if (!queued) {
+						queued = true;
+						setTimeout(sweep, 60);
+					}
+				};
+				addEventListener("scroll", onScroll, { passive: true });
+			}
+		</script>
 	</body>
 </html>

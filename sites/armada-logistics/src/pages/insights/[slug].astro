@@ -1,0 +1,729 @@
+---
+import { absoluteUrl, breadcrumbNode, faqNode, href, nodeId, webPageNode } from "@showcase/seo";
+import type { GetStaticPaths } from "astro";
+import { Picture } from "astro:assets";
+import CtaBand from "../../components/CtaBand.astro";
+import Faq from "../../components/Faq.astro";
+import Icon from "../../components/Icon.astro";
+import InsightCard from "../../components/InsightCard.astro";
+import PageHero from "../../components/PageHero.astro";
+import { ARTICLES } from "../../data/insights";
+import { photo } from "../../data/photos";
+import { service } from "../../data/services";
+import type { Article } from "../../data/types";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { orgRef } from "../../lib/schema";
+
+export const getStaticPaths = (() => ARTICLES.map((item) => ({ params: { slug: item.slug }, props: { item } }))) satisfies GetStaticPaths;
+
+interface Props {
+	item: Article;
+}
+
+const { item } = Astro.props;
+const path = `/insights/${item.slug}/`;
+const index = ARTICLES.findIndex((entry) => entry.slug === item.slug);
+const others = ARTICLES.map((entry, position) => ({ entry, position })).filter(({ entry }) => entry.slug !== item.slug);
+const related = service(item.related);
+const image = photo(item.photo);
+
+/** Article titles run past 65 characters with the brand suffix, so the <title> uses a shorter form. */
+const SEO_TITLES: Record<Article["slug"], string> = {
+	"lcl-or-fcl": "LCL or FCL for inter-island sea freight",
+	"volumetric-weight-explained": "Volumetric weight for air, truck and sea",
+	"documents-for-inter-island-shipping": "Documents for inter-island shipping",
+};
+
+const formatDate = (iso: string) =>
+	new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+const anchor = (text: string) =>
+	text
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-|-$/g, "");
+
+const sections = item.sections.map((section) => ({ ...section, id: anchor(section.heading) }));
+const initials = item.author.name
+	.split(" ")
+	.map((part) => part[0])
+	.slice(0, 2)
+	.join("");
+const code = `INS-${String(index + 1).padStart(2, "0")}`;
+
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Insights", path: "/insights/" },
+	{ name: item.title, path },
+];
+
+const articleId = nodeId(path, "article");
+const jsonLd = [
+	webPageNode({ path, name: item.title, description: item.description, image: image.src, mainEntity: articleId, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	{
+		"@type": "Article",
+		"@id": articleId,
+		headline: item.title,
+		description: item.description,
+		image: absoluteUrl(image.src),
+		datePublished: item.datePublished,
+		dateModified: item.dateModified,
+		author: { "@type": "Person", name: item.author.name, jobTitle: item.author.role, worksFor: orgRef() },
+		publisher: orgRef(),
+		mainEntityOfPage: { "@id": nodeId(path, "webpage") },
+		articleSection: item.category,
+		inLanguage: "en-ID",
+		timeRequired: `PT${item.readMinutes}M`,
+		about: { "@id": nodeId(`/services/${related.slug}/`, "service") },
+	},
+	faqNode(path, item.faqs),
+];
+---
+
+<BaseLayout title={SEO_TITLES[item.slug]} description={item.description} jsonLd={jsonLd} image={image.src} imageAlt={item.photoAlt} type="article">
+	<main id="main">
+		<PageHero crumbs={crumbs} kicker={`${code} / ${item.category}`} title={item.title} lede={item.description} code={`${item.readMinutes} MIN`}>
+			<div class="byline">
+				<span class="byline-avatar mono" aria-hidden="true">{initials}</span>
+				<span class="byline-who">
+					<strong>{item.author.name}</strong>
+					<span>{item.author.role}</span>
+				</span>
+				<dl class="byline-facts mono">
+					<div>
+						<dt>Published</dt>
+						<dd><time datetime={item.datePublished}>{formatDate(item.datePublished)}</time></dd>
+					</div>
+					<div>
+						<dt>Updated</dt>
+						<dd><time datetime={item.dateModified}>{formatDate(item.dateModified)}</time></dd>
+					</div>
+					<div>
+						<dt>Read</dt>
+						<dd>{item.readMinutes} min</dd>
+					</div>
+				</dl>
+			</div>
+			<figure class="hero-photo" slot="aside">
+				<Picture
+					src={image}
+					alt={item.photoAlt}
+					formats={["avif", "webp"]}
+					widths={[480, 800, 1200]}
+					sizes="(min-width: 1000px) 36rem, 100vw"
+					loading="eager"
+					fetchpriority="high"
+				/>
+				<figcaption class="mono">{code} / {related.code}</figcaption>
+			</figure>
+		</PageHero>
+
+		<div class="section article-section">
+			<div class="wrap article-grid">
+				<nav class="toc" aria-labelledby="toc-title">
+					<p class="toc-title mono" id="toc-title">On this page</p>
+					<ol class="toc-list" role="list">
+						{
+							sections.map((section, position) => (
+								<li>
+									<a href={`#${section.id}`} data-toc-link={section.id}>
+										<span class="toc-n mono">{String(position + 1).padStart(2, "0")}</span>
+										<span>{section.heading}</span>
+									</a>
+								</li>
+							))
+						}
+						<li>
+							<a href="#faq" data-toc-link="faq">
+								<span class="toc-n mono">{String(sections.length + 1).padStart(2, "0")}</span>
+								<span>Questions</span>
+							</a>
+						</li>
+					</ol>
+					<a class="toc-service" href={href(`/services/${related.slug}/`)}>
+						<Icon name={related.icon} size={18} />
+						<span>{related.name} service</span>
+					</a>
+				</nav>
+
+				<article class="article">
+					<div class="takeaway">
+						<p class="takeaway-label mono"><Icon name="zap" size={16} /> Short answer</p>
+						<p class="takeaway-text">{item.keyTakeaway}</p>
+					</div>
+
+					{
+						sections.map((section, position) => (
+							<section class="article-part" id={section.id} aria-labelledby={`${section.id}-h`} data-toc-section>
+								<h2 id={`${section.id}-h`}>
+									<span class="part-n mono" aria-hidden="true">
+										{String(position + 1).padStart(2, "0")}
+									</span>
+									{section.heading}
+								</h2>
+								{section.paragraphs.map((paragraph) => (
+									<p>{paragraph}</p>
+								))}
+								{section.list && (
+									<ul class="article-list">
+										{section.list.map((entry) => (
+											<li>{entry}</li>
+										))}
+									</ul>
+								)}
+								{section.example && (
+									<figure class="calc">
+										<figcaption class="calc-head">
+											<span class="calc-tag mono">Worked example</span>
+											<span class="calc-title">{section.example.title}</span>
+										</figcaption>
+										<dl class="calc-lines mono">
+											{section.example.lines.map((line) => (
+												<div class="calc-line">
+													<dt>{line.label}</dt>
+													<dd>{line.value}</dd>
+												</div>
+											))}
+											<div class="calc-line calc-result">
+												<dt>{section.example.result.label}</dt>
+												<dd>{section.example.result.value}</dd>
+											</div>
+										</dl>
+									</figure>
+								)}
+							</section>
+						))
+					}
+
+					<section class="article-part article-faq" id="faq" aria-labelledby="faq-h" data-toc-section>
+						<h2 id="faq-h">
+							<span class="part-n mono" aria-hidden="true">{String(sections.length + 1).padStart(2, "0")}</span>
+							Questions shippers ask
+						</h2>
+						<Faq items={item.faqs} id={`faq-${item.slug}`} level={3} />
+					</section>
+
+					<footer class="author-card">
+						<span class="byline-avatar byline-avatar--lg mono" aria-hidden="true">{initials}</span>
+						<div>
+							<p class="author-label mono">Written by</p>
+							<p class="author-name">{item.author.name}</p>
+							<p class="author-role">{item.author.role}, Armada Logistics. Last checked against our rate card on {formatDate(item.dateModified)}.</p>
+						</div>
+					</footer>
+				</article>
+			</div>
+		</div>
+
+		<section class="section section--white next" aria-labelledby="next-title">
+			<div class="wrap next-grid">
+				<div class="next-service">
+					<p class="kicker">Related service</p>
+					<h2 id="next-title">Put this guide to work</h2>
+					<a class="service-card" href={href(`/services/${related.slug}/`)}>
+						<span class="service-top">
+							<span class="service-icon"><Icon name={related.icon} size={24} /></span>
+							<span class="service-code mono">SVC-{related.code}</span>
+						</span>
+						<span class="service-name">{related.name}</span>
+						<span class="service-tagline">{related.tagline}</span>
+						<span class="service-summary">{related.summary}</span>
+						<span class="service-link">
+							See the {related.name.toLowerCase()} service <Icon name="arrow-right" size={18} />
+						</span>
+					</a>
+				</div>
+				<div class="next-guides">
+					<h2 class="next-guides-title">More guides</h2>
+					<div class="next-list">
+						{others.map(({ entry, position }) => <InsightCard item={entry} index={position} />)}
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<CtaBand quoteQuery={related.quoteMode ? `?mode=${related.quoteMode}` : ""} />
+	</main>
+</BaseLayout>
+
+<script>
+	/* Highlights the table of contents entry for the section being read. */
+	const links = new Map(Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]")).map((link) => [link.dataset.tocLink ?? "", link]));
+	const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-toc-section]"));
+	if (links.size && sections.length && "IntersectionObserver" in window) {
+		const visible = new Set<string>();
+		const update = () => {
+			const current = sections.find((section) => visible.has(section.id));
+			for (const [id, link] of links) {
+				if (current && id === current.id) link.setAttribute("aria-current", "true");
+				else link.removeAttribute("aria-current");
+			}
+		};
+		const observer = new IntersectionObserver(
+			(entries) => {
+				for (const entry of entries) {
+					if (entry.isIntersecting) visible.add(entry.target.id);
+					else visible.delete(entry.target.id);
+				}
+				update();
+			},
+			{ rootMargin: "-20% 0px -55% 0px" },
+		);
+		for (const section of sections) observer.observe(section);
+	}
+</script>
+
+<style>
+	/* Byline under the lede */
+	.byline {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3) var(--s-4);
+		margin-top: var(--s-3);
+		padding-top: var(--s-4);
+		border-top: 1px solid rgb(169 184 199 / 0.2);
+		width: 100%;
+	}
+	.byline-avatar {
+		display: grid;
+		place-items: center;
+		flex-shrink: 0;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: var(--r-sm);
+		background: var(--orange-500);
+		color: var(--navy-900);
+		font-weight: 700;
+		font-size: var(--step--1);
+	}
+	.byline-avatar--lg {
+		width: 3.5rem;
+		height: 3.5rem;
+		font-size: var(--step-0);
+	}
+	.byline-who {
+		display: grid;
+		line-height: 1.35;
+		margin-right: auto;
+	}
+	.byline-who strong {
+		color: var(--white);
+		font-weight: 650;
+	}
+	.byline-who span {
+		color: var(--steel-300);
+		font-size: var(--step--1);
+	}
+	.byline-facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-5);
+		margin: 0;
+		font-size: var(--step--2);
+	}
+	.byline-facts div {
+		display: grid;
+		gap: 0.1rem;
+	}
+	.byline-facts dt {
+		color: var(--steel-400);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+	}
+	.byline-facts dd {
+		margin: 0;
+		color: var(--steel-100);
+	}
+
+	.hero-photo {
+		margin: 0;
+		position: relative;
+		aspect-ratio: 4 / 3;
+		border-radius: var(--r-md);
+		overflow: hidden;
+		background: var(--navy-800);
+		box-shadow: var(--e-3);
+	}
+	.hero-photo :global(img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.hero-photo figcaption {
+		position: absolute;
+		left: var(--s-3);
+		bottom: var(--s-3);
+		padding: 0.25rem 0.55rem;
+		border-radius: var(--r-xs);
+		background: var(--navy-900);
+		color: var(--steel-100);
+		font-size: var(--step--2);
+		letter-spacing: 0.08em;
+	}
+
+	/* Article grid: table of contents beside a readable measure on laptops */
+	.article-grid {
+		display: grid;
+		gap: var(--s-6);
+	}
+	.toc {
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		padding: var(--s-4) var(--s-5);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+		background: var(--white);
+		min-width: 0;
+	}
+	.toc-title {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+	.toc-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+	}
+	.toc-list a {
+		display: grid;
+		grid-template-columns: 1.75rem minmax(0, 1fr);
+		gap: var(--s-2);
+		align-items: baseline;
+		min-height: 2.75rem;
+		padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3);
+		border-left: 2px solid var(--line-strong);
+		color: var(--text-2);
+		font-size: var(--step--1);
+		line-height: 1.4;
+		text-decoration: none;
+		transition:
+			color var(--d-fast) var(--ease-out),
+			border-color var(--d-fast) var(--ease-out),
+			background-color var(--d-fast) var(--ease-out);
+	}
+	.toc-list a:hover {
+		color: var(--navy-900);
+		border-left-color: var(--steel-400);
+	}
+	.toc-list a[aria-current="true"] {
+		color: var(--navy-900);
+		font-weight: 650;
+		border-left-color: var(--orange-500);
+		background: var(--orange-50);
+	}
+	.toc-n {
+		font-size: var(--step--2);
+		color: var(--orange-700);
+		font-weight: 600;
+	}
+	.toc-service {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 2.75rem;
+		margin-top: var(--s-2);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--line);
+		font-weight: 650;
+		font-size: var(--step--1);
+		color: var(--navy-900);
+		text-decoration: none;
+	}
+	.toc-service:hover {
+		color: var(--orange-700);
+	}
+
+	.article {
+		display: grid;
+		gap: var(--s-6);
+		max-width: var(--measure);
+		min-width: 0;
+	}
+	.takeaway {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-5) var(--s-5) var(--s-5) var(--s-6);
+		border-radius: var(--r-md);
+		background:
+			linear-gradient(90deg, var(--orange-500) 0 5px, transparent 5px),
+			var(--orange-50);
+		border: 1px solid var(--orange-100);
+	}
+	.takeaway-label {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step--2);
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: var(--orange-700);
+	}
+	.takeaway-text {
+		font-size: var(--step-1);
+		line-height: 1.5;
+		font-weight: 560;
+		color: var(--navy-900);
+	}
+	.article-part {
+		display: grid;
+		gap: var(--s-4);
+		color: var(--text-2);
+		scroll-margin-top: calc(var(--header-h) + 1.5rem);
+	}
+	.article-part h2 {
+		display: flex;
+		align-items: baseline;
+		gap: var(--s-3);
+		font-size: var(--step-2);
+		color: var(--navy-900);
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--line-strong);
+	}
+	.part-n {
+		flex-shrink: 0;
+		font-size: var(--step--1);
+		color: var(--orange-700);
+		font-weight: 600;
+		letter-spacing: 0.04em;
+	}
+	.article-list {
+		margin: 0;
+		padding-left: 1.25rem;
+		display: grid;
+		gap: var(--s-2);
+	}
+	.article-list li::marker {
+		color: var(--orange-600);
+	}
+
+	/* Worked example: mono calculation block */
+	.calc {
+		margin: var(--s-2) 0 0;
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+		background: var(--white);
+		overflow: hidden;
+	}
+	.calc-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-2) var(--s-3);
+		padding: var(--s-3) var(--s-4);
+		background: var(--steel-50);
+		border-bottom: 1px solid var(--line);
+	}
+	.calc-tag {
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--orange-700);
+	}
+	.calc-title {
+		font-weight: 650;
+		color: var(--navy-900);
+	}
+	.calc-lines {
+		margin: 0;
+		font-size: var(--step--1);
+	}
+	.calc-line {
+		display: grid;
+		gap: 0.15rem;
+		padding: var(--s-3) var(--s-4);
+		border-bottom: 1px dashed var(--line-strong);
+	}
+	.calc-line dt {
+		color: var(--muted);
+	}
+	.calc-line dd {
+		margin: 0;
+		color: var(--navy-900);
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		overflow-wrap: anywhere;
+	}
+	.calc-result {
+		border-bottom: 0;
+		background: var(--navy-900);
+	}
+	.calc-result dt {
+		color: var(--steel-300);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		font-size: var(--step--2);
+		font-weight: 600;
+	}
+	.calc-result dd {
+		color: var(--orange-500);
+		font-size: var(--step-0);
+		font-weight: 700;
+	}
+	@media (min-width: 560px) {
+		.calc-line {
+			grid-template-columns: minmax(0, 13rem) minmax(0, 1fr);
+			gap: var(--s-4);
+			align-items: baseline;
+		}
+		.calc-line dd {
+			text-align: right;
+		}
+	}
+
+	.author-card {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+		background: var(--white);
+	}
+	.author-label {
+		font-size: var(--step--2);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: var(--muted);
+	}
+	.author-name {
+		font-weight: 700;
+		color: var(--navy-900);
+	}
+	.author-role {
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+
+	@media (min-width: 1100px) {
+		.article-grid {
+			grid-template-columns: 16rem minmax(0, 46rem);
+			gap: var(--s-8);
+			justify-content: center;
+		}
+		.toc {
+			position: sticky;
+			align-self: start;
+			top: calc(var(--header-h) + 1.5rem);
+			padding: 0;
+			border: 0;
+			background: none;
+		}
+	}
+
+	/* Related service and more guides */
+	.next-grid {
+		display: grid;
+		gap: var(--s-7);
+	}
+	.next-service {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+	}
+	.service-card {
+		display: grid;
+		gap: var(--s-3);
+		margin-top: var(--s-3);
+		padding: var(--s-5);
+		border-radius: var(--r-md);
+		background:
+			linear-gradient(90deg, var(--orange-500) 0 4px, transparent 4px),
+			var(--navy-900);
+		color: var(--steel-200);
+		text-decoration: none;
+		transition:
+			box-shadow var(--d-med) var(--ease-out),
+			transform var(--d-med) var(--ease-out);
+	}
+	.service-card:hover {
+		color: var(--steel-200);
+		box-shadow: var(--e-3);
+		transform: translateY(-2px);
+	}
+	.service-top {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+	}
+	.service-icon {
+		display: grid;
+		place-items: center;
+		width: 3rem;
+		height: 3rem;
+		border-radius: var(--r-sm);
+		background: rgb(255 255 255 / 0.06);
+		color: var(--orange-500);
+	}
+	.service-code {
+		font-size: var(--step--2);
+		letter-spacing: 0.1em;
+		color: var(--steel-400);
+	}
+	.service-name {
+		font-size: var(--step-3);
+		font-weight: 760;
+		font-stretch: var(--condensed);
+		line-height: 1.05;
+		color: var(--white);
+	}
+	.service-tagline {
+		font-weight: 600;
+		color: var(--steel-100);
+	}
+	.service-summary {
+		font-size: var(--step--1);
+		color: var(--steel-300);
+	}
+	.service-link {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 2.75rem;
+		font-weight: 650;
+		color: var(--orange-500);
+	}
+	.service-link :global(.icon) {
+		transition: transform var(--d-med) var(--ease-out);
+	}
+	.service-card:hover .service-link :global(.icon) {
+		transform: translateX(4px);
+	}
+	.next-guides {
+		display: grid;
+		gap: var(--s-5);
+		align-content: start;
+		min-width: 0;
+	}
+	.next-guides-title {
+		font-size: var(--step-2);
+	}
+	.next-list {
+		display: grid;
+		gap: var(--s-5);
+	}
+	@media (min-width: 760px) and (max-width: 1099px) {
+		.next-list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1100px) {
+		.next-grid {
+			grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.4fr);
+			gap: var(--s-8);
+		}
+		.next-guides {
+			padding-top: calc(var(--step--2) * 1.6 + var(--s-4));
+		}
+	}
+</style>

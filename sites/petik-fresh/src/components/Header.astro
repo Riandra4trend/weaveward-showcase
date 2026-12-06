@@ -1,0 +1,1178 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { CATEGORIES } from "../data/categories";
+import { POLICIES } from "../data/site";
+import { AREAS } from "../lib/delivery";
+import type { IconName } from "../lib/icons";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+const current = Astro.url.pathname;
+const isActive = (path: string) => current.startsWith(href(path));
+---
+
+<div class="topbar">
+	<div class="wrap topbar-row">
+		<button type="button" class="area-trigger" data-area-open aria-haspopup="dialog" aria-controls="area-dialog">
+			<span class="area-icon"><Icon name="pin" size={18} /></span>
+			<span class="area-text">
+				<span class="area-label">Deliver to</span>
+				<strong data-area-name>Kebayoran Baru, Jakarta Selatan</strong>
+			</span>
+			<Icon name="chevronDown" size={16} />
+		</button>
+		<p class="slot-pill" data-slot-pill>
+			<Icon name="clock" size={16} />
+			<span>Next slot <strong data-next-slot>today</strong></span>
+		</p>
+		<p class="topbar-note">
+			<Icon name="scooter" size={18} />
+			Free delivery over {formatRupiah(POLICIES.freeDeliveryFrom)} · minimum order {formatRupiah(POLICIES.minimumOrder)}
+		</p>
+	</div>
+</div>
+
+<header class="site-header" data-header>
+	<div class="wrap header-row">
+		<Logo />
+		<form class="search" role="search" action={href("/search/")} method="get" data-search>
+			<label class="sr-only" for="site-search">Search groceries</label>
+			<span class="search-icon"><Icon name="search" size={20} /></span>
+			<input
+				id="site-search"
+				class="search-input"
+				type="search"
+				name="q"
+				placeholder="Search kangkung, telur, rice…"
+				autocomplete="off"
+				spellcheck="false"
+				role="combobox"
+				aria-expanded="false"
+				aria-controls="search-suggest"
+				aria-autocomplete="list"
+				enterkeyhint="search"
+			/>
+			<button type="submit" class="search-submit">Search</button>
+			<div class="suggest" id="search-suggest" role="listbox" aria-label="Suggestions" hidden></div>
+			<p class="sr-only" aria-live="polite" data-suggest-status></p>
+		</form>
+		<nav class="header-actions" aria-label="Account and cart">
+			<a class="action-link hide-sm" href={href("/recipes/")} aria-current={isActive("/recipes/") ? "page" : undefined}>
+				<Icon name="flame" size={20} /><span>Recipes</span>
+			</a>
+			<a class="action-link hide-sm" href={href("/account/orders/")} aria-current={isActive("/account/") ? "page" : undefined}>
+				<Icon name="receipt" size={20} /><span>Orders</span>
+			</a>
+			<a class="cart-button" href={href("/cart/")} data-cart-button aria-label="Cart, 0 items">
+				<span class="cart-icon"><Icon name="basket" size={22} /><span class="cart-count" data-cart-count hidden>0</span></span>
+				<span class="cart-total" data-cart-total>Cart</span>
+			</a>
+		</nav>
+	</div>
+	<nav class="aisles" aria-label="Aisles">
+		<ul class="wrap aisles-list">
+			{
+				CATEGORIES.map((category) => (
+					<li>
+						<a href={href(`/c/${category.key}/`)} aria-current={isActive(`/c/${category.key}/`) ? "page" : undefined}>
+							<span class="aisle-icon" style={`--tint:${category.tint}`}>
+								<Icon name={category.icon as IconName} size={18} />
+							</span>
+							{category.short}
+						</a>
+					</li>
+				))
+			}
+			<li class="aisles-extra">
+				<a href={href("/delivery/")} aria-current={isActive("/delivery/") ? "page" : undefined}>
+					<span class="aisle-icon" style="--tint:#E3F2E6"><Icon name="scooter" size={18} /></span>Delivery
+				</a>
+			</li>
+		</ul>
+	</nav>
+</header>
+
+<nav class="tabbar" aria-label="Quick navigation">
+	<a href={href("/")} aria-current={current === href("/") ? "page" : undefined}><Icon name="home" size={22} /><span>Home</span></a>
+	<button type="button" data-aisles-open aria-haspopup="dialog" aria-controls="aisles-dialog"><Icon name="grid" size={22} /><span>Aisles</span></button>
+	<a href={href("/recipes/")} aria-current={isActive("/recipes/") ? "page" : undefined}><Icon name="flame" size={22} /><span>Recipes</span></a>
+	<a href={href("/account/orders/")} aria-current={isActive("/account/") ? "page" : undefined}><Icon name="receipt" size={22} /><span>Orders</span></a>
+	<a href={href("/cart/")} data-cart-button aria-current={isActive("/cart/") ? "page" : undefined}>
+		<span class="tab-cart"><Icon name="basket" size={22} /><span class="cart-count" data-cart-count hidden>0</span></span><span>Cart</span>
+	</a>
+</nav>
+
+<dialog class="sheet" id="aisles-dialog" aria-labelledby="aisles-title">
+	<div class="sheet-head">
+		<h2 id="aisles-title">Shop by aisle</h2>
+		<button type="button" class="icon-btn" data-close aria-label="Close aisles"><Icon name="close" /></button>
+	</div>
+	<ul class="aisle-grid">
+		{
+			CATEGORIES.map((category) => (
+				<li>
+					<a href={href(`/c/${category.key}/`)}>
+						<span class="aisle-icon" style={`--tint:${category.tint}`}>
+							<Icon name={category.icon as IconName} size={24} />
+						</span>
+						{category.name}
+					</a>
+				</li>
+			))
+		}
+	</ul>
+	<div class="sheet-links">
+		<a class="chip" href={href("/delivery/")}>Delivery areas and fees</a>
+		<a class="chip" href={href("/faq/")}>FAQ</a>
+		<a class="chip" href={href("/search/")}>Search all products</a>
+	</div>
+</dialog>
+
+<dialog class="sheet area-dialog" id="area-dialog" aria-labelledby="area-title" aria-describedby="area-desc">
+	<form method="dialog" class="area-form" data-area-form>
+		<div class="sheet-head">
+			<div>
+				<h2 id="area-title">Where should we deliver?</h2>
+				<p id="area-desc">We deliver same-day from our Cilandak dark store to five areas of Jabodetabek.</p>
+			</div>
+			<button type="button" class="icon-btn" data-close aria-label="Close delivery area"><Icon name="close" /></button>
+		</div>
+		<fieldset class="area-choices">
+			<legend class="field-label">Area</legend>
+			<div class="area-grid">
+				{
+					AREAS.map((area) => (
+						<label class="area-option">
+							<input type="radio" name="area" value={area.key} />
+							<span class="area-option-name">{area.name}</span>
+							<span class="area-option-fee">Fee {formatRupiah(area.fee)}</span>
+						</label>
+					))
+				}
+			</div>
+		</fieldset>
+		<div class="field">
+			<label for="area-district">District (kecamatan)</label>
+			<select id="area-district" class="select" name="district" data-district></select>
+		</div>
+		<div class="area-result" data-area-result aria-live="polite"></div>
+		<div class="area-actions">
+			<button type="button" class="btn btn-ghost" data-close>Cancel</button>
+			<button type="submit" class="btn" data-area-save>Deliver here</button>
+		</div>
+	</form>
+</dialog>
+
+<style>
+	/* ---------- Top bar ---------- */
+	.topbar {
+		background: var(--green-900);
+		color: #fff;
+		font-size: var(--step--1);
+	}
+	.topbar-row {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3) var(--s-5);
+		min-height: 52px;
+	}
+	.area-trigger {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 44px;
+		padding: 4px 14px 4px 6px;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: rgb(255 255 255 / 0.1);
+		color: #fff;
+		text-align: left;
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+	.area-trigger:hover {
+		background: rgb(255 255 255 / 0.18);
+	}
+	.area-trigger:focus-visible,
+	.topbar :focus-visible {
+		outline-color: var(--sun-400);
+	}
+	.area-icon {
+		display: grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		border-radius: 50%;
+		background: var(--sun-400);
+		color: var(--ink);
+	}
+	.area-text {
+		display: grid;
+		line-height: 1.2;
+		min-width: 0;
+	}
+	.area-label {
+		font-size: 0.75rem;
+		color: rgb(255 255 255 / 0.78);
+	}
+	.area-text strong {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.slot-pill {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		color: rgb(255 255 255 / 0.9);
+	}
+	.slot-pill strong {
+		color: var(--sun-400);
+	}
+	.slot-pill.is-uncovered strong {
+		color: #ffb4ad;
+	}
+	.topbar-note {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		margin-left: auto;
+		color: rgb(255 255 255 / 0.85);
+	}
+
+	/* ---------- Main header ---------- */
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 50;
+		background: rgb(255 255 255 / 0.96);
+		backdrop-filter: saturate(1.4) blur(10px);
+		border-bottom: 1px solid var(--line);
+		transition: box-shadow var(--dur-2) var(--ease-out);
+	}
+	.site-header.is-scrolled {
+		box-shadow: 0 8px 24px -16px rgb(19 32 26 / 0.35);
+	}
+	.header-row {
+		display: flex;
+		align-items: center;
+		gap: var(--s-6);
+		min-height: var(--header-h);
+	}
+	.search {
+		position: relative;
+		flex: 1;
+		max-width: 680px;
+		display: flex;
+		align-items: center;
+	}
+	.search-icon {
+		position: absolute;
+		left: 16px;
+		color: var(--ink-3);
+		pointer-events: none;
+	}
+	.search-input {
+		width: 100%;
+		height: 48px;
+		padding: 0 104px 0 48px;
+		border: 1.5px solid var(--line);
+		border-radius: var(--r-pill);
+		background: var(--surface);
+		font-size: 1rem;
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			background-color var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-1) var(--ease-out);
+	}
+	.search-input::placeholder {
+		color: var(--ink-3);
+	}
+	.search-input:hover {
+		border-color: var(--line-strong);
+	}
+	.search-input:focus-visible {
+		outline: none;
+		background: #fff;
+		border-color: var(--green-600);
+		box-shadow: 0 0 0 4px var(--green-100);
+	}
+	.search-input::-webkit-search-cancel-button {
+		display: none;
+	}
+	.search-submit {
+		position: absolute;
+		right: 4px;
+		height: 40px;
+		padding: 0 18px;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--green-600);
+		color: #fff;
+		font-weight: 700;
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+	.search-submit:hover {
+		background: var(--green-700);
+	}
+	.header-actions {
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+		margin-left: auto;
+	}
+	.action-link {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 44px;
+		padding: 0 12px;
+		border-radius: var(--r-pill);
+		color: var(--ink);
+		font-weight: 700;
+		text-decoration: none;
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+	.action-link:hover,
+	.action-link[aria-current="page"] {
+		background: var(--surface);
+	}
+	.cart-button {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 48px;
+		margin-left: var(--s-2);
+		padding: 0 18px 0 12px;
+		border-radius: var(--r-pill);
+		background: var(--green-600);
+		color: #fff;
+		font-weight: 800;
+		text-decoration: none;
+		font-variant-numeric: tabular-nums;
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+	.cart-button:hover {
+		background: var(--green-700);
+	}
+	.cart-button:active {
+		transform: scale(0.97);
+	}
+	.cart-icon,
+	.tab-cart {
+		position: relative;
+		display: grid;
+		place-items: center;
+	}
+	.cart-count {
+		position: absolute;
+		top: -8px;
+		right: -10px;
+		min-width: 20px;
+		height: 20px;
+		padding: 0 5px;
+		border-radius: var(--r-pill);
+		background: var(--sun-400);
+		color: var(--ink);
+		font-size: 0.75rem;
+		font-weight: 800;
+		line-height: 20px;
+		text-align: center;
+	}
+	.cart-count[hidden] {
+		display: none;
+	}
+	:global([data-cart-button].is-bumped) .cart-count,
+	:global([data-cart-button].is-bumped) .cart-icon {
+		animation: bump var(--dur-4) var(--ease-spring);
+	}
+	@keyframes bump {
+		40% {
+			transform: scale(1.3);
+		}
+	}
+
+	/* ---------- Aisle nav ---------- */
+	.aisles {
+		border-top: 1px solid var(--line);
+	}
+	.aisles-list {
+		display: flex;
+		gap: var(--s-1);
+		margin-block: 0;
+		padding: 6px 0;
+		list-style: none;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.aisles-list::-webkit-scrollbar {
+		display: none;
+	}
+	.aisles-list a {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 12px 0 6px;
+		border-radius: var(--r-pill);
+		color: var(--ink);
+		font-weight: 600;
+		font-size: var(--step--1);
+		white-space: nowrap;
+		text-decoration: none;
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+	.aisles-list a:hover {
+		background: var(--surface);
+	}
+	.aisles-list a[aria-current="page"] {
+		background: var(--green-50);
+		color: var(--green-700);
+		font-weight: 800;
+	}
+	.aisles-extra {
+		margin-left: auto;
+	}
+	.aisle-icon {
+		display: grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		flex: none;
+		border-radius: 50%;
+		background: var(--tint, var(--surface));
+		color: var(--ink);
+	}
+
+	/* ---------- Tab bar (mobile) ---------- */
+	.tabbar {
+		display: none;
+	}
+
+	/* ---------- Sheets ---------- */
+	.sheet {
+		width: min(560px, calc(100vw - 32px));
+		max-height: min(86vh, 760px);
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-lg);
+		background: #fff;
+		color: var(--ink);
+		box-shadow: var(--shadow-3);
+		overflow: auto;
+	}
+	.sheet::backdrop {
+		background: rgb(13 58 33 / 0.45);
+		backdrop-filter: blur(2px);
+	}
+	.sheet[open] {
+		animation: sheet-in var(--dur-3) var(--ease-out);
+	}
+	@keyframes sheet-in {
+		from {
+			opacity: 0;
+			transform: translateY(24px) scale(0.98);
+		}
+	}
+	.sheet-head {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--s-4);
+		padding: var(--s-6) var(--s-6) var(--s-4);
+		background: #fff;
+	}
+	.sheet-head h2 {
+		font-size: var(--step-2);
+	}
+	.sheet-head p {
+		margin-top: 6px;
+		color: var(--ink-2);
+		font-size: var(--step--1);
+	}
+	.aisle-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0 var(--s-6);
+		list-style: none;
+	}
+	.aisle-grid a {
+		display: grid;
+		justify-items: center;
+		gap: 8px;
+		padding: 14px 6px;
+		border-radius: var(--r-md);
+		text-align: center;
+		font-weight: 700;
+		font-size: var(--step--1);
+		line-height: 1.25;
+		text-decoration: none;
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+	.aisle-grid a:hover {
+		background: var(--surface);
+	}
+	.aisle-grid .aisle-icon {
+		width: 52px;
+		height: 52px;
+	}
+	.sheet-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		padding: var(--s-5) var(--s-6) var(--s-6);
+	}
+	.area-form {
+		display: grid;
+		gap: var(--s-5);
+		padding-bottom: var(--s-6);
+	}
+	.area-form > :not(.sheet-head) {
+		margin-inline: var(--s-6);
+	}
+	.area-choices {
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.area-choices legend {
+		margin-bottom: var(--s-2);
+		padding: 0;
+	}
+	.area-grid {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: var(--s-2);
+	}
+	.area-option {
+		position: relative;
+		display: grid;
+		gap: 2px;
+		padding: 12px 14px;
+		border: 1.5px solid var(--line);
+		border-radius: var(--r-md);
+		cursor: pointer;
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			background-color var(--dur-1) var(--ease-out);
+	}
+	.area-option:hover {
+		border-color: var(--line-strong);
+	}
+	.area-option input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		pointer-events: none;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+	}
+	.area-option:has(input:checked) {
+		border-color: var(--green-600);
+		background: var(--green-50);
+		box-shadow: inset 0 0 0 1px var(--green-600);
+	}
+	.area-option:has(input:focus-visible) {
+		outline: 3px solid var(--focus);
+		outline-offset: 2px;
+	}
+	.area-option-name {
+		font-weight: 700;
+	}
+	.area-option-fee {
+		color: var(--ink-3);
+		font-size: var(--step--1);
+	}
+	.area-result:empty {
+		display: none;
+	}
+	.area-actions {
+		display: flex;
+		justify-content: flex-end;
+		gap: var(--s-2);
+	}
+
+	@media (max-width: 1100px) {
+		.topbar-note {
+			display: none;
+		}
+		.header-row {
+			gap: var(--s-4);
+		}
+		.action-link {
+			width: 44px;
+			padding: 0;
+			justify-content: center;
+		}
+		.action-link span {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0, 0, 0, 0);
+			white-space: nowrap;
+		}
+		.aisles-extra {
+			margin-left: 0;
+		}
+	}
+
+	@media (max-width: 760px) {
+		.topbar-row {
+			justify-content: space-between;
+			gap: var(--s-2);
+			min-height: 56px;
+		}
+		.area-trigger {
+			min-width: 0;
+			flex: 1;
+		}
+		.slot-pill {
+			flex-direction: column;
+			align-items: flex-end;
+			gap: 0;
+			text-align: right;
+			font-size: 0.8125rem;
+			line-height: 1.25;
+		}
+		.slot-pill > :global(.icon) {
+			display: none;
+		}
+		.slot-pill span {
+			display: grid;
+		}
+		.header-row {
+			flex-wrap: wrap;
+			gap: var(--s-2) var(--s-3);
+			padding-block: 10px;
+		}
+		.search {
+			order: 3;
+			flex-basis: 100%;
+			max-width: none;
+		}
+		.search-submit {
+			display: none;
+		}
+		.search-input {
+			padding-right: 16px;
+		}
+		.hide-sm,
+		.aisles {
+			display: none;
+		}
+		.cart-button {
+			padding: 0 14px 0 10px;
+		}
+		.site-header {
+			top: 0;
+		}
+		.tabbar {
+			position: fixed;
+			inset: auto 0 0 0;
+			z-index: 60;
+			display: grid;
+			grid-template-columns: repeat(5, 1fr);
+			height: var(--tabbar-h);
+			padding-bottom: env(safe-area-inset-bottom);
+			background: #fff;
+			border-top: 1px solid var(--line);
+			box-shadow: 0 -8px 24px -16px rgb(19 32 26 / 0.3);
+		}
+		.tabbar a,
+		.tabbar button {
+			display: grid;
+			place-items: center;
+			align-content: center;
+			gap: 2px;
+			border: 0;
+			background: transparent;
+			color: var(--ink-3);
+			font-size: 0.75rem;
+			font-weight: 700;
+			text-decoration: none;
+		}
+		.tabbar [aria-current="page"] {
+			color: var(--green-700);
+		}
+		.tabbar [aria-current="page"] :global(.icon) {
+			stroke-width: 2.4;
+		}
+		.tabbar .cart-count {
+			top: -6px;
+			right: -12px;
+		}
+		.sheet {
+			width: 100vw;
+			max-width: none;
+			max-height: 88vh;
+			margin: auto 0 0;
+			border-radius: var(--r-lg) var(--r-lg) 0 0;
+		}
+		@keyframes sheet-in {
+			from {
+				transform: translateY(100%);
+			}
+		}
+		.sheet-head {
+			padding: var(--s-5) var(--s-4) var(--s-3);
+		}
+		.area-form > :not(.sheet-head) {
+			margin-inline: var(--s-4);
+		}
+		.aisle-grid {
+			padding: 0 var(--s-4);
+		}
+		.sheet-links {
+			padding: var(--s-4);
+		}
+		.area-actions .btn {
+			flex: 1;
+		}
+	}
+</style>
+
+<style is:global>
+	/* Suggestions are built in the browser, so they are styled globally. */
+	.suggest {
+		position: absolute;
+		top: calc(100% + 8px);
+		left: 0;
+		right: 0;
+		z-index: 70;
+		max-height: min(70vh, 560px);
+		overflow: auto;
+		padding: 8px;
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		background: #fff;
+		box-shadow: var(--shadow-3);
+		animation: suggest-in var(--dur-2) var(--ease-out);
+	}
+	@keyframes suggest-in {
+		from {
+			opacity: 0;
+			transform: translateY(-6px);
+		}
+	}
+	.suggest-group {
+		padding: 10px 10px 4px;
+		color: var(--ink-3);
+		font-size: 0.75rem;
+		font-weight: 800;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+	.suggest-note {
+		padding: 8px 10px;
+		color: var(--ink-2);
+		font-size: var(--step--1);
+	}
+	.suggest-note strong {
+		color: var(--green-700);
+	}
+	.suggest-option {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		min-height: 48px;
+		padding: 6px 10px;
+		border-radius: var(--r-sm);
+		color: var(--ink);
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.suggest-option[aria-selected="true"],
+	.suggest-option:hover {
+		background: var(--green-50);
+	}
+	.suggest-thumb {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		flex: none;
+		overflow: hidden;
+		border-radius: 10px;
+		background: var(--tile);
+	}
+	.suggest-thumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.suggest-thumb .art {
+		width: 100%;
+		height: 100%;
+		padding: 4px;
+	}
+	.suggest-text {
+		display: grid;
+		min-width: 0;
+		flex: 1;
+		line-height: 1.3;
+	}
+	.suggest-text strong {
+		font-weight: 700;
+	}
+	.suggest-text span {
+		color: var(--ink-3);
+		font-size: var(--step--1);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.suggest-price {
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+	.suggest-icon {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		flex: none;
+		border-radius: 10px;
+		background: var(--surface);
+		color: var(--green-700);
+	}
+	.suggest-all {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		min-height: 44px;
+		margin-top: 6px;
+		border-radius: var(--r-sm);
+		background: var(--surface);
+		color: var(--green-700);
+		font-weight: 700;
+		text-decoration: none;
+	}
+	.suggest-all[aria-selected="true"],
+	.suggest-all:hover {
+		background: var(--green-100);
+	}
+	.suggest-empty {
+		display: grid;
+		justify-items: center;
+		gap: 4px;
+		padding: 20px 12px;
+		text-align: center;
+		color: var(--ink-2);
+	}
+	.mark {
+		background: var(--sun-200);
+		color: inherit;
+		border-radius: 3px;
+	}
+	.area-status {
+		display: grid;
+		gap: 6px;
+		padding: 14px 16px;
+		border-radius: var(--r-md);
+		background: var(--green-50);
+		font-size: var(--step--1);
+	}
+	.area-status strong {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-size: var(--step-0);
+		color: var(--green-700);
+	}
+	.area-status.is-out {
+		background: var(--tomato-50);
+	}
+	.area-status.is-out strong {
+		color: var(--tomato-600);
+	}
+	.area-status dl {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 2px 12px;
+		margin: 4px 0 0;
+	}
+	.area-status dt {
+		color: var(--ink-3);
+	}
+	.area-status dd {
+		margin: 0;
+		font-weight: 700;
+	}
+</style>
+
+<script>
+	import { formatRupiah, href } from "@showcase/seo";
+	import { areaByKey, nextSlot, slotText } from "../lib/delivery";
+	import { iconSvg } from "../lib/icons";
+	import { POLICIES } from "../data/site";
+	import { cartCount, cartSubtotal, readArea, readCart, writeArea } from "../scripts/store";
+	import { type IndexProduct, type Prepared, prepare, search, type SearchIndex } from "../lib/search";
+	import { escapeHtml, showToast, thumbHtml } from "../scripts/ui";
+
+	/* ---------- Header shadow ---------- */
+	const header = document.querySelector<HTMLElement>("[data-header]");
+	const onScroll = () => header?.classList.toggle("is-scrolled", scrollY > 60);
+	addEventListener("scroll", onScroll, { passive: true });
+	onScroll();
+
+	/* ---------- Cart button ---------- */
+	function renderCart() {
+		const lines = readCart();
+		const count = cartCount(lines);
+		document.querySelectorAll<HTMLElement>("[data-cart-count]").forEach((badge) => {
+			badge.hidden = count === 0;
+			badge.textContent = String(count);
+		});
+		const total = document.querySelector<HTMLElement>("[data-cart-total]");
+		if (total) total.textContent = count ? formatRupiah(cartSubtotal(lines)) : "Cart";
+		document.querySelectorAll<HTMLElement>("[data-cart-button]").forEach((button) => {
+			button.setAttribute("aria-label", count ? `Cart, ${count} item${count === 1 ? "" : "s"}, ${formatRupiah(cartSubtotal(lines))}` : "Cart, empty");
+		});
+	}
+	document.addEventListener("cart:change", renderCart);
+	renderCart();
+
+	/* ---------- Delivery area in the top bar ---------- */
+	function renderArea() {
+		const { area, district } = readArea();
+		document.querySelectorAll<HTMLElement>("[data-area-name]").forEach((node) => (node.textContent = `${district.name}, ${area.name}`));
+		const slot = district.covered ? nextSlot(area) : undefined;
+		const pill = document.querySelector<HTMLElement>("[data-slot-pill]");
+		const next = document.querySelector<HTMLElement>("[data-next-slot]");
+		pill?.classList.toggle("is-uncovered", !district.covered);
+		if (next) next.textContent = district.covered ? (slot ? slotText(slot) : "none in the next 3 days") : "not covered yet";
+	}
+	document.addEventListener("area:change", renderArea);
+	renderArea();
+	setInterval(renderArea, 60_000);
+
+	/* ---------- Dialogs ---------- */
+	function openDialog(dialog: HTMLDialogElement, opener: HTMLElement | null) {
+		dialog.showModal();
+		dialog.addEventListener("close", () => opener?.focus(), { once: true });
+	}
+	document.querySelectorAll<HTMLDialogElement>("dialog.sheet").forEach((dialog) => {
+		dialog.addEventListener("click", (event) => {
+			const target = event.target as HTMLElement;
+			if (target === dialog || target.closest("[data-close]")) dialog.close();
+		});
+	});
+	const aisles = document.getElementById("aisles-dialog") as HTMLDialogElement;
+	document.querySelector("[data-aisles-open]")?.addEventListener("click", (event) => openDialog(aisles, event.currentTarget as HTMLElement));
+
+	/* ---------- Area picker ---------- */
+	const areaDialog = document.getElementById("area-dialog") as HTMLDialogElement;
+	const areaForm = areaDialog.querySelector<HTMLFormElement>("[data-area-form]")!;
+	const districtSelect = areaForm.querySelector<HTMLSelectElement>("[data-district]")!;
+	const result = areaForm.querySelector<HTMLElement>("[data-area-result]")!;
+	const save = areaForm.querySelector<HTMLButtonElement>("[data-area-save]")!;
+
+	function fillDistricts(areaKey: string, selected?: string) {
+		const area = areaByKey(areaKey)!;
+		districtSelect.innerHTML = area.districts
+			.map((district) => `<option value="${escapeHtml(district.name)}"${district.name === selected ? " selected" : ""}>${escapeHtml(district.name)}${district.covered ? "" : " (not covered yet)"}</option>`)
+			.join("");
+		renderResult();
+	}
+
+	function renderResult() {
+		const areaKey = new FormData(areaForm).get("area") as string;
+		const area = areaByKey(areaKey)!;
+		const district = area.districts.find((candidate) => candidate.name === districtSelect.value)!;
+		if (!district.covered) {
+			const nearest = area.districts.filter((candidate) => candidate.covered).map((candidate) => candidate.name);
+			result.innerHTML = `<div class="area-status is-out"><strong>${iconSvg("alert", 20)}We do not deliver to ${escapeHtml(district.name)} yet</strong><p>In ${escapeHtml(area.name)} our riders cover ${escapeHtml(nearest.join(", "))}. If you can receive groceries in one of those districts, at the office for example, choose it instead.</p></div>`;
+			save.disabled = true;
+			return;
+		}
+		const slot = nextSlot(area);
+		result.innerHTML = `<div class="area-status"><strong>${iconSvg("check", 20)}Good news, we deliver to ${escapeHtml(district.name)}</strong><dl><dt>Next slot</dt><dd>${slot ? escapeHtml(slotText(slot)) : "None in the next 3 days"}</dd><dt>Delivery fee</dt><dd>${formatRupiah(area.fee)}, free over ${formatRupiah(POLICIES.freeDeliveryFrom)}</dd><dt>Order by</dt><dd>${area.leadHours} hours before your slot starts</dd></dl></div>`;
+		save.disabled = false;
+	}
+
+	areaForm.addEventListener("change", (event) => {
+		const target = event.target as HTMLInputElement;
+		if (target.name === "area") fillDistricts(target.value);
+		else renderResult();
+	});
+	areaForm.addEventListener("submit", () => {
+		const data = new FormData(areaForm);
+		const area = areaByKey(data.get("area") as string)!;
+		writeArea({ area: area.key, district: districtSelect.value, confirmed: true });
+		showToast({ title: "Delivery area saved", text: `${districtSelect.value}, ${area.name}` });
+	});
+
+	document.addEventListener("click", (event) => {
+		const opener = (event.target as Element).closest<HTMLElement>("[data-area-open]");
+		if (!opener) return;
+		const { choice } = readArea();
+		areaForm.querySelectorAll<HTMLInputElement>("input[name='area']").forEach((input) => (input.checked = input.value === choice.area));
+		fillDistricts(choice.area, choice.district);
+		openDialog(areaDialog, opener);
+	});
+
+	/* ---------- Search suggestions ---------- */
+	const form = document.querySelector<HTMLFormElement>("[data-search]")!;
+	const input = form.querySelector<HTMLInputElement>("input[type='search']")!;
+	const panel = form.querySelector<HTMLElement>("#search-suggest")!;
+	const status = form.querySelector<HTMLElement>("[data-suggest-status]")!;
+	type Entry = { kind: "product"; item: IndexProduct } | { kind: "aisle" | "recipe"; item: { name: string; href: string; text: string } };
+	let index: Prepared<Entry>[] | null = null;
+	let loading: Promise<void> | null = null;
+	let active = -1;
+
+	function loadIndex() {
+		loading ??= fetch(href("/search-index.json"))
+			.then((response) => response.json() as Promise<SearchIndex>)
+			.then((data) => {
+				const entries: Entry[] = [
+					...data.products.map((item): Entry => ({ kind: "product", item })),
+					...data.aisles.map((item): Entry => ({ kind: "aisle", item })),
+					...data.recipes.map((item): Entry => ({ kind: "recipe", item })),
+				];
+				index = prepare(entries, (entry) => ({ key: entry.item.text, text: entry.item.text, rank: entry.kind === "product" ? entry.item.rank : 120 }));
+			})
+			.catch(() => {
+				loading = null;
+			});
+		return loading;
+	}
+
+	const highlight = (text: string, query: string) => {
+		const words = query.trim().split(/\s+/).filter((word) => word.length > 1);
+		let html = escapeHtml(text);
+		for (const word of words) {
+			const pattern = new RegExp(`(${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "ig");
+			html = html.replace(pattern, '<mark class="mark">$1</mark>');
+		}
+		return html;
+	};
+
+	function options() {
+		return Array.from(panel.querySelectorAll<HTMLElement>("[role='option']"));
+	}
+
+	function setActive(next: number) {
+		const list = options();
+		active = list.length ? (next + list.length) % list.length : -1;
+		list.forEach((option, position) => option.setAttribute("aria-selected", String(position === active)));
+		const current = list[active];
+		if (current) {
+			input.setAttribute("aria-activedescendant", current.id);
+			current.scrollIntoView({ block: "nearest" });
+		} else input.removeAttribute("aria-activedescendant");
+	}
+
+	function close() {
+		panel.hidden = true;
+		input.setAttribute("aria-expanded", "false");
+		input.removeAttribute("aria-activedescendant");
+		active = -1;
+	}
+
+	async function render() {
+		const query = input.value.trim();
+		if (query.length < 2) {
+			close();
+			return;
+		}
+		if (!index) {
+			panel.hidden = false;
+			panel.innerHTML = `<div class="suggest-empty"><span class="skeleton" style="width:70%;height:14px"></span><span class="skeleton" style="width:50%;height:14px"></span></div>`;
+			await loadIndex();
+			if (!index) {
+				panel.innerHTML = `<div class="suggest-empty"><strong>Search is not available right now</strong><span>Press Enter to see full results.</span></div>`;
+				return;
+			}
+		}
+		const hits = search(index, query, 12);
+		const products = hits.filter((hit) => hit.item.kind === "product").slice(0, 6);
+		const others = hits.filter((hit) => hit.item.kind !== "product").slice(0, 3);
+		const fuzzy = hits.length > 0 && hits.every((hit) => hit.fuzzy);
+		let html = "";
+		let id = 0;
+		if (fuzzy) html += `<p class="suggest-note">No exact match for “${escapeHtml(query)}”. Showing close matches.</p>`;
+		if (products.length) {
+			html += `<p class="suggest-group" id="sg-products">Products</p>`;
+			html += products
+				.map((hit) => {
+					const product = hit.item.item as IndexProduct;
+					return `<a class="suggest-option" role="option" id="sg-${id++}" aria-selected="false" href="${escapeHtml(product.line.href)}"><span class="suggest-thumb">${thumbHtml(product.line, 44)}</span><span class="suggest-text"><strong>${highlight(product.line.name, query)}</strong><span>${product.local ? `${highlight(product.local, query)} · ` : ""}${escapeHtml(product.line.size)}</span></span><span class="suggest-price">${formatRupiah(product.line.price)}</span></a>`;
+				})
+				.join("");
+		}
+		if (others.length) {
+			html += `<p class="suggest-group">Aisles and recipes</p>`;
+			html += others
+				.map((hit) => {
+					const entry = hit.item;
+					if (entry.kind === "product") return "";
+					const item = entry.item;
+					const icon = entry.kind === "recipe" ? "flame" : "grid";
+					return `<a class="suggest-option" role="option" id="sg-${id++}" aria-selected="false" href="${escapeHtml(item.href)}"><span class="suggest-icon">${iconSvg(icon, 20)}</span><span class="suggest-text"><strong>${highlight(item.name, query)}</strong><span>${entry.kind === "recipe" ? "Recipe" : "Aisle"}</span></span></a>`;
+				})
+				.join("");
+		}
+		if (!hits.length) {
+			html = `<div class="suggest-empty"><strong>Nothing matches “${escapeHtml(query)}”</strong><span>Try the Indonesian name, such as bayam or cabai, or browse an aisle.</span></div>`;
+		} else {
+			html += `<a class="suggest-all" role="option" id="sg-${id++}" aria-selected="false" href="${href("/search/")}?q=${encodeURIComponent(query)}">See all results for “${escapeHtml(query)}” ${iconSvg("arrowRight", 18)}</a>`;
+		}
+		panel.innerHTML = html;
+		panel.hidden = false;
+		input.setAttribute("aria-expanded", "true");
+		active = -1;
+		status.textContent = hits.length ? `${products.length + others.length} suggestions` : "No suggestions";
+	}
+
+	let timer = 0;
+	input.addEventListener("input", () => {
+		clearTimeout(timer);
+		timer = window.setTimeout(render, 90);
+	});
+	input.addEventListener("focus", () => {
+		void loadIndex();
+		if (input.value.trim().length >= 2) void render();
+	});
+	input.addEventListener("keydown", (event) => {
+		if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+			if (panel.hidden) return;
+			event.preventDefault();
+			setActive(active + (event.key === "ArrowDown" ? 1 : -1));
+		} else if (event.key === "Enter" && active >= 0) {
+			event.preventDefault();
+			options()[active]?.click();
+		} else if (event.key === "Escape") {
+			if (!panel.hidden) {
+				event.preventDefault();
+				close();
+			}
+		}
+	});
+	form.addEventListener("submit", (event) => {
+		if (!input.value.trim()) {
+			event.preventDefault();
+			input.focus();
+		}
+	});
+	document.addEventListener("click", (event) => {
+		if (!form.contains(event.target as Node)) close();
+	});
+	form.addEventListener("focusout", (event) => {
+		if (!form.contains(event.relatedTarget as Node)) close();
+	});
+</script>

@@ -1,0 +1,1414 @@
+---
+import { formatRupiah, href, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import FloorPlan from "../components/FloorPlan.astro";
+import Icon from "../components/Icon.astro";
+import { LEGAL, SITE } from "../data/site";
+import {
+	countByStatus,
+	FLOORS,
+	PENTHOUSE_POSITIONS,
+	STATUS_LABEL,
+	TYPE_BY_CODE,
+	TYPICAL_POSITIONS,
+	UNIT_TYPES,
+	UNITS,
+	unitsOnFloor,
+	VIEWS,
+	type ViewKey,
+} from "../data/units";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { PAYMENT_PLANS } from "../lib/finance";
+import { RESIDENCE_ID, residenceNode } from "../lib/schema";
+
+const path = "/availability/";
+const title = "Unit Finder and Stacking Plan";
+const description =
+	"See every residence at Arunika on one stacking plan: filter by bedrooms, level, view and price, then open a unit for its plan, orientation and payment options.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Unit finder", path },
+];
+const counts = countByStatus();
+const prices = UNITS.map((unit) => unit.price);
+const minPrice = Math.min(...prices);
+const maxPrice = Math.max(...prices);
+const available = UNITS.filter((unit) => unit.status === "available");
+
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true, mainEntity: RESIDENCE_ID }),
+	residenceNode(),
+	{
+		"@type": "AggregateOffer",
+		"@id": nodeId(path, "offers"),
+		itemOffered: { "@id": RESIDENCE_ID },
+		priceCurrency: "IDR",
+		lowPrice: String(Math.min(...available.map((unit) => unit.price))),
+		highPrice: String(Math.max(...available.map((unit) => unit.price))),
+		offerCount: available.length,
+		availability: "https://schema.org/PreOrder",
+		seller: { "@id": nodeId("/", "organization") },
+	},
+];
+
+/* Mini floor plate: north row on top, west on the left. */
+const scale = 340 / 35.6;
+const northOrder = ["01", "02", "03", "04"];
+const southOrder = ["08", "07", "06", "05"];
+const plate: { pos: string; x: number; y: number; w: number; h: number }[] = [];
+for (const [order, y] of [
+	[northOrder, 10],
+	[southOrder, 92],
+] as const) {
+	let x = 10;
+	for (const pos of order) {
+		const position = TYPICAL_POSITIONS.find((item) => item.pos === pos)!;
+		const w = TYPE_BY_CODE[position.type].width * scale;
+		plate.push({ pos, x, y, w, h: 48 });
+		x += w;
+	}
+}
+const planPayload = PAYMENT_PLANS.map((plan) => ({ key: plan.key, name: plan.name, short: plan.short, discount: plan.discount }));
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={jsonLd}>
+	<main id="main">
+		<header class="page-head finder-head">
+			<div class="container page-head-grid">
+				<div>
+					<Breadcrumbs crumbs={crumbs} />
+					<h1>The unit finder</h1>
+					<p class="lede">
+						All {UNITS.length} residences on one stacking plan, as of {SITE.asOfLabel}: {counts.available} available, {counts.reserved} reserved and {counts.sold} sold. Prices run from {formatRupiah(minPrice)} to {formatRupiah(maxPrice)}, including PPN.
+					</p>
+				</div>
+				<ul class="legend" aria-label="Status key">
+					<li><span class="swatch swatch-available"></span>Available <strong class="num">{counts.available}</strong></li>
+					<li><span class="swatch swatch-reserved"></span>Reserved <strong class="num">{counts.reserved}</strong></li>
+					<li><span class="swatch swatch-sold"></span>Sold <strong class="num">{counts.sold}</strong></li>
+				</ul>
+			</div>
+		</header>
+
+		<div class="container finder">
+			<div class="finder-bar">
+				<p class="result-count" aria-live="polite" data-result-count>{UNITS.length} residences shown</p>
+				<button class="btn btn-ghost btn-sm filter-open" type="button" aria-controls="filters" aria-expanded="false" data-filter-open>
+					<Icon name="filter" size={18} />
+					Filters <span class="filter-badge num" data-filter-badge hidden>0</span>
+				</button>
+			</div>
+
+			<aside class="filters" id="filters" aria-label="Filters" data-filters>
+				<div class="filters-head">
+					<h2>Filters</h2>
+					<button class="icon-btn filters-close" type="button" aria-label="Close filters" data-filter-close><Icon name="close" size={20} /></button>
+				</div>
+				<form class="filters-form" data-filter-form>
+					<fieldset>
+						<legend>Bedrooms</legend>
+						<div class="chip-row">
+							<button class="chip" type="button" aria-pressed="false" data-beds="1">1</button>
+							<button class="chip" type="button" aria-pressed="false" data-beds="2">2</button>
+							<button class="chip" type="button" aria-pressed="false" data-beds="3">3</button>
+							<button class="chip" type="button" aria-pressed="false" data-beds="ph">Penthouse</button>
+						</div>
+					</fieldset>
+					<fieldset>
+						<legend>Levels</legend>
+						<div class="floor-range">
+							<div class="field">
+								<label for="floor-min">From level</label>
+								<select class="select" id="floor-min" name="floorMin">
+									{[...FLOORS].reverse().map((floor) => <option value={floor}>{floor}</option>)}
+								</select>
+							</div>
+							<div class="field">
+								<label for="floor-max">To level</label>
+								<select class="select" id="floor-max" name="floorMax">
+									{FLOORS.map((floor) => <option value={floor}>{floor}</option>)}
+								</select>
+							</div>
+						</div>
+					</fieldset>
+					<fieldset>
+						<legend>View</legend>
+						<div class="chip-row">
+							{
+								(Object.keys(VIEWS) as ViewKey[]).map((key) => (
+									<button class="chip" type="button" aria-pressed="false" data-view={key}>
+										{VIEWS[key].label}
+									</button>
+								))
+							}
+						</div>
+					</fieldset>
+					<fieldset>
+						<legend>Maximum price</legend>
+						<output class="price-out num" for="price-max" data-price-out>Any price</output>
+						<input
+							class="range"
+							id="price-max"
+							name="priceMax"
+							type="range"
+							min={Math.floor(minPrice / 50_000_000) * 50_000_000}
+							max={Math.ceil(maxPrice / 50_000_000) * 50_000_000}
+							step="50000000"
+							value={Math.ceil(maxPrice / 50_000_000) * 50_000_000}
+							aria-label="Maximum price"
+						/>
+						<div class="range-scale num"><span>Rp 1,4 M</span><span>Rp 11,6 M</span></div>
+					</fieldset>
+					<label class="check">
+						<input type="checkbox" name="availableOnly" />
+						<span>Show available residences only</span>
+					</label>
+					<div class="filters-actions">
+						<button class="btn btn-ghost btn-sm" type="button" data-filter-reset><Icon name="reset" size={16} /> Reset</button>
+						<button class="btn btn-sm filters-done" type="button" data-filter-done>Show <span data-done-count>{UNITS.length}</span> results</button>
+					</div>
+				</form>
+			</aside>
+
+			<section class="stack" aria-labelledby="stack-title">
+				<div class="stack-head">
+					<h2 id="stack-title">Stacking plan</h2>
+					<p class="muted">Each square is one residence. Select it for the plan, orientation and payment options.</p>
+				</div>
+				<div class="stack-scroll">
+					<table class="stack-grid">
+						<caption class="sr-only">Residences by level and position, with status</caption>
+						<thead>
+							<tr class="side-row">
+								<td></td>
+								<th scope="colgroup" colspan="4">North <span>Skyline</span></th>
+								<th scope="colgroup" colspan="4">South <span>Mount Salak</span></th>
+							</tr>
+							<tr>
+								<th scope="col" class="lvl-head">Level</th>
+								{
+									TYPICAL_POSITIONS.map((position) => (
+										<th scope="col">
+											<span class="num">{position.pos}</span>
+											<span class="col-type">{position.type}</span>
+										</th>
+									))
+								}
+							</tr>
+						</thead>
+						<tbody>
+							{
+								FLOORS.map((floor) => (
+									<tr data-row={floor}>
+										<th scope="row" class="lvl num">{floor}</th>
+										{unitsOnFloor(floor).map((unit) => {
+											const type = TYPE_BY_CODE[unit.type];
+											return (
+												<td colspan={floor >= 25 ? 4 : 1}>
+													<button
+														class={`cell cell-${unit.status}`}
+														type="button"
+														data-unit={unit.id}
+														aria-label={`Unit ${unit.label}, ${type.name} ${type.label}, ${unit.size} square metres, ${formatRupiah(unit.price)}, ${STATUS_LABEL[unit.status]}`}
+													>
+														<span class="cell-id num">{floor >= 25 ? `${unit.label} Penthouse` : unit.pos}</span>
+														<span class="cell-meta num">{floor >= 25 ? `${unit.size} m², faces ${unit.facing.toLowerCase()}` : `${unit.size}`}</span>
+													</button>
+												</td>
+											);
+										})}
+									</tr>
+								))
+							}
+						</tbody>
+					</table>
+				</div>
+				<p class="stack-note muted">
+					Levels 1 to 4 are the podium: lobby, parking and the facilities deck. Positions 01 and 05 are Lazuardi 3 bedroom corners, 02 and 06 Fajar 1 bedrooms, 03 and 07 Senja 2 bedrooms, 04 and 08 Cakrawala 2 bedroom corners.
+				</p>
+			</section>
+
+			<section class="results" aria-labelledby="results-title">
+				<div class="results-head">
+					<h2 id="results-title">Available matches</h2>
+					<label class="sort">
+						<span>Sort</span>
+						<select class="select" name="sort" data-sort>
+							<option value="price">Price, low to high</option>
+							<option value="price-desc">Price, high to low</option>
+							<option value="floor-desc">Level, high to low</option>
+							<option value="size">Size, small to large</option>
+						</select>
+					</label>
+				</div>
+				<ul class="result-list" data-result-list></ul>
+				<div class="empty" data-empty hidden>
+					<svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">
+						<rect x="16" y="8" width="40" height="56" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+						<path d="M16 22h40M16 36h40M16 50h40M36 8v56" stroke="currentColor" stroke-width="1" opacity="0.5"></path>
+						<path d="M8 64h56" stroke="currentColor" stroke-width="1.5"></path>
+					</svg>
+					<h3>No available residences match</h3>
+					<p>Try a wider level range or a higher price. Reserved homes sometimes return to sale when a booking lapses after 14 days.</p>
+					<button class="btn btn-sm" type="button" data-filter-reset>Reset filters</button>
+				</div>
+				<button class="btn btn-ghost more" type="button" data-more hidden>Show more</button>
+			</section>
+		</div>
+	</main>
+
+	<dialog class="drawer drawer-sheet unit-drawer" aria-labelledby="unit-title" data-unit-drawer>
+		<div class="unit-drawer-inner">
+			<div class="unit-top">
+				<div>
+					<p class="label" data-u-type></p>
+					<h2 id="unit-title">Unit <span class="num" data-u-label></span></h2>
+				</div>
+				<div class="unit-top-actions">
+					<span class="status" data-u-status></span>
+					<button class="icon-btn" type="button" aria-label="Close unit details" data-unit-close><Icon name="close" size={22} /></button>
+				</div>
+			</div>
+
+			<dl class="unit-specs">
+				<div><dt>Size</dt><dd class="num" data-u-size></dd></div>
+				<div><dt>Level</dt><dd class="num" data-u-floor></dd></div>
+				<div><dt>Bedrooms</dt><dd class="num" data-u-beds></dd></div>
+				<div><dt>Bathrooms</dt><dd class="num" data-u-baths></dd></div>
+			</dl>
+
+			<div class="unit-plan">
+				{
+					UNIT_TYPES.map((type) => (
+						<div class="unit-plan-item" data-plan={type.code} hidden>
+							<FloorPlan type={type} />
+						</div>
+					))
+				}
+			</div>
+
+			<div class="orient">
+				<svg class="plate" viewBox="0 0 360 150" role="img" aria-label="Position of this residence on the floor plate" data-plate>
+					<text x="350" y="8" text-anchor="end" font-size="10" font-weight="700" fill="#4a5466">N ↑</text>
+					<g data-plate-typical>
+						{
+							plate.map((cell) => (
+								<g data-plate-pos={cell.pos}>
+									<rect x={cell.x} y={cell.y} width={cell.w} height={cell.h} />
+									<text x={cell.x + cell.w / 2} y={cell.y + 29} text-anchor="middle">
+										{cell.pos}
+									</text>
+								</g>
+							))
+						}
+					</g>
+					<g class="is-hidden" data-plate-ph>
+						{
+							PENTHOUSE_POSITIONS.map((position, index) => (
+								<g data-plate-pos={position.pos}>
+									<rect x="10" y={index ? 92 : 10} width="340" height="48" />
+									<text x="180" y={index ? 121 : 39} text-anchor="middle">
+										{`Penthouse ${position.pos}`}
+									</text>
+								</g>
+							))
+						}
+					</g>
+					<rect class="core" x="150" y="64" width="60" height="22"></rect>
+					<text class="core-label" x="180" y="79" text-anchor="middle">Lifts</text>
+				</svg>
+				<div class="orient-copy">
+					<p class="orient-facing"><Icon name="compass" size={18} /> <span data-u-facing></span></p>
+					<p class="muted" data-u-views></p>
+				</div>
+			</div>
+
+			<div class="unit-price">
+				<p class="label">List price, PPN included</p>
+				<p class="unit-price-num num" data-u-price></p>
+				<p class="muted num" data-u-perm2></p>
+			</div>
+
+			<fieldset class="plans-pick">
+				<legend>Payment plan</legend>
+				<div class="plan-options" data-plan-options></div>
+				<div class="plan-breakdown" aria-live="polite" data-plan-breakdown></div>
+			</fieldset>
+
+			<div class="unit-alt" data-u-alt hidden>
+				<p class="label">Similar residences still available</p>
+				<ul data-u-alt-list></ul>
+			</div>
+
+			<div class="unit-cta">
+				<a class="btn btn-brass btn-block" href={href("/visit/")} data-u-request>
+					<span data-u-request-text>Request this unit</span>
+					<Icon name="arrowRight" size={18} />
+				</a>
+				<a class="btn btn-ghost btn-block" href={href("/calculator/")} data-u-kpr>Simulate a KPR for this price</a>
+				<p class="muted unit-fine">{LEGAL.bookingPolicy}</p>
+			</div>
+		</div>
+	</dialog>
+</BaseLayout>
+
+<script type="application/json" id="plan-data" set:html={JSON.stringify(planPayload)} />
+
+<script>
+	import { formatRupiah, href } from "@showcase/seo";
+	import { LEGAL } from "../data/site";
+	import { PAYMENT_PLANS, quotePlan } from "../lib/finance";
+	import { shortRupiah, STATUS_LABEL, TYPE_BY_CODE, type Unit, UNITS, viewsLabel, VIEWS, type ViewKey } from "../data/units";
+
+	type Beds = "1" | "2" | "3" | "ph";
+	interface Filters {
+		beds: Set<Beds>;
+		views: Set<ViewKey>;
+		floorMin: number;
+		floorMax: number;
+		priceMax: number;
+		availableOnly: boolean;
+	}
+
+	const form = document.querySelector<HTMLFormElement>("[data-filter-form]")!;
+	const floorMin = form.elements.namedItem("floorMin") as HTMLSelectElement;
+	const floorMax = form.elements.namedItem("floorMax") as HTMLSelectElement;
+	const priceMax = form.elements.namedItem("priceMax") as HTMLInputElement;
+	const availableOnly = form.elements.namedItem("availableOnly") as HTMLInputElement;
+	const priceOut = form.querySelector<HTMLOutputElement>("[data-price-out]")!;
+	const bedChips = form.querySelectorAll<HTMLButtonElement>("[data-beds]");
+	const viewChips = form.querySelectorAll<HTMLButtonElement>("[data-view]");
+	const cells = document.querySelectorAll<HTMLButtonElement>("[data-unit]");
+	const rows = document.querySelectorAll<HTMLTableRowElement>("[data-row]");
+	const resultCount = document.querySelector<HTMLElement>("[data-result-count]")!;
+	const doneCount = document.querySelector<HTMLElement>("[data-done-count]")!;
+	const badge = document.querySelector<HTMLElement>("[data-filter-badge]")!;
+	const list = document.querySelector<HTMLUListElement>("[data-result-list]")!;
+	const empty = document.querySelector<HTMLElement>("[data-empty]")!;
+	const more = document.querySelector<HTMLButtonElement>("[data-more]")!;
+	const sort = document.querySelector<HTMLSelectElement>("[data-sort]")!;
+	const filtersPanel = document.querySelector<HTMLElement>("[data-filters]")!;
+	const filterOpen = document.querySelector<HTMLButtonElement>("[data-filter-open]")!;
+	const maxPrice = Number(priceMax.max);
+	const byId = new Map(UNITS.map((unit) => [unit.id, unit]));
+	let shown = 12;
+
+	const state: Filters = { beds: new Set(), views: new Set(), floorMin: 5, floorMax: 26, priceMax: maxPrice, availableOnly: false };
+
+	const bedsOf = (unit: Unit): Beds => (unit.type === "PH" ? "ph" : (String(unit.bedrooms) as Beds));
+	const matches = (unit: Unit) =>
+		(!state.beds.size || state.beds.has(bedsOf(unit))) &&
+		(!state.views.size || unit.views.some((view) => state.views.has(view))) &&
+		unit.floor >= state.floorMin &&
+		unit.floor <= state.floorMax &&
+		unit.price <= state.priceMax &&
+		(!state.availableOnly || unit.status === "available");
+
+	const activeCount = () =>
+		state.beds.size + state.views.size + (state.floorMin !== 5 || state.floorMax !== 26 ? 1 : 0) + (state.priceMax < maxPrice ? 1 : 0) + (state.availableOnly ? 1 : 0);
+
+	const syncUrl = () => {
+		const params = new URLSearchParams();
+		if (state.beds.size) params.set("beds", [...state.beds].join(","));
+		if (state.views.size) params.set("view", [...state.views].join(","));
+		if (state.floorMin !== 5) params.set("from", String(state.floorMin));
+		if (state.floorMax !== 26) params.set("to", String(state.floorMax));
+		if (state.priceMax < maxPrice) params.set("max", String(state.priceMax));
+		if (state.availableOnly) params.set("available", "1");
+		const open = new URL(location.href).searchParams.get("unit");
+		if (open && drawer.open) params.set("unit", open);
+		const query = params.toString();
+		history.replaceState(null, "", query ? `?${query}` : location.pathname);
+	};
+
+	const resultItem = (unit: Unit) => {
+		const type = TYPE_BY_CODE[unit.type];
+		return `<li><button class="result" type="button" data-open="${unit.id}">
+			<span class="result-id num">${unit.label}</span>
+			<span class="result-body"><strong>${type.name}, ${type.label}</strong><span class="num">${unit.size} m² · level ${unit.floor} · ${viewsLabel(unit.views)}</span></span>
+			<span class="result-price num">${shortRupiah(unit.price)}</span>
+		</button></li>`;
+	};
+
+	const apply = (updateUrl = true) => {
+		let count = 0;
+		cells.forEach((cell) => {
+			const unit = byId.get(cell.dataset.unit!)!;
+			const ok = matches(unit);
+			cell.classList.toggle("is-dim", !ok);
+			if (ok) count += 1;
+		});
+		rows.forEach((row) => {
+			const floor = Number(row.dataset.row);
+			row.classList.toggle("is-out", floor < state.floorMin || floor > state.floorMax);
+		});
+		resultCount.textContent = `${count} of ${UNITS.length} residences match`;
+		doneCount.textContent = String(count);
+		const active = activeCount();
+		badge.hidden = active === 0;
+		badge.textContent = String(active);
+
+		const results = UNITS.filter((unit) => unit.status === "available" && matches(unit));
+		const order = sort.value;
+		results.sort((a, b) =>
+			order === "price-desc" ? b.price - a.price : order === "floor-desc" ? b.floor - a.floor || a.price - b.price : order === "size" ? a.size - b.size || a.price - b.price : a.price - b.price,
+		);
+		list.innerHTML = results.slice(0, shown).map(resultItem).join("");
+		empty.hidden = results.length > 0;
+		more.hidden = results.length <= shown;
+		more.textContent = `Show ${Math.min(12, results.length - shown)} more of ${results.length - shown}`;
+		priceOut.textContent = state.priceMax >= maxPrice ? "Any price" : `Up to ${formatRupiah(state.priceMax)}`;
+		priceMax.style.setProperty("--fill", `${((state.priceMax - Number(priceMax.min)) / (maxPrice - Number(priceMax.min))) * 100}%`);
+		if (updateUrl) syncUrl();
+	};
+
+	bedChips.forEach((chip) =>
+		chip.addEventListener("click", () => {
+			const value = chip.dataset.beds as Beds;
+			if (state.beds.has(value)) state.beds.delete(value);
+			else state.beds.add(value);
+			chip.setAttribute("aria-pressed", String(state.beds.has(value)));
+			shown = 12;
+			apply();
+		}),
+	);
+	viewChips.forEach((chip) =>
+		chip.addEventListener("click", () => {
+			const value = chip.dataset.view as ViewKey;
+			if (state.views.has(value)) state.views.delete(value);
+			else state.views.add(value);
+			chip.setAttribute("aria-pressed", String(state.views.has(value)));
+			shown = 12;
+			apply();
+		}),
+	);
+	const onFloor = (changed: HTMLSelectElement) => {
+		let low = Number(floorMin.value);
+		let high = Number(floorMax.value);
+		if (low > high) {
+			if (changed === floorMin) high = low;
+			else low = high;
+			floorMin.value = String(low);
+			floorMax.value = String(high);
+		}
+		state.floorMin = low;
+		state.floorMax = high;
+		shown = 12;
+		apply();
+	};
+	floorMin.addEventListener("change", () => onFloor(floorMin));
+	floorMax.addEventListener("change", () => onFloor(floorMax));
+	priceMax.addEventListener("input", () => {
+		state.priceMax = Number(priceMax.value);
+		shown = 12;
+		apply();
+	});
+	availableOnly.addEventListener("change", () => {
+		state.availableOnly = availableOnly.checked;
+		shown = 12;
+		apply();
+	});
+	sort.addEventListener("change", () => apply(false));
+	more.addEventListener("click", () => {
+		shown += 12;
+		apply(false);
+	});
+
+	const reset = () => {
+		state.beds.clear();
+		state.views.clear();
+		state.floorMin = 5;
+		state.floorMax = 26;
+		state.priceMax = maxPrice;
+		state.availableOnly = false;
+		bedChips.forEach((chip) => chip.setAttribute("aria-pressed", "false"));
+		viewChips.forEach((chip) => chip.setAttribute("aria-pressed", "false"));
+		floorMin.value = "5";
+		floorMax.value = "26";
+		priceMax.value = String(maxPrice);
+		availableOnly.checked = false;
+		shown = 12;
+		apply();
+	};
+	document.querySelectorAll("[data-filter-reset]").forEach((button) => button.addEventListener("click", reset));
+
+	/* filter sheet on phones and tablets */
+	const closeFilters = () => {
+		filtersPanel.classList.remove("is-open");
+		filterOpen.setAttribute("aria-expanded", "false");
+		document.body.classList.remove("has-sheet");
+		filterOpen.focus();
+	};
+	filterOpen.addEventListener("click", () => {
+		filtersPanel.classList.add("is-open");
+		filterOpen.setAttribute("aria-expanded", "true");
+		document.body.classList.add("has-sheet");
+		filtersPanel.querySelector<HTMLElement>("[data-beds]")?.focus();
+	});
+	document.querySelector("[data-filter-close]")?.addEventListener("click", closeFilters);
+	document.querySelector("[data-filter-done]")?.addEventListener("click", closeFilters);
+	filtersPanel.addEventListener("keydown", (event) => {
+		if (event.key === "Escape" && filtersPanel.classList.contains("is-open")) closeFilters();
+	});
+
+	/* unit drawer */
+	const drawer = document.querySelector<HTMLDialogElement>("[data-unit-drawer]")!;
+	const q = <T extends Element = HTMLElement>(selector: string) => drawer.querySelector<T>(selector)!;
+	const planOptions = q("[data-plan-options]");
+	const breakdown = q("[data-plan-breakdown]");
+	let currentUnit: Unit | null = null;
+	let currentPlan = "cash12";
+	let lastTrigger: HTMLElement | null = null;
+
+	const renderBreakdown = () => {
+		if (!currentUnit) return;
+		const fee = currentUnit.type === "PH" ? LEGAL.penthouseBookingFee : LEGAL.bookingFee;
+		const plan = PAYMENT_PLANS.find((item) => item.key === currentPlan)!;
+		const quote = quotePlan(plan, currentUnit.price, fee);
+		const lines =
+			plan.key === "kpr"
+				? [
+						["Booking fee", formatRupiah(fee)],
+						["Down payment, 6 monthly instalments", `${formatRupiah(quote.monthly)} a month`],
+						["Bank KPR, 80 percent", formatRupiah(Math.round(currentUnit.price * 0.8))],
+					]
+				: [
+						["Booking fee", formatRupiah(fee)],
+						[plan.key === "cash" ? "Balance within 30 days" : `${quote.months} monthly instalments`, plan.key === "cash" ? formatRupiah(quote.monthly) : `${formatRupiah(quote.monthly)} a month`],
+						["You save", formatRupiah(quote.saving)],
+					];
+		breakdown.innerHTML = `<dl>${lines.map(([term, value]) => `<div><dt>${term}</dt><dd class="num">${value}</dd></div>`).join("")}<div class="total"><dt>Total price</dt><dd class="num">${formatRupiah(quote.total)}</dd></div></dl>`;
+		const request = q<HTMLAnchorElement>("[data-u-request]");
+		const params = new URLSearchParams({ unit: currentUnit.id, plan: currentPlan });
+		if (currentUnit.status === "reserved") params.set("waitlist", "1");
+		request.href = `${href("/visit/")}?${params}`;
+	};
+
+	const renderPlans = () => {
+		if (!currentUnit) return;
+		const fee = currentUnit.type === "PH" ? LEGAL.penthouseBookingFee : LEGAL.bookingFee;
+		planOptions.innerHTML = PAYMENT_PLANS.map((plan) => {
+			const quote = quotePlan(plan, currentUnit!.price, fee);
+			const detail = plan.key === "kpr" ? "20% down" : `${Math.round(plan.discount * 100)}% off`;
+			return `<label class="plan-option"><input type="radio" name="plan" value="${plan.key}" ${plan.key === currentPlan ? "checked" : ""} />
+				<span class="plan-option-name">${plan.name}</span><span class="plan-option-detail">${detail}</span><span class="plan-option-total num">${shortRupiah(quote.total)}</span></label>`;
+		}).join("");
+		planOptions.querySelectorAll<HTMLInputElement>("input").forEach((input) =>
+			input.addEventListener("change", () => {
+				currentPlan = input.value;
+				renderBreakdown();
+			}),
+		);
+		renderBreakdown();
+	};
+
+	const openUnit = (id: string, trigger?: HTMLElement | null) => {
+		const unit = byId.get(id);
+		if (!unit) return;
+		currentUnit = unit;
+		lastTrigger = trigger ?? null;
+		const type = TYPE_BY_CODE[unit.type];
+		q("[data-u-type]").textContent = `${type.name}, ${type.label}`;
+		q("[data-u-label]").textContent = unit.label;
+		const status = q("[data-u-status]");
+		status.className = `status status-${unit.status}`;
+		status.textContent = STATUS_LABEL[unit.status];
+		q("[data-u-size]").textContent = `${unit.size} m²`;
+		q("[data-u-floor]").textContent = String(unit.floor);
+		q("[data-u-beds]").textContent = String(type.bedrooms);
+		q("[data-u-baths]").textContent = String(type.bathrooms);
+		drawer.querySelectorAll<HTMLElement>("[data-plan]").forEach((plan) => (plan.hidden = plan.dataset.plan !== unit.type));
+		const isPh = unit.type === "PH";
+		q("[data-plate-typical]").classList.toggle("is-hidden", isPh);
+		q("[data-plate-ph]").classList.toggle("is-hidden", !isPh);
+		drawer.querySelectorAll<SVGGElement>("[data-plate-pos]").forEach((cell) => cell.classList.toggle("is-on", cell.dataset.platePos === unit.pos));
+		q("[data-u-facing]").textContent = `Faces ${unit.facing.toLowerCase()}${unit.corner ? ", corner residence with glass on two sides" : ""}`;
+		q("[data-u-views]").textContent = unit.views.map((view: ViewKey) => `${VIEWS[view].label}: ${VIEWS[view].note.toLowerCase()}`).join(". ") + ".";
+		q("[data-u-price]").textContent = formatRupiah(unit.price);
+		q("[data-u-perm2]").textContent = `${formatRupiah(Math.round(unit.price / unit.size))} per m²`;
+		q<HTMLAnchorElement>("[data-u-kpr]").href = `${href("/calculator/")}?price=${unit.price}`;
+		const request = q<HTMLAnchorElement>("[data-u-request]");
+		const requestText = q("[data-u-request-text]");
+		const sold = unit.status === "sold";
+		request.toggleAttribute("hidden", sold);
+		requestText.textContent = unit.status === "reserved" ? "Join the waiting list" : "Request this unit";
+		const alt = q("[data-u-alt]");
+		if (unit.status !== "available") {
+			const options = UNITS.filter((other) => other.type === unit.type && other.status === "available")
+				.sort((a, b) => Math.abs(a.floor - unit.floor) - Math.abs(b.floor - unit.floor))
+				.slice(0, 3);
+			alt.hidden = options.length === 0;
+			q("[data-u-alt-list]").innerHTML = options
+				.map((other) => `<li><button class="alt-btn" type="button" data-open="${other.id}"><span class="num">${other.label}</span><span>level ${other.floor}, ${viewsLabel(other.views)}</span><span class="num">${shortRupiah(other.price)}</span></button></li>`)
+				.join("");
+		} else {
+			alt.hidden = true;
+		}
+		renderPlans();
+		if (!drawer.open) {
+			drawer.showModal();
+			document.body.classList.add("has-modal");
+		}
+		drawer.scrollTop = 0;
+		const url = new URL(location.href);
+		url.searchParams.set("unit", unit.id);
+		history.replaceState(null, "", url);
+	};
+
+	drawer.addEventListener("click", (event) => {
+		if (event.target === drawer) drawer.close();
+		const alt = (event.target as HTMLElement).closest<HTMLElement>("[data-open]");
+		if (alt) openUnit(alt.dataset.open!, lastTrigger);
+	});
+	q("[data-unit-close]").addEventListener("click", () => drawer.close());
+	drawer.addEventListener("close", () => {
+		document.body.classList.remove("has-modal");
+		const url = new URL(location.href);
+		url.searchParams.delete("unit");
+		history.replaceState(null, "", url);
+		const back = lastTrigger ?? document.querySelector<HTMLElement>(`[data-unit="${currentUnit?.id}"]`);
+		back?.focus();
+	});
+
+	document.querySelector(".stack-grid")?.addEventListener("click", (event) => {
+		const cell = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-unit]");
+		if (cell) openUnit(cell.dataset.unit!, cell);
+	});
+	list.addEventListener("click", (event) => {
+		const item = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-open]");
+		if (item) openUnit(item.dataset.open!, item);
+	});
+
+	/* restore state from the URL: beds, view, from, to, max, available, type, floor, unit */
+	const params = new URL(location.href).searchParams;
+	const typeParam = params.get("type");
+	if (typeParam && TYPE_BY_CODE[typeParam as keyof typeof TYPE_BY_CODE]) {
+		const type = TYPE_BY_CODE[typeParam as keyof typeof TYPE_BY_CODE];
+		state.beds.add(type.code === "PH" ? "ph" : (String(type.bedrooms) as Beds));
+	}
+	for (const value of (params.get("beds") ?? "").split(",")) if (["1", "2", "3", "ph"].includes(value)) state.beds.add(value as Beds);
+	for (const value of (params.get("view") ?? "").split(",")) if (value in VIEWS) state.views.add(value as ViewKey);
+	const floorParam = Number(params.get("floor"));
+	if (floorParam >= 5 && floorParam <= 26) {
+		state.floorMin = floorParam;
+		state.floorMax = floorParam;
+	}
+	if (Number(params.get("from")) >= 5) state.floorMin = Math.min(26, Number(params.get("from")));
+	if (Number(params.get("to")) >= 5) state.floorMax = Math.min(26, Number(params.get("to")));
+	if (Number(params.get("max")) > 0) state.priceMax = Math.min(maxPrice, Number(params.get("max")));
+	state.availableOnly = params.get("available") === "1";
+	bedChips.forEach((chip) => chip.setAttribute("aria-pressed", String(state.beds.has(chip.dataset.beds as Beds))));
+	viewChips.forEach((chip) => chip.setAttribute("aria-pressed", String(state.views.has(chip.dataset.view as ViewKey))));
+	floorMin.value = String(state.floorMin);
+	floorMax.value = String(state.floorMax);
+	priceMax.value = String(state.priceMax);
+	availableOnly.checked = state.availableOnly;
+	apply(Boolean(typeParam || floorParam));
+	if (floorParam) document.querySelector(`[data-row="${floorParam}"]`)?.classList.add("is-focus");
+	const unitParam = params.get("unit");
+	if (unitParam && byId.has(unitParam)) openUnit(unitParam, document.querySelector<HTMLElement>(`[data-unit="${unitParam}"]`));
+
+	(window as unknown as { arunikaFinder: { open: (id: string) => void } }).arunikaFinder = { open: (id: string) => openUnit(id) };
+</script>
+
+<style>
+	.finder-head {
+		padding-bottom: var(--space-7);
+	}
+	.legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3) var(--space-5);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		font-size: var(--step--1);
+	}
+	.legend li {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.swatch {
+		width: 18px;
+		height: 18px;
+		border: 1px solid transparent;
+	}
+	.swatch-available {
+		background: var(--avail);
+	}
+	.swatch-reserved {
+		background: var(--reserved-soft);
+		border-color: var(--brass-ink);
+	}
+	.swatch-sold {
+		background: repeating-linear-gradient(135deg, #d0d3da 0 3px, #e6e7eb 3px 6px);
+		border-color: #b6bcc6;
+	}
+
+	.finder {
+		display: grid;
+		gap: var(--space-6);
+		padding-block: var(--space-6) var(--section);
+		grid-template-areas: "bar" "stack" "results";
+	}
+	@media (min-width: 1100px) {
+		.finder {
+			grid-template-columns: 300px minmax(0, 1fr);
+			grid-template-areas: "filters stack" "filters results";
+			column-gap: var(--space-8);
+			align-items: start;
+		}
+	}
+	.finder-bar {
+		grid-area: bar;
+		position: sticky;
+		top: var(--header-h);
+		z-index: 15;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+		margin-inline: calc(var(--gutter) * -1);
+		padding: var(--space-3) var(--gutter);
+		background: rgb(234 228 218 / 0.95);
+		backdrop-filter: blur(10px);
+		border-bottom: 1px solid var(--line);
+	}
+	@media (min-width: 1100px) {
+		.finder-bar {
+			display: none;
+		}
+	}
+	.result-count {
+		font-weight: 600;
+		font-size: var(--step--1);
+	}
+	.filter-badge {
+		display: inline-grid;
+		place-items: center;
+		min-width: 22px;
+		height: 22px;
+		border-radius: var(--r-pill);
+		background: var(--night);
+		color: var(--on-night);
+		font-size: 0.75rem;
+	}
+	.filter-badge[hidden] {
+		display: none;
+	}
+
+	.filters {
+		grid-area: filters;
+	}
+	@media (min-width: 1100px) {
+		.filters {
+			position: sticky;
+			top: calc(var(--header-h) + var(--space-5));
+		}
+		.filters-close,
+		.filters-done {
+			display: none;
+		}
+	}
+	@media (max-width: 1099px) {
+		.filters {
+			position: fixed;
+			inset: auto 0 0 0;
+			z-index: 70;
+			max-height: 88dvh;
+			overflow-y: auto;
+			padding: var(--space-5) var(--gutter) calc(var(--space-6) + env(safe-area-inset-bottom));
+			background: var(--paper);
+			border-top: 1px solid var(--night);
+			box-shadow: var(--shadow-3);
+			transform: translateY(105%);
+			visibility: hidden;
+			transition:
+				transform var(--dur-3) var(--ease-out),
+				visibility 0s linear var(--dur-3);
+		}
+		.filters.is-open {
+			transform: none;
+			visibility: visible;
+			transition:
+				transform var(--dur-3) var(--ease-out),
+				visibility 0s;
+		}
+		:global(body.has-sheet)::after {
+			content: "";
+			position: fixed;
+			inset: 0;
+			z-index: 60;
+			background: rgb(14 26 43 / 0.5);
+		}
+	}
+	@media (min-width: 744px) and (max-width: 1099px) {
+		.filters {
+			left: auto;
+			top: 0;
+			bottom: 0;
+			width: 420px;
+			max-height: none;
+			border-top: 0;
+			border-left: 1px solid var(--night);
+			transform: translateX(105%);
+		}
+	}
+	.filters-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: var(--space-5);
+		padding-bottom: var(--space-3);
+		border-bottom: 1px solid var(--night);
+	}
+	.filters-head h2 {
+		font-size: var(--step-2);
+	}
+	.filters-form {
+		display: grid;
+		gap: var(--space-6);
+	}
+	.filters-form legend {
+		margin-bottom: var(--space-3);
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--slate);
+	}
+	.chip-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+	}
+	.floor-range {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-3);
+	}
+	.floor-range label {
+		font-size: var(--step--1);
+		font-weight: 500;
+	}
+	.price-out {
+		display: block;
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		margin-bottom: var(--space-1);
+	}
+	.range-scale {
+		display: flex;
+		justify-content: space-between;
+		font-size: var(--step--2);
+		color: var(--slate);
+	}
+	.filters-actions {
+		display: flex;
+		gap: var(--space-3);
+		padding-top: var(--space-5);
+		border-top: 1px solid var(--line);
+	}
+	.filters-actions .btn {
+		flex: 1;
+	}
+
+	.stack {
+		grid-area: stack;
+		min-width: 0;
+	}
+	.stack-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--space-2) var(--space-5);
+		margin-bottom: var(--space-5);
+	}
+	.stack-head h2 {
+		font-size: var(--step-3);
+	}
+	.stack-head p {
+		font-size: var(--step--1);
+	}
+	.stack-scroll {
+		padding: var(--space-4);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+	@media (max-width: 743px) {
+		.stack-scroll {
+			margin-inline: calc(var(--gutter) * -1 + 8px);
+			padding: var(--space-2);
+		}
+	}
+	.stack-grid {
+		width: 100%;
+		border-collapse: separate;
+		border-spacing: 3px;
+		table-layout: fixed;
+	}
+	.stack-grid thead th {
+		padding: 0 0 var(--space-2);
+		font-size: var(--step--2);
+		font-weight: 600;
+		color: var(--slate);
+		text-align: center;
+	}
+	.stack-grid thead th .num {
+		display: block;
+		color: var(--night);
+	}
+	.col-type {
+		display: block;
+		font-weight: 500;
+		letter-spacing: 0.06em;
+	}
+	.side-row th {
+		padding-bottom: var(--space-2);
+		border-bottom: 1px solid var(--night);
+		font-size: var(--step--2);
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--night) !important;
+	}
+	.side-row th span {
+		color: var(--slate);
+		letter-spacing: 0.04em;
+		text-transform: none;
+		font-weight: 500;
+	}
+	.lvl-head,
+	.lvl {
+		width: 44px;
+		text-align: left;
+	}
+	.lvl {
+		font-family: var(--font-display);
+		font-size: var(--step-0);
+		font-weight: 500;
+		color: var(--night);
+		padding-right: var(--space-2);
+		transition: color var(--dur-2) var(--ease-out);
+	}
+	@media (max-width: 743px) {
+		.lvl-head,
+		.lvl {
+			width: 28px;
+			font-size: 0.875rem;
+		}
+		.stack-grid {
+			border-spacing: 2px;
+		}
+	}
+	.is-out .lvl {
+		color: var(--sold);
+	}
+	.is-focus .lvl {
+		color: var(--brass-ink);
+	}
+	.is-focus td .cell {
+		box-shadow: inset 0 0 0 2px var(--brass);
+	}
+	.stack-grid td {
+		padding: 0;
+	}
+	.cell {
+		position: relative;
+		display: grid;
+		place-items: center;
+		align-content: center;
+		width: 100%;
+		min-height: 44px;
+		padding: 4px 2px;
+		border: 1px solid transparent;
+		font-size: 0.8125rem;
+		line-height: 1.15;
+		transition:
+			opacity var(--dur-3) var(--ease-soft),
+			transform var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out),
+			filter var(--dur-2) var(--ease-out);
+	}
+	.cell:hover {
+		z-index: 1;
+		transform: scale(1.06);
+		box-shadow: var(--shadow-2);
+	}
+	.cell:active {
+		transform: scale(0.98);
+	}
+	.cell:focus-visible {
+		z-index: 2;
+	}
+	.cell-id {
+		font-weight: 700;
+	}
+	.cell-meta {
+		font-size: 0.6875rem;
+		font-weight: 500;
+	}
+	@media (max-width: 743px) {
+		.cell-meta {
+			display: none;
+		}
+		[colspan="4"] .cell-meta {
+			display: block;
+		}
+	}
+	.cell-available {
+		background: var(--avail);
+		color: #fff;
+	}
+	.cell-reserved {
+		background: var(--reserved-soft);
+		border-color: var(--brass-ink);
+		color: var(--brass-ink);
+	}
+	.cell-sold {
+		background: repeating-linear-gradient(135deg, #d0d3da 0 3px, #e6e7eb 3px 6px);
+		border-color: #b6bcc6;
+		color: var(--slate);
+	}
+	.cell.is-dim {
+		opacity: 0.16;
+	}
+	.cell.is-dim:hover,
+	.cell.is-dim:focus-visible {
+		opacity: 0.7;
+	}
+	.stack-note {
+		margin-top: var(--space-4);
+		font-size: var(--step--1);
+		max-width: 80ch;
+	}
+
+	.results {
+		grid-area: results;
+		min-width: 0;
+	}
+	.results-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--space-4);
+		margin-bottom: var(--space-4);
+		padding-bottom: var(--space-3);
+		border-bottom: 1px solid var(--night);
+	}
+	.results-head h2 {
+		font-size: var(--step-3);
+	}
+	.sort {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+	.sort .select {
+		width: auto;
+		min-height: 44px;
+	}
+	.result-list {
+		display: grid;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	@media (min-width: 744px) {
+		.result-list {
+			grid-template-columns: 1fr 1fr;
+			column-gap: var(--space-6);
+		}
+	}
+	.result-list :global(.result) {
+		display: grid;
+		grid-template-columns: 3.6rem minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--space-3);
+		width: 100%;
+		min-height: 64px;
+		padding: var(--space-3) var(--space-2);
+		border: 0;
+		border-bottom: 1px solid var(--line);
+		background: transparent;
+		text-align: left;
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			padding var(--dur-3) var(--ease-soft);
+	}
+	.result-list :global(.result:hover) {
+		background: var(--paper);
+		padding-left: var(--space-4);
+	}
+	.result-list :global(.result-id) {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		color: var(--avail);
+	}
+	.result-list :global(.result-body) {
+		display: grid;
+		font-size: var(--step--1);
+	}
+	.result-list :global(.result-body span) {
+		color: var(--slate);
+	}
+	.result-list :global(.result-price) {
+		font-weight: 600;
+	}
+	.empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--space-3);
+		padding: var(--space-8) var(--space-5);
+		text-align: center;
+		border: 1px dashed var(--line-strong);
+		color: var(--slate);
+	}
+	.empty[hidden] {
+		display: none;
+	}
+	.empty h3 {
+		color: var(--night);
+	}
+	.empty p {
+		max-width: 46ch;
+	}
+	.more {
+		margin-top: var(--space-5);
+	}
+	.more[hidden] {
+		display: none;
+	}
+
+	/* drawer */
+	.unit-drawer-inner {
+		display: grid;
+		gap: var(--space-5);
+		padding: var(--space-5) var(--space-5) var(--space-7);
+	}
+	@media (min-width: 701px) {
+		.unit-drawer-inner {
+			padding: var(--space-6) var(--space-6) var(--space-8);
+		}
+	}
+	.unit-top {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--space-4);
+	}
+	.unit-top h2 {
+		font-size: var(--step-4);
+	}
+	.unit-top-actions {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+	}
+	.unit-specs {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		margin: 0;
+		border-block: 1px solid var(--line);
+	}
+	.unit-specs > div {
+		padding: var(--space-3) var(--space-2) var(--space-3) 0;
+	}
+	.unit-specs dt {
+		font-size: var(--step--2);
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--slate);
+		font-weight: 600;
+	}
+	.unit-specs dd {
+		margin: 2px 0 0;
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+	}
+	.unit-plan {
+		padding: var(--space-3);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+	.unit-plan-item[hidden] {
+		display: none;
+	}
+	.orient {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-4);
+	}
+	@media (min-width: 480px) {
+		.orient {
+			grid-template-columns: 190px minmax(0, 1fr);
+			align-items: center;
+		}
+	}
+	.plate rect {
+		fill: var(--stone);
+		stroke: var(--white);
+		stroke-width: 2;
+		transition: fill var(--dur-3) var(--ease-soft);
+	}
+	.plate text {
+		font: 600 12px var(--font-body);
+		fill: var(--slate);
+	}
+	.plate .is-on rect {
+		fill: var(--brass);
+	}
+	.plate .is-on text {
+		fill: var(--night);
+	}
+	.plate .core {
+		fill: var(--night);
+	}
+	.plate .core-label {
+		fill: var(--on-night);
+		font-size: 10px;
+	}
+	.plate .is-hidden {
+		display: none;
+	}
+	.orient-facing {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		font-weight: 600;
+	}
+	.orient-copy .muted {
+		margin-top: var(--space-2);
+		font-size: var(--step--1);
+	}
+	.unit-price {
+		padding-top: var(--space-4);
+		border-top: 1px solid var(--line);
+	}
+	.unit-price-num {
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		line-height: 1.05;
+		margin-top: var(--space-1);
+	}
+	.plans-pick legend {
+		margin-bottom: var(--space-3);
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--slate);
+	}
+	.plan-options {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--space-2);
+	}
+	.plan-options :global(.plan-option) {
+		position: relative;
+		display: grid;
+		gap: 2px;
+		padding: var(--space-3);
+		border: 1px solid var(--line-strong);
+		background: var(--white);
+		cursor: pointer;
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			background-color var(--dur-2) var(--ease-out);
+	}
+	.plan-options :global(.plan-option:hover) {
+		border-color: var(--night);
+	}
+	.plan-options :global(.plan-option input) {
+		position: absolute;
+		opacity: 0;
+		inset: 0;
+		margin: 0;
+		cursor: pointer;
+	}
+	.plan-options :global(.plan-option:has(input:checked)) {
+		border-color: var(--night);
+		background: var(--night);
+		color: var(--on-night);
+	}
+	.plan-options :global(.plan-option:has(input:focus-visible)) {
+		outline: 2px solid var(--brass);
+		outline-offset: 2px;
+	}
+	.plan-options :global(.plan-option-name) {
+		font-weight: 600;
+		font-size: var(--step--1);
+	}
+	.plan-options :global(.plan-option-detail) {
+		font-size: var(--step--2);
+		opacity: 0.8;
+	}
+	.plan-options :global(.plan-option-total) {
+		margin-top: var(--space-1);
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+	}
+	.plan-breakdown :global(dl) {
+		margin: var(--space-4) 0 0;
+	}
+	.plan-breakdown :global(dl > div) {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-4);
+		padding-block: var(--space-2);
+		border-bottom: 1px solid var(--line);
+		font-size: var(--step--1);
+	}
+	.plan-breakdown :global(dt) {
+		color: var(--slate);
+	}
+	.plan-breakdown :global(dd) {
+		margin: 0;
+		font-weight: 600;
+		text-align: right;
+	}
+	.plan-breakdown :global(.total) {
+		border-bottom: 0;
+		font-size: var(--step-0);
+	}
+	.plan-breakdown :global(.total dt) {
+		color: var(--night);
+		font-weight: 600;
+	}
+	.unit-alt ul {
+		list-style: none;
+		margin: var(--space-3) 0 0;
+		padding: 0;
+	}
+	.unit-alt :global(.alt-btn) {
+		display: grid;
+		grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+		gap: var(--space-3);
+		align-items: center;
+		width: 100%;
+		min-height: 48px;
+		padding: var(--space-2) 0;
+		border: 0;
+		border-bottom: 1px solid var(--line);
+		background: none;
+		text-align: left;
+		font-size: var(--step--1);
+	}
+	.unit-alt :global(.alt-btn:hover) {
+		color: var(--brass-ink);
+	}
+	.unit-cta {
+		display: grid;
+		gap: var(--space-3);
+	}
+	.unit-cta [hidden] {
+		display: none;
+	}
+	.unit-fine {
+		font-size: var(--step--2);
+	}
+</style>

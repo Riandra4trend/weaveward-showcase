@@ -1,0 +1,124 @@
+---
+import { href } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import type { Recipe } from "../data/recipes";
+import { photo } from "../lib/photos";
+import Icon from "./Icon.astro";
+
+interface Props {
+	recipe: Recipe;
+	level?: "h2" | "h3";
+}
+const { recipe, level = "h3" } = Astro.props;
+const Heading = level;
+const linked = recipe.ingredients.filter((ingredient) => ingredient.product).length;
+---
+
+<article class="rcard">
+	<div class="rcard-media">
+		<Picture src={photo(recipe.photo)} alt={recipe.photoAlt} formats={["avif", "webp"]} widths={[320, 480, 720]} sizes="(min-width: 1280px) 300px, (min-width: 760px) 45vw, 90vw" loading="lazy" />
+		<span class="rcard-region">{recipe.region}</span>
+	</div>
+	<div class="rcard-body">
+		<Heading><a href={href(`/recipes/${recipe.slug}/`)}>{recipe.name}</a></Heading>
+		<p>{recipe.summary}</p>
+		<ul class="rcard-meta">
+			<li><Icon name="timer" size={16} />{recipe.prepMinutes + recipe.cookMinutes} min</li>
+			<li><Icon name="users" size={16} />Serves {recipe.servings}</li>
+			<li><Icon name="basket" size={16} />{linked} ingredients to add</li>
+		</ul>
+	</div>
+</article>
+
+<style>
+	.rcard {
+		position: relative;
+		display: grid;
+		grid-template-rows: auto 1fr;
+		overflow: hidden;
+		border-radius: var(--r-lg);
+		background: #fff;
+		border: 1px solid var(--line);
+		transition:
+			box-shadow var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+	.rcard:hover {
+		box-shadow: var(--shadow-2);
+		transform: translateY(-3px);
+	}
+	.rcard-media {
+		position: relative;
+		aspect-ratio: 4 / 3;
+		overflow: hidden;
+		background: var(--tile);
+	}
+	.rcard-media :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: center 72%;
+		transition: transform var(--dur-4) var(--ease-out);
+	}
+	.rcard:hover .rcard-media :global(img) {
+		transform: scale(1.05);
+	}
+	.rcard-region {
+		position: absolute;
+		left: 12px;
+		top: 12px;
+		padding: 4px 10px;
+		border-radius: var(--r-pill);
+		background: var(--sun-400);
+		color: var(--ink);
+		font-size: 0.8125rem;
+		font-weight: 800;
+	}
+	.rcard-body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		padding: var(--s-4) var(--s-5) var(--s-5);
+	}
+	.rcard h2,
+	.rcard h3 {
+		font-size: var(--step-1);
+	}
+	.rcard a {
+		display: inline-block;
+		padding-block: 3px;
+		text-decoration: none;
+	}
+	.rcard a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+	}
+	.rcard:has(a:focus-visible) {
+		outline: 3px solid var(--focus);
+		outline-offset: 2px;
+	}
+	.rcard a:focus-visible {
+		outline: none;
+	}
+	.rcard-body > p {
+		color: var(--ink-2);
+		font-size: var(--step--1);
+	}
+	.rcard-meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px 14px;
+		margin: auto 0 0;
+		padding: var(--s-2) 0 0;
+		list-style: none;
+		color: var(--ink-3);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+	.rcard-meta li {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+</style>

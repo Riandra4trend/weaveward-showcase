@@ -1,0 +1,101 @@
+---
+/**
+ * Inner page header: navy blueprint grid, breadcrumbs, a mono kicker, the
+ * page's h1 and lede. The `aside` slot holds a photo, facts or a panel on
+ * wide screens; the default slot sits under the lede (buttons, chips).
+ */
+import type { Crumb } from "@showcase/seo";
+import Breadcrumbs from "./Breadcrumbs.astro";
+
+interface Props {
+	crumbs: Crumb[];
+	kicker: string;
+	title: string;
+	lede?: string;
+	/** Code shown at the top right, for example "SVC-SEA". */
+	code?: string;
+}
+
+const { crumbs, kicker, title, lede, code } = Astro.props;
+const hasAside = Astro.slots.has("aside");
+---
+
+<section class:list={["page-hero", "grid-bg", { "page-hero--split": hasAside }]}>
+	<div class="wrap page-hero-top">
+		<Breadcrumbs crumbs={crumbs} />
+		{code && <span class="page-hero-code mono" aria-hidden="true">{code}</span>}
+	</div>
+	<div class="wrap page-hero-inner">
+		<div class="page-hero-main">
+			<p class="kicker">{kicker}</p>
+			<h1>{title}</h1>
+			{lede && <p class="page-hero-lede">{lede}</p>}
+			<slot />
+		</div>
+		{
+			hasAside && (
+				<div class="page-hero-aside">
+					<slot name="aside" />
+				</div>
+			)
+		}
+	</div>
+</section>
+
+<style>
+	.page-hero {
+		color: var(--steel-200);
+		padding-block: var(--s-6) var(--s-8);
+		border-bottom: 3px solid var(--orange-500);
+	}
+	.page-hero-inner {
+		display: grid;
+		gap: var(--s-7);
+		align-items: end;
+	}
+	.page-hero-main {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+		min-width: 0;
+	}
+	.page-hero-top {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: var(--s-4);
+		margin-bottom: var(--s-6);
+		color: var(--steel-300);
+	}
+	@media (max-width: 639px) {
+		.page-hero-code {
+			display: none;
+		}
+	}
+	.page-hero-code {
+		font-size: var(--step--2);
+		color: var(--steel-400);
+		letter-spacing: 0.1em;
+	}
+	h1 {
+		color: var(--white);
+		font-size: var(--step-5);
+		max-width: 18ch;
+		line-height: 0.98;
+	}
+	.page-hero-lede {
+		font-size: var(--step-1);
+		line-height: 1.5;
+		max-width: 40rem;
+		color: var(--steel-200);
+	}
+	.page-hero-aside {
+		min-width: 0;
+	}
+	@media (min-width: 1000px) {
+		.page-hero--split .page-hero-inner {
+			grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+			gap: var(--s-8);
+		}
+	}
+</style>

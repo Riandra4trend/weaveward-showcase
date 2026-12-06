@@ -575,6 +575,17 @@ const product = {
 		success.scrollIntoView({ block: "start" });
 	});
 
+	// Clear an error as soon as the field is fixed, while the buyer types.
+	for (const el of [to, from, toEmail, sendOn, buyer, custom]) {
+		const target = el === custom ? amountSet : el;
+		const recheck = () => {
+			if (target.getAttribute("aria-invalid") !== "true") return;
+			if (!validate().some((x) => x.el === target)) setFieldError(target, "");
+		};
+		el.addEventListener("input", recheck);
+		el.addEventListener("change", recheck);
+	}
+
 	success.querySelector("[data-again]")!.addEventListener("click", () => {
 		form.reset();
 		sendOn.value = isoDate(today);

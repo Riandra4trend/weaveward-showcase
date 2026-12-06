@@ -115,10 +115,10 @@ function LeadDetail({ lead, score, activities }: { lead: Lead; score: LeadScore;
 		) : null
 	) : (
 		<>
-			<Button icon={<Pencil />} onClick={() => setEditOpen(true)} className="hidden md:inline-flex">
+			<Button icon={<Pencil />} onClick={() => setEditOpen(true)} className="max-md:hidden">
 				Edit
 			</Button>
-			<Button icon={<PhoneCall />} onClick={() => setLogOpen(true)} className="hidden md:inline-flex">
+			<Button icon={<PhoneCall />} onClick={() => setLogOpen(true)} className="max-md:hidden">
 				Log activity
 			</Button>
 			<Menu
@@ -139,7 +139,7 @@ function LeadDetail({ lead, score, activities }: { lead: Lead; score: LeadScore;
 					},
 				]}
 			/>
-			<Button variant="primary" icon={<Handshake />} onClick={() => setConvertOpen(true)} className="hidden md:inline-flex">
+			<Button variant="primary" icon={<Handshake />} onClick={() => setConvertOpen(true)} className="max-md:hidden">
 				Convert
 			</Button>
 		</>

@@ -1,0 +1,1463 @@
+---
+import { breadcrumbNode, href, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { QUOTE_STEPS } from "../../data/faqs";
+import { CITIES } from "../../data/network";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { CONTAINERS, DG_CLASSES, INSURANCE_MIN, MODES, TRUCKS } from "../../lib/pricing";
+import { formatRupiah } from "@showcase/seo";
+
+const path = "/quote/";
+const title = "Instant freight quote with PPN";
+const description =
+	"Price sea, truck or air freight between Indonesian cities: chargeable weight, surcharges, add-ons, PPN 11% and transit time, then get a printable quote reference.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Instant quote", path },
+];
+
+const islands = ["Java", "Bali", "Sumatra", "Kalimantan", "Sulawesi", "Papua"] as const;
+const grouped = islands.map((island) => ({ island, cities: CITIES.filter((city) => city.island === island) }));
+const modeIcon = { "sea-lcl": "boxes", "sea-fcl": "container", "truck-ltl": "package", "truck-ftl": "truck", air: "plane" } as const;
+const stepNames = ["Route", "Cargo", "Add-ons", "Contact"];
+
+const jsonLd = [
+	webPageNode({ path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId(path, "howto") }),
+	breadcrumbNode(path, crumbs),
+	{
+		"@type": "HowTo",
+		"@id": nodeId(path, "howto"),
+		name: "How to get a freight quote from Armada Logistics",
+		description: "Five steps from choosing a lane to a printable quote reference, in about two minutes.",
+		totalTime: "PT2M",
+		estimatedCost: { "@type": "MonetaryAmount", currency: "IDR", value: "0" },
+		tool: [{ "@type": "HowToTool", name: "Package dimensions in centimetres and weights in kilograms" }],
+		step: QUOTE_STEPS.map((step, index) => ({
+			"@type": "HowToStep",
+			position: index + 1,
+			name: step.name,
+			text: step.text,
+			url: `${nodeId(path, "howto").replace("#howto", "")}#step-${Math.min(index + 1, 4)}`,
+		})),
+	},
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} bodyClass="has-tool-bar">
+	<main id="main">
+		<section class="tool-head grid-bg">
+			<div class="wrap">
+				<Breadcrumbs crumbs={crumbs} />
+				<div class="tool-title">
+					<div>
+						<p class="kicker">Rates valid 1 December 2026 to 31 March 2027</p>
+						<h1>Instant freight quote</h1>
+					</div>
+					<p class="tool-lede">
+						Base rate, every surcharge, add-ons and PPN 11%, line by line, with the transit time for your lane. Chargeable weight is worked out from your package sizes.
+					</p>
+				</div>
+				<ol class="stepper" data-stepper>
+					{
+						stepNames.map((name, index) => (
+							<li>
+								<button type="button" class="stepper-btn" data-goto={index + 1} aria-current={index === 0 ? "step" : undefined} disabled={index > 0}>
+									<span class="stepper-n mono">{String(index + 1).padStart(2, "0")}</span>
+									<span class="stepper-name">{name}</span>
+									<span class="stepper-check">
+										<Icon name="check" size={14} />
+									</span>
+								</button>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<div class="wrap tool">
+			<form class="tool-form" data-quote-form novalidate>
+				<!-- Step 1 -->
+				<fieldset class="step" id="step-1" data-step="1">
+					<legend><h2><span class="mono step-k">01</span> Route and mode</h2></legend>
+					<div class="route">
+						<div class="field">
+							<label for="q-origin">Origin city</label>
+							<select class="select" id="q-origin" name="origin" required>
+								<option value="">Choose a city</option>
+								{
+									grouped.map((group) => (
+										<optgroup label={group.island}>
+											{group.cities.map((city) => (
+												<option value={city.id}>
+													{city.name}, {city.province}
+												</option>
+											))}
+										</optgroup>
+									))
+								}
+							</select>
+							<p class="error" data-error-for="origin" aria-live="polite"></p>
+						</div>
+						<button class="swap" type="button" data-swap aria-label="Swap origin and destination"><Icon name="arrow-right" size={18} /></button>
+						<div class="field">
+							<label for="q-destination">Destination city</label>
+							<select class="select" id="q-destination" name="destination" required>
+								<option value="">Choose a city</option>
+								{
+									grouped.map((group) => (
+										<optgroup label={group.island}>
+											{group.cities.map((city) => (
+												<option value={city.id}>
+													{city.name}, {city.province}
+												</option>
+											))}
+										</optgroup>
+									))
+								}
+							</select>
+							<p class="error" data-error-for="destination" aria-live="polite"></p>
+						</div>
+					</div>
+					<p class="route-hint hint" data-route-hint>Each city is served from its nearest hub. Trucking covers Java and Bali; other islands go by sea or air.</p>
+
+					<div class="field">
+						<span class="label" id="mode-label">Transport mode</span>
+						<div class="modes" role="radiogroup" aria-labelledby="mode-label">
+							{
+								MODES.map((mode) => (
+									<label class="mode" data-mode-card={mode.key}>
+										<input type="radio" name="mode" value={mode.key} />
+										<span class="mode-icon">
+											<Icon name={modeIcon[mode.key]} size={22} />
+										</span>
+										<span class="mode-text">
+											<span class="mode-name">{mode.label}</span>
+											<span class="mode-basis">{mode.minimum}</span>
+											<span class="mode-transit mono" data-mode-transit />
+										</span>
+										<span class="mode-why" data-mode-why />
+									</label>
+								))
+							}
+						</div>
+						<p class="error" data-error-for="mode" aria-live="polite"></p>
+					</div>
+					<div class="step-nav">
+						<button type="button" class="btn btn--ghost sample-btn" data-sample><Icon name="package" size={18} /> Try a sample shipment</button>
+						<button type="button" class="btn" data-next>Continue to cargo <Icon name="arrow-right" size={18} /></button>
+					</div>
+				</fieldset>
+
+				<!-- Step 2 -->
+				<fieldset class="step" id="step-2" data-step="2" hidden>
+					<legend><h2><span class="mono step-k">02</span> Cargo details</h2></legend>
+
+					<div class="cargo-block" data-cargo="packages">
+						<div class="cargo-intro">
+							<p class="hint" data-basis></p>
+						</div>
+						<div class="pkgs" data-rows></div>
+						<p class="error" data-error-for="packages" aria-live="polite"></p>
+						<button type="button" class="btn btn--ghost btn--sm add-row" data-add-row><Icon name="plus" size={18} /> Add package line</button>
+						<div class="measures" data-measures aria-live="polite"></div>
+					</div>
+
+					<div class="cargo-block" data-cargo="fcl" hidden>
+						<div class="field">
+							<span class="label" id="ctr-label">Container type</span>
+							<div class="units" role="radiogroup" aria-labelledby="ctr-label">
+								{
+									CONTAINERS.map((item, index) => (
+										<label class="unit">
+											<input type="radio" name="container" value={item.id} checked={index === 0} />
+											<span class="unit-name">{item.label}</span>
+											<span class="unit-spec mono">
+												{item.maxKg.toLocaleString("en-US")} kg, {item.cbm} CBM
+											</span>
+											<span class="unit-dim">{item.inside}</span>
+										</label>
+									))
+								}
+							</div>
+						</div>
+						<div class="form-grid form-grid--2">
+							<div class="field">
+								<label for="q-ccount">Number of containers</label>
+								<input class="input input--mono" id="q-ccount" name="containerCount" type="number" inputmode="numeric" min="1" max="50" step="1" value="1" />
+								<p class="error" data-error-for="containerCount" aria-live="polite"></p>
+							</div>
+							<div class="field">
+								<label for="q-cweight">Cargo weight per container (kg)</label>
+								<input class="input input--mono" id="q-cweight" name="containerWeight" type="number" inputmode="decimal" min="1" step="any" />
+								<p class="error" data-error-for="containerWeight" aria-live="polite"></p>
+							</div>
+						</div>
+					</div>
+
+					<div class="cargo-block" data-cargo="ftl" hidden>
+						<div class="field">
+							<span class="label" id="truck-label">Truck type</span>
+							<div class="units units--5" role="radiogroup" aria-labelledby="truck-label">
+								{
+									TRUCKS.map((item) => (
+										<label class="unit">
+											<input type="radio" name="truck" value={item.id} checked={item.id === "cdd"} />
+											<span class="unit-name">{item.label}</span>
+											<span class="unit-spec mono">
+												{item.maxKg.toLocaleString("en-US")} kg, {item.cbm} CBM
+											</span>
+											<span class="unit-dim">{item.deck}</span>
+										</label>
+									))
+								}
+							</div>
+						</div>
+						<div class="form-grid form-grid--2">
+							<div class="field">
+								<label for="q-tcount">Number of trucks</label>
+								<input class="input input--mono" id="q-tcount" name="truckCount" type="number" inputmode="numeric" min="1" max="20" step="1" value="1" />
+								<p class="error" data-error-for="truckCount" aria-live="polite"></p>
+							</div>
+							<div class="field">
+								<label for="q-tweight">Total cargo weight (kg)</label>
+								<input class="input input--mono" id="q-tweight" name="truckWeight" type="number" inputmode="decimal" min="1" step="any" />
+								<p class="error" data-error-for="truckWeight" aria-live="polite"></p>
+							</div>
+						</div>
+					</div>
+
+					<div class="form-grid form-grid--2 cargo-common">
+						<div class="field span-2">
+							<label for="q-commodity">What are you shipping?</label>
+							<input class="input" id="q-commodity" name="commodity" type="text" placeholder="For example: packaged snacks in cartons" autocomplete="off" />
+							<p class="error" data-error-for="commodity" aria-live="polite"></p>
+						</div>
+						<fieldset class="field span-2 dg">
+							<legend>Does the shipment contain dangerous goods?</legend>
+							<p class="hint">Paints, aerosols, solvents, batteries, gas cylinders and chemicals usually count. Check section 14 of the MSDS.</p>
+							<div class="dg-options">
+								<label class="pill"><input type="radio" name="dg" value="no" checked /> No</label>
+								<label class="pill"><input type="radio" name="dg" value="yes" /> Yes</label>
+							</div>
+							<div class="field dg-class" data-dg-class hidden>
+								<label for="q-dgclass">UN hazard class</label>
+								<select class="select" id="q-dgclass" name="dgClass">
+									<option value="">Choose the class from the MSDS</option>
+									{DG_CLASSES.map((item) => <option value={item.id}>{item.label}{item.blocked ? " (project desk only)" : ""}</option>)}
+								</select>
+								<p class="error" data-error-for="dgClass" aria-live="polite"></p>
+							</div>
+						</fieldset>
+					</div>
+					<div class="step-nav">
+						<button type="button" class="btn btn--ghost" data-prev><Icon name="arrow-left" size={18} /> Back</button>
+						<button type="button" class="btn" data-next>Continue to add-ons <Icon name="arrow-right" size={18} /></button>
+					</div>
+				</fieldset>
+
+				<!-- Step 3 -->
+				<fieldset class="step" id="step-3" data-step="3" hidden>
+					<legend><h2><span class="mono step-k">03</span> Add-ons</h2></legend>
+					<div class="addons">
+						<label class="addon">
+							<input type="checkbox" name="insurance" />
+							<span class="addon-icon"><Icon name="shield" size={20} /></span>
+							<span class="addon-text">
+								<span class="addon-name">Cargo insurance</span>
+								<span class="addon-desc">All-risk cover at 0.2% of declared value, minimum {formatRupiah(INSURANCE_MIN)}. Not subject to PPN.</span>
+							</span>
+						</label>
+						<div class="field declared" data-declared hidden>
+							<label for="q-value">Declared cargo value (Rp)</label>
+							<input class="input input--mono" id="q-value" name="declaredValue" type="text" inputmode="numeric" placeholder="85.000.000" autocomplete="off" />
+							<p class="hint">Use the value on the commercial invoice.</p>
+							<p class="error" data-error-for="declaredValue" aria-live="polite"></p>
+						</div>
+						<label class="addon">
+							<input type="checkbox" name="packing" />
+							<span class="addon-icon"><Icon name="box" size={20} /></span>
+							<span class="addon-text">
+								<span class="addon-name" data-packing-name>Packing</span>
+								<span class="addon-desc" data-packing-desc>Wooden crating at Rp 450.000 per CBM, minimum Rp 250.000.</span>
+							</span>
+						</label>
+						<label class="addon">
+							<input type="checkbox" name="customs" />
+							<span class="addon-icon"><Icon name="clipboard" size={20} /></span>
+							<span class="addon-text">
+								<span class="addon-name">Customs and permit handling</span>
+								<span class="addon-desc">Bonded zone release, quarantine (karantina) and port permits handled by our team, Rp 1.250.000.</span>
+							</span>
+						</label>
+						<label class="addon" data-door>
+							<input type="checkbox" name="pickup" />
+							<span class="addon-icon"><Icon name="truck" size={20} /></span>
+							<span class="addon-text">
+								<span class="addon-name">Door pickup</span>
+								<span class="addon-desc">We collect from your address and bring the cargo to the origin hub. Priced by distance and weight.</span>
+							</span>
+						</label>
+						<label class="addon" data-door>
+							<input type="checkbox" name="delivery" />
+							<span class="addon-icon"><Icon name="pin" size={20} /></span>
+							<span class="addon-text">
+								<span class="addon-name">Door delivery</span>
+								<span class="addon-desc">The destination hub delivers to your consignee with proof of delivery. Priced by distance and weight.</span>
+							</span>
+						</label>
+						<p class="door-note hint" data-door-note hidden><Icon name="info" size={16} /> Trucking is already door to door, so pickup and delivery are included.</p>
+					</div>
+					<div class="step-nav">
+						<button type="button" class="btn btn--ghost" data-prev><Icon name="arrow-left" size={18} /> Back</button>
+						<button type="button" class="btn" data-next>Continue to your details <Icon name="arrow-right" size={18} /></button>
+					</div>
+				</fieldset>
+
+				<!-- Step 4 -->
+				<fieldset class="step" id="step-4" data-step="4" hidden>
+					<legend><h2><span class="mono step-k">04</span> Your details</h2></legend>
+					<p class="hint step-intro">We send the quote reference to this address. A booking agent from the origin hub follows up within two working hours.</p>
+					<div class="form-grid form-grid--2">
+						<div class="field">
+							<label for="q-name">Full name</label>
+							<input class="input" id="q-name" name="name" type="text" autocomplete="name" required />
+							<p class="error" data-error-for="name" aria-live="polite"></p>
+						</div>
+						<div class="field">
+							<label for="q-company">Company</label>
+							<input class="input" id="q-company" name="company" type="text" autocomplete="organization" required />
+							<p class="error" data-error-for="company" aria-live="polite"></p>
+						</div>
+						<div class="field">
+							<label for="q-email">Work email</label>
+							<input class="input" id="q-email" name="email" type="email" autocomplete="email" data-rule="email" required />
+							<p class="error" data-error-for="email" aria-live="polite"></p>
+						</div>
+						<div class="field">
+							<label for="q-phone">Phone or WhatsApp</label>
+							<input class="input" id="q-phone" name="phone" type="tel" autocomplete="tel" data-rule="phone" placeholder="0812 3456 7890" required />
+							<p class="error" data-error-for="phone" aria-live="polite"></p>
+						</div>
+						<div class="field">
+							<label for="q-ready">Cargo ready date</label>
+							<input class="input input--mono" id="q-ready" name="ready" type="date" min="2026-12-07" max="2027-03-31" required data-message="Choose the date the cargo is ready, from 7 December 2026" />
+							<p class="error" data-error-for="ready" aria-live="polite"></p>
+						</div>
+						<div class="field">
+							<label for="q-notes">Notes for the booking agent (optional)</label>
+							<input class="input" id="q-notes" name="notes" type="text" placeholder="Loading dock hours, forklift on site" />
+						</div>
+					</div>
+					<div class="form-summary" data-form-summary hidden></div>
+					<div class="step-nav">
+						<button type="button" class="btn btn--ghost" data-prev><Icon name="arrow-left" size={18} /> Back</button>
+						<button type="submit" class="btn btn--signal">Get my quote reference <Icon name="arrow-right" size={18} /></button>
+					</div>
+				</fieldset>
+			</form>
+
+			<aside class="estimate" aria-labelledby="estimate-title">
+				<div class="est-card">
+					<div class="est-head">
+						<h2 id="estimate-title">Estimate</h2>
+						<span class="chip chip--dark mono">IDR</span>
+					</div>
+					<div class="est-body" data-estimate aria-live="polite"></div>
+				</div>
+				<p class="est-help">
+					<Icon name="phone" size={16} /> Odd-sized or over-limit cargo? Call the sales desk on <a href={`tel:${SITE.salesTelephone.replace(/\s/g, "")}`}>{SITE.salesTelephone}</a>.
+				</p>
+			</aside>
+		</div>
+
+		<div class="tool-bar" data-tool-bar>
+			<div class="tool-bar-text">
+				<span class="tool-bar-label mono" data-bar-label>Estimate</span>
+				<span class="tool-bar-total mono" data-bar-total>Choose a route</span>
+			</div>
+			<button type="button" class="btn btn--signal btn--sm" data-open="estimate-sheet" aria-haspopup="dialog">Breakdown</button>
+		</div>
+		<dialog class="sheet" id="estimate-sheet" aria-labelledby="sheet-title">
+			<div class="sheet-head">
+				<h2 id="sheet-title">Estimate breakdown</h2>
+				<button type="button" class="sheet-close" data-close aria-label="Close breakdown"><Icon name="x" size={22} /></button>
+			</div>
+			<div class="sheet-body est-body" data-estimate></div>
+		</dialog>
+
+		<section class="section section--white how" aria-labelledby="how-title">
+			<div class="wrap how-grid">
+				<div class="how-copy">
+					<p class="kicker">How the price is built</p>
+					<h2 id="how-title">The rules behind every number</h2>
+					<p class="lede">The same rules apply whether you price online or call us. Nothing is added later that is not on this page.</p>
+					<a class="link-arrow" href={href("/insights/volumetric-weight-explained/")}>Volumetric weight explained <Icon name="arrow-right" size={18} /></a>
+				</div>
+				<dl class="rules">
+					<div>
+						<dt><Icon name="plane" size={20} /> Air cargo</dt>
+						<dd>Volumetric kg = L x W x H in cm / 6000. Chargeable weight is the greater of actual and volumetric, rounded up to the next 0.5 kg, minimum 10 kg.</dd>
+					</div>
+					<div>
+						<dt><Icon name="package" size={20} /> Trucking LTL</dt>
+						<dd>Volumetric kg = L x W x H in cm / 4000, so 1 CBM counts as 250 kg. Chargeable weight is the greater figure, minimum 50 kg.</dd>
+					</div>
+					<div>
+						<dt><Icon name="boxes" size={20} /> Sea LCL</dt>
+						<dd>CBM = L x W x H in cm / 1,000,000. You pay per W/M: the greater of CBM and gross tonnes, minimum 1 W/M.</dd>
+					</div>
+					<div>
+						<dt><Icon name="container" size={20} /> FCL and FTL</dt>
+						<dd>A flat rate per container or per truck for the lane, plus terminal handling, fuel and tolls shown as separate lines.</dd>
+					</div>
+					<div>
+						<dt><Icon name="receipt" size={20} /> PPN 11%</dt>
+						<dd>Charged on freight, surcharges and add-ons. Cargo insurance premiums are outside PPN.</dd>
+					</div>
+					<div>
+						<dt><Icon name="clock" size={20} /> Transit time</dt>
+						<dd>Port to port or airport to airport from the schedule, plus CFS days for LCL and a day for each door leg you add.</dd>
+					</div>
+				</dl>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import "../../scripts/quote";
+</script>
+
+<style>
+	.tool-head {
+		color: var(--steel-200);
+		padding-block: var(--s-5) 0;
+	}
+	.tool-head :global(.breadcrumbs) {
+		color: var(--steel-300);
+	}
+	.tool-title {
+		display: grid;
+		gap: var(--s-4);
+		margin-block: var(--s-5) var(--s-6);
+	}
+	.tool-title h1 {
+		color: var(--white);
+		font-size: var(--step-5);
+		margin-top: var(--s-3);
+	}
+	.tool-lede {
+		max-width: 36rem;
+		font-size: var(--step-0);
+		color: var(--steel-200);
+	}
+	@media (min-width: 1000px) {
+		.tool-title {
+			grid-template-columns: 1fr minmax(0, 30rem);
+			align-items: end;
+			gap: var(--s-7);
+		}
+	}
+	.stepper {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		border-top: 1px solid rgb(169 184 199 / 0.2);
+	}
+	.stepper-btn {
+		position: relative;
+		width: 100%;
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 3.5rem;
+		padding: 0 var(--s-2);
+		background: none;
+		border: 0;
+		color: var(--steel-300);
+		font-weight: 600;
+		text-align: left;
+		transition: color var(--d-fast) var(--ease-out);
+	}
+	.stepper-btn::after {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		height: 3px;
+		background: var(--orange-500);
+		transform: scaleX(0);
+		transform-origin: left;
+		transition: transform var(--d-slow) var(--ease-out);
+	}
+	.stepper-btn[aria-current="step"] {
+		color: var(--white);
+	}
+	.stepper-btn[aria-current="step"]::after,
+	.stepper-btn.is-done::after {
+		transform: scaleX(1);
+	}
+	.stepper-btn.is-done::after {
+		background: rgb(255 106 19 / 0.45);
+	}
+	.stepper-btn:not(:disabled):hover {
+		color: var(--white);
+	}
+	.stepper-btn:disabled {
+		cursor: default;
+		color: var(--steel-400);
+	}
+	.stepper-n {
+		font-size: var(--step--2);
+		color: var(--orange-500);
+	}
+	.stepper-check {
+		display: none;
+		place-items: center;
+		width: 1.25rem;
+		height: 1.25rem;
+		border-radius: 50%;
+		background: var(--orange-500);
+		color: var(--navy-900);
+	}
+	.stepper-btn.is-done .stepper-check {
+		display: inline-grid;
+	}
+	@media (max-width: 639px) {
+		.stepper-btn {
+			justify-content: center;
+			gap: var(--s-1);
+			padding: 0 2px;
+		}
+		.stepper-name {
+			font-size: var(--step--1);
+			white-space: nowrap;
+		}
+		.stepper-n {
+			display: none;
+		}
+	}
+
+	/* ---------- tool layout ---------- */
+	.tool {
+		display: grid;
+		gap: var(--s-6);
+		padding-block: var(--s-6) var(--s-8);
+		align-items: start;
+	}
+	@media (min-width: 1100px) {
+		.tool {
+			grid-template-columns: minmax(0, 1fr) 24rem;
+			gap: var(--s-7);
+			padding-block: var(--s-7) var(--s-9);
+		}
+	}
+	.tool-form {
+		min-width: 0;
+	}
+	.step {
+		border: 0;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-5);
+		min-width: 0;
+		animation: step-in var(--d-slow) var(--ease-out);
+	}
+	@keyframes step-in {
+		from {
+			opacity: 0;
+			transform: translateX(12px);
+		}
+	}
+	.step > legend {
+		padding: 0;
+		margin-bottom: var(--s-5);
+		float: left;
+		width: 100%;
+	}
+	.step > legend + * {
+		clear: both;
+	}
+	.step h2:focus {
+		outline: none;
+	}
+	.step h2 {
+		font-size: var(--step-3);
+		display: flex;
+		align-items: baseline;
+		gap: var(--s-3);
+	}
+	.step-k {
+		font-size: var(--step-0);
+		color: var(--orange-700);
+		font-weight: 600;
+	}
+	.step-nav {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--s-3);
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--line-strong);
+	}
+	.step-nav > :last-child {
+		margin-left: auto;
+	}
+	@media (max-width: 639px) {
+		.step-nav .btn {
+			flex: 1 1 100%;
+		}
+		.step-nav > :last-child {
+			order: -1;
+		}
+	}
+
+	/* route */
+	.route {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--s-3);
+	}
+	.swap {
+		justify-self: center;
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border: 1.5px solid var(--steel-200);
+		border-radius: 50%;
+		background: var(--white);
+		color: var(--navy-900);
+		transform: rotate(90deg);
+		transition:
+			border-color var(--d-fast) var(--ease-out),
+			transform var(--d-med) var(--ease-out);
+	}
+	.swap:hover {
+		border-color: var(--navy-900);
+	}
+	.swap:active {
+		transform: rotate(270deg);
+	}
+	@media (min-width: 640px) {
+		.route {
+			grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+			align-items: start;
+		}
+		.swap {
+			margin-top: 1.85rem;
+			transform: none;
+		}
+		.swap:active {
+			transform: rotate(180deg);
+		}
+	}
+
+	/* mode cards */
+	.modes {
+		display: grid;
+		gap: var(--s-2);
+	}
+	@media (min-width: 640px) {
+		.modes {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1300px) {
+		.modes {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	.mode,
+	.unit,
+	.addon {
+		position: relative;
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-1) var(--s-3);
+		align-items: start;
+		padding: var(--s-4);
+		background: var(--white);
+		border: 1.5px solid var(--steel-200);
+		border-radius: var(--r-md);
+		cursor: pointer;
+		transition:
+			border-color var(--d-fast) var(--ease-out),
+			box-shadow var(--d-fast) var(--ease-out),
+			background-color var(--d-fast) var(--ease-out);
+	}
+	.mode:hover,
+	.unit:hover,
+	.addon:hover {
+		border-color: var(--steel-400);
+	}
+	.mode input,
+	.unit input {
+		position: absolute;
+		opacity: 0;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		cursor: pointer;
+	}
+	.mode:has(input:checked),
+	.unit:has(input:checked),
+	.addon:has(input:checked) {
+		border-color: var(--navy-900);
+		box-shadow: inset 0 0 0 1px var(--navy-900), 0 0 0 0 transparent;
+		background: var(--orange-50);
+	}
+	.mode:has(input:focus-visible),
+	.unit:has(input:focus-visible),
+	.addon:has(input:focus-visible) {
+		outline: 3px solid var(--focus);
+		outline-offset: 2px;
+	}
+	.mode:has(input:disabled) {
+		cursor: not-allowed;
+		background: var(--steel-50);
+		border-style: dashed;
+	}
+	.mode:has(input:disabled) .mode-icon {
+		background: var(--steel-100);
+		color: var(--steel-600);
+	}
+	.mode:has(input:disabled) input {
+		cursor: not-allowed;
+	}
+	.mode-icon,
+	.addon-icon {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: var(--r-sm);
+		background: var(--navy-900);
+		color: var(--orange-500);
+		grid-row: span 2;
+	}
+	.mode-text,
+	.addon-text {
+		display: grid;
+		gap: 2px;
+		min-width: 0;
+	}
+	.mode-name,
+	.addon-name,
+	.unit-name {
+		font-weight: 680;
+	}
+	.mode-basis,
+	.addon-desc,
+	.unit-dim {
+		font-size: var(--step--1);
+		color: var(--muted);
+		line-height: 1.4;
+	}
+	.mode-transit {
+		font-size: var(--step--2);
+		color: var(--orange-700);
+		font-weight: 600;
+		min-height: 1.1em;
+	}
+	.mode-why {
+		grid-column: 1 / -1;
+		font-size: var(--step--1);
+		color: var(--amber-700);
+		line-height: 1.4;
+	}
+	.mode-why:empty {
+		display: none;
+	}
+
+	/* cargo */
+	.cargo-block {
+		display: grid;
+		gap: var(--s-4);
+	}
+	.pkgs {
+		display: grid;
+		gap: var(--s-3);
+		counter-reset: pkg;
+	}
+	.pkgs :global(.pkg) {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-3);
+		padding: var(--s-4);
+		background: var(--white);
+		border: 1px solid var(--line-strong);
+		border-left: 3px solid var(--navy-900);
+		border-radius: var(--r-sm);
+		animation: step-in var(--d-med) var(--ease-out);
+	}
+	.pkgs :global(.pkg-head) {
+		grid-column: 1 / -1;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+	.pkgs :global(.pkg-n) {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		color: var(--orange-700);
+	}
+	.pkgs :global(.pkg .field label) {
+		font-size: var(--step--2);
+		font-weight: 600;
+		color: var(--muted);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		font-family: var(--mono);
+	}
+	.pkgs :global(.pkg .input) {
+		min-height: 2.75rem;
+		padding-inline: var(--s-3);
+	}
+	.pkgs :global(.pkg-out) {
+		grid-column: 1 / -1;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-4);
+		font-family: var(--mono);
+		font-size: var(--step--2);
+		color: var(--text-2);
+	}
+	.pkgs :global(.pkg-out b) {
+		color: var(--navy-900);
+	}
+	.pkgs :global(.pkg-remove) {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-height: 2.75rem;
+		padding: 0 var(--s-3);
+		background: none;
+		border: 1px solid transparent;
+		border-radius: var(--r-sm);
+		color: var(--red-700);
+		font-size: var(--step--1);
+		font-weight: 600;
+		transition:
+			background-color var(--d-fast) var(--ease-out),
+			border-color var(--d-fast) var(--ease-out);
+	}
+	.pkgs :global(.pkg-remove:hover) {
+		background: var(--red-100);
+	}
+	.pkgs :global(.pkg-remove:disabled) {
+		visibility: hidden;
+	}
+	.pkgs :global(.pkg-errors) {
+		grid-column: 1 / -1;
+	}
+	@media (min-width: 640px) {
+		.pkgs :global(.pkg) {
+			grid-template-columns: 0.8fr repeat(4, minmax(0, 1fr));
+		}
+	}
+	.add-row {
+		justify-self: start;
+	}
+	.measures {
+		display: grid;
+		gap: var(--s-3);
+	}
+	.measures:empty {
+		display: none;
+	}
+	.measures :global(.m-grid) {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+		overflow: hidden;
+		background: var(--white);
+	}
+	.measures :global(.m-cell) {
+		padding: var(--s-3) var(--s-4);
+		border-right: 1px solid var(--line);
+		border-bottom: 1px solid var(--line);
+	}
+	.measures :global(.m-cell dt) {
+		font-size: var(--step--2);
+		color: var(--muted);
+		font-family: var(--mono);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+	.measures :global(.m-cell dd) {
+		margin: 0;
+		font-family: var(--mono);
+		font-weight: 700;
+		font-size: var(--step-1);
+	}
+	.measures :global(.m-cell.is-charge) {
+		background: var(--navy-900);
+		color: var(--white);
+	}
+	.measures :global(.m-cell.is-charge dt) {
+		color: var(--orange-500);
+	}
+	.measures :global(.m-explain) {
+		display: flex;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+		color: var(--text-2);
+		line-height: 1.5;
+	}
+	.measures :global(.m-explain .icon) {
+		flex-shrink: 0;
+		color: var(--orange-700);
+		margin-top: 3px;
+	}
+	@media (min-width: 640px) {
+		.measures :global(.m-grid) {
+			grid-template-columns: repeat(5, minmax(0, 1fr));
+		}
+		.measures :global(.m-cell) {
+			border-bottom: 0;
+		}
+	}
+	.units {
+		display: grid;
+		gap: var(--s-2);
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.unit {
+		grid-template-columns: 1fr;
+	}
+	.unit-spec {
+		font-size: var(--step--2);
+		color: var(--orange-700);
+		font-weight: 600;
+	}
+	@media (min-width: 900px) {
+		.units {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+		.units--5 {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	.cargo-common {
+		padding-top: var(--s-5);
+		border-top: 1px dashed var(--line-strong);
+	}
+	.dg {
+		border: 0;
+		margin: 0;
+		padding: 0;
+	}
+	.dg legend {
+		padding: 0;
+		margin-bottom: var(--s-2);
+	}
+	.dg-options {
+		display: flex;
+		gap: var(--s-2);
+	}
+	.pill {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 2.75rem;
+		padding: 0 var(--s-5);
+		border: 1.5px solid var(--steel-200);
+		border-radius: var(--r-pill);
+		background: var(--white);
+		font-weight: 600;
+		cursor: pointer;
+		transition: border-color var(--d-fast) var(--ease-out);
+	}
+	.pill:hover {
+		border-color: var(--steel-400);
+	}
+	.pill:has(input:checked) {
+		border-color: var(--navy-900);
+		background: var(--orange-50);
+	}
+	.pill input {
+		accent-color: var(--navy-900);
+		width: 1.5rem;
+		height: 1.5rem;
+		margin: 0;
+	}
+	.dg-class {
+		margin-top: var(--s-3);
+		max-width: 32rem;
+	}
+
+	/* add-ons */
+	.addons {
+		display: grid;
+		gap: var(--s-2);
+	}
+	.addon {
+		grid-template-columns: auto auto 1fr;
+		align-items: center;
+	}
+	.addon input {
+		width: 1.5rem;
+		height: 1.5rem;
+		margin: 0;
+		accent-color: var(--navy-900);
+	}
+	.addon-icon {
+		grid-row: auto;
+	}
+	.declared {
+		padding: var(--s-4);
+		margin: 0 0 var(--s-2) var(--s-6);
+		border-left: 3px solid var(--orange-500);
+		background: var(--white);
+		max-width: 30rem;
+	}
+	.door-note {
+		display: flex;
+		gap: var(--s-2);
+		align-items: center;
+	}
+	.step-intro {
+		margin-top: calc(var(--s-3) * -1);
+	}
+
+	/* ---------- estimate ---------- */
+	.estimate {
+		display: none;
+	}
+	@media (min-width: 1100px) {
+		.estimate {
+			display: grid;
+			gap: var(--s-3);
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-5));
+		}
+	}
+	.est-card {
+		background: var(--navy-900);
+		color: var(--steel-200);
+		border-radius: var(--r-md);
+		overflow: hidden;
+		box-shadow: var(--e-3);
+	}
+	.est-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--s-4) var(--s-5);
+		border-bottom: 1px solid rgb(169 184 199 / 0.16);
+	}
+	.est-head h2 {
+		color: var(--white);
+		font-size: var(--step-2);
+	}
+	.est-help {
+		display: flex;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+	.est-help a {
+		white-space: nowrap;
+	}
+	.est-help :global(.icon) {
+		flex-shrink: 0;
+		margin-top: 3px;
+		color: var(--orange-700);
+	}
+
+	/* rendered estimate (both panel and sheet) */
+	:global(.est-body) {
+		padding: var(--s-5);
+		display: grid;
+		gap: var(--s-4);
+		color: var(--steel-200);
+		font-size: var(--step--1);
+	}
+	:global(.est-empty) {
+		display: grid;
+		gap: var(--s-3);
+		justify-items: start;
+		padding-block: var(--s-3);
+	}
+	:global(.est-empty svg) {
+		width: 100%;
+		max-width: 16rem;
+		height: auto;
+	}
+	:global(.est-empty p) {
+		color: var(--steel-300);
+	}
+	:global(.est-route) {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	:global(.est-code) {
+		display: grid;
+		font-family: var(--mono);
+		font-weight: 700;
+		font-size: var(--step-2);
+		color: var(--white);
+		line-height: 1.1;
+	}
+	:global(.est-code small) {
+		font-family: var(--font);
+		font-size: var(--step--2);
+		font-weight: 500;
+		color: var(--steel-300);
+	}
+	:global(.est-code--to) {
+		text-align: right;
+	}
+	:global(.est-line) {
+		position: relative;
+		height: 2px;
+		background: repeating-linear-gradient(90deg, var(--orange-500) 0 6px, transparent 6px 10px);
+	}
+	:global(.est-line .icon) {
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		transform: translate(-50%, -50%);
+		background: var(--navy-900);
+		color: var(--orange-500);
+		padding: 0 4px;
+		box-sizing: content-box;
+	}
+	:global(.est-mode) {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+	:global(.est-basis) {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1px;
+		margin: 0;
+		background: rgb(169 184 199 / 0.16);
+		border: 1px solid rgb(169 184 199 / 0.16);
+		border-radius: var(--r-sm);
+		overflow: hidden;
+	}
+	:global(.est-basis > div) {
+		padding: var(--s-2) var(--s-3);
+		background: var(--navy-900);
+	}
+	:global(.est-basis dt) {
+		font-family: var(--mono);
+		font-size: var(--step--2);
+		color: var(--steel-300);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+	:global(.est-basis dd) {
+		margin: 0;
+		font-family: var(--mono);
+		color: var(--white);
+		font-weight: 600;
+	}
+	:global(.est-basis .is-charge dd) {
+		color: var(--orange-500);
+	}
+	:global(.est-lines) {
+		width: 100%;
+		border-collapse: collapse;
+	}
+	:global(.est-lines th),
+	:global(.est-lines td) {
+		padding: var(--s-2) 0;
+		text-align: left;
+		vertical-align: top;
+		font-weight: 400;
+	}
+	:global(.est-lines .est-group th) {
+		padding-top: var(--s-3);
+		font-family: var(--mono);
+		font-size: var(--step--2);
+		color: var(--orange-500);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		border-bottom: 1px solid rgb(169 184 199 / 0.16);
+	}
+	:global(.est-lines tbody th) {
+		color: var(--white);
+	}
+	:global(.est-lines tbody th small) {
+		display: block;
+		font-family: var(--mono);
+		font-size: var(--step--2);
+		color: var(--steel-300);
+		margin-top: 2px;
+	}
+	:global(.est-lines td) {
+		text-align: right;
+		font-family: var(--mono);
+		color: var(--white);
+		white-space: nowrap;
+		padding-left: var(--s-3);
+	}
+	:global(.est-sum) {
+		display: grid;
+		gap: var(--s-1);
+		padding-top: var(--s-3);
+		border-top: 1px dashed rgb(169 184 199 / 0.3);
+	}
+	:global(.est-sum div) {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+	:global(.est-sum dd) {
+		margin: 0;
+		font-family: var(--mono);
+		color: var(--white);
+	}
+	:global(.est-total) {
+		display: grid;
+		gap: var(--s-1);
+		padding: var(--s-4);
+		margin-inline: calc(var(--s-5) * -1);
+		background: var(--orange-500);
+		color: var(--navy-900);
+	}
+	:global(.est-total span) {
+		font-family: var(--mono);
+		font-size: var(--step--2);
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+	:global(.est-total strong) {
+		font-family: var(--mono);
+		font-size: var(--step-3);
+		line-height: 1.1;
+		font-weight: 700;
+	}
+	:global(.est-total.is-flash strong) {
+		animation: total-flash var(--d-slow) var(--ease-out);
+	}
+	@keyframes total-flash {
+		from {
+			transform: translateY(-3px);
+			opacity: 0.4;
+		}
+	}
+	:global(.est-transit) {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-1) var(--s-3);
+		align-items: start;
+	}
+	:global(.est-transit .icon) {
+		color: var(--orange-500);
+		grid-row: span 2;
+		margin-top: 2px;
+	}
+	:global(.est-transit strong) {
+		color: var(--white);
+		font-family: var(--mono);
+	}
+	:global(.est-notes) {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: grid;
+		gap: var(--s-2);
+	}
+	:global(.est-notes li) {
+		display: flex;
+		gap: var(--s-2);
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-sm);
+		background: rgb(255 106 19 / 0.12);
+		color: var(--steel-100);
+	}
+	:global(.est-notes .icon) {
+		flex-shrink: 0;
+		color: var(--orange-500);
+		margin-top: 2px;
+	}
+	:global(.est-issue) {
+		display: flex;
+		gap: var(--s-2);
+		padding: var(--s-3);
+		border-radius: var(--r-sm);
+		background: rgb(245 176 65 / 0.14);
+		color: #ffd89a;
+	}
+	:global(.est-issue .icon) {
+		flex-shrink: 0;
+		margin-top: 2px;
+	}
+	:global(.est-valid) {
+		font-size: var(--step--2);
+		color: var(--steel-300);
+	}
+
+	/* ---------- mobile bar and sheet ---------- */
+	.tool-bar {
+		position: fixed;
+		z-index: 56;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		padding: var(--s-3) var(--gutter) calc(var(--s-3) + env(safe-area-inset-bottom));
+		background: var(--navy-900);
+		border-top: 3px solid var(--orange-500);
+		color: var(--white);
+	}
+	.tool-bar-text {
+		display: grid;
+		min-width: 0;
+	}
+	.tool-bar-label {
+		font-size: var(--step--2);
+		color: var(--steel-300);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.tool-bar-total {
+		font-size: var(--step-1);
+		font-weight: 700;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.tool-bar .btn {
+		min-height: 2.75rem;
+	}
+	@media (min-width: 1100px) {
+		.tool-bar {
+			display: none;
+		}
+	}
+	.sheet {
+		margin: auto 0 0;
+		padding: 0;
+		width: 100%;
+		max-width: 100vw;
+		max-height: 88dvh;
+		border: 0;
+		border-radius: var(--r-lg) var(--r-lg) 0 0;
+		background: var(--navy-900);
+		color: var(--steel-200);
+	}
+	.sheet[open] {
+		animation: sheet-in var(--d-slow) var(--ease-out);
+	}
+	.sheet::backdrop {
+		background: rgb(7 24 42 / 0.6);
+	}
+	@keyframes sheet-in {
+		from {
+			transform: translateY(100%);
+		}
+	}
+	@media (min-width: 640px) {
+		.sheet {
+			max-width: 34rem;
+			margin-inline: auto;
+		}
+	}
+	.sheet-head {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--s-3) var(--s-5);
+		background: var(--navy-900);
+		border-bottom: 1px solid rgb(169 184 199 / 0.16);
+	}
+	.sheet-head h2 {
+		color: var(--white);
+		font-size: var(--step-2);
+	}
+	.sheet-close {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border: 1px solid rgb(169 184 199 / 0.3);
+		border-radius: var(--r-sm);
+		background: none;
+		color: var(--white);
+	}
+	.sheet-close:hover {
+		border-color: var(--steel-300);
+	}
+
+	/* ---------- how ---------- */
+	.how-grid {
+		display: grid;
+		gap: var(--s-6);
+	}
+	.how-copy {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+		justify-items: start;
+	}
+	.rules {
+		margin: 0;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.rules div {
+		padding: var(--s-4) 0;
+		border-top: 1px solid var(--line-strong);
+		display: grid;
+		gap: var(--s-2);
+	}
+	.rules dt {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-weight: 700;
+	}
+	.rules dt :global(.icon) {
+		color: var(--orange-700);
+	}
+	.rules dd {
+		margin: 0;
+		color: var(--text-2);
+	}
+	@media (min-width: 760px) {
+		.rules {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			column-gap: var(--s-6);
+		}
+	}
+	@media (min-width: 1100px) {
+		.how-grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+			gap: var(--s-8);
+		}
+	}
+	@media (max-width: 1099px) {
+		:global(body.has-tool-bar .site-footer) {
+			padding-bottom: calc(var(--s-6) + 5rem + env(safe-area-inset-bottom));
+		}
+	}
+</style>

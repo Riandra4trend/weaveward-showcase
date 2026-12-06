@@ -1,0 +1,711 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Icon from "../../components/Icon.astro";
+import PageHero from "../../components/PageHero.astro";
+import { hubAddress, HUBS } from "../../data/hubs";
+import { photo } from "../../data/photos";
+import { SITE } from "../../data/site";
+import type { IconName } from "../../lib/icons";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { hubNodes } from "../../lib/schema";
+
+const path = "/contact/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Contact", path },
+];
+const title = "Contact Armada: sales and hub desks";
+const description = `Call ${SITE.telephone} or email ${SITE.email}, ${SITE.serviceHours}, or reach any of our ${HUBS.length} hub desks from Medan to Jayapura.`;
+
+const TOPICS = [
+	{ value: "sales", label: "Sales quote" },
+	{ value: "shipment", label: "Existing shipment" },
+	{ value: "project", label: "Project cargo" },
+	{ value: "warehousing", label: "Warehousing proposal" },
+	{ value: "billing", label: "Billing" },
+	{ value: "careers", label: "Careers" },
+	{ value: "other", label: "Other" },
+];
+
+const ROUTES: { icon: IconName; label: string; body: string; path: string }[] = [
+	{ icon: "receipt", label: "Price a shipment", body: "Instant quote with PPN and transit time", path: "/quote/" },
+	{ icon: "radar", label: "Track a shipment", body: "Every milestone for an ARM number", path: "/track/" },
+	{ icon: "hard-hat", label: "Project cargo", body: "Surveyed and quoted by the project desk", path: "/contact/?topic=project#message" },
+	{ icon: "briefcase", label: "Jobs at Armada", body: "Open roles and the application form", path: "/careers/" },
+];
+
+const tel = (number: string) => `tel:${number.replace(/\s/g, "")}`;
+const heroImage = photo("dock-truck").src;
+
+const jsonLd = [webPageNode({ type: "ContactPage", path, name: title, description, image: heroImage, hasBreadcrumb: true }), breadcrumbNode(path, crumbs), ...hubNodes()];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={heroImage}>
+	<main id="main">
+		<PageHero
+			crumbs={crumbs}
+			kicker={`Contact / ${HUBS.length} hub desks`}
+			title="Talk to the desk that moves your cargo"
+			lede="Every message goes to the hub nearest your cargo, and a coordinator replies within 2 working hours during desk hours."
+			code="CNT-DESK"
+		>
+			<dl class="hero-contact">
+				<div>
+					<dt>Head office</dt>
+					<dd><a href={tel(SITE.telephone)}>{SITE.telephone}</a></dd>
+				</div>
+				<div>
+					<dt>Sales</dt>
+					<dd><a href={tel(SITE.salesTelephone)}>{SITE.salesTelephone}</a></dd>
+				</div>
+				<div>
+					<dt>Email</dt>
+					<dd><a href={`mailto:${SITE.email}`}>{SITE.email}</a></dd>
+				</div>
+				<div>
+					<dt>Service hours</dt>
+					<dd>{SITE.serviceHours}</dd>
+				</div>
+				<div class="hero-contact-wide">
+					<dt>Head office address</dt>
+					<dd>
+						{SITE.legalName}, {SITE.address.streetAddress}, {SITE.address.addressLocality}, {SITE.address.addressRegion} {SITE.address.postalCode}
+					</dd>
+				</div>
+			</dl>
+			<nav class="routes" slot="aside" aria-labelledby="routes-title">
+				<p class="routes-title mono" id="routes-title">Faster than a message</p>
+				<ul class="routes-list" role="list">
+					{
+						ROUTES.map((route) => (
+							<li>
+								<a class="route" href={href(route.path)}>
+									<span class="route-icon">
+										<Icon name={route.icon} size={20} />
+									</span>
+									<span class="route-text">
+										<span class="route-label">{route.label}</span>
+										<span class="route-body">{route.body}</span>
+									</span>
+									<Icon name="arrow-right" size={18} class="route-arrow" />
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</nav>
+		</PageHero>
+
+		<div class="section contact">
+			<div class="wrap contact-grid">
+				<section class="contact-form" id="message" aria-labelledby="message-title">
+					<div class="block-head">
+						<p class="kicker">01 / Message</p>
+						<h2 id="message-title">Send us a message</h2>
+						<p class="block-lede">Tell us what you ship and where. For an existing shipment, add the ARM number so the right coordinator picks it up.</p>
+					</div>
+
+					<form class="form-card" data-form="contact" novalidate>
+						<div class="form-summary" data-form-summary role="alert" hidden></div>
+						<div class="form-grid form-grid--2">
+							<div class="field span-2">
+								<label for="contact-topic">Topic</label>
+								<select class="select" id="contact-topic" name="topic" required data-message="Choose a topic">
+									<option value="">Choose a topic</option>
+									{TOPICS.map((topic) => <option value={topic.value}>{topic.label}</option>)}
+								</select>
+								<p class="error" data-error-for="topic" aria-live="polite"></p>
+								<p class="topic-note" data-careers-note hidden>
+									<Icon name="briefcase" size={16} />
+									<span>
+										Applying for a job? The <a href={href("/careers/#apply")}>careers application form</a> takes your CV and goes straight to the people team.
+									</span>
+								</p>
+							</div>
+							<div class="field">
+								<label for="contact-name">Your name</label>
+								<input class="input" id="contact-name" name="name" type="text" autocomplete="name" required data-message="Enter your name" />
+								<p class="error" data-error-for="name" aria-live="polite"></p>
+							</div>
+							<div class="field">
+								<label for="contact-company">Company (optional)</label>
+								<input class="input" id="contact-company" name="company" type="text" autocomplete="organization" />
+								<p class="error" data-error-for="company" aria-live="polite"></p>
+							</div>
+							<div class="field">
+								<label for="contact-email">Email</label>
+								<input class="input" id="contact-email" name="email" type="email" autocomplete="email" inputmode="email" data-rule="email" required />
+								<p class="error" data-error-for="email" aria-live="polite"></p>
+							</div>
+							<div class="field">
+								<label for="contact-phone">Phone</label>
+								<input
+									class="input"
+									id="contact-phone"
+									name="phone"
+									type="tel"
+									autocomplete="tel"
+									inputmode="tel"
+									placeholder="0812 3456 7890"
+									data-rule="phone"
+									data-message="Enter your phone number"
+									required
+								/>
+								<p class="error" data-error-for="phone" aria-live="polite"></p>
+							</div>
+							<div class="field">
+								<label for="contact-hub">Nearest hub</label>
+								<select class="select" id="contact-hub" name="hub" required data-message="Choose the hub nearest your cargo">
+									<option value="">Choose a hub</option>
+									{
+										HUBS.map((item) => (
+											<option value={item.code} data-name={item.name} data-phone={item.telephone} data-hours={item.hours}>
+												{item.city} ({item.code})
+											</option>
+										))
+									}
+								</select>
+								<p class="error" data-error-for="hub" aria-live="polite"></p>
+							</div>
+							<div class="field">
+								<label for="contact-tracking">Tracking number (optional)</label>
+								<input
+									class="input input--mono"
+									id="contact-tracking"
+									name="tracking"
+									type="text"
+									autocomplete="off"
+									autocapitalize="characters"
+									spellcheck="false"
+									placeholder="ARM-2611-4082"
+									aria-describedby="contact-tracking-hint"
+								/>
+								<p class="hint" id="contact-tracking-hint">On your booking confirmation and Surat Jalan</p>
+								<p class="error" data-error-for="tracking" aria-live="polite"></p>
+							</div>
+							<div class="field span-2">
+								<label for="contact-text">Message</label>
+								<textarea
+									class="textarea"
+									id="contact-text"
+									name="message"
+									minlength="20"
+									rows="5"
+									aria-describedby="contact-text-hint"
+									data-message="Write your message, at least 20 characters"
+									required></textarea>
+								<p class="hint" id="contact-text-hint">Cargo, pieces and weight, origin and destination, and when it is ready</p>
+								<p class="error" data-error-for="message" aria-live="polite"></p>
+							</div>
+							<div class="field span-2">
+								<label class="check">
+									<input type="checkbox" name="updates" />
+									<span>Send me the monthly lane and rate update by email (optional)</span>
+								</label>
+							</div>
+						</div>
+						<button type="submit" class="btn btn--signal btn--block">Send message <Icon name="send" size={18} /></button>
+					</form>
+
+					<div class="success-panel" data-success tabindex="-1" hidden>
+						<span class="success-icon"><Icon name="circle-check" size={28} /></span>
+						<h3>Message received</h3>
+						<p>Your reference is <span class="ref" data-out="ref"></span></p>
+						<dl class="success-facts">
+							<div>
+								<dt>Topic</dt>
+								<dd data-out="topic"></dd>
+							</div>
+							<div>
+								<dt>Replying hub</dt>
+								<dd data-out="hub"></dd>
+							</div>
+							<div>
+								<dt>Expected reply</dt>
+								<dd>Within 2 working hours during desk hours (<span data-out="hours"></span>)</dd>
+							</div>
+						</dl>
+						<p class="demo-note">
+							<Icon name="info" size={18} />
+							<span>Nothing was sent. Armada is a fictional company on a Weaveward concept site, so no hub received this message and no one will reply.</span>
+						</p>
+						<button type="button" class="btn btn--ghost" data-reset>Send another message</button>
+					</div>
+				</section>
+
+				<section class="contact-hubs" aria-labelledby="hubs-title">
+					<div class="block-head">
+						<p class="kicker">02 / Hub desks</p>
+						<h2 id="hubs-title">Call the hub directly</h2>
+					</div>
+					<ul class="hub-list" role="list">
+						{
+							HUBS.map((item) => (
+								<li class="hub" data-hub-card={item.code}>
+									<div class="hub-head">
+										<span class="hub-code mono">{item.code}</span>
+										<div class="hub-name">
+											<h3>{item.city}</h3>
+											<p class="mono">
+												{item.port} / {item.timeZone}
+											</p>
+										</div>
+									</div>
+									<dl class="hub-facts">
+										<div>
+											<dt>Address</dt>
+											<dd>{hubAddress(item)}</dd>
+										</div>
+										<div>
+											<dt>Hours</dt>
+											<dd>{item.hours}</dd>
+										</div>
+										<div>
+											<dt>Phone</dt>
+											<dd>
+												<a class="mono" href={tel(item.telephone)}>
+													{item.telephone}
+												</a>
+											</dd>
+										</div>
+										<div>
+											<dt>Email</dt>
+											<dd>
+												<a class="hub-email" href={`mailto:${item.email}`}>
+													{item.email}
+												</a>
+											</dd>
+										</div>
+										<div>
+											<dt>Manager</dt>
+											<dd>{item.manager}</dd>
+										</div>
+									</dl>
+									<a class="link-arrow hub-link" href={href(`/network/#hub-${item.code.toLowerCase()}`)}>
+										{item.city} on the network map <Icon name="arrow-right" size={18} />
+									</a>
+								</li>
+							))
+						}
+					</ul>
+				</section>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { setupForm } from "../../scripts/forms";
+
+	const form = document.querySelector<HTMLFormElement>("form[data-form='contact']");
+	const panel = document.querySelector<HTMLElement>("[data-success]");
+	const topic = form?.querySelector<HTMLSelectElement>("select[name='topic']");
+	const hub = form?.querySelector<HTMLSelectElement>("select[name='hub']");
+	const careersNote = form?.querySelector<HTMLElement>("[data-careers-note]");
+	const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-hub-card]"));
+
+	if (form && panel && topic && hub) {
+		/** ?topic= values from links across the site, with a few friendly aliases. */
+		const TOPIC_ALIASES: Record<string, string> = {
+			sales: "sales",
+			quote: "sales",
+			shipment: "shipment",
+			tracking: "shipment",
+			project: "project",
+			warehousing: "warehousing",
+			warehouse: "warehousing",
+			billing: "billing",
+			careers: "careers",
+			other: "other",
+		};
+		const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+		const reference = () => `CNT-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) => ALPHABET[byte % ALPHABET.length]).join("")}`;
+		const output = (key: string, value: string) => {
+			const target = panel.querySelector<HTMLElement>(`[data-out="${key}"]`);
+			if (target) target.textContent = value;
+		};
+		const hasOption = (select: HTMLSelectElement, value: string) => value !== "" && Array.from(select.options).some((option) => option.value === value);
+
+		const syncTopic = () => {
+			if (careersNote) careersNote.hidden = topic.value !== "careers";
+		};
+		const syncHub = () => {
+			for (const card of cards) card.classList.toggle("is-selected", card.dataset.hubCard === hub.value);
+		};
+		topic.addEventListener("change", syncTopic);
+		hub.addEventListener("change", syncHub);
+
+		const params = new URLSearchParams(window.location.search);
+		const wantedTopic = TOPIC_ALIASES[(params.get("topic") ?? "").toLowerCase()];
+		if (wantedTopic && hasOption(topic, wantedTopic)) topic.value = wantedTopic;
+		const wantedHub = (params.get("hub") ?? "").toUpperCase();
+		if (hasOption(hub, wantedHub)) hub.value = wantedHub;
+		syncTopic();
+		syncHub();
+
+		const tracking = form.querySelector<HTMLInputElement>("input[name='tracking']");
+		tracking?.addEventListener("blur", () => {
+			tracking.value = tracking.value.trim().toUpperCase();
+		});
+
+		setupForm(form, {
+			onValid() {
+				const chosen = hub.selectedOptions[0];
+				output("ref", reference());
+				output("topic", topic.selectedOptions[0]?.textContent?.trim() ?? "");
+				output("hub", chosen ? `${chosen.dataset.name ?? ""}, ${chosen.dataset.phone ?? ""}` : "");
+				output("hours", chosen?.dataset.hours ?? "");
+				form.hidden = true;
+				panel.hidden = false;
+				panel.focus();
+			},
+		});
+
+		panel.querySelector<HTMLButtonElement>("[data-reset]")?.addEventListener("click", () => {
+			form.reset();
+			for (const slot of form.querySelectorAll<HTMLElement>("[data-error-for]")) slot.innerHTML = "";
+			for (const field of form.querySelectorAll<HTMLElement>("[aria-invalid]")) field.removeAttribute("aria-invalid");
+			for (const field of form.querySelectorAll<HTMLElement>("[aria-describedby]")) {
+				const ids = (field.getAttribute("aria-describedby") ?? "").split(" ").filter((id) => id && !id.endsWith("-error"));
+				if (ids.length) field.setAttribute("aria-describedby", ids.join(" "));
+				else field.removeAttribute("aria-describedby");
+			}
+			const summary = form.querySelector<HTMLElement>("[data-form-summary]");
+			if (summary) {
+				summary.hidden = true;
+				summary.innerHTML = "";
+			}
+			syncTopic();
+			syncHub();
+			panel.hidden = true;
+			form.hidden = false;
+			topic.focus();
+		});
+	}
+</script>
+
+<style>
+	/* Hero: contact facts in plain text */
+	.hero-contact {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+		gap: var(--s-4) var(--s-5);
+		width: 100%;
+		margin: var(--s-3) 0 0;
+		padding-top: var(--s-5);
+		border-top: 1px solid rgb(169 184 199 / 0.2);
+	}
+	.hero-contact div {
+		display: grid;
+		gap: 0.15rem;
+		min-width: 0;
+	}
+	.hero-contact-wide {
+		grid-column: 1 / -1;
+	}
+	.hero-contact dt {
+		font-family: var(--mono);
+		font-size: var(--step--2);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--steel-400);
+	}
+	.hero-contact dd {
+		margin: 0;
+		color: var(--white);
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+	.hero-contact a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		color: var(--white);
+		font-family: var(--mono);
+		font-size: var(--step-0);
+		text-decoration-color: var(--orange-500);
+	}
+	.hero-contact a:hover {
+		color: var(--orange-500);
+	}
+
+	.routes {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-5);
+		border: 1px solid rgb(169 184 199 / 0.22);
+		border-radius: var(--r-md);
+		background: rgb(7 24 42 / 0.6);
+	}
+	.routes-title {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--steel-300);
+	}
+	.routes-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+	}
+	.routes-list li + li {
+		border-top: 1px solid rgb(169 184 199 / 0.16);
+	}
+	.route {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--s-4);
+		min-height: 3.75rem;
+		padding-block: var(--s-3);
+		color: var(--steel-100);
+		text-decoration: none;
+	}
+	.route-icon {
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: var(--r-sm);
+		background: rgb(255 255 255 / 0.06);
+		color: var(--orange-500);
+	}
+	.route-text {
+		display: grid;
+		line-height: 1.35;
+	}
+	.route-label {
+		font-weight: 650;
+		color: var(--white);
+	}
+	.route-body {
+		font-size: var(--step--1);
+		color: var(--steel-300);
+	}
+	.route :global(.route-arrow) {
+		color: var(--steel-400);
+		transition:
+			transform var(--d-fast) var(--ease-out),
+			color var(--d-fast) var(--ease-out);
+	}
+	.route:hover :global(.route-arrow) {
+		color: var(--orange-500);
+		transform: translateX(3px);
+	}
+
+	/* Form and hubs */
+	.contact-grid {
+		display: grid;
+		gap: var(--s-8);
+	}
+	.contact-form,
+	.contact-hubs {
+		display: grid;
+		gap: var(--s-5);
+		align-content: start;
+		min-width: 0;
+		scroll-margin-top: calc(var(--header-h) + 1rem);
+	}
+	.block-head {
+		display: grid;
+		gap: var(--s-3);
+	}
+	.block-lede {
+		color: var(--text-2);
+		max-width: 40rem;
+	}
+	.form-card {
+		display: grid;
+		gap: var(--s-5);
+		padding: var(--s-5);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+		background: var(--white);
+	}
+	.topic-note {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-2);
+		padding: var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--steel-50);
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+	.topic-note :global(.icon) {
+		flex-shrink: 0;
+		margin-top: 3px;
+	}
+	.success-panel h3 {
+		font-size: var(--step-2);
+	}
+	.success-panel:focus {
+		outline: none;
+	}
+	.success-panel:focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: 3px;
+	}
+	.success-facts {
+		display: grid;
+		gap: var(--s-3);
+		width: 100%;
+		margin: 0;
+		padding: var(--s-4) 0;
+		border-block: 1px solid var(--line);
+	}
+	.success-facts div {
+		display: grid;
+		gap: 0.1rem;
+	}
+	.success-facts dt {
+		font-family: var(--mono);
+		font-size: var(--step--2);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: var(--muted);
+	}
+	.success-facts dd {
+		margin: 0;
+		font-weight: 600;
+		color: var(--navy-900);
+		overflow-wrap: anywhere;
+	}
+
+	.hub-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-3);
+	}
+	.hub {
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		padding: var(--s-4) var(--s-5);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+		background: var(--white);
+		transition:
+			border-color var(--d-fast) var(--ease-out),
+			box-shadow var(--d-med) var(--ease-out);
+	}
+	.hub.is-selected {
+		border-color: var(--navy-900);
+		box-shadow:
+			inset 4px 0 0 var(--orange-500),
+			var(--e-2);
+	}
+	.hub-head {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.hub-code {
+		display: grid;
+		place-items: center;
+		flex-shrink: 0;
+		width: 3.25rem;
+		height: 2.5rem;
+		border-radius: var(--r-sm);
+		background: var(--navy-900);
+		color: var(--orange-500);
+		font-weight: 700;
+		font-size: var(--step--1);
+		letter-spacing: 0.06em;
+	}
+	.hub-name {
+		display: grid;
+		min-width: 0;
+	}
+	.hub-name h3 {
+		font-size: var(--step-1);
+	}
+	.hub-name p {
+		font-size: var(--step--2);
+		color: var(--muted);
+		letter-spacing: 0.02em;
+	}
+	.hub-facts {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		font-size: var(--step-0);
+	}
+	.hub-facts div {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 2px;
+	}
+	.hub-facts dt {
+		font-family: var(--mono);
+		font-size: var(--step--2);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--muted);
+	}
+	.hub-facts dd {
+		margin: 0;
+		color: var(--text-2);
+		overflow-wrap: break-word;
+	}
+	.hub-facts a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2rem;
+		margin-block: -0.25rem;
+		color: var(--navy-900);
+		font-weight: 600;
+		font-size: inherit;
+	}
+	.hub-facts a:hover {
+		color: var(--orange-700);
+	}
+	@media (min-width: 760px) {
+		.hub-facts {
+			font-size: var(--step--1);
+		}
+	}
+	.hub-link {
+		justify-self: start;
+		font-size: var(--step--1);
+		padding-top: var(--s-2);
+		border-top: 1px solid var(--line);
+		width: 100%;
+	}
+
+	@media (min-width: 640px) {
+		.form-card {
+			padding: var(--s-6);
+		}
+		.success-facts div {
+			grid-template-columns: 10rem minmax(0, 1fr);
+			gap: var(--s-4);
+		}
+	}
+	@media (min-width: 760px) {
+		.hub-list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1100px) {
+		.contact-grid {
+			grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+			gap: var(--s-7);
+		}
+		.hub-list {
+			grid-template-columns: 1fr;
+		}
+	}
+	@media (min-width: 1400px) {
+		.hub-list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.contact-grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		}
+	}
+</style>

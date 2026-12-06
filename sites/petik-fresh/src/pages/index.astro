@@ -1,14 +1,1254 @@
 ---
-import { webPageNode } from "@showcase/seo";
+import { formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import Icon from "../components/Icon.astro";
+import ProductCard from "../components/ProductCard.astro";
+import RecipeCard from "../components/RecipeCard.astro";
+import { CATEGORIES } from "../data/categories";
+import { PRODUCTS } from "../data/products";
+import { RECIPES } from "../data/recipes";
+import { POLICIES, SITE } from "../data/site";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { SITE } from "../data/site";
+import { AREAS } from "../lib/delivery";
+import type { IconName } from "../lib/icons";
+import { photo } from "../lib/photos";
 
-const title = `${SITE.name}`;
-const description = SITE.description || "Replace this description.";
+const title = "Same-day groceries in Jakarta | Petik Fresh Market";
+const description = `Farm produce from Lembang, Malang and Dieng, meat, fish and pantry staples delivered in 2-hour slots across Jabodetabek. Free delivery over ${formatRupiah(POLICIES.freeDeliveryFrom)}.`;
+
+const counts = Object.fromEntries(CATEGORIES.map((category) => [category.key, PRODUCTS.filter((product) => product.category === category.key).length]));
+const promos = PRODUCTS.filter((product) => product.was).sort((a, b) => b.rank - a.rank);
+const harvestSlugs = ["rambutan", "manggis", "salak-swaru", "stroberi-lembang", "kangkung", "tomat", "kentang", "wortel"];
+const harvest = harvestSlugs.map((slug) => PRODUCTS.find((product) => product.slug === slug)!);
+const staples = [...PRODUCTS].sort((a, b) => b.rank - a.rank).slice(0, 6);
+
+const jsonLd = [
+	webPageNode({ path: "/", name: title, description, image: photo("hero-crate").src }),
+	itemListNode("/", harvest.map((product) => ({ name: product.name, path: `/p/${product.slug}/` })), "This week's harvest"),
+];
 ---
 
-<BaseLayout title={title} description={description} jsonLd={[webPageNode({ path: "/", name: title, description })]}>
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={photo("hero-crate").src} imageAlt="A wooden crate of tomatoes, chillies and green peppers">
 	<main id="main">
-		<h1>{SITE.name}</h1>
+		<section class="hero" aria-labelledby="hero-title">
+			<div class="wrap hero-grid">
+				<div class="hero-copy">
+					<p class="eyebrow"><Icon name="sprout" size={18} />Same-day groceries for Jabodetabek</p>
+					<h1 id="hero-title">Picked at dawn in Lembang. <span class="hl">At your door by dinner.</span></h1>
+					<p class="hero-lede">
+						Vegetables, fruit, meat, fish and pantry staples across nine aisles, packed at our Cilandak dark store and delivered in 2-hour slots. Minimum order {formatRupiah(POLICIES.minimumOrder)}, free delivery over {formatRupiah(POLICIES.freeDeliveryFrom)}.
+					</p>
+					<div class="slot-card" data-slot-card>
+						<fieldset class="slot-areas">
+							<legend>Check your area</legend>
+							<div class="slot-area-list">
+								{
+									AREAS.map((area) => (
+										<label class="slot-area">
+											<input type="radio" name="hero-area" value={area.key} />
+											<span>{area.name}</span>
+										</label>
+									))
+								}
+							</div>
+						</fieldset>
+						<div class="slot-result" aria-live="polite">
+							<span class="slot-status" data-hero-status><Icon name="check" size={18} />Covered</span>
+							<p class="slot-next">
+								<span class="slot-next-label">Next slot in <strong data-hero-district>Kebayoran Baru</strong></span>
+								<strong class="slot-next-time" data-hero-slot>Today</strong>
+							</p>
+							<p class="slot-fee" data-hero-fee>Delivery {formatRupiah(AREAS[0]!.fee)}, free over {formatRupiah(POLICIES.freeDeliveryFrom)}</p>
+						</div>
+						<div class="slot-actions">
+							<a class="btn" href="#aisles">Start shopping<Icon name="arrowRight" size={18} /></a>
+							<button type="button" class="btn btn-ghost" data-area-open aria-haspopup="dialog">Change district</button>
+						</div>
+					</div>
+				</div>
+				<div class="hero-art">
+					<div class="hero-photo">
+						<Picture
+							src={photo("hero-crate")}
+							alt="A wooden crate of ripe tomatoes, red chillies and green peppers just picked from a field"
+							formats={["avif", "webp"]}
+							widths={[480, 720, 960, 1200]}
+							sizes="(min-width: 1280px) 600px, (min-width: 760px) 48vw, 92vw"
+							loading="eager"
+							fetchpriority="high"
+						/>
+					</div>
+					<div class="tag tag-1" aria-hidden="true">
+						<span class="tag-hole"></span>
+						<strong>Tomat</strong>
+						<span>Cikole, Lembang</span>
+						<span class="tag-time">Picked 05:10</span>
+					</div>
+					<div class="tag tag-2" aria-hidden="true">
+						<span class="tag-hole"></span>
+						<strong>Rambutan</strong>
+						<span>In season</span>
+						<span class="tag-price">{formatRupiah(26_000)}/kg</span>
+					</div>
+					<div class="rider-chip" aria-hidden="true">
+						<span class="rider-icon"><Icon name="scooter" size={20} /></span>
+						<span><strong>On the way</strong>Arrives 14:00 to 16:00</span>
+					</div>
+				</div>
+			</div>
+			<ul class="wrap hero-facts" aria-label="Why Petik Fresh">
+				<li><Icon name="clock" size={20} /><span><strong>2-hour slots</strong> 07:00 to 21:00</span></li>
+				<li><Icon name="mountain" size={20} /><span><strong>3 grower regions</strong> Lembang, Malang, Dieng</span></li>
+				<li><Icon name="shield" size={20} /><span><strong>24-hour refund</strong> for anything damaged</span></li>
+				<li><Icon name="thermo" size={20} /><span><strong>Cold chain</strong> 0 to 4 °C for meat and fish</span></li>
+			</ul>
+		</section>
+
+		<section class="section-tight" id="aisles" aria-labelledby="aisles-heading">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<h2 id="aisles-heading">Shop by aisle</h2>
+						<p>{PRODUCTS.length} products, every one with its pack size and price per kg or per 100 g.</p>
+					</div>
+					<a class="link-arrow" href={href("/search/")}>Search everything<Icon name="arrowRight" size={18} /></a>
+				</div>
+				<ul class="aisle-tiles">
+					{
+						CATEGORIES.map((category) => (
+							<li>
+								<a href={href(`/c/${category.key}/`)} style={`--tint:${category.tint}`}>
+									<span class="aisle-tile-icon">
+										<Icon name={category.icon as IconName} size={30} />
+									</span>
+									<span class="aisle-tile-name">{category.name}</span>
+									<span class="aisle-tile-count">{counts[category.key]} items</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section-tight" aria-labelledby="promo-heading">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Week of 7 December 2026</p>
+						<h2 id="promo-heading">This week's promos</h2>
+					</div>
+				</div>
+				<div class="promo-grid">
+					<article class="promo promo-tomato">
+						<p class="promo-kicker">Promo code</p>
+						<h3>{POLICIES.promo.percent}% off your groceries</h3>
+						<p>Up to {formatRupiah(POLICIES.promo.cap)} off any order. Enter the code at the cart.</p>
+						<button type="button" class="code" data-copy={POLICIES.promo.code} aria-label={`Copy promo code ${POLICIES.promo.code}`}>
+							<span>{POLICIES.promo.code}</span><span class="code-action" data-copy-label>Copy</span>
+						</button>
+					</article>
+					<article class="promo promo-sun">
+						<p class="promo-kicker">In season</p>
+						<h3>Rambutan from {formatRupiah(26_000)}/kg</h3>
+						<p>Binjai rambutan from Malang is back, 19% off its usual price until Sunday.</p>
+						<a class="btn btn-sm promo-link" href={href("/p/rambutan/")}>Shop rambutan<Icon name="arrowRight" size={16} /></a>
+					</article>
+					<article class="promo promo-green">
+						<p class="promo-kicker">Delivery</p>
+						<h3>Free delivery over {formatRupiah(POLICIES.freeDeliveryFrom)}</h3>
+						<p>Your cart shows how close you are. Under that, delivery is {formatRupiah(9_000)} to {formatRupiah(18_000)} by area.</p>
+						<a class="btn btn-sm btn-light promo-link" href={href("/delivery/")}>Areas and fees<Icon name="arrowRight" size={16} /></a>
+					</article>
+				</div>
+				<div class="rail promo-rail" role="list" aria-label="Products on promotion">
+					{promos.map((product) => <div role="listitem"><ProductCard product={product} /></div>)}
+				</div>
+			</div>
+		</section>
+
+		<section class="section harvest" aria-labelledby="harvest-heading">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow"><Icon name="sun" size={18} />Picked this week</p>
+						<h2 id="harvest-heading">This week's harvest</h2>
+						<p>Rambutan and mangosteen season has started in Malang, and the Lembang strawberry terraces are at their sweetest.</p>
+					</div>
+					<a class="link-arrow" href={href("/c/fruit/")}>All fruit<Icon name="arrowRight" size={18} /></a>
+				</div>
+				<div class="harvest-layout">
+					<ul class="growers" aria-label="Our grower regions">
+						{
+							SITE.growers.map((grower, index) => (
+								<li class="grower">
+									<span class="grower-num">0{index + 1}</span>
+									<div>
+										<h3>{grower.name}</h3>
+										<p class="grower-region">{grower.region}</p>
+										<p>{grower.grows}</p>
+									</div>
+								</li>
+							))
+						}
+					</ul>
+					<div class="product-grid harvest-grid">
+						{harvest.map((product) => <ProductCard product={product} />)}
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section-tight" aria-labelledby="again-heading" data-buy-again>
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<h2 id="again-heading">Buy again</h2>
+						<p data-again-lede>Your regulars from past orders on this device, one tap from the cart.</p>
+					</div>
+					<a class="link-arrow" href={href("/account/orders/")}>Order history<Icon name="arrowRight" size={18} /></a>
+				</div>
+				<div class="again-empty" data-again-empty>
+					<div class="again-empty-art" aria-hidden="true">
+						<Icon name="repeat" size={32} />
+					</div>
+					<div>
+						<h3>Your regulars will live here</h3>
+						<p>Once you place an order, the things you buy every week appear here so you can add them in one tap. Until then, these are the staples Jakarta orders most.</p>
+					</div>
+				</div>
+				<ul class="again-list" data-again-list hidden></ul>
+				<div class="product-grid staples" data-again-fallback>
+					{staples.map((product) => <ProductCard product={product} />)}
+				</div>
+			</div>
+		</section>
+
+		<section class="section how" aria-labelledby="how-heading">
+			<div class="wrap how-grid">
+				<div class="how-photo">
+					<Picture src={photo("rider")} alt="A Petik rider in a green jacket holding a grocery box next to his scooter" formats={["avif", "webp"]} widths={[400, 640, 900]} sizes="(min-width: 1024px) 520px, 92vw" loading="lazy" />
+					<div class="how-badge">
+						<strong>{SITE.hours.opens} to {SITE.hours.closes}</strong>
+						<span>Packing every day</span>
+					</div>
+				</div>
+				<div class="how-copy">
+					<p class="eyebrow">How Petik works</p>
+					<h2 id="how-heading">From the field to your fridge in under 48 hours</h2>
+					<ol class="steps">
+						<li>
+							<span class="step-num">1</span>
+							<div><h3>Growers pick to order</h3><p>Lembang and Dieng growers cut greens and roots the afternoon before your slot; Malang fruit travels overnight.</p></div>
+						</li>
+						<li>
+							<span class="step-num">2</span>
+							<div><h3>We pack in Cilandak</h3><p>Pickers weigh every item, follow your substitution choice and keep meat and fish at 0 to 4 °C.</p></div>
+						</li>
+						<li>
+							<span class="step-num">3</span>
+							<div><h3>Delivered in your window</h3><p>Choose a 2-hour slot up to three days ahead. The rider calls 10 minutes before arriving.</p></div>
+						</li>
+					</ol>
+					<div class="notice notice-green">
+						<Icon name="shield" size={20} />
+						<p><strong>Freshness guarantee.</strong> Anything damaged or past its best? Send a photo within 24 hours and we refund it in full, no return needed.</p>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section-tight" aria-labelledby="recipes-heading">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow"><Icon name="flame" size={18} />Cook this week</p>
+						<h2 id="recipes-heading">Recipes with a one-tap shopping list</h2>
+						<p>Scale the servings, then add every ingredient to your cart in the right pack sizes.</p>
+					</div>
+					<a class="link-arrow" href={href("/recipes/")}>All recipes<Icon name="arrowRight" size={18} /></a>
+				</div>
+				<div class="recipe-grid">
+					{RECIPES.map((recipe) => <RecipeCard recipe={recipe} />)}
+				</div>
+			</div>
+		</section>
 	</main>
 </BaseLayout>
+
+<style>
+	/* ---------- Hero ---------- */
+	.hero {
+		position: relative;
+		padding-block: clamp(32px, 4vw, 64px) var(--s-8);
+		background:
+			radial-gradient(circle at 85% 10%, rgb(255 200 61 / 0.28), transparent 32%),
+			linear-gradient(180deg, var(--green-50), #fff 78%);
+		overflow: hidden;
+	}
+	.hero-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+		gap: clamp(32px, 5vw, 80px);
+		align-items: center;
+	}
+	.hero-copy {
+		display: grid;
+		gap: var(--s-5);
+		align-content: start;
+	}
+	.hero h1 {
+		font-size: clamp(2.4rem, 1.6rem + 3vw, 4.1rem);
+		line-height: 1.02;
+		letter-spacing: -0.035em;
+	}
+	.hl {
+		color: var(--green-600);
+		background: linear-gradient(transparent 68%, var(--sun-400) 68%, var(--sun-400) 92%, transparent 92%);
+		-webkit-box-decoration-break: clone;
+		box-decoration-break: clone;
+	}
+	.hero-lede {
+		max-width: 56ch;
+		color: var(--ink-2);
+		font-size: var(--step-1);
+	}
+	.slot-card {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: #fff;
+		box-shadow: var(--shadow-2), 0 0 0 1px var(--line);
+		max-width: 640px;
+	}
+	.slot-areas {
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.slot-areas legend {
+		margin-bottom: var(--s-2);
+		padding: 0;
+		font-weight: 800;
+	}
+	.slot-area-list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+	.slot-area {
+		position: relative;
+		cursor: pointer;
+	}
+	.slot-area input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		pointer-events: none;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+	}
+	.slot-area span {
+		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
+		padding: 0 12px;
+		border-radius: var(--r-pill);
+		border: 1.5px solid var(--line);
+		font-weight: 700;
+		font-size: var(--step--1);
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			border-color var(--dur-1) var(--ease-out),
+			color var(--dur-1) var(--ease-out);
+	}
+	.slot-area:hover span {
+		border-color: var(--line-strong);
+	}
+	.slot-area input:checked + span {
+		background: var(--ink);
+		border-color: var(--ink);
+		color: #fff;
+	}
+	.slot-area input:focus-visible + span {
+		outline: 3px solid var(--focus);
+		outline-offset: 2px;
+	}
+	.slot-result {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 4px var(--s-4);
+		align-items: center;
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--surface);
+	}
+	.slot-status {
+		grid-row: span 2;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		align-self: start;
+		padding: 6px 12px;
+		border-radius: var(--r-pill);
+		background: var(--green-600);
+		color: #fff;
+		font-weight: 800;
+		font-size: var(--step--1);
+	}
+	.slot-status.is-out {
+		background: var(--tomato-600);
+	}
+	.slot-next {
+		display: grid;
+		line-height: 1.3;
+	}
+	.slot-next-label {
+		color: var(--ink-2);
+		font-size: var(--step--1);
+	}
+	.slot-next-time {
+		font-size: var(--step-1);
+	}
+	.slot-fee {
+		grid-column: 2;
+		color: var(--ink-3);
+		font-size: var(--step--1);
+	}
+	.slot-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+	.hero-art {
+		position: relative;
+		padding: var(--s-8) var(--s-6) var(--s-10);
+	}
+	.hero-photo {
+		overflow: hidden;
+		aspect-ratio: 5 / 5.4;
+		border-radius: 46% 46% var(--r-xl) var(--r-xl) / 34% 34% var(--r-xl) var(--r-xl);
+		box-shadow: var(--shadow-3);
+		background: var(--tile);
+	}
+	.hero-photo :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.tag {
+		position: absolute;
+		display: grid;
+		gap: 0;
+		padding: 14px 18px 14px 30px;
+		border-radius: 10px 18px 18px 10px;
+		background: #fff;
+		box-shadow: var(--shadow-2);
+		line-height: 1.3;
+		font-size: var(--step--1);
+		color: var(--ink-2);
+		animation: float 6s var(--ease-in-out) infinite;
+	}
+	.tag strong {
+		color: var(--ink);
+		font-size: var(--step-0);
+	}
+	.tag-hole {
+		position: absolute;
+		left: 11px;
+		top: 50%;
+		width: 9px;
+		height: 9px;
+		margin-top: -4.5px;
+		border-radius: 50%;
+		background: var(--green-50);
+		box-shadow: inset 0 0 0 2px var(--line-strong);
+	}
+	.tag-time {
+		margin-top: 6px;
+		font-weight: 800;
+		color: var(--green-700);
+	}
+	.tag-price {
+		margin-top: 6px;
+		padding: 2px 8px;
+		border-radius: var(--r-xs);
+		background: var(--sun-400);
+		color: var(--ink);
+		font-weight: 800;
+		justify-self: start;
+	}
+	.tag-1 {
+		top: 18%;
+		left: -6px;
+		rotate: -4deg;
+	}
+	.tag-2 {
+		top: 6%;
+		right: 0;
+		rotate: 5deg;
+		animation-delay: -2s;
+	}
+	.rider-chip {
+		position: absolute;
+		right: 4%;
+		bottom: 8px;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		padding: 12px 18px 12px 12px;
+		border-radius: var(--r-pill);
+		background: var(--ink);
+		color: rgb(255 255 255 / 0.8);
+		font-size: var(--step--1);
+		box-shadow: var(--shadow-3);
+		animation: float 7s var(--ease-in-out) infinite;
+		animation-delay: -4s;
+	}
+	.rider-chip span:last-child {
+		display: grid;
+		line-height: 1.3;
+	}
+	.rider-chip strong {
+		color: #fff;
+	}
+	.rider-icon {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		background: var(--sun-400);
+		color: var(--ink);
+	}
+	@keyframes float {
+		50% {
+			translate: 0 -8px;
+		}
+	}
+	.hero-facts {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: var(--s-4);
+		margin-top: var(--s-8);
+		padding: var(--s-4) 0 0;
+		list-style: none;
+		border-top: 1px solid var(--line);
+	}
+	.hero-facts li {
+		display: flex;
+		gap: 10px;
+		align-items: flex-start;
+		color: var(--ink-2);
+		font-size: var(--step--1);
+		line-height: 1.4;
+	}
+	.hero-facts :global(.icon) {
+		flex: none;
+		color: var(--green-600);
+	}
+	.hero-facts strong {
+		display: block;
+		color: var(--ink);
+		font-size: var(--step-0);
+	}
+
+	/* ---------- Aisles ---------- */
+	.aisle-tiles {
+		display: grid;
+		grid-template-columns: repeat(9, 1fr);
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.aisle-tiles a {
+		display: grid;
+		justify-items: center;
+		gap: 6px;
+		height: 100%;
+		padding: var(--s-4) var(--s-2);
+		border-radius: var(--r-lg);
+		background: var(--tint);
+		text-align: center;
+		text-decoration: none;
+		transition:
+			transform var(--dur-2) var(--ease-spring),
+			box-shadow var(--dur-2) var(--ease-out);
+	}
+	.aisle-tiles a:hover {
+		transform: translateY(-4px);
+		box-shadow: var(--shadow-2);
+	}
+	.aisle-tiles a:active {
+		transform: scale(0.97);
+	}
+	.aisle-tile-icon {
+		display: grid;
+		place-items: center;
+		width: 60px;
+		height: 60px;
+		border-radius: 50%;
+		background: #fff;
+		color: var(--ink);
+		box-shadow: var(--shadow-1);
+		transition: transform var(--dur-3) var(--ease-spring);
+	}
+	.aisle-tiles a:hover .aisle-tile-icon {
+		transform: rotate(-8deg) scale(1.06);
+	}
+	.aisle-tile-name {
+		font-weight: 800;
+		line-height: 1.2;
+	}
+	.aisle-tile-count {
+		color: var(--ink-3);
+		font-size: 0.8125rem;
+		font-weight: 600;
+	}
+
+	/* ---------- Promos ---------- */
+	.promo-grid {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-4);
+		margin-bottom: var(--s-6);
+	}
+	.promo {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		min-height: 230px;
+		padding: var(--s-6);
+		border-radius: var(--r-lg);
+		overflow: hidden;
+		isolation: isolate;
+	}
+	.promo::after {
+		content: "";
+		position: absolute;
+		right: -40px;
+		bottom: -60px;
+		z-index: -1;
+		width: 180px;
+		height: 180px;
+		border-radius: 50%;
+		background: rgb(255 255 255 / 0.14);
+	}
+	.promo h3 {
+		font-size: var(--step-2);
+		max-width: 16ch;
+	}
+	.promo p:not(.promo-kicker) {
+		max-width: 34ch;
+		font-size: var(--step--1);
+	}
+	.promo-kicker {
+		font-size: 0.8125rem;
+		font-weight: 800;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+	.promo-tomato {
+		background: var(--tomato-600);
+		color: #fff;
+	}
+	.promo-sun {
+		background: var(--sun-400);
+		color: var(--ink);
+	}
+	.promo-green {
+		background: var(--green-600);
+		color: #fff;
+	}
+	.promo-link,
+	.code {
+		margin-top: auto;
+		align-self: flex-start;
+	}
+	.promo-sun .promo-link {
+		--btn-bg: var(--ink);
+		--btn-bg-hover: #000;
+	}
+	.code {
+		display: inline-flex;
+		align-items: center;
+		gap: 12px;
+		min-height: 44px;
+		padding: 0 6px 0 16px;
+		border: 2px dashed rgb(255 255 255 / 0.7);
+		border-radius: var(--r-sm);
+		background: rgb(0 0 0 / 0.12);
+		color: #fff;
+		font-weight: 900;
+		letter-spacing: 0.08em;
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+	.code:hover {
+		background: rgb(0 0 0 / 0.22);
+	}
+	.code:focus-visible {
+		outline-color: #fff;
+	}
+	.code-action {
+		padding: 6px 12px;
+		border-radius: 6px;
+		background: #fff;
+		color: var(--tomato-600);
+		font-size: 0.8125rem;
+		letter-spacing: 0;
+	}
+	.promo-rail {
+		--rail-col: 236px;
+	}
+	.promo-rail > div {
+		display: flex;
+	}
+	.promo-rail > div > :global(*) {
+		flex: 1;
+	}
+
+	/* ---------- Harvest ---------- */
+	.harvest {
+		background: var(--surface);
+	}
+	.harvest-layout {
+		display: grid;
+		grid-template-columns: 300px minmax(0, 1fr);
+		gap: var(--s-6);
+		align-items: start;
+	}
+	.growers {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		position: sticky;
+		top: 140px;
+	}
+	.grower {
+		display: flex;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: #fff;
+		font-size: var(--step--1);
+		color: var(--ink-2);
+	}
+	.grower h3 {
+		font-size: var(--step-1);
+		color: var(--ink);
+	}
+	.grower-region {
+		margin-bottom: 4px;
+		color: var(--green-700);
+		font-weight: 700;
+	}
+	.grower-num {
+		flex: none;
+		font-size: var(--step-2);
+		font-weight: 900;
+		color: var(--sun-400);
+		-webkit-text-stroke: 1px var(--ink);
+		line-height: 1;
+	}
+	.product-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+		gap: var(--s-4);
+	}
+	.harvest-grid {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+
+	/* ---------- Buy again ---------- */
+	.again-empty {
+		display: flex;
+		align-items: center;
+		gap: var(--s-5);
+		margin-bottom: var(--s-6);
+		padding: var(--s-5) var(--s-6);
+		border: 2px dashed var(--line-strong);
+		border-radius: var(--r-lg);
+	}
+	.again-empty h3 {
+		margin-bottom: 4px;
+	}
+	.again-empty p {
+		max-width: 70ch;
+		color: var(--ink-2);
+	}
+	.again-empty-art {
+		display: grid;
+		place-items: center;
+		width: 64px;
+		height: 64px;
+		flex: none;
+		border-radius: 50%;
+		background: var(--sun-100);
+		color: var(--green-700);
+	}
+	.staples {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+	}
+	.again-list {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.again-list[hidden] {
+		display: none;
+	}
+	.again-list :global(.again-item) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding: 10px;
+		border: 1px solid var(--line);
+		border-radius: var(--r-md);
+		background: #fff;
+	}
+	.again-list :global(.again-thumb) {
+		display: grid;
+		place-items: center;
+		width: 64px;
+		height: 64px;
+		flex: none;
+		overflow: hidden;
+		border-radius: 12px;
+		background: var(--tile);
+	}
+	.again-list :global(.again-thumb img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.again-list :global(.again-thumb .art) {
+		padding: 6px;
+	}
+	.again-list :global(.again-text) {
+		display: grid;
+		flex: 1;
+		min-width: 0;
+		line-height: 1.3;
+	}
+	.again-list :global(.again-text a) {
+		font-weight: 700;
+		text-decoration: none;
+	}
+	.again-list :global(.again-text a:hover) {
+		text-decoration: underline;
+	}
+	.again-list :global(.again-text span) {
+		color: var(--ink-3);
+		font-size: var(--step--1);
+	}
+	.again-list :global(.again-add) {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		flex: none;
+		border: 0;
+		border-radius: 50%;
+		background: var(--green-50);
+		color: var(--green-700);
+		box-shadow: inset 0 0 0 1.5px var(--green-200);
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+	.again-list :global(.again-add:hover) {
+		background: var(--green-600);
+		color: #fff;
+	}
+	.again-list :global(.again-add:active) {
+		transform: scale(0.9);
+	}
+	.again-list :global(.again-add.is-done) {
+		background: var(--green-600);
+		color: #fff;
+	}
+
+	/* ---------- How it works ---------- */
+	.how {
+		background: var(--green-900);
+		color: rgb(255 255 255 / 0.85);
+	}
+	.how-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+		gap: clamp(32px, 5vw, 80px);
+		align-items: center;
+	}
+	.how-photo {
+		position: relative;
+		overflow: hidden;
+		border-radius: var(--r-xl);
+		aspect-ratio: 4 / 4.4;
+	}
+	.how-photo :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.how-badge {
+		position: absolute;
+		left: 20px;
+		bottom: 20px;
+		display: grid;
+		padding: 12px 18px;
+		border-radius: var(--r-md);
+		background: var(--sun-400);
+		color: var(--ink);
+		line-height: 1.25;
+		font-size: var(--step--1);
+	}
+	.how-badge strong {
+		font-size: var(--step-1);
+	}
+	.how-copy {
+		display: grid;
+		gap: var(--s-5);
+	}
+	.how .eyebrow {
+		color: var(--sun-400);
+	}
+	.how h2 {
+		color: #fff;
+	}
+	.steps {
+		display: grid;
+		gap: var(--s-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.steps li {
+		display: flex;
+		gap: var(--s-4);
+	}
+	.steps h3 {
+		color: #fff;
+		margin-bottom: 4px;
+	}
+	.step-num {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		flex: none;
+		border-radius: 50%;
+		background: var(--green-500);
+		color: #fff;
+		font-weight: 900;
+	}
+	.how .notice {
+		background: rgb(255 255 255 / 0.08);
+		color: rgb(255 255 255 / 0.85);
+	}
+	.how .notice strong {
+		color: #fff;
+	}
+	.how .notice :global(.icon) {
+		color: var(--sun-400);
+	}
+
+	/* ---------- Recipes ---------- */
+	.recipe-grid {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--s-4);
+	}
+
+	@media (max-width: 1180px) {
+		.aisle-tiles {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.aisle-tiles a {
+			grid-template-columns: auto 1fr;
+			grid-template-rows: auto auto;
+			justify-items: start;
+			align-items: center;
+			column-gap: var(--s-3);
+			row-gap: 0;
+			padding: var(--s-3) var(--s-4);
+			text-align: left;
+		}
+		.aisle-tile-icon {
+			grid-row: span 2;
+			width: 52px;
+			height: 52px;
+		}
+		.aisle-tile-name {
+			align-self: end;
+		}
+		.aisle-tile-count {
+			align-self: start;
+		}
+		.harvest-layout {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.growers {
+			position: static;
+			grid-template-columns: repeat(3, 1fr);
+		}
+		.grower {
+			flex-direction: column;
+			gap: var(--s-2);
+		}
+		.staples {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.recipe-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 1024px) {
+		.hero-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.hero-art {
+			max-width: 620px;
+			width: 100%;
+			margin-inline: auto;
+		}
+		.hero-photo {
+			aspect-ratio: 16 / 12;
+		}
+		.slot-card {
+			max-width: none;
+		}
+		.hero-facts {
+			grid-template-columns: repeat(2, 1fr);
+		}
+		.promo-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+		.promo-tomato {
+			grid-column: 1 / -1;
+			min-height: 0;
+		}
+		.harvest-grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: var(--s-3);
+		}
+		.how-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	@media (max-width: 760px) {
+		.hero h1 {
+			font-size: clamp(2.3rem, 9.5vw, 3rem);
+		}
+		.hero-lede {
+			font-size: var(--step-0);
+		}
+		.slot-card {
+			padding: var(--s-4);
+		}
+		.slot-result {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.slot-status {
+			grid-row: auto;
+			justify-self: start;
+		}
+		.slot-fee {
+			grid-column: auto;
+		}
+		.slot-actions .btn {
+			flex: 1;
+		}
+		.hero-art {
+			padding: var(--s-6) 0 var(--s-10);
+		}
+		.hero-photo {
+			aspect-ratio: 4 / 3.6;
+		}
+		.tag {
+			padding: 10px 14px 10px 26px;
+		}
+		.tag-1 {
+			left: -4px;
+			top: 30%;
+		}
+		.tag-2 {
+			right: -4px;
+			top: 4px;
+		}
+		.rider-chip {
+			right: 8px;
+			left: auto;
+		}
+		.hero-facts {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--s-4) var(--s-3);
+		}
+		.aisle-tiles {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--s-2);
+		}
+		.aisle-tiles a {
+			grid-template-columns: minmax(0, 1fr);
+			justify-items: center;
+			row-gap: 6px;
+			padding: var(--s-3) var(--s-1);
+			text-align: center;
+		}
+		.aisle-tile-icon {
+			grid-row: auto;
+		}
+		.aisle-tile-name,
+		.aisle-tile-count {
+			align-self: auto;
+		}
+		.aisle-tile-icon {
+			width: 52px;
+			height: 52px;
+		}
+		.aisle-tile-name {
+			font-size: var(--step--1);
+		}
+		.promo-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.promo {
+			min-height: 0;
+			padding: var(--s-5);
+		}
+		.promo-rail {
+			--rail-col: 172px;
+		}
+		.growers {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.grower {
+			flex-direction: row;
+		}
+		.harvest-grid,
+		.staples,
+		.product-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-3);
+		}
+		.again-empty {
+			flex-direction: column;
+			align-items: flex-start;
+			padding: var(--s-5);
+		}
+		.how-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.how-photo {
+			aspect-ratio: 4 / 3.4;
+		}
+		.recipe-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+</style>
+
+<script>
+	import { formatRupiah, href } from "@showcase/seo";
+	import { POLICIES } from "../data/site";
+	import { AREAS, areaByKey, nextSlot, slotText } from "../lib/delivery";
+	import { iconSvg } from "../lib/icons";
+	import { addLine, readArea, readOrders, writeArea, type CartLine } from "../scripts/store";
+	import { addedToast, bumpCart, escapeHtml, showToast, thumbHtml } from "../scripts/ui";
+
+	/* ---------- Hero area checker ---------- */
+	const card = document.querySelector<HTMLElement>("[data-slot-card]")!;
+	const status = card.querySelector<HTMLElement>("[data-hero-status]")!;
+	const districtNode = card.querySelector<HTMLElement>("[data-hero-district]")!;
+	const slotNode = card.querySelector<HTMLElement>("[data-hero-slot]")!;
+	const feeNode = card.querySelector<HTMLElement>("[data-hero-fee]")!;
+
+	function renderHero() {
+		const { area, district } = readArea();
+		card.querySelectorAll<HTMLInputElement>("input[name='hero-area']").forEach((input) => (input.checked = input.value === area.key));
+		districtNode.textContent = `${district.name}, ${area.name}`;
+		status.classList.toggle("is-out", !district.covered);
+		status.innerHTML = district.covered ? `${iconSvg("check", 18)}Covered` : `${iconSvg("alert", 18)}Not covered`;
+		const slot = district.covered ? nextSlot(area) : undefined;
+		slotNode.textContent = district.covered ? (slot ? slotText(slot) : "No free slot in the next 3 days") : "Choose a covered district";
+		feeNode.textContent = `Delivery ${formatRupiah(area.fee)}, free over ${formatRupiah(POLICIES.freeDeliveryFrom)}. Order ${area.leadHours} hours ahead.`;
+	}
+	card.addEventListener("change", (event) => {
+		const input = event.target as HTMLInputElement;
+		if (input.name !== "hero-area") return;
+		const area = areaByKey(input.value) ?? AREAS[0]!;
+		const { choice } = readArea();
+		const keep = area.districts.find((district) => district.name === choice.district && district.covered);
+		writeArea({ area: area.key, district: (keep ?? area.districts.find((district) => district.covered)!).name, confirmed: true });
+	});
+	document.addEventListener("area:change", renderHero);
+	renderHero();
+
+	/* ---------- Copy promo code ---------- */
+	document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((button) => {
+		button.addEventListener("click", async () => {
+			const code = button.dataset.copy!;
+			try {
+				await navigator.clipboard.writeText(code);
+			} catch {
+				/* Clipboard can be blocked; the toast still tells the shopper the code. */
+			}
+			const label = button.querySelector<HTMLElement>("[data-copy-label]");
+			if (label) label.textContent = "Copied";
+			showToast({ title: `${code} copied`, text: "Paste it at the cart for 15% off", actionHref: href("/cart/"), actionLabel: "Cart" });
+			setTimeout(() => label && (label.textContent = "Copy"), 2400);
+		});
+	});
+
+	/* ---------- Buy again ---------- */
+	const section = document.querySelector<HTMLElement>("[data-buy-again]")!;
+	const list = section.querySelector<HTMLUListElement>("[data-again-list]")!;
+	const orders = readOrders();
+	if (orders.length) {
+		const tally = new Map<string, { line: CartLine; times: number }>();
+		for (const order of orders) {
+			for (const line of order.lines) {
+				const entry = tally.get(line.id);
+				if (entry) entry.times += 1;
+				else tally.set(line.id, { line, times: 1 });
+			}
+		}
+		const regulars = Array.from(tally.values()).sort((a, b) => b.times - a.times).slice(0, 9);
+		list.innerHTML = regulars
+			.map(
+				({ line, times }, index) => `<li class="again-item"><span class="again-thumb">${thumbHtml(line, 64)}</span><span class="again-text"><a href="${escapeHtml(line.href)}">${escapeHtml(line.name)}</a><span>${escapeHtml(line.size)} · ${formatRupiah(line.price)}</span><span>Bought ${times === 1 ? "once" : `${times} times`}</span></span><button type="button" class="again-add" data-again="${index}" aria-label="Add ${escapeHtml(line.name)}, ${escapeHtml(line.size)} to cart">${iconSvg("plus", 20)}</button></li>`,
+			)
+			.join("");
+		list.hidden = false;
+		section.querySelector<HTMLElement>("[data-again-empty]")!.hidden = true;
+		section.querySelector<HTMLElement>("[data-again-fallback]")!.hidden = true;
+		list.addEventListener("click", (event) => {
+			const button = (event.target as Element).closest<HTMLButtonElement>("[data-again]");
+			if (!button) return;
+			const { line } = regulars[Number(button.dataset.again)]!;
+			addLine({ ...line, qty: 1 });
+			bumpCart();
+			addedToast(line.name, line.size);
+			button.classList.add("is-done");
+			button.innerHTML = iconSvg("check", 20);
+			setTimeout(() => {
+				button.classList.remove("is-done");
+				button.innerHTML = iconSvg("plus", 20);
+			}, 1600);
+		});
+	}
+</script>

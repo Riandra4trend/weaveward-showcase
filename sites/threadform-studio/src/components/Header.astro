@@ -1,0 +1,287 @@
+---
+import { href } from "@showcase/seo";
+import { SITE } from "../data/site";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+const links = [
+	{ label: "Shop drops", path: "/shop/" },
+	{ label: "Bulk orders", path: "/bulk-orders/" },
+	{ label: "Size guide", path: "/size-guide/" },
+	{ label: "About", path: "/about/" },
+	{ label: "FAQ", path: "/faq/" },
+];
+const current = Astro.url.pathname;
+const isCurrent = (path: string) => current === href(path) || (path === "/shop/" && current.startsWith(href("/products/")));
+---
+
+<header class="header" data-header>
+	<div class="header__bar wrap">
+		<a class="header__logo" href={href("/")} aria-label={`${SITE.name} home`}><Logo /></a>
+		<nav class="header__nav" aria-label="Main">
+			<ul>
+				{
+					links.map((link) => (
+						<li>
+							<a href={href(link.path)} aria-current={isCurrent(link.path) ? "page" : undefined}>
+								{link.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+		<div class="header__actions">
+			<a class="btn btn--primary btn--sm header__cta" href={href("/customize/")} aria-current={isCurrent("/customize/") ? "page" : undefined}>
+				<Icon name="cube" size={18} />
+				<span>Customise</span>
+			</a>
+			<a class="icon-btn header__bag" href={href("/cart/")} data-bag-link>
+				<Icon name="bag" />
+				<span class="visually-hidden" data-cart-label>Bag</span>
+				<span class="header__count" data-cart-count hidden>0</span>
+			</a>
+			<button class="icon-btn header__menu" type="button" data-drawer-open aria-expanded="false" aria-controls="site-drawer">
+				<Icon name="menu" />
+				<span class="visually-hidden">Menu</span>
+			</button>
+		</div>
+	</div>
+</header>
+
+<dialog class="drawer" id="site-drawer" data-drawer aria-label="Menu">
+	<div class="drawer__head">
+		<Logo />
+		<button class="icon-btn" type="button" data-drawer-close>
+			<Icon name="close" />
+			<span class="visually-hidden">Close menu</span>
+		</button>
+	</div>
+	<nav aria-label="Menu">
+		<ul class="drawer__links">
+			<li><a href={href("/customize/")} aria-current={isCurrent("/customize/") ? "page" : undefined}>Customise <Icon name="arrow-right" size={28} /></a></li>
+			{
+				links.map((link) => (
+					<li>
+						<a href={href(link.path)} aria-current={isCurrent(link.path) ? "page" : undefined}>
+							{link.label} <Icon name="arrow-right" size={28} />
+						</a>
+					</li>
+				))
+			}
+			<li><a href={href("/cart/")}>Bag <Icon name="arrow-right" size={28} /></a></li>
+		</ul>
+	</nav>
+	<div class="drawer__foot">
+		<p><strong>Studio:</strong> {SITE.address.streetAddress}, {SITE.address.addressLocality}</p>
+		<p><strong>Open:</strong> {SITE.hours[0].days}, {SITE.hours[0].time}</p>
+	</div>
+</dialog>
+
+<style>
+	.header {
+		position: sticky;
+		top: 0;
+		z-index: 50;
+		background: var(--paper);
+		border-bottom: var(--border);
+		transition: box-shadow var(--dur-2) var(--ease-out);
+	}
+
+	.header:global(.is-scrolled) {
+		box-shadow: 0 4px 0 var(--ink);
+	}
+
+	.header__bar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-5);
+		min-height: 68px;
+	}
+
+	.header__logo {
+		text-decoration: none;
+		color: var(--ink);
+		display: inline-flex;
+		padding-block: var(--s-2);
+	}
+
+	.header__nav {
+		display: none;
+	}
+
+	.header__nav ul {
+		display: flex;
+		gap: var(--s-1);
+		list-style: none;
+	}
+
+	.header__nav a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		padding: 0 var(--s-3);
+		border-radius: var(--r-1);
+		font-weight: 650;
+		font-size: 0.95rem;
+		text-decoration: none;
+		position: relative;
+		transition: background-color var(--dur-1);
+	}
+
+	.header__nav a::after {
+		content: "";
+		position: absolute;
+		left: var(--s-3);
+		right: var(--s-3);
+		bottom: 8px;
+		height: 2px;
+		background: var(--ink);
+		transform: scaleX(0);
+		transform-origin: left;
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+
+	.header__nav a:hover {
+		color: var(--ink);
+	}
+
+	.header__nav a:hover::after,
+	.header__nav a[aria-current="page"]::after {
+		transform: scaleX(1);
+	}
+
+	.header__nav a[aria-current="page"]::after {
+		background: var(--orange);
+		height: 4px;
+	}
+
+	.header__actions {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.header__cta {
+		display: none;
+	}
+
+	.header__bag {
+		position: relative;
+	}
+
+	.header__bag:global(.is-bumped) {
+		animation: bump var(--dur-3) var(--ease-snap);
+	}
+
+	.header__count {
+		position: absolute;
+		top: -9px;
+		right: -9px;
+		min-width: 22px;
+		height: 22px;
+		padding: 0 5px;
+		display: grid;
+		place-items: center;
+		border: 2px solid var(--ink);
+		border-radius: var(--r-pill);
+		background: var(--orange);
+		font-size: 0.72rem;
+		font-weight: 800;
+		line-height: 1;
+	}
+
+	@keyframes bump {
+		40% {
+			transform: scale(1.18) rotate(-6deg);
+		}
+	}
+
+	@media (min-width: 560px) {
+		.header__cta {
+			display: inline-flex;
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.header__nav {
+			display: block;
+		}
+
+		.header__menu {
+			display: none;
+		}
+
+		.header__bar {
+			min-height: 76px;
+		}
+	}
+
+	.drawer {
+		margin: 0 0 0 auto;
+		width: min(100%, 440px);
+		max-width: 100%;
+		height: 100dvh;
+		max-height: 100dvh;
+		padding: var(--s-4) var(--gutter) var(--s-6);
+		border: 0;
+		border-left: var(--border);
+		background: var(--paper);
+		color: var(--ink);
+		display: none;
+		flex-direction: column;
+		gap: var(--s-6);
+	}
+
+	.drawer[open] {
+		display: flex;
+		animation: drawer-in var(--dur-3) var(--ease-out) both;
+	}
+
+	.drawer::backdrop {
+		background: rgb(13 13 13 / 0.55);
+	}
+
+	.drawer__head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.drawer__links {
+		list-style: none;
+		border-top: var(--border);
+	}
+
+	.drawer__links a {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--s-4) 0;
+		border-bottom: var(--border);
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-weight: 800;
+		letter-spacing: -0.03em;
+		text-decoration: none;
+	}
+
+	.drawer__links a[aria-current="page"] {
+		color: var(--orange-ink);
+	}
+
+	.drawer__foot {
+		margin-top: auto;
+		display: grid;
+		gap: var(--s-2);
+		color: var(--muted);
+		font-size: 0.95rem;
+	}
+
+	@keyframes drawer-in {
+		from {
+			transform: translateX(100%);
+		}
+	}
+</style>

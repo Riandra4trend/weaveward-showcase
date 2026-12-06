@@ -1,0 +1,725 @@
+---
+import { breadcrumbNode, href, nodeId, webPageNode } from "@showcase/seo";
+import { Image } from "astro:assets";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import type { IconName } from "../components/icons";
+import { COLORS } from "../data/catalog";
+import { SITE } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import founder from "../assets/photos/founder.jpg";
+import heatPress from "../assets/photos/heat-press.jpg";
+import hoodieStreet from "../assets/photos/hoodie-street.jpg";
+import sewingDetail from "../assets/photos/sewing-detail.jpg";
+import studioWorkshop from "../assets/photos/studio-workshop.jpg";
+
+const path = "/about/";
+const title = "About the Studio";
+const description = `Threadform is a print-on-demand streetwear studio founded in ${SITE.founded} in Cihapit, Bandung: 14 people sewing, printing, curing and folding every order.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "About", path },
+];
+const jsonLd = [
+	webPageNode({ type: "AboutPage", path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId("/", "organization") }),
+	breadcrumbNode(path, crumbs),
+];
+
+const numbers = [
+	{ value: "41.200", label: "pieces printed since 2019" },
+	{ value: String(COLORS.length), label: "fabric colours dyed in Bandung" },
+	{ value: "212", label: "cities and regencies shipped to" },
+	{ value: "14", label: "people in the Cihapit studio" },
+];
+
+const timeline = [
+	{ year: "2019", text: "Dimas and Laras rent a garage on Jl. Cihapit with one second-hand screen press and print 60 shirts for a Dago skate crew" },
+	{ year: "2021", text: "The first DTG printer arrives, so one-off orders become possible and the minimum drops to a single piece" },
+	{ year: "2023", text: "The studio moves into the two-storey shophouse at No. 27 with a sewing room downstairs and a print floor upstairs" },
+	{ year: "2025", text: "The 3D configurator launches, letting customers spin and place their print before anything is printed" },
+	{ year: "2026", text: "A team of 14 printing tees, long sleeves and hoodies for crews, bands and offices across Indonesia" },
+];
+
+const beliefs: { icon: IconName; title: string; body: string }[] = [
+	{ icon: "shirt", title: "The blank matters most", body: "A great print on a thin shirt is still a thin shirt. We start with 240 and 280 gsm combed cotton and build up from there." },
+	{ icon: "eye", title: "See it before we print it", body: "The 3D preview, an emailed flat proof on bulk runs and an open studio door mean no surprises when the parcel opens." },
+	{ icon: "box", title: "Print what is ordered", body: "Nothing sits in a warehouse. Every piece is printed for a person who asked for it, so there is no deadstock to burn." },
+	{ icon: "users", title: "Small runs are real runs", body: "A band with 12 shirts gets the same press check as an office with 400. Twelve is a crew, not a nuisance." },
+];
+
+const process = [
+	{ step: "Knit", body: "Combed cotton yarn is knitted into single jersey and fleece at a family mill in Majalaya, 30 km south of the studio.", meta: "240 to 330 gsm" },
+	{ step: "Dye and pre-shrink", body: "Reactive dyes in 10 colours, then a wash and tumble cycle that takes shrinkage under 3% before cutting.", meta: "Under 3% shrink" },
+	{ step: "Cut and sew", body: "Panels are cut in stacks and sewn in our ground-floor room: taped shoulders, twin-needle hems, rib collars.", meta: "Sewn in Cihapit" },
+	{ step: "Print", body: "Water-based DTG for full colour from one piece, or plastisol screen print in up to 4 colours from 24.", meta: "DTG or screen" },
+	{ step: "Cure", body: "Every print goes through the tunnel dryer at 160 C so the ink bonds to the cotton and survives 50 washes.", meta: "160 C, 90 seconds" },
+	{ step: "Check and fold", body: "Each piece is measured against the design, folded by hand and packed into a recycled mailer.", meta: "Folded by hand" },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={founder.src} imageAlt="Threadform co-founder Dimas sketching at the studio workbench">
+	<main id="main">
+		<section class="page-hero halftone ab-hero">
+			<div class="wrap page-hero__inner">
+				<Breadcrumbs crumbs={crumbs} />
+				<div class="ab-hero__grid">
+					<div class="ab-hero__copy">
+						<p class="eyebrow">Since {SITE.founded}, Cihapit, Bandung</p>
+						<h1>Printed by people, <span class="mark">not</span> warehouses</h1>
+						<p class="lead">Threadform is a print-on-demand streetwear studio of 14 people in a shophouse on Jl. Cihapit. Our cotton is knitted in Bandung; we sew, print, cure and fold every tee and hoodie for the person who designed it.</p>
+						<div class="ab-hero__ctas">
+							<a class="btn btn--primary btn--lg" href={href("/customize/")}><Icon name="cube" /> Design yours</a>
+							<a class="btn btn--lg" href="#visit"><Icon name="pin" /> Visit the studio</a>
+						</div>
+					</div>
+					<figure class="ab-hero__photo">
+						<Image src={founder} alt="Co-founder Dimas Arya Nugraha in a black tee sketching a print layout with a pencil at a wooden workbench" widths={[600, 900, 1300]} sizes="(min-width: 960px) 52vw, 100vw" loading="eager" fetchpriority="high" />
+						<figcaption>Dimas sketching a crew order at the layout bench</figcaption>
+					</figure>
+				</div>
+			</div>
+		</section>
+
+		<section class="ab-numbers section--orange" aria-label="Threadform in numbers">
+			<ul class="wrap ab-numbers__list">
+				{
+					numbers.map((item) => (
+						<li>
+							<span class="ab-numbers__value">{item.value}</span>
+							<span class="ab-numbers__label">{item.label}</span>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="section" aria-labelledby="story-title">
+			<div class="wrap ab-story">
+				<div class="ab-story__copy">
+					<p class="eyebrow">Our story</p>
+					<h2 id="story-title">One press, one garage, one skate crew</h2>
+					<div class="prose">
+						<p>Dimas Arya Nugraha spent six years pulling screens for other people's brands. Laras Kusumawardani ran the merch table for three Bandung bands and kept getting shirts that shrank a size after one wash. In 2019 they pooled their savings, bought a used four-colour press and set it up in a garage on Jl. Cihapit.</p>
+						<p>The first order was 60 tees for a Dago skate crew. The second came from the crew's cousin. Word travelled the way it does in Bandung, by people wearing the shirts.</p>
+						<p>Today Laras runs design and operations, Dimas runs the print floor, and the garage is a two-storey studio with a sewing room, a DTG line and a team of 14.</p>
+					</div>
+				</div>
+				<ol class="ab-timeline">
+					{
+						timeline.map((item) => (
+							<li>
+								<span class="ab-timeline__year">{item.year}</span>
+								<p>{item.text}</p>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="section section--ink" aria-labelledby="beliefs-title">
+			<div class="wrap ab-beliefs">
+				<div class="ab-beliefs__photo">
+					<Image src={hoodieStreet} alt="A person in a white printed hoodie and khaki trousers standing on a wide city pavement lined with towers" widths={[480, 800, 1000]} sizes="(min-width: 960px) 36vw, 90vw" loading="lazy" />
+				</div>
+				<div class="ab-beliefs__copy">
+					<div class="section-head">
+						<p class="eyebrow">What we believe</p>
+						<h2 id="beliefs-title">Four rules on the studio wall</h2>
+					</div>
+					<ul class="ab-beliefs__list">
+						{
+							beliefs.map((belief, index) => (
+								<li>
+									<span class="ab-beliefs__num" aria-hidden="true">0{index + 1}</span>
+									<Icon name={belief.icon} size={28} />
+									<h3>{belief.title}</h3>
+									<p>{belief.body}</p>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<section class="section" aria-labelledby="process-title">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="eyebrow">The process</p>
+						<h2 id="process-title">From yarn to your door, all within 30 km</h2>
+					</div>
+					<p class="lead">Six stages, most of them under our own roof. DTG orders take 3 to 5 working days from upload to dispatch; screen print takes 7 to 10.</p>
+				</div>
+				<ol class="ab-process">
+					{
+						process.map((item, index) => (
+							<li class="ab-process__step" data-reveal>
+								<span class="ab-process__num">{String(index + 1).padStart(2, "0")}</span>
+								<h3>{item.step}</h3>
+								<p>{item.body}</p>
+								<p class="ab-process__meta">{item.meta}</p>
+							</li>
+						))
+					}
+				</ol>
+				<div class="ab-gallery">
+					<figure class="ab-gallery__wide" data-reveal>
+						<Image src={studioWorkshop} alt="The sewing room with an industrial sewing machine, thread spools, order sheets and garments waiting on the bench" widths={[600, 900, 1300]} sizes="(min-width: 960px) 58vw, 100vw" loading="lazy" />
+						<figcaption>The ground-floor sewing room, where hems and neck labels are finished</figcaption>
+					</figure>
+					<figure data-reveal>
+						<Image src={heatPress} alt="A white tee loaded on the pallet of a manual screen press, with a small red heart printed on the chest" widths={[400, 700]} sizes="(min-width: 960px) 20vw, 50vw" loading="lazy" />
+						<figcaption>A one-colour chest print on the manual press</figcaption>
+					</figure>
+					<figure data-reveal>
+						<Image src={sewingDetail} alt="A sewing machine foot running a twin-needle hem along mint green cotton jersey" widths={[400, 700]} sizes="(min-width: 960px) 20vw, 50vw" loading="lazy" />
+						<figcaption>Twin-needle hems on every tee</figcaption>
+					</figure>
+				</div>
+			</div>
+		</section>
+
+		<section class="section ab-visit halftone" id="visit" aria-labelledby="visit-title">
+			<div class="wrap ab-visit__grid">
+				<div class="stack">
+					<p class="eyebrow">Studio visits</p>
+					<h2 id="visit-title">Come feel the cotton</h2>
+					<p class="lead">The swatch wall, the fitting rail and the print floor window are open to walk-ins. Bulk clients can book a 30 minute press check to see their first piece come off the dryer.</p>
+					<div class="ab-visit__ctas">
+						<a class="btn btn--ink btn--lg" href={`mailto:${SITE.email}?subject=Studio%20visit`}>Book a visit <Icon name="arrow-right" /></a>
+						<a class="link-arrow" href={href("/bulk-orders/")}>Planning a crew order <Icon name="arrow-right" size={18} /></a>
+					</div>
+				</div>
+				<div class="ab-visit__card card">
+					<div class="ab-visit__row">
+						<Icon name="pin" size={24} />
+						<div>
+							<h3>Address</h3>
+							<address>
+								{SITE.legalName}<br />
+								{SITE.address.streetAddress}<br />
+								{SITE.address.addressLocality} {SITE.address.postalCode}, {SITE.address.addressRegion}
+							</address>
+						</div>
+					</div>
+					<div class="ab-visit__row">
+						<Icon name="clock" size={24} />
+						<div>
+							<h3>Opening hours</h3>
+							<dl class="ab-visit__hours">
+								{
+									SITE.hours.map((hour) => (
+										<div>
+											<dt>{hour.days}</dt>
+											<dd>{hour.time}</dd>
+										</div>
+									))
+								}
+							</dl>
+						</div>
+					</div>
+					<div class="ab-visit__row">
+						<Icon name="info" size={24} />
+						<div>
+							<h3>Contact</h3>
+							<p><a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+							<p><a href={`tel:${SITE.telephone.replaceAll(" ", "")}`}>{SITE.telephone}</a></p>
+						</div>
+					</div>
+					<p class="ab-visit__tip">Five minutes on foot from Taman Cihapit. Street parking for motorbikes in front, cars on Jl. Cimanuk.</p>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	/* ---------- hero ---------- */
+
+	.ab-hero__grid {
+		display: grid;
+		gap: var(--s-6);
+		align-items: center;
+	}
+
+	@media (min-width: 960px) {
+		.ab-hero__grid {
+			grid-template-columns: 1fr 1.05fr;
+			gap: var(--s-8);
+		}
+	}
+
+	.ab-hero__copy {
+		display: grid;
+		gap: var(--s-5);
+		justify-items: start;
+	}
+
+	.ab-hero h1 {
+		font-size: clamp(2.1rem, 1.2rem + 4.2vw, 5.4rem);
+		text-transform: uppercase;
+		max-width: 12ch;
+		overflow-wrap: break-word;
+	}
+
+	.ab-hero__ctas {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	.ab-hero__photo {
+		position: relative;
+		margin: 0;
+	}
+
+	.ab-hero__photo img {
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		object-fit: cover;
+		border: var(--border);
+		border-radius: var(--r-3);
+		box-shadow: var(--shadow-3);
+	}
+
+	.ab-hero__photo figcaption {
+		position: absolute;
+		left: var(--s-4);
+		bottom: calc(-1 * var(--s-4));
+		max-width: calc(100% - 2 * var(--s-4));
+		padding: 0.45rem 0.9rem;
+		border: var(--border);
+		border-radius: var(--r-pill);
+		background: var(--orange);
+		font-weight: 700;
+		font-size: 0.9rem;
+		transform: rotate(-1.5deg);
+	}
+
+	@media (max-width: 959px) {
+		.ab-hero__photo img {
+			box-shadow: var(--shadow-2);
+		}
+	}
+
+	/* ---------- numbers ---------- */
+
+	.ab-numbers {
+		border-bottom: var(--border);
+	}
+
+	.ab-numbers__list {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	@media (min-width: 900px) {
+		.ab-numbers__list {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	.ab-numbers__list li {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding: var(--s-6) var(--s-4);
+		border-left: var(--border);
+	}
+
+	.ab-numbers__list li:nth-child(odd) {
+		border-left: 0;
+		padding-left: 0;
+	}
+
+	@media (max-width: 899px) {
+		.ab-numbers__list li:nth-child(-n + 2) {
+			border-bottom: var(--border);
+		}
+	}
+
+	@media (min-width: 900px) {
+		.ab-numbers__list li:nth-child(3) {
+			border-left: var(--border);
+			padding-left: var(--s-4);
+		}
+	}
+
+	.ab-numbers__value {
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: clamp(2rem, 1.2rem + 3.4vw, 4.4rem);
+		line-height: 0.9;
+		letter-spacing: -0.06em;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.ab-numbers__label {
+		font-weight: 700;
+		max-width: 18ch;
+	}
+
+	/* ---------- story ---------- */
+
+	.ab-story {
+		display: grid;
+		gap: var(--s-7);
+	}
+
+	@media (min-width: 960px) {
+		.ab-story {
+			grid-template-columns: 1.15fr 1fr;
+			gap: var(--s-9);
+			align-items: start;
+		}
+	}
+
+	.ab-story__copy {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.ab-story__copy h2 {
+		max-width: 14ch;
+	}
+
+	.ab-timeline {
+		list-style: none;
+		position: relative;
+		display: grid;
+		gap: var(--s-5);
+		padding-left: var(--s-6);
+	}
+
+	.ab-timeline::before {
+		content: "";
+		position: absolute;
+		left: 9px;
+		top: 6px;
+		bottom: 6px;
+		width: 2px;
+		background: var(--ink);
+	}
+
+	.ab-timeline li {
+		position: relative;
+		display: grid;
+		gap: var(--s-1);
+	}
+
+	.ab-timeline li::before {
+		content: "";
+		position: absolute;
+		left: calc(-1 * var(--s-6) + 1px);
+		top: 0.35em;
+		width: 18px;
+		height: 18px;
+		border: var(--border);
+		background: var(--paper);
+		transform: rotate(45deg);
+	}
+
+	.ab-timeline li:last-child::before {
+		background: var(--orange);
+	}
+
+	.ab-timeline__year {
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: var(--step-2);
+		letter-spacing: -0.03em;
+	}
+
+	/* ---------- beliefs ---------- */
+
+	.ab-beliefs {
+		display: grid;
+		gap: var(--s-7);
+	}
+
+	@media (min-width: 960px) {
+		.ab-beliefs {
+			grid-template-columns: 0.75fr 1.25fr;
+			gap: var(--s-8);
+			align-items: start;
+		}
+
+		.ab-beliefs__photo {
+			position: sticky;
+			top: 100px;
+		}
+	}
+
+	.ab-beliefs__photo img {
+		width: 100%;
+		aspect-ratio: 3 / 4;
+		object-fit: cover;
+		border: 2px solid var(--paper);
+		border-radius: var(--r-3);
+		box-shadow: 10px 10px 0 var(--orange);
+	}
+
+	@media (max-width: 959px) {
+		.ab-beliefs__photo img {
+			aspect-ratio: 4 / 3;
+			object-position: 50% 45%;
+		}
+	}
+
+	.ab-beliefs .section-head {
+		margin-bottom: var(--s-6);
+	}
+
+	.ab-beliefs__list {
+		list-style: none;
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	@media (min-width: 640px) {
+		.ab-beliefs__list {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.ab-beliefs__list li {
+		position: relative;
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		padding: var(--s-5);
+		border: 2px solid var(--paper);
+		border-radius: var(--r-2);
+	}
+
+	.ab-beliefs__list li :global(svg) {
+		color: var(--orange);
+	}
+
+	.ab-beliefs__list h3 {
+		font-size: var(--step-1);
+	}
+
+	.ab-beliefs__list p {
+		color: #cfcdc6;
+	}
+
+	.ab-beliefs__num {
+		position: absolute;
+		top: var(--s-4);
+		right: var(--s-4);
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: var(--step-2);
+		color: transparent;
+		-webkit-text-stroke: 1.5px var(--paper);
+	}
+
+	/* ---------- process ---------- */
+
+	.ab-process {
+		list-style: none;
+		display: grid;
+		gap: 0;
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--white);
+		box-shadow: var(--shadow-2);
+		overflow: hidden;
+	}
+
+	@media (min-width: 700px) {
+		.ab-process {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.ab-process {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+
+	.ab-process__step {
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		padding: var(--s-5);
+		border-bottom: var(--border);
+		margin: 0 -2px -2px 0;
+		border-right: var(--border);
+	}
+
+	.ab-process__num {
+		display: inline-grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border: var(--border);
+		border-radius: 50%;
+		background: var(--orange);
+		font-family: var(--font-display);
+		font-weight: 800;
+	}
+
+	.ab-process__step h3 {
+		text-transform: uppercase;
+	}
+
+	.ab-process__meta {
+		font-family: var(--font-display);
+		font-size: 0.82rem;
+		font-weight: 700;
+		color: var(--orange-ink);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+
+	.ab-gallery {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-4);
+		margin-top: var(--s-7);
+	}
+
+	.ab-gallery figure {
+		margin: 0;
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+	}
+
+	.ab-gallery__wide {
+		grid-column: 1 / -1;
+	}
+
+	@media (min-width: 960px) {
+		.ab-gallery {
+			grid-template-columns: 1.6fr 0.7fr 0.7fr;
+			gap: var(--s-5);
+		}
+
+		.ab-gallery__wide {
+			grid-column: auto;
+		}
+	}
+
+	.ab-gallery img {
+		width: 100%;
+		aspect-ratio: 3 / 4;
+		object-fit: cover;
+		border: var(--border);
+		border-radius: var(--r-2);
+	}
+
+	.ab-gallery__wide img {
+		aspect-ratio: 3 / 2;
+	}
+
+	@media (min-width: 960px) {
+		.ab-gallery img,
+		.ab-gallery__wide img {
+			height: 440px;
+			aspect-ratio: auto;
+		}
+	}
+
+	.ab-gallery figcaption {
+		font-size: 0.9rem;
+		font-weight: 600;
+		color: var(--muted);
+	}
+
+	/* ---------- visit ---------- */
+
+	.ab-visit {
+		border-top: var(--border);
+		background-color: var(--paper-2);
+	}
+
+	.ab-visit__grid {
+		display: grid;
+		gap: var(--s-7);
+		align-items: start;
+	}
+
+	@media (min-width: 960px) {
+		.ab-visit__grid {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--s-8);
+		}
+	}
+
+	.ab-visit__ctas {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-5);
+		padding-top: var(--s-3);
+	}
+
+	.ab-visit__card {
+		display: grid;
+		gap: var(--s-5);
+		padding: clamp(1.25rem, 1rem + 1.5vw, 2.25rem);
+		box-shadow: var(--shadow-3);
+	}
+
+	.ab-visit__row {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-4);
+		padding-bottom: var(--s-5);
+		border-bottom: var(--border);
+	}
+
+	.ab-visit__row :global(svg) {
+		color: var(--orange-ink);
+		margin-top: 0.1em;
+	}
+
+	.ab-visit__row h3 {
+		font-size: var(--step-1);
+		margin-bottom: var(--s-2);
+	}
+
+	.ab-visit__row address {
+		font-style: normal;
+	}
+
+	.ab-visit__row a {
+		display: inline-block;
+		padding-block: 0.55rem;
+		font-weight: 700;
+		overflow-wrap: anywhere;
+	}
+
+	.ab-visit__hours {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+	}
+
+	.ab-visit__hours div {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0 var(--s-4);
+	}
+
+	.ab-visit__hours dt {
+		font-weight: 700;
+	}
+
+	.ab-visit__hours dd {
+		margin: 0;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.ab-visit__tip {
+		color: var(--muted);
+	}
+</style>

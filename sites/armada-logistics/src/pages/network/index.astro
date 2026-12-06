@@ -1,0 +1,634 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import CtaBand from "../../components/CtaBand.astro";
+import Icon from "../../components/Icon.astro";
+import PageHero from "../../components/PageHero.astro";
+import RouteNetwork from "../../components/RouteNetwork.astro";
+import { hubAddress, HUB_BY_CODE, HUBS } from "../../data/hubs";
+import { CITIES, CITY_BY_ID, LANES, roadKm, TRUCK_LANES, truckDays } from "../../data/network";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { daysLabel } from "../../lib/pricing";
+import { hubNodes } from "../../lib/schema";
+
+const path = "/network/";
+const title = "Hubs, lanes and transit times";
+const description =
+	"Armada's six hubs in Jakarta, Surabaya, Makassar, Medan, Balikpapan and Jayapura: addresses, hours, services, and transit times on all 15 sea lanes.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Network", path },
+];
+
+const sailings = LANES.reduce((total, lane) => total + lane.sailingsPerWeek, 0);
+const hubCity = (code: string) => CITIES.find((city) => city.hub === code && city.name === HUB_BY_CODE[code as keyof typeof HUB_BY_CODE].city);
+const lanesFor = (code: string) =>
+	LANES.filter((lane) => lane.a === code || lane.b === code)
+		.map((lane) => {
+			const other = lane.a === code ? lane.b : lane.a;
+			return { other, lane };
+		})
+		.sort((x, y) => x.lane.seaDays[0] - y.lane.seaDays[0]);
+
+const truckRows = TRUCK_LANES.map(({ from, to }) => {
+	const a = CITY_BY_ID[from]!;
+	const b = CITY_BY_ID[to]!;
+	const km = roadKm(a, b);
+	return { a, b, km, ftl: truckDays(km, "truck-ftl"), ltl: truckDays(km, "truck-ltl") };
+});
+
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		HUBS.map((item) => ({ name: item.name, path: `/network/#hub-${item.code.toLowerCase()}` })),
+		"Armada Logistics hubs",
+	),
+	...hubNodes(),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<PageHero
+			crumbs={crumbs}
+			kicker="Network"
+			code="NET-06"
+			title="Six hubs, fifteen sea lanes"
+			lede={`Every hub pair is joined by sea, ${sailings} sailings a week in total, with air desks at six airports and trucks along Java. Tap a hub to see its address, hours, services and lanes.`}
+		/>
+
+		<section class="netmap grid-bg" aria-labelledby="map-title">
+			<div class="wrap netmap-grid">
+				<div class="netmap-main">
+					<div class="netmap-bar">
+						<h2 id="map-title" class="mono">Interactive network map</h2>
+						<div class="legend mono" aria-hidden="true">
+							<span><i class="lg lg--sea"></i>Sea lane</span>
+							<span><i class="lg lg--air"></i>Air route</span>
+						</div>
+					</div>
+					<RouteNetwork label="Interactive map of Armada hubs. Choose a hub to see its details." interactive vessels={false} class="net-svg" />
+					<div class="hub-tabs" role="group" aria-label="Choose a hub">
+						{
+							HUBS.map((item, index) => (
+								<button type="button" class="hub-tab" data-select-hub={item.code} aria-pressed={index === 0 ? "true" : "false"} aria-controls={`hub-${item.code.toLowerCase()}`}>
+									<span class="mono">{item.code}</span>
+									<span>{item.city}</span>
+								</button>
+							))
+						}
+					</div>
+				</div>
+
+				<div class="hub-panels">
+					{
+						HUBS.map((item, index) => {
+							const city = hubCity(item.code);
+							return (
+								<article class="hub-panel" id={`hub-${item.code.toLowerCase()}`} data-hub-panel={item.code} hidden={index !== 0} aria-labelledby={`hub-${item.code}-title`} tabindex="-1">
+									<div class="hp-col">
+										<header class="hp-head">
+											<span class="hp-code mono">{item.code}</span>
+											<div>
+												<h3 id={`hub-${item.code}-title`}>{item.name}</h3>
+												<p class="hp-port">
+													{item.port}, {item.airport}
+												</p>
+											</div>
+										</header>
+										<p class="hp-note">{item.note}</p>
+										<dl class="hp-list">
+											<div>
+												<dt><Icon name="pin" size={16} /> Address</dt>
+												<dd>{hubAddress(item)}</dd>
+											</div>
+											<div>
+												<dt><Icon name="clock" size={16} /> Hours</dt>
+												<dd>{item.hours}</dd>
+											</div>
+											<div>
+												<dt><Icon name="phone" size={16} /> Hub desk</dt>
+												<dd>
+													<a href={`tel:${item.telephone.replace(/\s/g, "")}`} class="mono">{item.telephone}</a>
+													<br />
+													<a href={`mailto:${item.email}`}>{item.email}</a>
+												</dd>
+											</div>
+											<div>
+												<dt><Icon name="users" size={16} /> Hub manager</dt>
+												<dd>{item.manager}</dd>
+											</div>
+										</dl>
+									</div>
+									<div class="hp-col">
+										<h4 class="hp-h">Services</h4>
+										<ul class="hp-services">
+											{item.services.map((name) => (
+												<li>
+													<Icon name="check" size={16} /> {name}
+												</li>
+											))}
+										</ul>
+										<h4 class="hp-h">Facilities</h4>
+										<dl class="hp-facts">
+											{item.facilities.map((fact) => (
+												<div>
+													<dt>{fact.label}</dt>
+													<dd class="mono">{fact.value}</dd>
+												</div>
+											))}
+										</dl>
+									</div>
+									<div class="hp-col">
+										<h4 class="hp-h">Sea lanes from {item.city}</h4>
+										<ul class="hp-lanes">
+											{lanesFor(item.code).map(({ other, lane }) => (
+												<li>
+													<span class="mono">
+														{item.code} <span class="hp-to">to</span> {other}
+													</span>
+													<span>{HUB_BY_CODE[other].city}</span>
+													<span class="mono hp-days">{daysLabel(lane.seaDays)}</span>
+												</li>
+											))}
+										</ul>
+										{city && (
+											<a class="btn btn--signal btn--block hp-cta" href={href(`/quote/?from=${city.id}`)}>
+												Quote from {item.city} <Icon name="arrow-right" size={18} />
+											</a>
+										)}
+									</div>
+								</article>
+							);
+						})
+					}
+				</div>
+			</div>
+		</section>
+
+		<section class="section section--white" aria-labelledby="lanes-title">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="kicker">Lanes</p>
+						<h2 id="lanes-title">Transit times on every lane</h2>
+					</div>
+					<p>Sea transit is port to port from vessel departure to arrival; air is airport to airport. Both are the same in either direction.</p>
+				</div>
+				<div class="lane-filter" role="group" aria-label="Filter lanes by hub">
+					<button type="button" class="filter" data-filter="all" aria-pressed="true">All hubs</button>
+					{
+						HUBS.map((item) => (
+							<button type="button" class="filter" data-filter={item.code} aria-pressed="false">
+								{item.city}
+							</button>
+						))
+					}
+				</div>
+				<p class="lane-count mono" aria-live="polite" data-lane-count>{LANES.length} lanes</p>
+				<div class="table-wrap">
+					<table class="data-table">
+						<caption>Sea and air transit between Armada hubs, rates valid December 2026 to March 2027</caption>
+						<thead>
+							<tr>
+								<th scope="col">Lane</th>
+								<th scope="col">Sea, port to port</th>
+								<th scope="col">Sailings a week</th>
+								<th scope="col">Routing</th>
+								<th scope="col">Air, airport to airport</th>
+							</tr>
+						</thead>
+						<tbody>
+							{
+								LANES.map((lane) => (
+									<tr data-lane={`${lane.a} ${lane.b}`}>
+										<th scope="row">
+											<span class="mono lane-codes">
+												{lane.a} <span class="hp-to">to</span> {lane.b}
+											</span>
+											<span class="lane-cities">
+												{HUB_BY_CODE[lane.a].city} and {HUB_BY_CODE[lane.b].city}
+											</span>
+										</th>
+										<td class="num">{daysLabel(lane.seaDays)}</td>
+										<td class="num">{lane.sailingsPerWeek}</td>
+										<td>{lane.via ? `Transhipment at ${HUB_BY_CODE[lane.via].city}` : "Direct"}</td>
+										<td class="num">{daysLabel(lane.airDays)}</td>
+									</tr>
+								))
+							}
+						</tbody>
+					</table>
+				</div>
+
+				<h3 class="truck-title">Trucking lanes along Java and to Bali</h3>
+				<div class="table-wrap">
+					<table class="data-table">
+						<caption>Door to door road transit, full truck (FTL) and shared (LTL)</caption>
+						<thead>
+							<tr>
+								<th scope="col">Route</th>
+								<th scope="col">Road distance</th>
+								<th scope="col">FTL</th>
+								<th scope="col">LTL</th>
+							</tr>
+						</thead>
+						<tbody>
+							{
+								truckRows.map((row) => (
+									<tr>
+										<th scope="row">
+											{row.a.name} to {row.b.name}
+										</th>
+										<td class="num">{row.km.toLocaleString("en-US")} km</td>
+										<td class="num">{daysLabel(row.ftl)}</td>
+										<td class="num">{daysLabel(row.ltl)}</td>
+									</tr>
+								))
+							}
+						</tbody>
+					</table>
+				</div>
+				<p class="table-note">Trucks to Denpasar cross on the Ketapang to Gilimanuk ferry, which adds a day. LTL includes a consolidation day at the hub.</p>
+			</div>
+		</section>
+
+		<CtaBand title="Know your lane? Price it now" body={`Pick any two of the ${CITIES.length} cities in the quote tool and see the rate, surcharges, PPN and transit for each mode.`} />
+	</main>
+</BaseLayout>
+
+<script>
+	const panels = Array.from(document.querySelectorAll<HTMLElement>("[data-hub-panel]"));
+	const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-select-hub]"));
+	const svgHubs = Array.from(document.querySelectorAll<SVGGElement>(".net-svg .hub"));
+	const lanes = Array.from(document.querySelectorAll<SVGGElement>(".net-svg [data-lane]"));
+
+	function select(code: string, focusPanel = false): void {
+		for (const panel of panels) panel.hidden = panel.dataset.hubPanel !== code;
+		for (const tab of tabs) tab.setAttribute("aria-pressed", String(tab.dataset.selectHub === code));
+		for (const hub of svgHubs) hub.setAttribute("aria-pressed", String(hub.dataset.hub === code));
+		for (const lane of lanes) lane.classList.toggle("is-dim", !(lane.dataset.hubs ?? "").split(" ").includes(code));
+		const panel = panels.find((item) => item.dataset.hubPanel === code);
+		if (focusPanel && panel) {
+			panel.focus({ preventScroll: window.matchMedia("(min-width: 1000px)").matches });
+		}
+	}
+
+	for (const tab of tabs) tab.addEventListener("click", () => select(tab.dataset.selectHub!));
+	for (const hub of svgHubs) {
+		hub.addEventListener("click", () => select(hub.dataset.hub!, true));
+		hub.addEventListener("keydown", (event) => {
+			if (event.key === "Enter" || event.key === " ") {
+				event.preventDefault();
+				select(hub.dataset.hub!, true);
+			}
+		});
+	}
+	const fromHash = /^#hub-([a-z]{3})$/.exec(location.hash);
+	select(fromHash ? fromHash[1]!.toUpperCase() : "JKT");
+	if (fromHash) document.getElementById(`hub-${fromHash[1]}`)?.scrollIntoView({ block: "center" });
+
+	const filters = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-filter]"));
+	const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>("tr[data-lane]"));
+	const count = document.querySelector<HTMLElement>("[data-lane-count]");
+	for (const filter of filters) {
+		filter.addEventListener("click", () => {
+			const code = filter.dataset.filter!;
+			for (const other of filters) other.setAttribute("aria-pressed", String(other === filter));
+			let shown = 0;
+			for (const row of rows) {
+				const visible = code === "all" || row.dataset.lane!.split(" ").includes(code);
+				row.hidden = !visible;
+				if (visible) shown += 1;
+			}
+			if (count) count.textContent = code === "all" ? `${shown} lanes` : `${shown} lanes touch ${filter.textContent?.trim()}`;
+		});
+	}
+</script>
+
+<style>
+	.netmap {
+		padding-block: var(--s-6) var(--s-8);
+		color: var(--steel-200);
+		border-top: 1px solid rgb(169 184 199 / 0.14);
+	}
+	.netmap-grid {
+		display: grid;
+		gap: var(--s-6);
+		align-items: start;
+	}
+	.netmap-main {
+		min-width: 0;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.netmap-bar {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+	.netmap-bar h2 {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--orange-500);
+		font-stretch: 100%;
+	}
+	.legend {
+		display: flex;
+		gap: var(--s-4);
+		font-size: var(--step--2);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--steel-300);
+	}
+	.legend span {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.lg {
+		display: inline-block;
+		width: 18px;
+		height: 2px;
+		background: var(--orange-500);
+	}
+	.lg--air {
+		background: repeating-linear-gradient(90deg, var(--steel-300) 0 2px, transparent 2px 6px);
+	}
+	.hub-tabs {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-2);
+	}
+	.hub-tab {
+		display: grid;
+		gap: 2px;
+		justify-items: start;
+		min-height: 3.25rem;
+		padding: var(--s-2) var(--s-3);
+		border: 1px solid rgb(169 184 199 / 0.25);
+		border-radius: var(--r-sm);
+		background: transparent;
+		color: var(--white);
+		text-align: left;
+		font-weight: 600;
+		font-size: var(--step--1);
+		transition:
+			border-color var(--d-fast) var(--ease-out),
+			background-color var(--d-fast) var(--ease-out);
+	}
+	.hub-tab .mono {
+		color: var(--orange-500);
+		font-size: var(--step--2);
+	}
+	.hub-tab:hover {
+		border-color: var(--steel-300);
+	}
+	.hub-tab[aria-pressed="true"] {
+		background: var(--orange-500);
+		border-color: var(--orange-500);
+		color: var(--navy-900);
+	}
+	.hub-tab[aria-pressed="true"] .mono {
+		color: var(--navy-900);
+	}
+	@media (min-width: 760px) {
+		.hub-tabs {
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+		}
+	}
+	.hp-col {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+		min-width: 0;
+	}
+	.hp-cta {
+		margin-top: var(--s-2);
+	}
+	@media (min-width: 760px) {
+		.hub-panel {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-5) var(--s-6);
+		}
+		.hub-panel .hp-col:first-child {
+			grid-row: span 2;
+		}
+	}
+	@media (min-width: 1100px) {
+		.hub-panel {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			padding: var(--s-6);
+		}
+		.hub-panel .hp-col:first-child {
+			grid-row: auto;
+		}
+		.hub-panel .hp-col + .hp-col {
+			padding-left: var(--s-6);
+			border-left: 1px solid var(--line);
+		}
+	}
+	.hub-panel {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		background: var(--white);
+		color: var(--text);
+		border-radius: var(--r-md);
+		border-top: 4px solid var(--orange-500);
+		box-shadow: var(--e-3);
+		animation: toast-in var(--d-slow) var(--ease-out);
+	}
+	.hub-panel:focus {
+		outline: none;
+	}
+	.hub-panel:focus-visible {
+		outline: 3px solid var(--focus);
+	}
+	.hp-head {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-3);
+		align-items: center;
+	}
+	.hp-code {
+		display: grid;
+		place-items: center;
+		width: 3.5rem;
+		height: 3.5rem;
+		border-radius: var(--r-sm);
+		background: var(--navy-900);
+		color: var(--orange-500);
+		font-weight: 700;
+		font-size: var(--step-1);
+	}
+	.hp-head h3 {
+		font-size: var(--step-2);
+		font-stretch: var(--condensed);
+	}
+	.hp-port {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.hp-note {
+		color: var(--text-2);
+		font-size: var(--step--1);
+	}
+	.hp-list {
+		margin: 0;
+		display: grid;
+		gap: var(--s-3);
+		font-size: var(--step--1);
+	}
+	.hp-list dt {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-family: var(--mono);
+		font-size: var(--step--2);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--muted);
+	}
+	.hp-list dt :global(.icon) {
+		color: var(--orange-700);
+	}
+	.hp-list dd {
+		margin: 2px 0 0;
+		font-weight: 520;
+	}
+	.hp-list a {
+		display: inline-flex;
+		min-height: 1.75rem;
+		align-items: center;
+	}
+	.hp-h {
+		font-family: var(--mono);
+		font-size: var(--step--2);
+		font-weight: 600;
+		font-stretch: 100%;
+		text-transform: uppercase;
+		letter-spacing: 0.1em;
+		color: var(--orange-700);
+	}
+	.hp-services {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-1);
+		font-size: var(--step--1);
+	}
+	.hp-services li {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+	}
+	.hp-services :global(.icon) {
+		color: var(--green-700);
+		flex-shrink: 0;
+		margin-top: 3px;
+	}
+	.hp-facts {
+		margin: 0;
+		display: grid;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+	}
+	.hp-facts div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+	.hp-facts dt {
+		color: var(--text-2);
+	}
+	.hp-facts dd {
+		margin: 0;
+		font-weight: 600;
+		text-align: right;
+	}
+	.hp-lanes {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		font-size: var(--step--1);
+	}
+	.hp-lanes li {
+		display: grid;
+		grid-template-columns: 6.5rem 1fr auto;
+		gap: var(--s-2);
+		padding: var(--s-1) 0;
+		border-bottom: 1px dashed var(--line);
+	}
+	.hp-to {
+		color: var(--orange-700);
+	}
+	.hp-days {
+		font-weight: 600;
+	}
+
+	.lane-filter {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-bottom: var(--s-3);
+	}
+	.filter {
+		min-height: 2.75rem;
+		padding: 0 var(--s-4);
+		border: 1.5px solid var(--steel-200);
+		border-radius: var(--r-pill);
+		background: var(--white);
+		font-weight: 600;
+		font-size: var(--step--1);
+		transition:
+			border-color var(--d-fast) var(--ease-out),
+			background-color var(--d-fast) var(--ease-out);
+	}
+	.filter:hover {
+		border-color: var(--navy-900);
+	}
+	.filter[aria-pressed="true"] {
+		background: var(--navy-900);
+		border-color: var(--navy-900);
+		color: var(--white);
+	}
+	.filter:active {
+		transform: scale(0.97);
+	}
+	.lane-count {
+		font-size: var(--step--2);
+		color: var(--muted);
+		margin-bottom: var(--s-3);
+	}
+	.lane-codes {
+		display: block;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+	.lane-cities {
+		display: block;
+		font-weight: 400;
+		color: var(--muted);
+		font-size: var(--step--2);
+	}
+	.truck-title {
+		margin: var(--s-7) 0 var(--s-4);
+		font-size: var(--step-2);
+		font-stretch: var(--condensed);
+	}
+	.table-note {
+		margin-top: var(--s-3);
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.stack {
+		display: grid;
+		gap: var(--s-3);
+	}
+</style>

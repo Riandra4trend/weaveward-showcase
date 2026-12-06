@@ -1,0 +1,711 @@
+---
+import { formatRupiah, href, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import { SITE } from "../data/site";
+import { UNIT_TYPES, priceFrom } from "../data/units";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { KPR_DEFAULTS, simulateKpr } from "../lib/finance";
+
+const path = "/calculator/";
+const title = "KPR Mortgage Calculator";
+const description =
+	"Simulate a KPR for an Arunika residence: price, down payment, tenor of 5 to 25 years, fixed then floating rate, with monthly instalment and amortisation table.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "KPR calculator", path },
+];
+const initial = simulateKpr(KPR_DEFAULTS);
+const presets = UNIT_TYPES.map((type) => ({ label: `${type.name} from`, price: priceFrom(type.code) }));
+
+const jsonLd = [
+	webPageNode({ path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId(path, "calculator") }),
+	{
+		"@type": "WebApplication",
+		"@id": nodeId(path, "calculator"),
+		name: "Arunika KPR simulator",
+		applicationCategory: "FinanceApplication",
+		operatingSystem: "Any",
+		browserRequirements: "Requires JavaScript",
+		description: "Estimates a fixed-then-floating KPR instalment, total interest and the yearly balance for a residence at Arunika.",
+		offers: { "@type": "Offer", price: "0", priceCurrency: "IDR" },
+		provider: { "@id": nodeId("/", "organization") },
+	},
+];
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={jsonLd}>
+	<main id="main">
+		<header class="page-head">
+			<div class="container page-head-grid">
+				<div>
+					<Breadcrumbs crumbs={crumbs} />
+					<h1>What a KPR could cost each month</h1>
+					<p class="lede">
+						Set the price, down payment and tenor. Most Indonesian banks fix the rate for the first one to five years, then float it; the instalment is recalculated once when the fixed period ends.
+					</p>
+				</div>
+				<div class="honest">
+					<Icon name="info" size={20} />
+					<p>
+						<strong>An estimate, not an offer.</strong> Bank rates, fees, insurance and approval vary and floating rates change over time. Ask your bank for an official simulation before you commit. {SITE.name} does not provide loans.
+					</p>
+				</div>
+			</div>
+		</header>
+
+		<section class="container calc" aria-label="KPR simulator">
+			<form class="calc-form" data-kpr-form>
+				<div class="calc-field">
+					<div class="calc-label-row">
+						<label for="kpr-price">Property price</label>
+						<output class="calc-value num" for="kpr-price" data-out="price">{formatRupiah(KPR_DEFAULTS.price)}</output>
+					</div>
+					<input class="input num" id="kpr-price-text" name="priceText" inputmode="numeric" aria-label="Property price in rupiah" value={KPR_DEFAULTS.price.toLocaleString("id-ID")} data-price-text />
+					<input class="range" id="kpr-price" name="price" type="range" min="1000000000" max="12000000000" step="10000000" value={KPR_DEFAULTS.price} />
+					<div class="presets" role="group" aria-label="Start from a residence type">
+						{
+							presets.map((preset) => (
+								<button class="chip chip-sm" type="button" data-preset={preset.price}>
+									{preset.label} <span class="num">{(preset.price / 1_000_000_000).toLocaleString("id-ID", { maximumFractionDigits: 2 })} M</span>
+								</button>
+							))
+						}
+					</div>
+				</div>
+
+				<div class="calc-field">
+					<div class="calc-label-row">
+						<label for="kpr-dp">Down payment</label>
+						<output class="calc-value num" for="kpr-dp" data-out="dp">{KPR_DEFAULTS.downPaymentPercent}%</output>
+					</div>
+					<input class="range" id="kpr-dp" name="dp" type="range" min="10" max="70" step="5" value={KPR_DEFAULTS.downPaymentPercent} />
+					<p class="field-hint num" data-out="dpAmount">{formatRupiah(initial.downPayment)} paid to us over 6 months; banks usually ask for at least 10 to 20 percent</p>
+				</div>
+
+				<div class="calc-field">
+					<div class="calc-label-row">
+						<label for="kpr-tenor">Tenor</label>
+						<output class="calc-value num" for="kpr-tenor" data-out="tenor">{KPR_DEFAULTS.tenorYears} years</output>
+					</div>
+					<input class="range" id="kpr-tenor" name="tenor" type="range" min="5" max="25" step="1" value={KPR_DEFAULTS.tenorYears} />
+					<div class="range-scale num"><span>5 years</span><span>25 years</span></div>
+				</div>
+
+				<div class="calc-split">
+					<div class="field">
+						<label for="kpr-fixed">Fixed rate, % a year</label>
+						<input class="input num" id="kpr-fixed" name="fixedRate" type="number" min="0" max="20" step="0.05" value={KPR_DEFAULTS.fixedRate} />
+					</div>
+					<div class="field">
+						<label for="kpr-fixed-years">Fixed for</label>
+						<select class="select" id="kpr-fixed-years" name="fixedYears">
+							{[1, 2, 3, 5].map((years) => <option value={years} selected={years === KPR_DEFAULTS.fixedYears}>{years} {years === 1 ? "year" : "years"}</option>)}
+						</select>
+					</div>
+					<div class="field">
+						<label for="kpr-float">Floating rate after, % a year</label>
+						<input class="input num" id="kpr-float" name="floatingRate" type="number" min="0" max="25" step="0.05" value={KPR_DEFAULTS.floatingRate} />
+					</div>
+				</div>
+				<p class="field-error" data-calc-error hidden><Icon name="alert" size={16} /><span></span></p>
+				<button class="btn btn-ghost btn-sm reset" type="button" data-kpr-reset><Icon name="reset" size={16} /> Reset to example</button>
+			</form>
+
+			<div class="calc-out" aria-live="polite">
+				<div class="out-hero on-night">
+					<div class="out-main">
+						<p class="label">Monthly, fixed period</p>
+						<p class="out-big num" data-res="fixedMonthly">{formatRupiah(Math.round(initial.fixedMonthly))}</p>
+						<p class="muted num" data-res="fixedNote">Years 1 to {KPR_DEFAULTS.fixedYears} at {KPR_DEFAULTS.fixedRate}%</p>
+					</div>
+					<div class="out-side">
+						<p class="label">Monthly, floating period</p>
+						<p class="out-mid num" data-res="floatingMonthly">{formatRupiah(Math.round(initial.floatingMonthly))}</p>
+						<p class="muted num" data-res="floatingNote">From year {KPR_DEFAULTS.fixedYears + 1} at {KPR_DEFAULTS.floatingRate}%, if the rate stays there</p>
+					</div>
+				</div>
+				<dl class="out-stats">
+					<div><dt>Loan amount</dt><dd class="num" data-res="loan">{formatRupiah(initial.loan)}</dd></div>
+					<div><dt>Total interest</dt><dd class="num" data-res="interest">{formatRupiah(Math.round(initial.totalInterest))}</dd></div>
+					<div><dt>Total repaid to the bank</dt><dd class="num" data-res="total">{formatRupiah(Math.round(initial.totalPaid))}</dd></div>
+					<div><dt>Suggested income</dt><dd class="num" data-res="income">{formatRupiah(Math.round(initial.floatingMonthly / 0.35))}</dd></div>
+				</dl>
+				<p class="income-note muted">Suggested income assumes the instalment stays under 35 percent of monthly household income, a common bank guideline.</p>
+
+				<figure class="chart-wrap">
+					<figcaption>
+						<span class="chart-title">Balance and yearly payments</span>
+						<span class="chart-legend">
+							<span><i class="key key-principal"></i>Principal</span>
+							<span><i class="key key-interest"></i>Interest</span>
+							<span><i class="key key-balance"></i>Remaining balance</span>
+						</span>
+					</figcaption>
+					<svg class="chart" viewBox="0 0 720 300" role="img" aria-label="Amortisation chart" data-chart></svg>
+				</figure>
+
+				<details class="table-wrap" data-table-wrap>
+					<summary>
+						<span>Amortisation table, year by year</span>
+						<Icon name="chevronDown" size={18} />
+					</summary>
+					<div class="table-scroll">
+						<table class="amort">
+							<thead>
+								<tr>
+									<th scope="col">Year</th>
+									<th scope="col">Rate</th>
+									<th scope="col">Monthly</th>
+									<th scope="col">Principal</th>
+									<th scope="col">Interest</th>
+									<th scope="col">Balance</th>
+								</tr>
+							</thead>
+							<tbody data-table></tbody>
+						</table>
+					</div>
+				</details>
+
+				<div class="out-ctas">
+					<a class="btn" href={href("/availability/")} data-find-link>Find residences under this price <Icon name="arrowRight" size={18} /></a>
+					<a class="text-link" href={href("/faq/#kpr")}>How KPR inden works <Icon name="arrowRight" size={16} /></a>
+				</div>
+			</div>
+		</section>
+
+		<section class="section steps" aria-labelledby="steps-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">How it works</p>
+						<h2 id="steps-title">KPR inden in four steps</h2>
+					</div>
+					<p>A KPR inden finances a home that is still being built. The bank pays us in stages as the structure rises, and your instalments to the bank start once the loan agreement is signed.</p>
+				</div>
+				<ol class="step-list">
+					<li><span class="num">01</span><h3>Down payment</h3><p>Pay at least 20 percent to us, split over 6 months after the booking fee.</p></li>
+					<li><span class="num">02</span><h3>Bank approval</h3><p>Apply to a bank that has a cooperation agreement for the project; approval takes about 2 to 3 weeks.</p></li>
+					<li><span class="num">03</span><h3>Loan agreement</h3><p>Sign the credit agreement and the PPJB before a notary; the fixed-rate period starts here.</p></li>
+					<li><span class="num">04</span><h3>Staged release</h3><p>The bank releases the loan as milestones are certified, with the developer's buyback guarantee until handover.</p></li>
+				</ol>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import { formatRupiah, href } from "@showcase/seo";
+	import { KPR_DEFAULTS, type KprInput, simulateKpr } from "../lib/finance";
+
+	const form = document.querySelector<HTMLFormElement>("[data-kpr-form]")!;
+	const el = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+	const price = el("price");
+	const priceText = el("priceText");
+	const dp = el("dp");
+	const tenor = el("tenor");
+	const fixedRate = el("fixedRate");
+	const fixedYears = form.elements.namedItem("fixedYears") as HTMLSelectElement;
+	const floatingRate = el("floatingRate");
+	const error = form.querySelector<HTMLElement>("[data-calc-error]")!;
+	const out = (key: string) => document.querySelector<HTMLElement>(`[data-out="${key}"]`)!;
+	const res = (key: string) => document.querySelector<HTMLElement>(`[data-res="${key}"]`)!;
+	const chart = document.querySelector<SVGSVGElement>("[data-chart]")!;
+	const table = document.querySelector<HTMLElement>("[data-table]")!;
+	const findLink = document.querySelector<HTMLAnchorElement>("[data-find-link]")!;
+	const rp = (value: number) => formatRupiah(Math.round(value));
+	const short = (value: number) => (value >= 1e9 ? `${(value / 1e9).toLocaleString("id-ID", { maximumFractionDigits: 1 })} M` : `${Math.round(value / 1e6)} jt`);
+
+	const fill = (input: HTMLInputElement) => {
+		const pct = ((Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min))) * 100;
+		input.style.setProperty("--fill", `${pct}%`);
+	};
+
+	const drawChart = (years: ReturnType<typeof simulateKpr>["years"], loan: number, fixedYearsCount: number) => {
+		/* Draw at the chart's real width so axis text stays at 11 px on phones. */
+		const W = Math.round(chart.clientWidth || 720);
+		const H = W < 520 ? 240 : 300;
+		chart.setAttribute("viewBox", `0 0 ${W} ${H}`);
+		const pad = { l: 52, r: 8, t: 16, b: 34 };
+		const iw = W - pad.l - pad.r;
+		const ih = H - pad.t - pad.b;
+		const maxPay = Math.max(...years.map((year) => year.principal + year.interest));
+		const top = Math.max(loan, maxPay);
+		const bw = iw / years.length;
+		const y = (value: number) => pad.t + ih - (value / top) * ih;
+		const grid = [0, 0.25, 0.5, 0.75, 1]
+			.map((step) => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(top * step)}" y2="${y(top * step)}" class="grid"/><text x="${pad.l - 8}" y="${y(top * step) + 4}" text-anchor="end" class="axis">${short(top * step)}</text>`)
+			.join("");
+		const bars = years
+			.map((year, index) => {
+				const x = pad.l + index * bw + bw * 0.18;
+				const w = bw * 0.64;
+				const hp = (year.principal / top) * ih;
+				const hi = (year.interest / top) * ih;
+				return `<rect class="bar-principal" x="${x}" y="${pad.t + ih - hp}" width="${w}" height="${hp}"><title>Year ${year.year}: principal ${rp(year.principal)}</title></rect><rect class="bar-interest" x="${x}" y="${pad.t + ih - hp - hi}" width="${w}" height="${hi}"><title>Year ${year.year}: interest ${rp(year.interest)}</title></rect>`;
+			})
+			.join("");
+		const points = [[pad.l, y(loan)], ...years.map((year, index) => [pad.l + (index + 1) * bw, y(year.balance)])];
+		const line = `<path class="balance" d="M${points.map(([px, py]) => `${px.toFixed(1)} ${py.toFixed(1)}`).join("L")}"/>`;
+		const fixedX = pad.l + fixedYearsCount * bw;
+		const marker = fixedYearsCount < years.length ? `<line class="fixed-line" x1="${fixedX}" x2="${fixedX}" y1="${pad.t}" y2="${pad.t + ih}"/><text class="fixed-label" x="${fixedX + 6}" y="${pad.t + 12}">Floating from year ${fixedYearsCount + 1}</text>` : "";
+		const labels = years
+			.filter((year) => year.year === 1 || year.year % 5 === 0)
+			.map((year) => `<text class="axis" x="${pad.l + (year.year - 0.5) * bw}" y="${H - 12}" text-anchor="middle">${year.year}</text>`)
+			.join("");
+		chart.innerHTML = `${grid}${bars}${marker}${line}${labels}<text class="axis" x="${pad.l - 8}" y="${H - 12}" text-anchor="end">Year</text>`;
+		chart.setAttribute("aria-label", `Amortisation chart over ${years.length} years: the balance falls from ${rp(loan)} to zero`);
+	};
+
+	const read = (): KprInput | null => {
+		const values: KprInput = {
+			price: Number(price.value),
+			downPaymentPercent: Number(dp.value),
+			tenorYears: Number(tenor.value),
+			fixedRate: Number(fixedRate.value),
+			fixedYears: Number(fixedYears.value),
+			floatingRate: Number(floatingRate.value),
+		};
+		const problem =
+			!Number.isFinite(values.fixedRate) || values.fixedRate < 0 || values.fixedRate > 20
+				? "Enter a fixed rate between 0 and 20 percent"
+				: !Number.isFinite(values.floatingRate) || values.floatingRate < 0 || values.floatingRate > 25
+					? "Enter a floating rate between 0 and 25 percent"
+					: null;
+		error.hidden = !problem;
+		error.querySelector("span")!.textContent = problem ?? "";
+		fixedRate.setAttribute("aria-invalid", String(problem?.includes("fixed") ?? false));
+		floatingRate.setAttribute("aria-invalid", String(problem?.includes("floating") ?? false));
+		return problem ? null : values;
+	};
+
+	const render = () => {
+		[price, dp, tenor].forEach(fill);
+		const input = read();
+		out("price").textContent = rp(Number(price.value));
+		out("dp").textContent = `${dp.value}%`;
+		out("tenor").textContent = `${tenor.value} years`;
+		if (!input) return;
+		const result = simulateKpr(input);
+		const fixedSpan = Math.min(input.fixedYears, input.tenorYears);
+		out("dpAmount").textContent = `${rp(result.downPayment)} paid to us over 6 months; banks usually ask for at least 10 to 20 percent`;
+		res("fixedMonthly").textContent = rp(result.fixedMonthly);
+		res("fixedNote").textContent = `Years 1 to ${fixedSpan} at ${input.fixedRate}%`;
+		res("floatingMonthly").textContent = rp(result.floatingMonthly);
+		res("floatingNote").textContent =
+			input.fixedYears >= input.tenorYears ? "The whole tenor is at the fixed rate" : `From year ${fixedSpan + 1} at ${input.floatingRate}%, if the rate stays there`;
+		res("loan").textContent = rp(result.loan);
+		res("interest").textContent = rp(result.totalInterest);
+		res("total").textContent = rp(result.totalPaid);
+		res("income").textContent = rp(Math.max(result.fixedMonthly, result.floatingMonthly) / 0.35);
+		drawChart(result.years, result.loan, fixedSpan);
+		table.innerHTML = result.years
+			.map(
+				(year) =>
+					`<tr class="${year.year <= fixedSpan ? "is-fixed" : ""}"><th scope="row">${year.year}</th><td>${year.rate.toLocaleString("id-ID")}%</td><td>${rp(year.monthly)}</td><td>${rp(year.principal)}</td><td>${rp(year.interest)}</td><td>${rp(year.balance)}</td></tr>`,
+			)
+			.join("");
+		findLink.href = `${href("/availability/")}?max=${Math.ceil(input.price / 50_000_000) * 50_000_000}&available=1`;
+		const params = new URLSearchParams({ price: String(input.price), dp: String(input.downPaymentPercent), tenor: String(input.tenorYears) });
+		history.replaceState(null, "", `?${params}`);
+	};
+
+	price.addEventListener("input", () => {
+		priceText.value = Number(price.value).toLocaleString("id-ID");
+		render();
+	});
+	priceText.addEventListener("change", () => {
+		const digits = Number(priceText.value.replace(/\D/g, ""));
+		const clamped = Math.min(Number(price.max), Math.max(Number(price.min), digits || KPR_DEFAULTS.price));
+		price.value = String(clamped);
+		priceText.value = clamped.toLocaleString("id-ID");
+		render();
+	});
+	[dp, tenor, fixedRate, floatingRate].forEach((input) => input.addEventListener("input", render));
+	fixedYears.addEventListener("change", render);
+	form.querySelectorAll<HTMLButtonElement>("[data-preset]").forEach((button) =>
+		button.addEventListener("click", () => {
+			price.value = button.dataset.preset!;
+			priceText.value = Number(price.value).toLocaleString("id-ID");
+			form.querySelectorAll("[data-preset]").forEach((chip) => chip.setAttribute("aria-pressed", String(chip === button)));
+			render();
+		}),
+	);
+	form.querySelector("[data-kpr-reset]")?.addEventListener("click", () => {
+		price.value = String(KPR_DEFAULTS.price);
+		priceText.value = KPR_DEFAULTS.price.toLocaleString("id-ID");
+		dp.value = String(KPR_DEFAULTS.downPaymentPercent);
+		tenor.value = String(KPR_DEFAULTS.tenorYears);
+		fixedRate.value = String(KPR_DEFAULTS.fixedRate);
+		fixedYears.value = String(KPR_DEFAULTS.fixedYears);
+		floatingRate.value = String(KPR_DEFAULTS.floatingRate);
+		form.querySelectorAll("[data-preset]").forEach((chip) => chip.setAttribute("aria-pressed", "false"));
+		render();
+	});
+	form.addEventListener("submit", (event) => event.preventDefault());
+
+	const params = new URL(location.href).searchParams;
+	const startPrice = Number(params.get("price"));
+	if (startPrice >= 1e9 && startPrice <= 12e9) {
+		price.value = String(startPrice);
+		priceText.value = startPrice.toLocaleString("id-ID");
+	}
+	const startDp = Number(params.get("dp"));
+	if (startDp >= 10 && startDp <= 70) dp.value = String(startDp);
+	const startTenor = Number(params.get("tenor"));
+	if (startTenor >= 5 && startTenor <= 25) tenor.value = String(startTenor);
+	render();
+	let lastWidth = chart.clientWidth;
+	new ResizeObserver(() => {
+		if (Math.abs(chart.clientWidth - lastWidth) > 8) {
+			lastWidth = chart.clientWidth;
+			render();
+		}
+	}).observe(chart);
+</script>
+
+<style>
+	.honest {
+		display: flex;
+		gap: var(--space-3);
+		padding: var(--space-5);
+		border: 1px solid var(--line-strong);
+		border-left: 2px solid var(--brass);
+		background: var(--paper);
+		font-size: var(--step--1);
+	}
+	.honest :global(svg) {
+		flex: none;
+		margin-top: 2px;
+		color: var(--brass-ink);
+	}
+	.calc {
+		display: grid;
+		gap: var(--space-7);
+		padding-block: var(--space-7) var(--section);
+	}
+	@media (min-width: 1100px) {
+		.calc {
+			grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+			gap: var(--space-8);
+			align-items: start;
+		}
+	}
+	.calc-form {
+		display: grid;
+		gap: var(--space-6);
+	}
+	@media (min-width: 1100px) {
+		.calc-form {
+			position: sticky;
+			top: calc(var(--header-h) + var(--space-5));
+		}
+	}
+	.calc-field {
+		display: grid;
+		gap: var(--space-2);
+		padding-bottom: var(--space-5);
+		border-bottom: 1px solid var(--line);
+	}
+	.calc-label-row {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--space-4);
+	}
+	.calc-label-row label {
+		font-weight: 600;
+	}
+	.calc-value {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+	}
+	.presets {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		margin-top: var(--space-2);
+	}
+	.chip-sm {
+		min-height: 44px;
+		padding: 0 var(--space-3);
+		font-size: var(--step--2);
+	}
+	.range-scale {
+		display: flex;
+		justify-content: space-between;
+		font-size: var(--step--2);
+		color: var(--slate);
+	}
+	.calc-split {
+		display: grid;
+		gap: var(--space-4);
+	}
+	@media (min-width: 600px) {
+		.calc-split {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			align-items: end;
+		}
+	}
+	.calc-split label {
+		font-size: var(--step--1);
+	}
+	.reset {
+		justify-self: start;
+	}
+
+	.calc-out {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--space-5);
+		min-width: 0;
+	}
+	.out-hero {
+		display: grid;
+		gap: var(--space-5);
+		padding: var(--space-6);
+	}
+	@media (min-width: 600px) {
+		.out-hero {
+			grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+			align-items: end;
+		}
+	}
+	.out-big {
+		margin: var(--space-2) 0;
+		font-family: var(--font-display);
+		font-size: clamp(2.1rem, 1.6rem + 1.6vw, 3.1rem);
+		line-height: 1;
+		color: var(--brass-light);
+	}
+	.out-mid {
+		margin: var(--space-2) 0;
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1;
+	}
+	.out-hero .muted {
+		font-size: var(--step--1);
+	}
+	.out-side {
+		padding-top: var(--space-4);
+		border-top: 1px solid var(--line-night);
+	}
+	@media (min-width: 600px) {
+		.out-side {
+			padding: 0 0 0 var(--space-5);
+			border-top: 0;
+			border-left: 1px solid var(--line-night);
+		}
+	}
+	.out-stats {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		margin: 0;
+		border-top: 1px solid var(--night);
+	}
+	@media (min-width: 900px) {
+		.out-stats {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+	.out-stats > div {
+		padding: var(--space-4) var(--space-3) var(--space-4) 0;
+		border-bottom: 1px solid var(--line);
+	}
+	.out-stats dt {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--slate);
+	}
+	.out-stats dd {
+		margin: var(--space-1) 0 0;
+		font-weight: 600;
+		font-size: var(--step-0);
+	}
+	.income-note {
+		font-size: var(--step--1);
+	}
+	.chart-wrap {
+		margin: 0;
+		padding: var(--space-5);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+	.chart-wrap figcaption {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--space-3);
+		margin-bottom: var(--space-4);
+	}
+	.chart-title {
+		font-weight: 600;
+	}
+	.chart-legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-4);
+		font-size: var(--step--1);
+		color: var(--slate);
+	}
+	.chart-legend span {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.key {
+		display: inline-block;
+		width: 14px;
+		height: 10px;
+	}
+	.key-principal {
+		background: var(--night);
+	}
+	.key-interest {
+		background: var(--brass);
+	}
+	.key-balance {
+		height: 2px;
+		background: var(--avail);
+	}
+	.chart {
+		display: block;
+		width: 100%;
+		height: auto;
+	}
+	.chart :global(.grid) {
+		stroke: var(--line);
+	}
+	.chart :global(.axis) {
+		font: 500 11px var(--font-body);
+		fill: var(--slate);
+		font-variant-numeric: tabular-nums;
+	}
+	.chart :global(.bar-principal) {
+		fill: var(--night);
+	}
+	.chart :global(.bar-interest) {
+		fill: var(--brass);
+	}
+	.chart :global(.balance) {
+		fill: none;
+		stroke: var(--avail);
+		stroke-width: 2.5;
+	}
+	.chart :global(.fixed-line) {
+		stroke: var(--brass-ink);
+		stroke-dasharray: 4 4;
+	}
+	.chart :global(.fixed-label) {
+		font: 600 11px var(--font-body);
+		fill: var(--brass-ink);
+	}
+	.table-wrap {
+		border: 1px solid var(--line);
+		background: var(--paper);
+	}
+	.table-wrap summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		min-height: 56px;
+		padding: 0 var(--space-5);
+		font-weight: 600;
+		cursor: pointer;
+		list-style: none;
+	}
+	.table-wrap summary::-webkit-details-marker {
+		display: none;
+	}
+	.table-wrap summary :global(svg) {
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+	.table-wrap[open] summary :global(svg) {
+		transform: rotate(180deg);
+	}
+	.table-wrap summary:hover {
+		background: var(--white);
+	}
+	.table-scroll {
+		max-height: 420px;
+		overflow: auto;
+		border-top: 1px solid var(--line);
+	}
+	.amort {
+		width: 100%;
+		min-width: 560px;
+		border-collapse: collapse;
+		font-size: var(--step--1);
+		font-variant-numeric: tabular-nums;
+	}
+	.amort th,
+	.amort td {
+		padding: var(--space-2) var(--space-4);
+		text-align: right;
+		border-bottom: 1px solid var(--line);
+		white-space: nowrap;
+	}
+	.amort thead th {
+		position: sticky;
+		top: 0;
+		background: var(--paper);
+		font-size: var(--step--2);
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--slate);
+	}
+	.amort th:first-child {
+		text-align: left;
+	}
+	.amort :global(tr.is-fixed) {
+		background: var(--brass-soft);
+	}
+	.out-ctas {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-4);
+	}
+
+	.steps {
+		background: var(--paper);
+		border-top: 1px solid var(--line);
+	}
+	.step-list {
+		display: grid;
+		gap: var(--space-5);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	@media (min-width: 744px) {
+		.step-list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1100px) {
+		.step-list {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+	.step-list li {
+		display: grid;
+		gap: var(--space-3);
+		align-content: start;
+		padding-top: var(--space-4);
+		border-top: 1px solid var(--night);
+	}
+	.step-list .num {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		color: var(--brass-ink);
+		line-height: 1;
+	}
+	.step-list p {
+		color: var(--slate);
+	}
+</style>

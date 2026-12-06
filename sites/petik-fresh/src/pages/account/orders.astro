@@ -1,0 +1,266 @@
+---
+import { href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/account/orders/";
+const title = "Your orders";
+const description = "Order history saved on this device, with live status for upcoming deliveries and one-tap reorder of everything you bought before.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Orders", path },
+];
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={[webPageNode({ path, name: `${title} | Petik Fresh`, description, hasBreadcrumb: true })]} noindex>
+	<main id="main" class="wrap orders" data-orders>
+		<Breadcrumbs crumbs={crumbs} />
+		<div class="orders-head">
+			<div>
+				<h1>Your orders</h1>
+				<p>Saved in this browser. Reorder puts every item back in your cart at today's prices.</p>
+			</div>
+			<p class="device-note"><Icon name="info" size={18} />Demo account: orders live on this device only</p>
+		</div>
+
+		<div class="empty" data-empty hidden>
+			<svg viewBox="0 0 200 140" aria-hidden="true" class="empty-art">
+				<ellipse cx="100" cy="130" rx="70" ry="7" fill="#13201a" opacity=".07"></ellipse>
+				<path d="M58 14h84v108l-10-7-11 7-10-7-11 7-10-7-11 7-11-7-10 7Z" fill="#fff" stroke="#CBC4B8" stroke-width="3" stroke-linejoin="round"></path>
+				<path d="M76 42h48M76 60h48M76 78h30" stroke="#B3DFC0" stroke-width="6" stroke-linecap="round"></path>
+				<circle cx="146" cy="96" r="22" fill="#FFC83D"></circle>
+				<path d="m137 96 6 6 12-12" stroke="#13201a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+			</svg>
+			<h2>No orders yet</h2>
+			<p>When you check out, your order lands here with its delivery tracker, and the things you buy often show up under Buy again on the home page.</p>
+			<div class="empty-actions">
+				<a class="btn" href={href("/")}>Start shopping</a>
+				<a class="btn btn-ghost" href={href("/recipes/")}>Shop a recipe</a>
+			</div>
+		</div>
+
+		<ol class="list" data-list></ol>
+	</main>
+</BaseLayout>
+
+<style>
+	.orders {
+		padding-top: var(--s-3);
+	}
+	.orders-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: var(--s-3);
+		margin: var(--s-2) 0 var(--s-6);
+	}
+	.orders-head p {
+		margin-top: var(--s-2);
+		color: var(--ink-2);
+	}
+	.device-note {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 8px 14px;
+		border-radius: var(--r-pill);
+		background: var(--sun-100);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+	.empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		max-width: 560px;
+		margin: var(--s-6) auto;
+		text-align: center;
+	}
+	.empty-art {
+		width: 200px;
+		height: 140px;
+	}
+	.empty p {
+		color: var(--ink-2);
+	}
+	.empty-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-2);
+	}
+	.list {
+		display: grid;
+		gap: var(--s-4);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.list :global(.order) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: var(--s-4) var(--s-6);
+		padding: var(--s-5);
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		background: #fff;
+		animation: in var(--dur-3) var(--ease-out) both;
+	}
+	@keyframes in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
+	.list :global(.order-top) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+	}
+	.list :global(.order-top h2) {
+		font-size: var(--step-1);
+	}
+	.list :global(.pill) {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 4px 10px;
+		border-radius: var(--r-pill);
+		font-size: 0.8125rem;
+		font-weight: 800;
+	}
+	.list :global(.pill-delivered) {
+		background: var(--green-100);
+		color: var(--green-700);
+	}
+	.list :global(.pill-live) {
+		background: var(--sun-400);
+		color: var(--ink);
+	}
+	.list :global(.order-meta) {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px var(--s-4);
+		margin-top: 6px;
+		color: var(--ink-3);
+		font-size: var(--step--1);
+	}
+	.list :global(.order-meta span) {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.list :global(.thumbs) {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-top: var(--s-3);
+	}
+	.list :global(.thumbs span) {
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		overflow: hidden;
+		border-radius: 10px;
+		background: var(--tile);
+		font-size: var(--step--1);
+		font-weight: 800;
+		color: var(--ink-2);
+	}
+	.list :global(.thumbs img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.list :global(.thumbs .art) {
+		padding: 4px;
+	}
+	.list :global(.order-side) {
+		display: grid;
+		justify-items: end;
+		align-content: space-between;
+		gap: var(--s-3);
+	}
+	.list :global(.order-total) {
+		font-size: var(--step-2);
+		font-weight: 900;
+		font-variant-numeric: tabular-nums;
+	}
+	.list :global(.order-actions) {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: var(--s-2);
+	}
+	@media (max-width: 760px) {
+		.list :global(.order) {
+			grid-template-columns: minmax(0, 1fr);
+			padding: var(--s-4);
+		}
+		.list :global(.order-side) {
+			justify-items: stretch;
+		}
+		.list :global(.order-actions) {
+			justify-content: stretch;
+		}
+		.list :global(.order-actions .btn) {
+			flex: 1;
+		}
+	}
+</style>
+
+<script>
+	import { formatRupiah, href } from "@showcase/seo";
+	import { iconSvg } from "../../lib/icons";
+	import { track } from "../../lib/tracker";
+	import { addLine, readOrders } from "../../scripts/store";
+	import { bumpCart, escapeHtml, showToast, thumbHtml } from "../../scripts/ui";
+
+	const root = document.querySelector<HTMLElement>("[data-orders]")!;
+	const list = root.querySelector<HTMLOListElement>("[data-list]")!;
+	const placed = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+
+	function render() {
+		const orders = readOrders();
+		root.querySelector<HTMLElement>("[data-empty]")!.hidden = orders.length > 0;
+		list.innerHTML = orders
+			.map((order, index) => {
+				const tracking = track(order);
+				const delivered = tracking.status === "delivered";
+				const count = order.lines.reduce((sum, line) => sum + line.qty, 0);
+				const thumbs = order.lines.slice(0, 6).map((line) => `<span>${thumbHtml(line, 48)}</span>`).join("") + (order.lines.length > 6 ? `<span>+${order.lines.length - 6}</span>` : "");
+				return `<li class="order" style="animation-delay:${index * 60}ms">
+					<div>
+						<div class="order-top"><h2>${escapeHtml(order.number)}</h2><span class="pill ${delivered ? "pill-delivered" : "pill-live"}">${iconSvg(delivered ? "check" : "scooter", 14)}${delivered ? "Delivered" : escapeHtml(tracking.stages.find((stage) => stage.current)?.label ?? "Confirmed")}</span></div>
+						<p class="order-meta"><span>${iconSvg("calendar", 16)}${escapeHtml(order.slot.dateLabel)}, ${escapeHtml(order.slot.label)}</span><span>${iconSvg("pin", 16)}${escapeHtml(order.district)}, ${escapeHtml(order.area)}</span><span>${iconSvg("receipt", 16)}Placed ${placed.format(new Date(order.placedAt))}</span></p>
+						<div class="thumbs" aria-label="${count} items">${thumbs}</div>
+					</div>
+					<div class="order-side">
+						<p class="order-total">${formatRupiah(order.total)}</p>
+						<div class="order-actions">
+							<a class="btn btn-ghost btn-sm" href="${href("/checkout/confirmation/")}?order=${encodeURIComponent(order.number)}">${delivered ? "View" : "Track"}<span class="sr-only"> order ${escapeHtml(order.number)}</span></a>
+							<button type="button" class="btn btn-sm" data-reorder="${escapeHtml(order.number)}">${iconSvg("repeat", 16)}Reorder<span class="sr-only"> ${count} items from ${escapeHtml(order.number)}</span></button>
+						</div>
+					</div>
+				</li>`;
+			})
+			.join("");
+	}
+
+	list.addEventListener("click", (event) => {
+		const button = (event.target as Element).closest<HTMLButtonElement>("[data-reorder]");
+		if (!button) return;
+		const order = readOrders().find((candidate) => candidate.number === button.dataset.reorder);
+		if (!order) return;
+		for (const line of order.lines) addLine({ ...line });
+		bumpCart();
+		showToast({ title: `${order.lines.length} items back in your cart`, text: `From ${order.number}`, actionHref: href("/cart/"), actionLabel: "View cart" });
+	});
+
+	document.addEventListener("orders:change", render);
+	render();
+</script>

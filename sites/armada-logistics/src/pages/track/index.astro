@@ -1,0 +1,726 @@
+---
+import { breadcrumbNode, faqNode, href, webPageNode } from "@showcase/seo";
+import ArchipelagoMap from "../../components/ArchipelagoMap.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Faq from "../../components/Faq.astro";
+import Icon from "../../components/Icon.astro";
+import { TRACK_FAQS } from "../../data/faqs";
+import { HUBS } from "../../data/hubs";
+import { project } from "../../data/map-dots";
+import { SHIPMENTS, STATUS_LABEL } from "../../data/tracking";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { arcPath, hubLonLat, roadRoute, seaRoute, smoothPath } from "../../lib/routes";
+
+const path = "/track/";
+const title = "Track a shipment";
+const description =
+	"Track Armada sea, truck and air shipments by number: status timeline with times and places, current position on the route map and proof of delivery.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Track a shipment", path },
+];
+
+/** One route drawing per sample shipment, shown when that number is tracked. */
+const routes = SHIPMENTS.map((item) => {
+	let d: string;
+	if (item.mode === "air") {
+		const first = arcPath(hubLonLat(item.origin.hub), hubLonLat("MKS"), 0.12);
+		const second = arcPath(hubLonLat("MKS"), hubLonLat(item.destination.hub), 0.12);
+		d = first + second.replace(/^M[^Q]+/, "");
+	} else if (item.mode.startsWith("truck")) {
+		d = smoothPath(roadRoute([item.origin.lon, item.origin.lat], [item.destination.lon, item.destination.lat]));
+	} else {
+		d = smoothPath(seaRoute(item.origin.hub, item.destination.hub));
+	}
+	return { number: item.number, d, from: project(item.origin.lon, item.origin.lat), to: project(item.destination.lon, item.destination.lat) };
+});
+const hubs = HUBS.map((item) => ({ code: item.code, at: project(item.lon, item.lat) }));
+
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs), faqNode(path, TRACK_FAQS)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<section class="track-hero grid-bg">
+			<div class="wrap">
+				<Breadcrumbs crumbs={crumbs} />
+				<div class="track-head">
+					<div>
+						<p class="kicker">Live status, every scan</p>
+						<h1>Track a shipment</h1>
+					</div>
+					<p class="track-lede">Enter the number from your booking email, surat jalan or air waybill. It looks like <span class="mono">ARM-2611-4082</span>; dashes and spaces are optional.</p>
+				</div>
+				<form class="track-form" data-track-form role="search" novalidate>
+					<label for="track-number" class="visually-hidden">Tracking number</label>
+					<span class="track-icon"><Icon name="search" size={22} /></span>
+					<input class="track-input mono" id="track-number" name="n" type="text" placeholder="ARM-2611-4082" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="track-help" />
+					<button type="submit" class="btn btn--signal track-go">Track</button>
+				</form>
+				<div class="samples" id="track-help">
+					<p class="samples-title mono">Sample numbers to try</p>
+					<ul>
+						{
+							SHIPMENTS.map((item) => (
+								<li>
+									<button type="button" class="sample" data-sample={item.number}>
+										<span class="mono sample-n">{item.number}</span>
+										<span class="sample-s">
+											{item.service.split(" (")[0]}, {STATUS_LABEL[item.status].toLowerCase()}
+										</span>
+									</button>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<section class="wrap result" aria-live="polite" aria-label="Tracking result" data-result>
+			<div class="idle" data-view="idle">
+				<div class="idle-grid">
+					<div class="idle-step"><span class="mono">01</span><p>Type or paste the number, or tap a sample above.</p></div>
+					<div class="idle-step"><span class="mono">02</span><p>See every scan with the local time (WIB, WITA or WIT) and the place.</p></div>
+					<div class="idle-step"><span class="mono">03</span><p>Follow the cargo on the route map; delivered shipments show who signed.</p></div>
+				</div>
+			</div>
+
+			<div class="state-card" data-view="invalid" hidden>
+				<span class="state-icon state-icon--amber"><Icon name="warning" size={26} /></span>
+				<div>
+					<h2>That does not look like an Armada number</h2>
+					<p><span class="mono" data-echo></span> is not in our format. Armada numbers start with ARM followed by two groups of four digits, for example <span class="mono">ARM-2611-4082</span>. Numbers from another carrier, or a container number such as <span class="mono">ARMU 402817 5</span>, will not work here.</p>
+				</div>
+			</div>
+
+			<div class="state-card" data-view="unknown" hidden>
+				<span class="state-icon state-icon--red"><Icon name="circle-x" size={26} /></span>
+				<div>
+					<h2>No shipment found for <span class="mono" data-echo></span></h2>
+					<p>The format is right but we have no shipment with this number. Common reasons:</p>
+					<ul>
+						<li>A digit was mistyped; check the booking email</li>
+						<li>The booking was made in the last hour and the first scan has not happened yet</li>
+						<li>The shipment was delivered more than 90 days ago and has been archived</li>
+					</ul>
+					<p>Still stuck? Call the customer desk on <a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a> ({SITE.serviceHours}) or try one of the sample numbers above.</p>
+				</div>
+			</div>
+
+			<article class="shipment" data-view="found" hidden aria-labelledby="ship-number">
+				<header class="ship-head">
+					<div class="ship-id">
+						<p class="ship-service" data-f="service"></p>
+						<h2 id="ship-number" class="mono" data-f="number"></h2>
+					</div>
+					<span class="chip" data-f="status"></span>
+				</header>
+				<div class="ship-route">
+					<div><span class="mono ship-code" data-f="fromCode"></span><span data-f="from"></span></div>
+					<div class="ship-bar" role="progressbar" aria-label="Route progress" aria-valuemin="0" aria-valuemax="100" data-progress><span></span></div>
+					<div class="ship-to"><span class="mono ship-code" data-f="toCode"></span><span data-f="to"></span></div>
+				</div>
+				<p class="ship-alert" data-f="exception" hidden></p>
+
+				<div class="ship-grid">
+					<div class="ship-map">
+						<ArchipelagoMap label="Route map of the tracked shipment" tone="light" class="track-map">
+							<g class="hubs-faint">{hubs.map((item) => <circle cx={item.at.x} cy={item.at.y} r="4" />)}</g>
+							{
+								routes.map((route) => (
+									<g class="t-route" data-route={route.number} display="none">
+										<path class="t-path" d={route.d} />
+										<path class="t-done" d={route.d} />
+										<circle class="t-end" cx={route.from.x} cy={route.from.y} r="6" />
+										<circle class="t-end t-end--to" cx={route.to.x} cy={route.to.y} r="6" />
+									</g>
+								))
+							}
+							<g class="t-here" data-here visibility="hidden">
+								<circle class="t-here-pulse" r="10" />
+								<circle class="t-here-dot" r="7" />
+							</g>
+						</ArchipelagoMap>
+						<p class="map-caption"><Icon name="locate" size={16} /> <span data-f="here"></span></p>
+					</div>
+
+					<dl class="ship-facts">
+						<div><dt>Estimated arrival</dt><dd class="mono" data-f="eta"></dd></div>
+						<div><dt>Pieces and weight</dt><dd data-f="weight"></dd></div>
+						<div><dt>Shipper</dt><dd data-f="shipper"></dd></div>
+						<div><dt>Consignee</dt><dd data-f="consignee"></dd></div>
+						<div><dt>Reference</dt><dd class="mono" data-f="reference"></dd></div>
+					</dl>
+				</div>
+
+				<div class="ship-lower">
+					<section class="timeline-wrap" aria-labelledby="timeline-title">
+						<h3 id="timeline-title">Status history</h3>
+						<ol class="timeline" data-timeline></ol>
+					</section>
+					<section class="pod" data-pod hidden aria-labelledby="pod-title">
+						<h3 id="pod-title"><Icon name="file-check" size={20} /> Proof of delivery</h3>
+						<dl data-pod-list></dl>
+					</section>
+				</div>
+			</article>
+		</section>
+
+		<section class="section section--white" aria-labelledby="track-faq-title">
+			<div class="wrap faq-grid">
+				<div class="stack">
+					<p class="kicker">Tracking help</p>
+					<h2 id="track-faq-title">Questions about tracking</h2>
+					<a class="link-arrow" href={href("/contact/?topic=shipment")}>Contact the hub desk <Icon name="arrow-right" size={18} /></a>
+				</div>
+				<Faq items={TRACK_FAQS} id="track-faq" />
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import "../../scripts/track";
+</script>
+
+<style>
+	.track-hero {
+		color: var(--steel-200);
+		padding-block: var(--s-5) var(--s-7);
+	}
+	.track-hero :global(.breadcrumbs) {
+		color: var(--steel-300);
+	}
+	.track-head {
+		display: grid;
+		gap: var(--s-4);
+		margin-block: var(--s-5) var(--s-6);
+	}
+	.track-head h1 {
+		color: var(--white);
+		font-size: var(--step-5);
+		margin-top: var(--s-3);
+	}
+	.track-lede {
+		max-width: 34rem;
+	}
+	.track-lede .mono {
+		color: var(--white);
+	}
+	@media (min-width: 1000px) {
+		.track-head {
+			grid-template-columns: 1fr minmax(0, 30rem);
+			align-items: end;
+		}
+	}
+	.track-form {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: var(--s-2);
+		padding: var(--s-2);
+		background: var(--white);
+		border-radius: var(--r-md);
+		box-shadow: var(--e-3);
+		max-width: 48rem;
+	}
+	.track-icon {
+		position: absolute;
+		left: calc(var(--s-2) + var(--s-4));
+		top: 50%;
+		transform: translateY(-50%);
+		color: var(--steel-600);
+		pointer-events: none;
+	}
+	.track-input {
+		min-height: 3.5rem;
+		width: 100%;
+		padding: 0 var(--s-4) 0 3.25rem;
+		border: 0;
+		border-radius: var(--r-sm);
+		font-size: var(--step-1);
+		color: var(--navy-900);
+		background: var(--steel-50);
+		text-transform: uppercase;
+	}
+	.track-input::placeholder {
+		color: var(--steel-400);
+		text-transform: none;
+	}
+	.track-input:focus {
+		outline: 3px solid var(--focus);
+		outline-offset: 0;
+	}
+	.track-go {
+		min-height: 3.5rem;
+		padding-inline: var(--s-6);
+	}
+	.samples {
+		margin-top: var(--s-5);
+	}
+	.samples-title {
+		font-size: var(--step--2);
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--steel-300);
+		margin-bottom: var(--s-2);
+	}
+	.samples ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+	.sample {
+		display: grid;
+		text-align: left;
+		gap: 2px;
+		min-height: 2.75rem;
+		padding: var(--s-2) var(--s-3);
+		border: 1px solid rgb(169 184 199 / 0.3);
+		border-radius: var(--r-sm);
+		background: rgb(255 255 255 / 0.03);
+		color: var(--white);
+		transition:
+			border-color var(--d-fast) var(--ease-out),
+			background-color var(--d-fast) var(--ease-out);
+	}
+	.sample:hover,
+	.sample[aria-pressed="true"] {
+		border-color: var(--orange-500);
+		background: rgb(255 106 19 / 0.1);
+	}
+	.sample:active {
+		transform: translateY(1px);
+	}
+	.sample-n {
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+	.sample-s {
+		font-size: var(--step--2);
+		color: var(--steel-300);
+	}
+	@media (max-width: 639px) {
+		.samples ul {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+		}
+		.sample-n {
+			font-size: 0.8rem;
+		}
+	}
+
+	/* ---------- result ---------- */
+	.result {
+		padding-block: var(--s-7) var(--s-8);
+	}
+	.idle-grid {
+		display: grid;
+		gap: var(--s-3);
+	}
+	.idle-step {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-3);
+		padding: var(--s-4) var(--s-5);
+		border: 1px dashed var(--steel-300);
+		border-radius: var(--r-md);
+		color: var(--text-2);
+	}
+	.idle-step .mono {
+		color: var(--orange-700);
+		font-weight: 700;
+	}
+	@media (min-width: 760px) {
+		.idle-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	.state-card {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-4);
+		padding: var(--s-6);
+		background: var(--white);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+		max-width: 52rem;
+		animation: toast-in var(--d-slow) var(--ease-out);
+	}
+	.state-card > div {
+		display: grid;
+		gap: var(--s-3);
+		color: var(--text-2);
+		min-width: 0;
+	}
+	.state-card h2 {
+		font-size: var(--step-2);
+		color: var(--text);
+		overflow-wrap: anywhere;
+	}
+	.state-card ul {
+		margin: 0;
+		padding-left: 1.2rem;
+		display: grid;
+		gap: var(--s-1);
+	}
+	.state-icon {
+		display: grid;
+		place-items: center;
+		width: 3.25rem;
+		height: 3.25rem;
+		border-radius: 50%;
+	}
+	.state-icon--amber {
+		background: var(--amber-100);
+		color: var(--amber-700);
+	}
+	.state-icon--red {
+		background: var(--red-100);
+		color: var(--red-700);
+	}
+	@media (max-width: 639px) {
+		.state-card {
+			grid-template-columns: 1fr;
+			padding: var(--s-5);
+		}
+	}
+
+	.shipment {
+		display: grid;
+		gap: var(--s-5);
+		animation: toast-in var(--d-slow) var(--ease-out);
+	}
+	.ship-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+	.ship-service {
+		color: var(--muted);
+		font-weight: 600;
+	}
+	.ship-head h2 {
+		font-size: var(--step-4);
+		font-stretch: 100%;
+		letter-spacing: -0.02em;
+		overflow-wrap: anywhere;
+	}
+	.ship-head .chip {
+		font-size: var(--step--1);
+		padding: var(--s-2) var(--s-3);
+	}
+	.ship-route {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: var(--s-4);
+		padding: var(--s-4) var(--s-5);
+		background: var(--navy-900);
+		color: var(--steel-200);
+		border-radius: var(--r-md);
+	}
+	.ship-route > div:not(.ship-bar) {
+		display: grid;
+		font-size: var(--step--1);
+	}
+	.ship-to {
+		text-align: right;
+	}
+	.ship-code {
+		font-size: var(--step-2);
+		font-weight: 700;
+		color: var(--white);
+	}
+	.ship-bar {
+		height: 6px;
+		border-radius: 3px;
+		background: rgb(169 184 199 / 0.25);
+		overflow: hidden;
+	}
+	.ship-bar span {
+		display: block;
+		height: 100%;
+		width: var(--p, 0%);
+		background: var(--orange-500);
+		transition: width 900ms var(--ease-out);
+	}
+	.ship-alert {
+		display: flex;
+		gap: var(--s-3);
+		padding: var(--s-4);
+		background: var(--red-100);
+		color: var(--red-700);
+		border-left: 4px solid var(--red-700);
+		border-radius: var(--r-sm);
+		font-weight: 560;
+	}
+	.ship-alert :global(.icon) {
+		flex-shrink: 0;
+		margin-top: 2px;
+	}
+	.ship-grid {
+		display: grid;
+		gap: var(--s-5);
+	}
+	.ship-map {
+		background: var(--white);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+		padding: var(--s-4);
+		min-width: 0;
+	}
+	.map-caption {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-top: var(--s-3);
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+	.map-caption :global(.icon) {
+		color: var(--orange-700);
+		flex-shrink: 0;
+	}
+	.ship-map :global(.track-map) {
+		overflow: hidden;
+	}
+	.ship-map :global(.hubs-faint circle) {
+		fill: var(--steel-300);
+	}
+	.ship-map :global(.t-path) {
+		fill: none;
+		stroke: var(--steel-400);
+		stroke-width: 2.5;
+		stroke-dasharray: 4 6;
+	}
+	.ship-map :global(.t-done) {
+		fill: none;
+		stroke: var(--orange-500);
+		stroke-width: 4;
+		stroke-linecap: round;
+	}
+	.ship-map :global(.t-end) {
+		fill: var(--navy-900);
+		stroke: var(--white);
+		stroke-width: 2;
+	}
+	.ship-map :global(.t-end--to) {
+		fill: var(--white);
+		stroke: var(--navy-900);
+		stroke-width: 3;
+	}
+	.ship-map :global(.t-here-dot) {
+		fill: var(--orange-500);
+		stroke: var(--navy-900);
+		stroke-width: 3;
+	}
+	.ship-map :global(.t-here-pulse) {
+		fill: rgb(255 106 19 / 0.3);
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: here 1.8s var(--ease-out) infinite;
+	}
+	@keyframes here {
+		to {
+			transform: scale(2.6);
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.ship-map :global(.t-here-pulse) {
+			animation: none;
+		}
+	}
+	.ship-facts {
+		margin: 0;
+		display: grid;
+		align-content: start;
+		background: var(--white);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+	}
+	.ship-facts div {
+		display: grid;
+		gap: 2px;
+		padding: var(--s-3) var(--s-4);
+		border-bottom: 1px solid var(--line);
+	}
+	.ship-facts div:last-child {
+		border-bottom: 0;
+	}
+	.ship-facts dt {
+		font-size: var(--step--2);
+		font-family: var(--mono);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--muted);
+	}
+	.ship-facts dd {
+		margin: 0;
+		font-weight: 560;
+		overflow-wrap: anywhere;
+	}
+	@media (min-width: 1000px) {
+		.ship-grid {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+		}
+	}
+	.ship-lower {
+		display: grid;
+		gap: var(--s-5);
+		align-items: start;
+	}
+	@media (min-width: 1000px) {
+		.ship-lower:has(> .pod:not([hidden])) {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+		}
+	}
+	.timeline-wrap,
+	.pod {
+		background: var(--white);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+		padding: var(--s-5);
+	}
+	.timeline-wrap h3,
+	.pod h3 {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-bottom: var(--s-4);
+	}
+	.timeline {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.timeline :global(li) {
+		position: relative;
+		display: grid;
+		gap: var(--s-1) var(--s-4);
+		padding: 0 0 var(--s-5) 2rem;
+	}
+	.timeline :global(li::before) {
+		content: "";
+		position: absolute;
+		left: 0.45rem;
+		top: 0.4rem;
+		bottom: -0.4rem;
+		width: 2px;
+		background: var(--line-strong);
+	}
+	.timeline :global(li:last-child) {
+		padding-bottom: 0;
+	}
+	.timeline :global(li:last-child::before) {
+		display: none;
+	}
+	.timeline :global(.t-dot) {
+		position: absolute;
+		left: 0;
+		top: 0.25rem;
+		width: 1rem;
+		height: 1rem;
+		border-radius: 50%;
+		background: var(--white);
+		border: 3px solid var(--steel-300);
+	}
+	.timeline :global(li.is-latest .t-dot) {
+		border-color: var(--orange-500);
+		background: var(--orange-500);
+		box-shadow: 0 0 0 4px var(--orange-100);
+	}
+	.timeline :global(li.is-exception .t-dot) {
+		border-color: var(--red-700);
+		background: var(--red-700);
+		box-shadow: 0 0 0 4px var(--red-100);
+	}
+	.timeline :global(li.is-delivered .t-dot) {
+		border-color: var(--green-700);
+		background: var(--green-700);
+		box-shadow: 0 0 0 4px var(--green-100);
+	}
+	.timeline :global(.t-time) {
+		font-family: var(--mono);
+		font-size: var(--step--2);
+		color: var(--muted);
+	}
+	.timeline :global(.t-title) {
+		font-weight: 700;
+	}
+	.timeline :global(.t-loc) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+	.timeline :global(.t-detail) {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	@media (min-width: 760px) {
+		.timeline :global(li) {
+			grid-template-columns: 14rem 1fr;
+		}
+		.timeline :global(.t-time) {
+			grid-row: span 3;
+			padding-top: 2px;
+		}
+	}
+	.pod {
+		border-top: 4px solid var(--green-700);
+	}
+	.pod h3 :global(.icon) {
+		color: var(--green-700);
+	}
+	.pod :global(dl) {
+		margin: 0;
+		display: grid;
+		gap: var(--s-3);
+	}
+	.pod :global(dt) {
+		font-size: var(--step--2);
+		font-family: var(--mono);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--muted);
+	}
+	.pod :global(dd) {
+		margin: 0;
+		font-weight: 560;
+	}
+	.pod :global(.signature) {
+		font-family: "Brush Script MT", "Segoe Script", cursive;
+		font-size: 1.75rem;
+		font-weight: 400;
+		color: var(--navy-700);
+		border-bottom: 1px solid var(--line-strong);
+		padding-bottom: var(--s-1);
+	}
+
+	.stack {
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		justify-items: start;
+	}
+	.faq-grid {
+		display: grid;
+		gap: var(--s-5);
+	}
+	@media (min-width: 1100px) {
+		.faq-grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+			gap: var(--s-8);
+		}
+	}
+</style>

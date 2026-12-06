@@ -1,5 +1,6 @@
 import { llmsTxt, textResponse } from "@showcase/seo";
 import type { APIRoute } from "astro";
+import { LLMS_DETAILS, LLMS_SECTIONS } from "../data/llms";
 import { SITE } from "../data/site";
 
 export const GET: APIRoute = () =>
@@ -7,6 +8,7 @@ export const GET: APIRoute = () =>
 		llmsTxt({
 			name: SITE.name,
 			summary: SITE.description,
-			sections: [{ title: "Pages", links: [{ title: "Home", path: "/" }] }],
+			details: LLMS_DETAILS,
+			sections: LLMS_SECTIONS,
 		}),
 	);

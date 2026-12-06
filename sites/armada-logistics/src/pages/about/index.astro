@@ -1,0 +1,1155 @@
+---
+import { breadcrumbNode, href, nodeId, webPageNode } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import ArchipelagoMap from "../../components/ArchipelagoMap.astro";
+import CtaBand from "../../components/CtaBand.astro";
+import Icon from "../../components/Icon.astro";
+import PageHero from "../../components/PageHero.astro";
+import { HUB_BY_CODE, HUBS } from "../../data/hubs";
+import { project } from "../../data/map-dots";
+import { LANES } from "../../data/network";
+import { photo } from "../../data/photos";
+import { SITE } from "../../data/site";
+import type { HubCode } from "../../data/types";
+import type { IconName } from "../../lib/icons";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/about/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "About", path },
+];
+
+/* ---------- network figures, derived from the hub and lane data ---------- */
+const num = (value: string) => Number(value.replace(/,/g, ""));
+const fmt = (value: number) => new Intl.NumberFormat("en-US").format(value);
+const facilities = (match: RegExp) =>
+	HUBS.flatMap((item) => item.facilities.filter((fact) => match.test(fact.label)).map((fact) => ({ hub: item, fact })));
+
+const ownTruckSites = facilities(/^Own trucks/);
+const ownTrucks = ownTruckSites.reduce((sum, { fact }) => sum + num(/[\d,]+/.exec(fact.value)?.[0] ?? "0"), 0);
+const partnerTrucks = facilities(/^Partner trucks/).reduce((sum, { fact }) => sum + num(/[\d,]+/.exec(fact.value)?.[0] ?? "0"), 0);
+const fulfilment = facilities(/fulfilment centre/i).map(({ hub: site, fact }) => ({
+	name: fact.label.replace(/ fulfilment centre/i, ""),
+	hub: site.code,
+	pallets: num(/([\d,]+) pallet positions/.exec(fact.value)?.[1] ?? "0"),
+}));
+const pallets = fulfilment.reduce((sum, item) => sum + item.pallets, 0);
+const directLanes = LANES.filter((lane) => !lane.via).length;
+const sailings = LANES.reduce((sum, lane) => sum + lane.sailingsPerWeek, 0);
+const zones = [...new Set(HUBS.map((item) => item.timeZone))];
+
+const FIGURES = [
+	{ value: String(HUBS.length), label: "Hubs", note: HUBS.map((item) => item.code).join(" ") },
+	{ value: String(LANES.length), label: "Sea lanes", note: `${directLanes} direct, ${LANES.length - directLanes} via transhipment` },
+	{ value: String(sailings), label: "Sailings a week", note: "Across every lane, both directions" },
+	{ value: String(ownTrucks), label: "Own trucks", note: ownTruckSites.map(({ hub: site, fact }) => `${site.code} ${fact.value}`).join(", ") + `, plus ${partnerTrucks} on contract` },
+	{ value: String(fulfilment.length), label: "Fulfilment centres", note: fulfilment.map((item) => item.name).join(" and ") },
+	{ value: fmt(pallets), label: "Pallet positions", note: fulfilment.map((item) => fmt(item.pallets)).join(" + ") },
+];
+
+/* ---------- story ---------- */
+const OPENED: Record<HubCode, number> = { JKT: 2009, SUB: 2012, MKS: 2015, MDN: 2017, BPN: 2019, DJJ: 2022 };
+const cikarang = HUB_BY_CODE.JKT.facilities.find((fact) => /Cikarang/.test(fact.label));
+
+const MILESTONES: { year: number; code: string; title: string; body: string }[] = [
+	{
+		year: 2009,
+		code: "JKT",
+		title: "Six trucks at Tanjung Priok",
+		body: `${SITE.legalName} starts in Jakarta with six trucks, hauling containers between Tanjung Priok and factories in Cikarang and Karawang.`,
+	},
+	{
+		year: 2012,
+		code: "SUB",
+		title: "Surabaya opens",
+		body: "A CFS at Tanjung Perak gives us a second Java port and our first LCL consolidations to eastern Indonesia.",
+	},
+	{
+		year: 2015,
+		code: "MKS",
+		title: "First hub off Java",
+		body: "Makassar becomes the distribution point for Sulawesi, fed by weekly sailings from Jakarta and Surabaya.",
+	},
+	{
+		year: 2017,
+		code: "MDN",
+		title: "Medan and Sumatra",
+		body: "Belawan joins the network, serving North Sumatra, Aceh and Riau with onward trucking to Pekanbaru.",
+	},
+	{
+		year: 2019,
+		code: "BPN",
+		title: "Balikpapan project desk",
+		body: "A laydown yard in East Kalimantan opens our project desk for mining, energy and construction cargo.",
+	},
+	{
+		year: 2021,
+		code: "CKR",
+		title: "Cikarang fulfilment centre",
+		body: `${cikarang?.value ?? "A new warehouse"} for marketplace and B2B orders, with same-day dispatch by 14:00 WIB.`,
+	},
+	{
+		year: 2022,
+		code: "DJJ",
+		title: "Jayapura makes six",
+		body: "The easternmost hub opens in Papua, with weekly sailings from Surabaya and Jakarta.",
+	},
+];
+
+/* ---------- map: lanes and hubs ---------- */
+const point = (code: HubCode) => project(HUB_BY_CODE[code].lon, HUB_BY_CODE[code].lat);
+const mapLanes = LANES.map((lane) => ({ from: point(lane.a), to: point(lane.b), direct: !lane.via }));
+const mapHubs = HUBS.map((item) => ({ code: item.code, year: OPENED[item.code], ...point(item.code), flip: item.lon > 135 }));
+
+/* ---------- how we work ---------- */
+const PRINCIPLES: { title: string; body: string; practice: string }[] = [
+	{
+		title: "Price in the open",
+		body: "Every quote lists freight, surcharges, PPN and transit time line by line. The online quote tool and our sales desk work from the same rate card.",
+		practice: "The invoice matches the quote unless the cargo differs from what was declared",
+	},
+	{
+		title: "One named coordinator",
+		body: "Each shipment has one coordinator at the origin hub who answers for it until delivery, including the hand-over to the destination hub.",
+		practice: "Reply within 2 working hours during desk hours",
+	},
+	{
+		title: "Photo proof at every hand-over",
+		body: "Pickup, stuffing, devanning and delivery are photographed and attached to the tracking record, together with the signed Surat Jalan.",
+		practice: "Four photo checkpoints on every shipment",
+	},
+	{
+		title: "Plan around the sailing",
+		body: "On thin lanes such as Jayapura one missed cut-off costs a week, so we plan bookings back from the sailing day, not forward from the order date.",
+		practice: "Cut-off reminder 48 hours before every LCL closing",
+	},
+];
+
+/* ---------- safety ---------- */
+const PRACTICES: { icon: IconName; title: string; body: string }[] = [
+	{
+		icon: "hard-hat",
+		title: "PPE for everyone on site",
+		body: "Helmet, safety shoes and a high-visibility vest for anyone on a dock, yard or laydown area, visitors and drivers included. Kit is replaced every 12 months or after any damage.",
+	},
+	{
+		icon: "clipboard",
+		title: "Load securing on record",
+		body: "Every truck and container is photographed after lashing and before sealing: both sides, the rear and the seal number. The photos stay on the shipment record for 12 months.",
+	},
+	{
+		icon: "timer",
+		title: "Driver fatigue rules",
+		body: "No driver drives more than 10 hours a day, and every driver rests at least every 4 hours. Dispatch checks hours against the GPS log, not a paper sheet.",
+	},
+	{
+		icon: "flame",
+		title: "Dangerous goods trained staff",
+		body: "Each hub has staff trained to accept dangerous goods: checking the MSDS, UN number, class, packaging and placards before cargo is taken in. Training is refreshed every 24 months.",
+	},
+];
+
+const FATIGUE = [
+	{ rule: "Driving per day", limit: "10 hours maximum", check: "GPS engine-on log" },
+	{ rule: "Continuous driving", limit: "4 hours, then a 30 minute rest", check: "Telematics alert at 3 h 45 min" },
+	{ rule: "Rest between shifts", limit: "10 hours minimum", check: "Dispatch roster" },
+	{ rule: "Runs over 10 hours", limit: "Two drivers or an overnight stop", check: "Trip plan signed off by dispatch" },
+];
+
+const SAMPLE_LABEL = "Sample certificate shown for this concept, not a real certification";
+const CERTIFICATES = [
+	{ code: "QMS", title: "ISO 9001 quality management sample", scope: "Booking, consolidation, transport and delivery at six hubs" },
+	{ code: "OHS", title: "ISO 45001 safety sample", scope: "Occupational health and safety on docks, yards and the truck fleet" },
+	{ code: "AEO", title: "AEO-style compliance sample", scope: "Cargo security, seal control and shipper checks across the network" },
+];
+
+/* ---------- people (fictional) ---------- */
+const LEADERS = [
+	{ name: "Hendra Gunawan", role: "Founder and President Director", base: "Jakarta", since: 2009, focus: "Started Armada with six trucks after twelve years in port haulage at Tanjung Priok" },
+	{ name: "Ratih Puspitasari", role: "Director of Operations", base: "Surabaya", since: 2012, focus: "Runs the six hubs, the sailing plan and the truck fleet" },
+	{ name: "Arief Nugroho", role: "Commercial Director", base: "Jakarta", since: 2016, focus: "Leads sales, pricing and the key account team" },
+	{ name: "Lestari Handayani", role: "Head of Safety, Health and Environment", base: "Balikpapan", since: 2019, focus: "Owns PPE, fatigue rules and dangerous goods training" },
+];
+const initials = (name: string) =>
+	name
+		.split(" ")
+		.map((part) => part[0])
+		.slice(0, 2)
+		.join("");
+
+const heroPhoto = photo("truck-depot");
+const title = "About Armada: story, network and safety";
+const description = `Founded in 2009 at Tanjung Priok with six trucks, Armada now runs ${HUBS.length} hubs, ${LANES.length} sea lanes, ${ownTrucks} own trucks and ${fmt(pallets)} pallet positions.`;
+
+const jsonLd = [
+	webPageNode({ type: "AboutPage", path, name: title, description, image: heroPhoto.src, mainEntity: nodeId("/", "organization"), hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={heroPhoto.src}>
+	<main id="main">
+		<PageHero
+			crumbs={crumbs}
+			kicker="About / Since 2009"
+			title="Started with six trucks. Now six hubs."
+			lede={`${SITE.legalName} began at Tanjung Priok in 2009. Today we move containers, pallets and project cargo between ${HUBS.map((item) => item.city).slice(0, -1).join(", ")} and ${HUBS[HUBS.length - 1].city}.`}
+			code="EST-2009"
+		>
+			<div class="hero-actions">
+				<a class="btn btn--signal" href={href("/network/")}>See the network <Icon name="arrow-right" size={18} /></a>
+				<a class="btn btn--ghost-dark" href={href("/careers/")}>Work with us</a>
+			</div>
+			<figure class="hero-photo" slot="aside">
+				<Picture
+					src={heroPhoto}
+					alt="Rows of white prime movers parked in a truck depot, seen from directly above"
+					formats={["avif", "webp"]}
+					widths={[480, 800, 1200]}
+					sizes="(min-width: 1000px) 36rem, 100vw"
+					loading="eager"
+					fetchpriority="high"
+				/>
+				<figcaption>
+					<span class="mono">FLEET</span>
+					<strong class="mono">{ownTrucks}</strong>
+					<span>own trucks, up from 6 in 2009</span>
+				</figcaption>
+			</figure>
+		</PageHero>
+
+		<!-- Story -->
+		<section class="section section--white story" aria-labelledby="story-title">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="kicker">01 / Our story</p>
+						<h2 id="story-title">From one port to the whole archipelago</h2>
+					</div>
+					<p>We grew one lane at a time, opening a hub only when our customers already shipped there every week.</p>
+				</div>
+				<ol class="timeline" role="list">
+					{
+						MILESTONES.map((step) => (
+							<li class="tl-item" data-reveal>
+								<span class="tl-top">
+									<span class="tl-year mono">{step.year}</span>
+									<span class="chip">{step.code}</span>
+								</span>
+								<h3>{step.title}</h3>
+								<p>{step.body}</p>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<!-- Network today -->
+		<section class="section section--navy grid-bg network" aria-labelledby="network-title">
+			<div class="wrap network-grid">
+				<div class="network-copy">
+					<p class="kicker">02 / The network today</p>
+					<h2 id="network-title">Six hubs, three time zones, one desk</h2>
+					<p class="network-lede">The figures below are the network as it runs today, from the same hub and lane data that drives our quote tool. Hubs work on {zones.join(", ")} time.</p>
+					<dl class="figures">
+						{
+							FIGURES.map((figure) => (
+								<div class="figure">
+									<dt>{figure.label}</dt>
+									<dd class="figure-value mono">{figure.value}</dd>
+									<dd class="figure-note mono">{figure.note}</dd>
+								</div>
+							))
+						}
+					</dl>
+				</div>
+				<div class="network-map">
+					<ArchipelagoMap label={`Map of the ${HUBS.length} Armada hubs, the ${LANES.length} sea lanes between them and the year each hub opened`} tone="dark">
+						{
+							mapLanes.map((lane) => (
+								<line class:list={["map-lane", { "map-lane--via": !lane.direct }]} x1={lane.from.x} y1={lane.from.y} x2={lane.to.x} y2={lane.to.y} />
+							))
+						}
+						{
+							mapHubs.map((spot) => (
+								<g class="map-hub">
+									<circle class="map-halo" cx={spot.x} cy={spot.y} r="13" />
+									<circle class="map-dot" cx={spot.x} cy={spot.y} r="6" />
+									<text class="map-label" x={spot.flip ? spot.x - 18 : spot.x + 18} y={spot.y - 4} text-anchor={spot.flip ? "end" : "start"}>
+										{spot.code}
+									</text>
+									<text class="map-year" x={spot.flip ? spot.x - 18 : spot.x + 18} y={spot.y + 14} text-anchor={spot.flip ? "end" : "start"}>
+										{spot.year}
+									</text>
+								</g>
+							))
+						}
+					</ArchipelagoMap>
+					<p class="map-legend mono">
+						<span><i class="lg lg--direct" aria-hidden="true"></i>Direct sailing</span>
+						<span><i class="lg lg--via" aria-hidden="true"></i>Via transhipment</span>
+					</p>
+				</div>
+			</div>
+		</section>
+
+		<!-- How we work -->
+		<section class="section principles" aria-labelledby="work-title">
+			<div class="wrap principles-grid">
+				<div class="principles-head">
+					<p class="kicker">03 / How we work</p>
+					<h2 id="work-title">Four rules every hub runs on</h2>
+					<p class="lede">They are written into our hub procedures and checked in every monthly hub review, from Medan to Jayapura.</p>
+				</div>
+				<ol class="principle-list" role="list">
+					{
+						PRINCIPLES.map((item, position) => (
+							<li class="principle" data-reveal>
+								<span class="principle-n mono" aria-hidden="true">
+									{String(position + 1).padStart(2, "0")}
+								</span>
+								<div class="principle-body">
+									<h3>{item.title}</h3>
+									<p>{item.body}</p>
+									<p class="principle-practice mono">
+										<Icon name="check" size={16} />
+										{item.practice}
+									</p>
+								</div>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<!-- Safety -->
+		<section class="section section--white safety" aria-labelledby="safety-title">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="kicker">04 / Safety</p>
+						<h2 id="safety-title">Safe docks, secured loads, rested drivers</h2>
+					</div>
+					<p>Freight is heavy and roads are long. These are the practices every Armada hub and truck follows, written down so customers can hold us to them.</p>
+				</div>
+
+				<div class="safety-top">
+					<figure class="safety-photo safety-photo--tall">
+						<Picture
+							src={photo("worker-vest")}
+							alt="Warehouse worker in a high-visibility vest holding a white safety helmet inside a large shed"
+							formats={["avif", "webp"]}
+							widths={[400, 700, 1000]}
+							sizes="(min-width: 1000px) 30rem, 100vw"
+						/>
+					</figure>
+					<ul class="practice-list" role="list">
+						{
+							PRACTICES.map((item) => (
+								<li class="practice" data-reveal>
+									<span class="practice-icon">
+										<Icon name={item.icon} size={22} />
+									</span>
+									<h3>{item.title}</h3>
+									<p>{item.body}</p>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+
+				<div class="safety-bottom">
+					<div class="table-wrap" data-reveal>
+						<table class="data-table">
+							<caption>Driver hours on every Armada truck</caption>
+							<thead>
+								<tr>
+									<th scope="col">Rule</th>
+									<th scope="col">Limit</th>
+									<th scope="col">How it is checked</th>
+								</tr>
+							</thead>
+							<tbody>
+								{
+									FATIGUE.map((row) => (
+										<tr>
+											<th scope="row">{row.rule}</th>
+											<td class="mono">{row.limit}</td>
+											<td>{row.check}</td>
+										</tr>
+									))
+								}
+							</tbody>
+						</table>
+					</div>
+					<figure class="safety-photo safety-photo--wide">
+						<Picture
+							src={photo("safety-gear")}
+							alt="Rows of blue safety helmets and orange high-visibility vests hanging on a rack, ready for the next shift"
+							formats={["avif", "webp"]}
+							widths={[400, 700, 1000]}
+							sizes="(min-width: 1000px) 30rem, 100vw"
+						/>
+					</figure>
+				</div>
+
+				<div class="certs">
+					<div class="certs-head">
+						<h3>Certifications</h3>
+						<p>Armada is a fictional company, so it holds no certificates. The cards below show how a real operator would present them.</p>
+					</div>
+					<ul class="cert-list" role="list">
+						{
+							CERTIFICATES.map((cert) => (
+								<li class="cert" data-reveal>
+									<span class="cert-top">
+										<span class="cert-badge">
+											<Icon name="badge" size={22} />
+										</span>
+										<span class="chip chip--amber">Sample</span>
+									</span>
+									<p class="cert-code mono">CERT-{cert.code}-SAMPLE</p>
+									<p class="cert-title">{cert.title}</p>
+									<p class="cert-scope">{cert.scope}</p>
+									<p class="cert-label">
+										<Icon name="info" size={16} />
+										{SAMPLE_LABEL}
+									</p>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<!-- Leadership -->
+		<section class="section leaders" aria-labelledby="leaders-title">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="kicker">05 / Leadership</p>
+						<h2 id="leaders-title">The people accountable for your cargo</h2>
+					</div>
+					<p>Every name on this site is fictional. Hub managers answer for their hub; the leadership team answers for the network.</p>
+				</div>
+				<ul class="leader-list" role="list">
+					{
+						LEADERS.map((person) => (
+							<li class="leader" data-reveal>
+								<span class="leader-avatar mono" aria-hidden="true">
+									{initials(person.name)}
+								</span>
+								<h3>{person.name}</h3>
+								<p class="leader-role">{person.role}</p>
+								<p class="leader-focus">{person.focus}</p>
+								<p class="leader-meta mono">
+									<span>{person.base}</span>
+									<span>Since {person.since}</span>
+								</p>
+							</li>
+						))
+					}
+				</ul>
+
+				<div class="table-wrap managers" data-reveal>
+					<table class="data-table">
+						<caption>Hub managers</caption>
+						<thead>
+							<tr>
+								<th scope="col">Hub</th>
+								<th scope="col">City and port</th>
+								<th scope="col">Manager</th>
+								<th scope="col">Opened</th>
+								<th scope="col">Time zone</th>
+							</tr>
+						</thead>
+						<tbody>
+							{
+								HUBS.map((item) => (
+									<tr>
+										<td class="mono">
+											<a class="hub-link" href={href(`/network/#hub-${item.code.toLowerCase()}`)}>{item.code}</a>
+										</td>
+										<td>
+											{item.city}, {item.port}
+										</td>
+										<td>{item.manager}</td>
+										<td class="num">{OPENED[item.code]}</td>
+										<td class="num">{item.timeZone}</td>
+									</tr>
+								))
+							}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</section>
+
+		<CtaBand title="Ship with a team that has run these lanes since 2009" />
+	</main>
+</BaseLayout>
+
+<style>
+	.stack {
+		display: grid;
+		gap: var(--s-4);
+	}
+	.hero-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+	.hero-photo {
+		position: relative;
+		margin: 0;
+		aspect-ratio: 4 / 3;
+		border-radius: var(--r-md);
+		overflow: hidden;
+		background: var(--navy-800);
+		box-shadow: var(--e-3);
+	}
+	.hero-photo :global(img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.hero-photo figcaption {
+		position: absolute;
+		left: var(--s-3);
+		bottom: var(--s-3);
+		display: grid;
+		grid-template-columns: auto auto;
+		align-items: baseline;
+		gap: 0 var(--s-3);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-sm);
+		background: var(--navy-900);
+		color: var(--steel-200);
+		font-size: var(--step--1);
+	}
+	.hero-photo figcaption span:first-child {
+		grid-column: 1 / -1;
+		font-size: var(--step--2);
+		letter-spacing: 0.1em;
+		color: var(--steel-400);
+	}
+	.hero-photo figcaption strong {
+		font-size: var(--step-3);
+		color: var(--orange-500);
+		line-height: 1;
+	}
+
+	/* ---------- timeline: vertical rail, alternating horizontal on laptops ---------- */
+	.timeline {
+		list-style: none;
+		margin: 0;
+		padding: 0 0 0 var(--s-6);
+		display: grid;
+		gap: var(--s-6);
+		position: relative;
+		border-left: 2px solid var(--line-strong);
+		margin-left: 0.4rem;
+	}
+	.tl-item {
+		position: relative;
+		display: grid;
+		gap: var(--s-2);
+		max-width: 36rem;
+	}
+	.tl-item::before {
+		content: "";
+		position: absolute;
+		left: calc(-1 * var(--s-6) - 0.5rem - 1px);
+		top: 0.35rem;
+		width: 1rem;
+		height: 1rem;
+		border-radius: 50%;
+		background: var(--white);
+		border: 3px solid var(--orange-500);
+	}
+	.tl-top {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.tl-year {
+		font-size: var(--step-2);
+		font-weight: 700;
+		color: var(--navy-900);
+		line-height: 1;
+	}
+	.tl-item p {
+		color: var(--text-2);
+	}
+	.tl-item:last-child .tl-year {
+		color: var(--orange-700);
+	}
+	@media (min-width: 1100px) {
+		.timeline {
+			grid-template-columns: repeat(8, minmax(0, 1fr));
+			grid-template-rows: auto 3.5rem auto;
+			column-gap: var(--s-4);
+			row-gap: 0;
+			padding: 0;
+			margin-left: 0;
+			border-left: 0;
+		}
+		.timeline::after {
+			content: "";
+			grid-row: 2;
+			grid-column: 1 / -1;
+			align-self: center;
+			height: 2px;
+			background: linear-gradient(90deg, var(--navy-900), var(--steel-300) 70%, var(--orange-500));
+		}
+		.tl-item {
+			max-width: none;
+			padding: 0 var(--s-3) 0 var(--s-4);
+			border-left: 2px solid var(--line-strong);
+		}
+		.tl-item:nth-child(odd) {
+			grid-row: 1;
+			align-self: end;
+			padding-bottom: var(--s-2);
+		}
+		.tl-item:nth-child(even) {
+			grid-row: 3;
+			align-self: start;
+			padding-top: var(--s-2);
+		}
+		.tl-item:nth-child(1) {
+			grid-column: 1 / span 2;
+		}
+		.tl-item:nth-child(2) {
+			grid-column: 2 / span 2;
+		}
+		.tl-item:nth-child(3) {
+			grid-column: 3 / span 2;
+		}
+		.tl-item:nth-child(4) {
+			grid-column: 4 / span 2;
+		}
+		.tl-item:nth-child(5) {
+			grid-column: 5 / span 2;
+		}
+		.tl-item:nth-child(6) {
+			grid-column: 6 / span 2;
+		}
+		.tl-item:nth-child(7) {
+			grid-column: 7 / span 2;
+		}
+		/* Stub from the item down (or up) to the rail, with the dot on the rail */
+		.tl-item::before {
+			left: calc(-0.5rem - 1px);
+			width: 1rem;
+			height: 1rem;
+		}
+		.tl-item:nth-child(odd)::before {
+			top: auto;
+			bottom: calc(-1.75rem - 0.5rem);
+		}
+		.tl-item:nth-child(even)::before {
+			top: calc(-1.75rem - 0.5rem);
+		}
+		.tl-item::after {
+			content: "";
+			position: absolute;
+			left: -2px;
+			width: 2px;
+			height: 1.75rem;
+			background: var(--line-strong);
+		}
+		.tl-item:nth-child(odd)::after {
+			bottom: -1.75rem;
+		}
+		.tl-item:nth-child(even)::after {
+			top: -1.75rem;
+		}
+		.tl-item p {
+			font-size: var(--step--1);
+		}
+	}
+
+	/* ---------- network ---------- */
+	.network-grid {
+		display: grid;
+		gap: var(--s-7);
+		align-items: center;
+	}
+	.network-copy {
+		display: grid;
+		gap: var(--s-4);
+	}
+	.network-lede {
+		color: var(--steel-300);
+		font-size: var(--step-1);
+		line-height: 1.5;
+		max-width: 38rem;
+	}
+	.figures {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		margin: var(--s-4) 0 0;
+		border-top: 1px solid rgb(169 184 199 / 0.2);
+	}
+	.figure {
+		display: grid;
+		align-content: start;
+		gap: var(--s-1);
+		padding: var(--s-4) var(--s-4) var(--s-4) 0;
+		border-bottom: 1px solid rgb(169 184 199 / 0.2);
+		min-width: 0;
+	}
+	.figure dt {
+		order: 2;
+		font-weight: 650;
+		color: var(--white);
+	}
+	.figure dd {
+		margin: 0;
+	}
+	.figure-value {
+		order: 1;
+		font-size: var(--step-4);
+		font-weight: 700;
+		line-height: 1;
+		color: var(--orange-500);
+		letter-spacing: -0.02em;
+	}
+	.figure-note {
+		order: 3;
+		font-size: var(--step--2);
+		color: var(--steel-300);
+		overflow-wrap: anywhere;
+	}
+	.network-map {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+	.map-lane {
+		stroke: rgb(255 106 19 / 0.55);
+		stroke-width: 1.5;
+	}
+	.map-lane--via {
+		stroke: rgb(169 184 199 / 0.45);
+		stroke-dasharray: 4 5;
+	}
+	.map-halo {
+		fill: rgb(255 106 19 / 0.18);
+	}
+	.map-dot {
+		fill: var(--orange-500);
+		stroke: var(--navy-900);
+		stroke-width: 2;
+	}
+	.map-label {
+		font-family: var(--mono);
+		font-size: 17px;
+		font-weight: 700;
+		fill: var(--white);
+	}
+	.map-year {
+		font-family: var(--mono);
+		font-size: 14px;
+		fill: var(--steel-300);
+	}
+	@media (max-width: 759px) {
+		.map-label {
+			font-size: 26px;
+		}
+		.map-year {
+			display: none;
+		}
+	}
+	.map-legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-5);
+		font-size: var(--step--2);
+		color: var(--steel-300);
+	}
+	.map-legend span {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.lg {
+		display: inline-block;
+		width: 1.5rem;
+		height: 0;
+		border-top: 2px solid rgb(255 106 19 / 0.8);
+	}
+	.lg--via {
+		border-top: 2px dashed var(--steel-300);
+	}
+	@media (min-width: 760px) {
+		.figures {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1100px) {
+		.network-grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+			gap: var(--s-8);
+		}
+	}
+
+	/* ---------- principles ---------- */
+	.principles-grid {
+		display: grid;
+		gap: var(--s-6);
+	}
+	.principles-head {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+	}
+	.principle-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		border-top: 1px solid var(--line-strong);
+	}
+	.principle {
+		display: grid;
+		grid-template-columns: 3.5rem minmax(0, 1fr);
+		gap: var(--s-4);
+		padding-block: var(--s-5);
+		border-bottom: 1px solid var(--line-strong);
+	}
+	.principle-n {
+		font-size: var(--step-3);
+		font-weight: 700;
+		line-height: 1;
+		color: var(--steel-500);
+		transition: color var(--d-med) var(--ease-out);
+	}
+	.principle:hover .principle-n {
+		color: var(--orange-600);
+	}
+	.principle-body {
+		display: grid;
+		gap: var(--s-2);
+	}
+	.principle-body h3 {
+		font-size: var(--step-2);
+		font-stretch: var(--condensed);
+	}
+	.principle-body p {
+		color: var(--text-2);
+	}
+	.principle-practice {
+		display: inline-flex;
+		align-items: flex-start;
+		gap: var(--s-2);
+		justify-self: start;
+		margin-top: var(--s-1);
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--white);
+		border: 1px solid var(--line);
+		font-size: var(--step--2);
+		line-height: 1.5;
+	}
+	.principle-body .principle-practice {
+		color: var(--navy-900);
+	}
+	.principle-practice :global(.icon) {
+		flex-shrink: 0;
+		color: var(--green-700);
+		margin-top: 1px;
+	}
+	@media (min-width: 1000px) {
+		.principles-grid {
+			grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+			gap: var(--s-8);
+		}
+		.principles-head {
+			position: sticky;
+			top: calc(var(--header-h) + 2rem);
+			align-self: start;
+		}
+		.principle {
+			grid-template-columns: 5rem minmax(0, 1fr);
+		}
+	}
+
+	/* ---------- safety ---------- */
+	.safety-photo {
+		margin: 0;
+		position: relative;
+		border-radius: var(--r-md);
+		overflow: hidden;
+		background: var(--navy-900);
+	}
+	.safety-photo :global(img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.safety-photo--tall {
+		aspect-ratio: 4 / 3;
+	}
+	.safety-photo--tall :global(img) {
+		object-position: 58% 30%;
+	}
+	.safety-photo--wide {
+		aspect-ratio: 3 / 2;
+	}
+	.safety-top,
+	.safety-bottom {
+		display: grid;
+		gap: var(--s-5);
+	}
+	.safety-bottom {
+		margin-top: var(--s-5);
+		align-items: stretch;
+	}
+	.practice-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.practice {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding: var(--s-5);
+		border: 1px solid var(--line);
+		border-radius: var(--r-md);
+		background: var(--steel-50);
+	}
+	.practice-icon {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		margin-bottom: var(--s-2);
+		border-radius: var(--r-sm);
+		background: var(--navy-900);
+		color: var(--orange-500);
+	}
+	.practice p {
+		color: var(--text-2);
+	}
+	.safety-bottom .table-wrap {
+		align-self: start;
+	}
+	.safety-bottom th[scope="row"] {
+		font-weight: 650;
+		color: var(--navy-900);
+	}
+	.safety-bottom td.mono {
+		white-space: normal;
+		color: var(--navy-900);
+		font-weight: 600;
+	}
+	@media (min-width: 640px) {
+		.practice-list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1000px) {
+		.safety-top {
+			grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+		}
+		.safety-photo--tall {
+			aspect-ratio: auto;
+			min-height: 24rem;
+		}
+		.safety-bottom {
+			grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+		}
+		.safety-photo--wide {
+			aspect-ratio: auto;
+			min-height: 16rem;
+		}
+	}
+
+	.certs {
+		display: grid;
+		gap: var(--s-5);
+		margin-top: var(--s-8);
+		padding-top: var(--s-6);
+		border-top: 1px solid var(--line-strong);
+	}
+	.certs-head {
+		display: grid;
+		gap: var(--s-2);
+		max-width: 44rem;
+	}
+	.certs-head h3 {
+		font-size: var(--step-2);
+		font-stretch: var(--condensed);
+	}
+	.certs-head p {
+		color: var(--text-2);
+	}
+	.cert-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.cert {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding: var(--s-5);
+		border: 1.5px dashed var(--steel-300);
+		border-radius: var(--r-md);
+		background:
+			repeating-linear-gradient(-45deg, transparent 0 14px, rgb(205 213 221 / 0.18) 14px 15px),
+			var(--white);
+	}
+	.cert-top {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-bottom: var(--s-2);
+	}
+	.cert-badge {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		border: 1.5px solid var(--navy-900);
+		color: var(--navy-900);
+	}
+	.cert-code {
+		font-size: var(--step--2);
+		color: var(--muted);
+		letter-spacing: 0.06em;
+	}
+	.cert-title {
+		font-weight: 700;
+		font-size: var(--step-1);
+		font-stretch: var(--semi-condensed);
+		color: var(--navy-900);
+		line-height: 1.25;
+	}
+	.cert-scope {
+		color: var(--text-2);
+	}
+	.cert-label {
+		display: flex;
+		gap: var(--s-2);
+		margin-top: var(--s-2);
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--amber-100);
+		color: var(--amber-700);
+		font-size: var(--step--1);
+		font-weight: 600;
+		line-height: 1.4;
+	}
+	.cert-label :global(.icon) {
+		flex-shrink: 0;
+		margin-top: 2px;
+	}
+	@media (min-width: 760px) {
+		.cert-list {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	/* ---------- leadership ---------- */
+	.leader-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.leader {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding: var(--s-5);
+		border: 1px solid var(--line);
+		border-radius: var(--r-md);
+		background: var(--white);
+	}
+	.leader-avatar {
+		display: grid;
+		place-items: center;
+		width: 4rem;
+		height: 4rem;
+		margin-bottom: var(--s-3);
+		border-radius: var(--r-md);
+		background:
+			linear-gradient(135deg, transparent 0 70%, rgb(255 106 19 / 0.25) 70%),
+			var(--navy-900);
+		color: var(--orange-500);
+		font-size: var(--step-2);
+		font-weight: 700;
+		letter-spacing: 0.02em;
+	}
+	.leader-role {
+		font-weight: 600;
+		color: var(--orange-700);
+		font-size: var(--step--1);
+	}
+	.leader-focus {
+		color: var(--text-2);
+	}
+	.leader-meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-4);
+		margin-top: var(--s-2);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--line);
+		font-size: var(--step--2);
+		color: var(--muted);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+	.managers {
+		margin-top: var(--s-6);
+	}
+	.managers a {
+		font-weight: 700;
+		color: var(--navy-900);
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+	}
+	.managers a:hover {
+		color: var(--orange-700);
+	}
+	.managers td {
+		vertical-align: middle;
+	}
+	@media (min-width: 640px) {
+		.leader-list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1100px) {
+		.leader-list {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+	.hub-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 1.75rem;
+		min-width: 2.75rem;
+	}
+</style>

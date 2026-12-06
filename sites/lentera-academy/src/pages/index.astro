@@ -1,14 +1,1500 @@
 ---
-import { webPageNode } from "@showcase/seo";
+import { faqNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Accordion from "../components/Accordion.astro";
+import Character from "../components/Character.astro";
+import CompareTray from "../components/CompareTray.astro";
+import CourseCard from "../components/CourseCard.astro";
+import Icon from "../components/Icon.astro";
+import Lantern from "../components/Lantern.astro";
+import Photo from "../components/Photo.astro";
+import ProgressRing from "../components/ProgressRing.astro";
+import { cohortCalendar, cohortPlace, COURSES, requireCourse } from "../data/courses";
+import { HOW_IT_WORKS, STATS, STORIES } from "../data/content";
+import { HOME_FAQ } from "../data/faq";
+import { POLICY, SITE } from "../data/site";
+import { TRACKS } from "../data/tracks";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { SITE } from "../data/site";
+import { TRACK_ICON } from "../lib/icons";
+import { basePrice, dayDate, quotePlans, rupiah, scheduleText, shortDate, wibRange } from "../lib/pricing";
+import { photoUrl } from "../lib/schema";
 
-const title = `${SITE.name}`;
-const description = SITE.description || "Replace this description.";
+const title = "Lentera Academy | Live and self-paced tech courses";
+const description =
+	"Live evening and Saturday cohorts and self-paced courses in data, UI/UX, digital marketing, web development and product, online and in Jakarta and Yogyakarta.";
+
+const calendar = cohortCalendar().slice(0, 6);
+const nextCohort = calendar.find((entry) => entry.cohort.seatsLeft > 0)!;
+const featured = ["data-analytics-fundamentals", "ui-ux-design-bootcamp", "product-management-essentials"].map(requireCourse);
+const teaser = requireCourse("data-analytics-fundamentals");
+const teaserPrice = basePrice(teaser, SITE.today);
+const teaserPlans = quotePlans(teaserPrice);
+const ogImage = await photoUrl("learners-group");
+
+const iconFor = { live: "video", mentors: "users", projects: "flag", career: "briefcase" } as const;
+const toneFor = { live: "var(--sun)", mentors: "var(--coral)", projects: "var(--mint)", career: "var(--indigo-300)" } as const;
+
+const jsonLd = [
+	webPageNode({ path: "/", name: title, description, image: ogImage }),
+	itemListNode(
+		"/",
+		COURSES.map((course) => ({ name: course.title, path: `/courses/${course.slug}/` })),
+		"Lentera Academy courses",
+	),
+	faqNode("/", HOME_FAQ),
+];
 ---
 
-<BaseLayout title={title} description={description} jsonLd={[webPageNode({ path: "/", name: title, description })]}>
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={ogImage} imageAlt="Three young women learning together on laptops">
 	<main id="main">
-		<h1>{SITE.name}</h1>
+		<section class="hero">
+			<svg class="hero__rays" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+				<path d="M1060 40 520 760h300L1060 40Z" fill="#FACC15" opacity="0.14"></path>
+				<path d="M1060 40 900 760h220L1060 40Z" fill="#FACC15" opacity="0.18"></path>
+				<path d="M1060 40 1300 760h220L1060 40Z" fill="#FACC15" opacity="0.12"></path>
+				<circle cx="140" cy="660" r="120" fill="#E9E7FE"></circle>
+				<circle cx="1380" cy="120" r="10" fill="#F97362"></circle>
+				<circle cx="80" cy="180" r="7" fill="#34D399"></circle>
+			</svg>
+			<div class="container hero__grid">
+				<div class="hero__copy">
+					<p class="hero__eyebrow">
+						<span class="badge badge--solid"><Icon name="sparkle" size={14} /> New cohorts</span>
+						<span>Next live class starts {dayDate(nextCohort.cohort.start)}</span>
+					</p>
+					<h1>Light up your <span class="hero__mark">next career step</span></h1>
+					<p class="lead">
+						Practical courses in data, design, marketing, engineering and product. Live after work on weekday evenings or Saturdays, online or in our Jakarta and Yogyakarta studios, or self-paced from {rupiah(890_000)}.
+					</p>
+					<form class="hero-search" action={href("/courses/")} method="get" role="search" aria-label="Search courses">
+						<div class="hero-search__field">
+							<label for="hero-q" class="visually-hidden">What do you want to learn?</label>
+							<Icon name="search" size={20} />
+							<input id="hero-q" name="q" type="search" placeholder="Try SQL, Figma or React" autocomplete="off" />
+						</div>
+						<div class="hero-search__track">
+							<label for="hero-track" class="visually-hidden">Track</label>
+							<select id="hero-track" name="track" class="hero-search__select">
+								<option value="">All tracks</option>
+								{TRACKS.map((track) => <option value={track.id}>{track.label}</option>)}
+							</select>
+						</div>
+						<button class="btn btn--lg" type="submit">
+							Search courses
+							<Icon name="arrow-right" size={18} class="icon--arrow" />
+						</button>
+					</form>
+					<p class="hero__popular">
+						<span>Popular:</span>
+						<a href={`${href("/courses/")}?q=sql`}>SQL</a>
+						<a href={`${href("/courses/")}?q=figma`}>Figma</a>
+						<a href={`${href("/courses/")}?q=react`}>React</a>
+						<a href={`${href("/courses/")}?track=product`}>Product</a>
+					</p>
+				</div>
+				<div class="hero__art" aria-hidden="true">
+					<div class="hero__arch">
+						<Photo src="learners-group" alt="" ratio="4/5" position="40% 50%" sizes="(min-width: 64rem) 30rem, 80vw" widths={[480, 720, 960]} eager />
+					</div>
+					<Lantern class="hero__lantern" />
+					<div class="float float--cohort">
+						<span class="float__icon"><Icon name="calendar" size={20} /></span>
+						<div>
+							<p class="float__kicker">Next cohort · {shortDate(nextCohort.cohort.start)}</p>
+							<p class="float__title">{nextCohort.course.title}</p>
+							<p class="float__seats"><span class="dot"></span>{nextCohort.cohort.seatsLeft} seats left</p>
+						</div>
+					</div>
+					<div class="float float--progress">
+						<ProgressRing value={64} size={64} stroke={8}>
+							<span class="float__pct">64%</span>
+						</ProgressRing>
+						<div>
+							<p class="float__kicker">Week 6 of 10</p>
+							<p class="float__title">Dashboards people read</p>
+						</div>
+					</div>
+					<div class="float float--rating">
+						<Icon name="star" size={18} filled />
+						<span><strong>4.8</strong> average rating</span>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="stats" aria-label="Lentera in numbers">
+			<div class="container">
+				<ul role="list" class="stats__list">
+					{
+						STATS.map((stat) => (
+							<li>
+								<strong>{stat.value}</strong>
+								<span>{stat.label}</span>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section" aria-labelledby="tracks-title">
+			<div class="container">
+				<div class="section-head section-head--split">
+					<div>
+						<p class="eyebrow">Five tracks</p>
+						<h2 id="tracks-title">Pick the work you want to do next</h2>
+					</div>
+					<p class="lead">Each track starts at Beginner and has a live cohort for depth and a self-paced course for a lighter start.</p>
+				</div>
+				<ul role="list" class="tracks">
+					{
+						TRACKS.map((track) => {
+							const list = COURSES.filter((course) => course.track === track.id);
+							const from = Math.min(...list.map((course) => basePrice(course, SITE.today)));
+							return (
+								<li class="track card card--hover" style={`--tint: ${track.tint}; --tint-ink: ${track.ink}`} data-reveal>
+									<span class="track__icon">
+										<Icon name={TRACK_ICON[track.id]} size={26} />
+									</span>
+									<h3>
+										<a class="stretched" href={`${href("/courses/")}?track=${track.id}`}>
+											{track.label}
+										</a>
+									</h3>
+									<p class="track__role">{track.role}</p>
+									<p class="track__blurb">{track.blurb}</p>
+									<p class="track__foot">
+										<span>
+											{list.length} courses · from {rupiah(from)}
+										</span>
+										<Icon name="arrow-right" size={18} />
+									</p>
+								</li>
+							);
+						})
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section section--tint" aria-labelledby="cohorts-title">
+			<div class="container">
+				<div class="section-head section-head--split">
+					<div>
+						<p class="eyebrow">Upcoming cohorts</p>
+						<h2 id="cohorts-title">Start in January or February</h2>
+					</div>
+					<p class="lead">Seats are capped so mentors can review every project. Times are in WIB; hybrid cohorts meet in the studio on Saturdays.</p>
+				</div>
+				<ol role="list" class="cohorts">
+					{
+						calendar.map(({ course, cohort }) => {
+							const taken = Math.round(((cohort.seats - cohort.seatsLeft) / cohort.seats) * 100);
+							const full = cohort.seatsLeft === 0;
+							const day = cohort.start.slice(8);
+							return (
+								<li class:list={["cohort-row", { "is-full": full }]} data-reveal>
+									<div class="cohort-row__date">
+										<span class="cohort-row__day">{Number(day)}</span>
+										<span class="cohort-row__month">{shortDate(cohort.start).split(" ")[1]}</span>
+									</div>
+									<div class="cohort-row__course">
+										<h3>
+											<a href={href(`/courses/${course.slug}/`)}>{course.title}</a>
+										</h3>
+										<p>
+											<span class:list={["badge", cohort.mode === "hybrid" ? "badge--coral" : "badge--indigo"]}>
+												<Icon name={cohort.mode === "hybrid" ? "pin" : "video"} size={14} />
+												{cohortPlace(cohort)}
+											</span>
+											<span class="cohort-row__when">
+												{cohort.days}, {wibRange(cohort.startTime, cohort.endTime)}
+											</span>
+										</p>
+									</div>
+									<div class="cohort-row__seats">
+										<p>
+											{full ? (
+												<strong>Fully booked</strong>
+											) : (
+												<>
+													<strong>{cohort.seatsLeft}</strong> of {cohort.seats} seats left
+												</>
+											)}
+										</p>
+										<span class="meter" aria-hidden="true">
+											<span style={`width: ${taken}%`} />
+										</span>
+									</div>
+									<div class="cohort-row__action">
+										{full ? (
+											<a class="btn btn--ghost btn--sm" href={href(`/courses/${course.slug}/#schedule`)}>
+												Other dates
+											</a>
+										) : (
+											<a class="btn btn--sm" href={`${href("/enroll/")}?course=${course.slug}&cohort=${cohort.id}`}>
+												Reserve a seat
+												<span class="visually-hidden">
+													{" "}
+													in {course.title}, {cohortPlace(cohort)}, starting {dayDate(cohort.start)}
+												</span>
+											</a>
+										)}
+									</div>
+								</li>
+							);
+						})
+					}
+				</ol>
+				<p class="cohorts__more">
+					<a class="link-arrow" href={href("/courses/?format=live")}>See every live cohort <Icon name="arrow-right" size={18} /></a>
+				</p>
+			</div>
+		</section>
+
+		<section class="section section--night how" aria-labelledby="how-title">
+			<div class="how__glow" aria-hidden="true"></div>
+			<div class="container how__grid">
+				<div class="how__intro">
+					<p class="eyebrow">How learning works</p>
+					<h2 id="how-title">Built for people with a day job</h2>
+					<p class="how__lead">Most of our learners study around full-time work or a first job search. The format is designed around that, and so is the support.</p>
+					<div class="how__photo">
+						<Photo src="class-studio" alt="A mentor in a yellow blazer leading a Saturday class at a studio table" ratio="4/3" position="40% 50%" sizes="(min-width: 64rem) 30rem, 90vw" />
+					</div>
+				</div>
+				<ol role="list" class="how__steps">
+					{
+						HOW_IT_WORKS.map((step, index) => (
+							<li class="how-step" data-reveal style={`--tone: ${toneFor[step.id]}`}>
+								<span class="how-step__num">0{index + 1}</span>
+								<span class="how-step__icon">
+									<Icon name={iconFor[step.id]} size={24} />
+								</span>
+								<h3>{step.title}</h3>
+								<p>{step.text}</p>
+								<p class="how-step__detail">
+									<Icon name="check" size={16} />
+									{step.detail}
+								</p>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="section" aria-labelledby="popular-title">
+			<div class="container">
+				<div class="section-head section-head--split">
+					<div>
+						<p class="eyebrow">Most enrolled</p>
+						<h2 id="popular-title">Courses learners start with</h2>
+					</div>
+					<p class="lead">
+						Our three most popular live cohorts. Add up to three courses to compare them side by side.
+					</p>
+				</div>
+				<ul role="list" class="course-grid">
+					{
+						featured.map((course) => (
+							<li>
+								<CourseCard course={course} />
+							</li>
+						))
+					}
+				</ul>
+				<p class="cohorts__more">
+					<a class="btn btn--ghost" href={href("/courses/")}>Browse all {COURSES.length} courses <Icon name="arrow-right" size={18} class="icon--arrow" /></a>
+				</p>
+			</div>
+		</section>
+
+		<section class="section section--tint stories" aria-labelledby="stories-title">
+			<div class="container">
+				<div class="section-head section-head--split">
+					<div>
+						<p class="eyebrow">Learner stories</p>
+						<h2 id="stories-title">From evenings of practice to new roles</h2>
+					</div>
+					<p class="lead">Every story here is a fictional example written for this concept site. Real outcomes depend on the person, the market and the time they put in.</p>
+				</div>
+				<ul role="list" class="stories__list">
+					{
+						STORIES.map((story) => {
+							const course = requireCourse(story.course);
+							return (
+								<li class="story card" data-reveal>
+									<Photo src={story.photo} alt={story.photoAlt} ratio="4/3" position={story.photoPosition} sizes="(min-width: 64rem) 24rem, (min-width: 48rem) 45vw, 90vw" widths={[360, 560, 800]} class="story__photo" />
+									<div class="story__body">
+										<p class="story__path">
+											<span>{story.before}</span>
+											<Icon name="arrow-right" size={16} />
+											<strong>{story.after}</strong>
+										</p>
+										<blockquote>
+											<p>{story.quote}</p>
+										</blockquote>
+										<p class="story__who">
+											<strong>{story.name}</strong>
+											<a href={href(`/courses/${course.slug}/`)}>{course.title}</a>
+										</p>
+									</div>
+								</li>
+							);
+						})
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section pricing" aria-labelledby="pricing-title">
+			<div class="container pricing__grid">
+				<div class="pricing__intro">
+					<p class="eyebrow">Pricing</p>
+					<h2 id="pricing-title">Pay in full, or spread it over 3 or 6 months</h2>
+					<p class="lead">
+						Self-paced courses from {rupiah(890_000)}. Live cohorts from {rupiah(Math.min(...COURSES.filter((c) => c.format === "live").map((c) => basePrice(c, SITE.today))))}, with an early-bird price before each start date.
+					</p>
+					<ul role="list" class="pricing__notes">
+						<li><Icon name="check-circle" size={20} /> 3 instalments at 0% interest on courses from {rupiah(POLICY.threeMonthMin)}</li>
+						<li><Icon name="check-circle" size={20} /> 6 instalments with a {POLICY.sixMonthFeePercent}% service fee from {rupiah(POLICY.sixMonthMin)}</li>
+						<li><Icon name="tag" size={20} /><span>Code <strong>{POLICY.promo.code}</strong>: {POLICY.promo.percent}% off self-paced courses only</span></li>
+						<li><Icon name="layers" size={20} /> Learning paths cost {POLICY.pathDiscountPercent}% less than the courses bought one by one</li>
+					</ul>
+					<a class="link-arrow" href={href("/paths/")}>See learning paths <Icon name="arrow-right" size={18} /></a>
+				</div>
+				<div class="pricing__card card">
+					<div class="pricing__head">
+						<p class="badge badge--sun">Early bird until {shortDate(teaser.earlyBird!.until)}</p>
+						<h3>{teaser.title}</h3>
+						<p class="muted">{teaser.weeks} weeks · live cohort · {teaser.level}</p>
+					</div>
+					<ul role="list" class="plans">
+						{
+							teaserPlans.map((plan) => (
+								<li class:list={["plan", { "plan--best": plan.id === "3" }]}>
+									<div>
+										<p class="plan__label">{plan.label}</p>
+										<p class="plan__note">{plan.months > 1 ? `${scheduleText(plan)}, ${plan.note.toLowerCase()}` : plan.note}</p>
+									</div>
+									<p class="plan__amount">
+										<strong>{rupiah(plan.monthly)}</strong>
+										<span>{plan.months > 1 ? "/month" : "once"}</span>
+									</p>
+								</li>
+							))
+						}
+					</ul>
+					<a class="btn btn--block" href={href(`/courses/${teaser.slug}/#pricing`)}>See the full course</a>
+				</div>
+			</div>
+		</section>
+
+		<section class="section section--tint" aria-labelledby="faq-title">
+			<div class="container faq-home">
+				<div class="faq-home__intro">
+					<p class="eyebrow">FAQ</p>
+					<h2 id="faq-title">Questions before you enrol</h2>
+					<p class="lead">Straight answers on schedules, payments and what career support does and does not include.</p>
+					<div class="faq-home__help card">
+						<Character variant="chat" class="faq-home__char" />
+						<div>
+							<p><strong>Still deciding?</strong></p>
+							<p class="muted">Book a free 20-minute call with an advisor on WhatsApp {SITE.whatsapp}.</p>
+							<a class="link-arrow" href={href("/faq/")}>All questions <Icon name="arrow-right" size={18} /></a>
+						</div>
+					</div>
+				</div>
+				<Accordion items={HOME_FAQ.map((item, index) => ({ id: `home-faq-${index + 1}`, title: item.question, body: item.answer, open: index === 0 }))} />
+			</div>
+		</section>
+
+		<section class="cta-band" aria-labelledby="cta-title">
+			<div class="container cta-band__inner">
+				<Lantern class="cta-band__lantern" />
+				<div>
+					<h2 id="cta-title">Your next step does not need a perfect plan</h2>
+					<p>Start with one course. Most learners finish their first project within two weeks.</p>
+				</div>
+				<div class="cta-band__actions">
+					<a class="btn btn--sun btn--lg" href={href("/courses/")}>Find a course</a>
+					<a class="btn btn--light btn--lg" href={href("/compare/")}>Compare courses</a>
+				</div>
+			</div>
+		</section>
 	</main>
+	<CompareTray />
 </BaseLayout>
+
+
+<style>
+	/* Hero */
+	.hero {
+		position: relative;
+		overflow: hidden;
+		padding-block: clamp(2rem, 1rem + 4vw, 5rem) clamp(3rem, 2rem + 4vw, 6rem);
+		background: var(--lavender);
+	}
+
+	.hero__rays {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.hero__grid {
+		position: relative;
+		display: grid;
+		gap: var(--s-7);
+		align-items: center;
+	}
+
+	.hero__copy {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.hero__eyebrow {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+		font-size: var(--step--1);
+		font-weight: 500;
+		color: var(--ink-soft);
+	}
+
+	.hero h1 {
+		max-width: 13ch;
+	}
+
+	.hero__mark {
+		position: relative;
+		white-space: nowrap;
+		color: var(--indigo-700);
+		background: linear-gradient(transparent 62%, var(--sun) 62%, var(--sun) 92%, transparent 92%);
+		padding-inline: 0.05em;
+	}
+
+	@media (max-width: 30rem) {
+		.hero__mark {
+			white-space: normal;
+		}
+	}
+
+	.hero-search {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-2);
+		border-radius: var(--r-xl);
+		background: var(--white);
+		box-shadow: var(--e-3);
+		max-width: 40rem;
+	}
+
+	.hero-search__field {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding-inline: var(--s-4);
+		border-radius: var(--r-lg);
+		background: var(--lavender);
+		color: var(--indigo-700);
+	}
+
+	.hero-search__field:focus-within {
+		box-shadow: 0 0 0 3px var(--indigo-500);
+	}
+
+	.hero-search input {
+		flex: 1;
+		min-width: 0;
+		min-height: 3.25rem;
+		border: 0;
+		background: transparent;
+		font-size: 1rem;
+		color: var(--ink);
+	}
+
+	.hero-search input:focus {
+		outline: none;
+	}
+
+	.hero-search input::placeholder {
+		color: var(--ink-muted);
+	}
+
+	.hero-search__select {
+		width: 100%;
+		min-height: 3.25rem;
+		padding: 0 2.75rem 0 var(--s-4);
+		border: 0;
+		border-radius: var(--r-lg);
+		background: var(--lavender)
+			url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%233730A3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+			no-repeat right 0.875rem center;
+		appearance: none;
+		font-weight: 500;
+	}
+
+	.hero-search .btn {
+		min-height: 3.25rem;
+		border-radius: var(--r-lg);
+	}
+
+	@media (min-width: 40rem) {
+		.hero-search {
+			grid-template-columns: 1fr auto auto;
+			border-radius: var(--r-pill);
+		}
+
+		.hero-search__field,
+		.hero-search__select,
+		.hero-search .btn {
+			border-radius: var(--r-pill);
+		}
+
+		.hero-search__select {
+			width: 10rem;
+		}
+	}
+
+	.hero__popular {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-1) var(--s-2);
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.hero__popular a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		padding: 0 var(--s-3);
+		border-radius: var(--r-pill);
+		background: var(--white);
+		box-shadow: inset 0 0 0 1px var(--line);
+		color: var(--indigo-700);
+		font-weight: 600;
+		text-decoration: none;
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-1) var(--ease-out);
+	}
+
+	.hero__popular a:hover {
+		box-shadow: inset 0 0 0 1.5px var(--indigo-700);
+	}
+
+	.hero__art {
+		position: relative;
+		width: min(100%, 30rem);
+		margin-inline: auto;
+		padding: 2.5rem 1.5rem 2rem 2.5rem;
+	}
+
+	.hero__arch {
+		position: relative;
+		border-radius: 999px 999px var(--r-xl) var(--r-xl);
+		overflow: hidden;
+		box-shadow: var(--e-3);
+		border: 8px solid var(--white);
+	}
+
+	:global(.hero__lantern) {
+		position: absolute;
+		top: -0.5rem;
+		left: -0.75rem;
+		width: clamp(6.5rem, 4rem + 9vw, 9.5rem);
+		filter: drop-shadow(0 18px 24px rgb(55 48 163 / 0.25));
+	}
+
+	.float {
+		position: absolute;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-lg);
+		background: var(--white);
+		box-shadow: var(--e-3);
+		font-size: var(--step--1);
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.float {
+			animation: bob 5s var(--ease-in-out) infinite alternate;
+		}
+
+		.float--progress {
+			animation-delay: -2s;
+		}
+
+		.float--rating {
+			animation-delay: -3.5s;
+		}
+	}
+
+	@keyframes bob {
+		to {
+			transform: translateY(-8px);
+		}
+	}
+
+	.float__icon {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: var(--r-md);
+		background: var(--coral-100);
+		color: var(--coral-ink);
+		flex: none;
+	}
+
+	.float__kicker {
+		font-size: var(--step--2);
+		font-weight: 600;
+		color: var(--ink-muted);
+	}
+
+	.float__title {
+		font-family: var(--font-display);
+		font-weight: 600;
+		line-height: 1.25;
+		color: var(--ink);
+	}
+
+	.float__seats {
+		display: flex;
+		align-items: center;
+		gap: 0.375rem;
+		color: var(--coral-ink);
+		font-weight: 600;
+		font-size: var(--step--2);
+	}
+
+	.float__pct {
+		font-family: var(--font-display);
+		font-weight: 700;
+		font-size: 0.9375rem;
+	}
+
+	.float--cohort {
+		left: 0;
+		bottom: 0;
+		max-width: 16rem;
+	}
+
+	.float--progress {
+		right: 0;
+		top: 40%;
+		max-width: 15rem;
+	}
+
+	.float--rating {
+		right: 1.5rem;
+		top: 1rem;
+		padding: var(--s-2) var(--s-4);
+		border-radius: var(--r-pill);
+		color: #b38600;
+	}
+
+	.float--rating span {
+		color: var(--ink);
+	}
+
+	@media (max-width: 29.99rem) {
+		.hero__art {
+			padding: 2rem 0.5rem 3rem 1.5rem;
+		}
+
+		.float--progress {
+			top: 34%;
+			right: -0.25rem;
+			max-width: 12.5rem;
+			padding: var(--s-2) var(--s-3);
+		}
+
+		.float--rating {
+			display: none;
+		}
+
+		.float--progress :global(.ring) {
+			--size: 52px !important;
+		}
+
+		.float--cohort {
+			bottom: 0;
+			left: 0;
+		}
+	}
+
+	@media (min-width: 48rem) and (max-width: 63.99rem) {
+		.hero__art {
+			width: min(100%, 27rem);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.hero__grid {
+			grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+			gap: var(--s-8);
+		}
+
+		.hero__art {
+			margin-inline: auto 0;
+			width: 100%;
+			max-width: 32rem;
+		}
+
+		.float--cohort {
+			left: -2rem;
+		}
+
+		.float--progress {
+			right: -2.5rem;
+		}
+	}
+
+	/* Stats */
+	.stats {
+		border-bottom: 1px solid var(--line);
+	}
+
+	.stats__list {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.stats__list li {
+		display: grid;
+		gap: var(--s-1);
+		padding: var(--s-5) var(--s-4);
+		text-align: center;
+	}
+
+	.stats__list li:nth-child(odd) {
+		border-right: 1px solid var(--line);
+	}
+
+	.stats__list li:nth-child(-n + 2) {
+		border-bottom: 1px solid var(--line);
+	}
+
+	.stats__list strong {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		font-weight: 700;
+		letter-spacing: -0.03em;
+		color: var(--indigo-700);
+	}
+
+	.stats__list span {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	@media (min-width: 48rem) {
+		.stats__list {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+
+		.stats__list li,
+		.stats__list li:nth-child(-n + 2) {
+			border-bottom: 0;
+			border-right: 1px solid var(--line);
+		}
+
+		.stats__list li:last-child {
+			border-right: 0;
+		}
+	}
+
+	/* Tracks */
+	.tracks {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	@media (max-width: 47.99rem) {
+		.track {
+			display: grid !important;
+			grid-template-columns: 3.5rem minmax(0, 1fr);
+			column-gap: var(--s-6);
+			row-gap: var(--s-1) !important;
+			padding: var(--s-4) !important;
+			background: linear-gradient(90deg, var(--tint) 0, var(--tint) 5.5rem, var(--white) 5.5rem) !important;
+		}
+
+		.track__icon {
+			grid-row: 1 / span 4;
+			align-self: start;
+			margin-bottom: 0 !important;
+		}
+
+		.track__foot {
+			margin-top: var(--s-2) !important;
+		}
+	}
+
+	@media (min-width: 48rem) {
+		.tracks {
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+			gap: var(--s-4);
+		}
+
+		.tracks > li {
+			grid-column: span 3;
+		}
+
+		.tracks > li:last-child {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.tracks > li:nth-child(-n + 3) {
+			grid-column: span 2;
+		}
+
+		.tracks > li:nth-child(n + 4) {
+			grid-column: span 3;
+		}
+	}
+
+	.track {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+		padding: var(--s-5);
+		background: linear-gradient(180deg, var(--tint) 0, var(--tint) 5.5rem, var(--white) 5.5rem);
+	}
+
+	.track__icon {
+		display: grid;
+		place-items: center;
+		width: 3.5rem;
+		height: 3.5rem;
+		border-radius: var(--r-md);
+		background: var(--white);
+		color: var(--tint-ink);
+		box-shadow: var(--e-2);
+		margin-bottom: var(--s-3);
+		transition: transform var(--dur-3) var(--ease-spring);
+	}
+
+	.track:hover .track__icon {
+		transform: rotate(-8deg) scale(1.08);
+	}
+
+	.track h3 a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.track__role {
+		font-weight: 600;
+		color: var(--tint-ink);
+		font-size: var(--step--1);
+	}
+
+	.track__blurb {
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.track__foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
+		margin-top: auto;
+		padding-top: var(--s-3);
+		border-top: 1px dashed var(--line-strong);
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--indigo-700);
+	}
+
+	.track__foot :global(.icon) {
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+
+	.track:hover .track__foot :global(.icon) {
+		transform: translateX(4px);
+	}
+
+	@media (min-width: 80rem) {
+		.tracks {
+			grid-template-columns: repeat(5, minmax(0, 1fr));
+		}
+
+		.tracks > li:nth-child(n) {
+			grid-column: auto;
+		}
+	}
+
+	/* Cohorts */
+	.cohorts {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.cohort-row {
+		display: grid;
+		grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+		grid-template-areas:
+			"date course course"
+			"seats seats action";
+		gap: var(--s-4);
+		align-items: center;
+		padding: var(--s-4);
+		border-radius: var(--r-lg);
+		background: var(--white);
+		box-shadow: var(--e-1);
+		border: 1px solid var(--line);
+		transition:
+			box-shadow var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+
+	.cohort-row:hover {
+		box-shadow: var(--e-2);
+		transform: translateY(-2px);
+	}
+
+	.cohort-row__date {
+		grid-area: date;
+		display: grid;
+		place-items: center;
+		width: 4.5rem;
+		height: 4.5rem;
+		border-radius: var(--r-md);
+		background: var(--indigo-700);
+		color: var(--white);
+		line-height: 1;
+	}
+
+	.cohort-row:nth-child(3n + 2) .cohort-row__date {
+		background: var(--coral);
+		color: var(--ink);
+	}
+
+	.cohort-row:nth-child(3n + 3) .cohort-row__date {
+		background: var(--sun);
+		color: var(--ink);
+	}
+
+	.cohort-row__day {
+		font-family: var(--font-display);
+		font-size: 1.75rem;
+		font-weight: 700;
+	}
+
+	.cohort-row__month {
+		font-size: var(--step--2);
+		font-weight: 600;
+	}
+
+	.cohort-row__course {
+		grid-area: course;
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.cohort-row__course h3 {
+		font-size: var(--step-1);
+		line-height: 1.35;
+	}
+
+	.cohort-row__course a {
+		display: inline-block;
+		padding-block: 0.125rem;
+		text-decoration: none;
+		color: inherit;
+	}
+
+	.cohort-row__course a:hover {
+		color: var(--indigo-700);
+		text-decoration: underline;
+	}
+
+	.cohort-row__course p {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.cohort-row__seats {
+		grid-area: seats;
+		display: grid;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.cohort-row__seats strong {
+		color: var(--ink);
+	}
+
+	.cohort-row.is-full .meter span {
+		background: var(--coral);
+	}
+
+	.cohort-row__action {
+		grid-area: action;
+		align-self: end;
+	}
+
+	@media (min-width: 48rem) {
+		.cohort-row {
+			grid-template-columns: 4.5rem minmax(0, 1fr) 11rem;
+			grid-template-areas:
+				"date course action"
+				"date seats action";
+			row-gap: var(--s-3);
+			padding: var(--s-4) var(--s-5);
+		}
+
+		.cohort-row__action {
+			align-self: center;
+		}
+
+		.cohort-row__action .btn {
+			width: 100%;
+		}
+
+		.cohort-row__seats {
+			grid-template-columns: auto minmax(0, 1fr);
+			align-items: center;
+			gap: var(--s-3);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.cohort-row {
+			grid-template-columns: 4.5rem minmax(0, 1fr) 13rem 11rem;
+			grid-template-areas: "date course seats action";
+			gap: var(--s-6);
+		}
+
+		.cohort-row__seats {
+			grid-template-columns: 1fr;
+			gap: var(--s-2);
+		}
+	}
+
+	.cohorts__more {
+		margin-top: var(--s-6);
+		text-align: center;
+	}
+
+	/* How it works */
+	.how {
+		position: relative;
+		overflow: hidden;
+	}
+
+	.how__glow {
+		position: absolute;
+		top: -12rem;
+		left: -10rem;
+		width: 36rem;
+		height: 36rem;
+		border-radius: 50%;
+		background: radial-gradient(circle, rgb(250 204 21 / 0.22), transparent 65%);
+	}
+
+	.how__grid {
+		position: relative;
+		display: grid;
+		gap: var(--s-7);
+	}
+
+	.how__intro {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+	}
+
+	.how__lead {
+		font-size: var(--step-1);
+		color: var(--night-soft);
+		max-width: 34rem;
+	}
+
+	.how__photo {
+		margin-top: var(--s-4);
+		border-radius: var(--r-xl);
+		overflow: hidden;
+		border: 6px solid rgb(255 255 255 / 0.08);
+	}
+
+	.how__steps {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.how-step {
+		position: relative;
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: rgb(255 255 255 / 0.06);
+		border: 1px solid rgb(199 196 245 / 0.16);
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+
+	.how-step:hover {
+		background: rgb(255 255 255 / 0.1);
+	}
+
+	.how-step__num {
+		position: absolute;
+		top: var(--s-5);
+		right: var(--s-5);
+		font-family: var(--font-display);
+		font-weight: 700;
+		color: var(--night-soft);
+		font-size: var(--step--1);
+	}
+
+	.how-step__icon {
+		display: grid;
+		place-items: center;
+		width: 3.25rem;
+		height: 3.25rem;
+		border-radius: 50%;
+		background: var(--tone);
+		color: var(--night);
+	}
+
+	.how-step p {
+		color: var(--night-soft);
+	}
+
+	.how-step__detail {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--white) !important;
+	}
+
+	.how-step__detail :global(.icon) {
+		color: var(--mint);
+	}
+
+	@media (min-width: 48rem) {
+		.how__steps {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.how__grid {
+			grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+			gap: var(--s-8);
+		}
+	}
+
+	/* Course grid */
+	.course-grid {
+		display: grid;
+		gap: var(--s-5);
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+	}
+
+	@media (min-width: 48rem) and (max-width: 63.99rem) {
+		.course-grid > li:nth-child(3) {
+			display: none;
+		}
+	}
+
+	/* Stories */
+	.stories__list {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.story {
+		display: grid;
+		overflow: hidden;
+	}
+
+	.story__body {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+		padding: var(--s-5);
+	}
+
+	.story__path {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.story__path :global(.icon) {
+		color: var(--coral);
+	}
+
+	.story__path strong {
+		color: var(--mint-ink);
+	}
+
+	.story blockquote p {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		font-weight: 500;
+		line-height: 1.45;
+		letter-spacing: -0.01em;
+		color: var(--ink);
+	}
+
+	.story blockquote p::before {
+		content: "\201C";
+		display: block;
+		font-size: 3rem;
+		line-height: 0.6;
+		color: var(--sun);
+		margin-bottom: var(--s-1);
+	}
+
+	.story__who {
+		display: grid;
+		gap: 0.125rem;
+		font-size: var(--step--1);
+		margin-top: auto;
+	}
+
+	.story__who a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		color: var(--indigo-700);
+		font-weight: 600;
+	}
+
+	@media (min-width: 48rem) and (max-width: 63.99rem) {
+		.story {
+			grid-template-columns: 0.8fr 1.2fr;
+		}
+
+		:global(.story__photo) {
+			height: 100%;
+			aspect-ratio: auto !important;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.stories__list {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+
+		.story {
+			grid-template-rows: auto 1fr;
+		}
+
+		.story__body {
+			grid-template-rows: auto 1fr auto;
+		}
+	}
+
+	/* Pricing */
+	.pricing__grid {
+		display: grid;
+		gap: var(--s-7);
+		align-items: center;
+	}
+
+	.pricing__intro {
+		display: grid;
+		gap: var(--s-5);
+		justify-items: start;
+	}
+
+	.pricing__notes {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.pricing__notes li {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		color: var(--ink-soft);
+	}
+
+	.pricing__notes :global(.icon) {
+		flex: none;
+		margin-top: 0.15rem;
+		color: var(--mint-ink);
+	}
+
+	.pricing__card {
+		display: grid;
+		gap: var(--s-5);
+		padding: clamp(1.25rem, 0.8rem + 2vw, 2.25rem);
+		border-radius: var(--r-xl);
+		box-shadow: var(--e-3);
+		background:
+			radial-gradient(circle at 100% 0, var(--sun-100), transparent 40%),
+			var(--white);
+	}
+
+	.pricing__head {
+		display: grid;
+		gap: var(--s-2);
+		justify-items: start;
+	}
+
+	.plans {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.plan {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-4);
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		border: 1.5px solid var(--line);
+	}
+
+	.plan--best {
+		border-color: var(--indigo-700);
+		background: var(--lavender);
+	}
+
+	.plan__label {
+		font-weight: 600;
+	}
+
+	.plan__note {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.plan__amount {
+		display: grid;
+		text-align: right;
+		line-height: 1.2;
+		flex: none;
+	}
+
+	.plan__amount strong {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		font-weight: 700;
+	}
+
+	.plan__amount span {
+		font-size: var(--step--2);
+		color: var(--ink-muted);
+	}
+
+	@media (min-width: 48rem) {
+		.pricing__grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: var(--s-6);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.pricing__grid {
+			gap: var(--s-8);
+		}
+	}
+
+	/* FAQ */
+	.faq-home {
+		display: grid;
+		gap: var(--s-7);
+	}
+
+	.faq-home__intro {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+	}
+
+	.faq-home__help {
+		display: flex;
+		gap: var(--s-4);
+		align-items: center;
+		padding: var(--s-4) var(--s-5);
+		margin-top: var(--s-3);
+	}
+
+	:global(.faq-home__char) {
+		width: 4.5rem;
+		flex: none;
+	}
+
+	@media (min-width: 64rem) {
+		.faq-home {
+			grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+			gap: var(--s-8);
+		}
+	}
+
+	/* CTA */
+	.cta-band {
+		background: var(--indigo-700);
+		color: var(--white);
+		padding-block: var(--s-8);
+		overflow: hidden;
+	}
+
+	.cta-band__inner {
+		display: grid;
+		gap: var(--s-5);
+		align-items: center;
+		justify-items: start;
+	}
+
+	.cta-band h2 {
+		color: var(--white);
+		font-size: var(--step-3);
+		max-width: 22ch;
+	}
+
+	.cta-band p {
+		color: var(--indigo-100);
+		margin-top: var(--s-2);
+	}
+
+	:global(.cta-band__lantern) {
+		width: 5rem;
+	}
+
+	.cta-band__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	@media (min-width: 64rem) {
+		.cta-band__inner {
+			grid-template-columns: auto 1fr auto;
+			gap: var(--s-7);
+		}
+	}
+</style>

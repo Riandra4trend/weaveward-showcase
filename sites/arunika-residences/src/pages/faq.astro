@@ -1,0 +1,349 @@
+---
+import { faqNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import { ALL_FAQ, FAQ_GROUPS } from "../data/faq";
+import { LEGAL, SITE } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const path = "/faq/";
+const title = "Buying Questions: PPN, BPHTB, KPR and Handover";
+const description =
+	"How to buy at Arunika step by step, what PPN and BPHTB cost, the PPJB and strata title explained simply, KPR inden, and what happens at handover in Q4 2028.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "FAQ", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), faqNode(path, ALL_FAQ)];
+const paragraphs = (text: string) => text.split(/(?<=\.)\s(?=\d\.\s)/).filter(Boolean);
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={jsonLd}>
+	<main id="main">
+		<header class="page-head">
+			<div class="container page-head-grid">
+				<div>
+					<Breadcrumbs crumbs={crumbs} />
+					<h1>Questions buyers ask us most</h1>
+					<p class="lede">
+						Plain answers on buying off-plan in Indonesia. Tax and legal points are general explanations, not advice for your purchase; the notary and your bank confirm the figures for your case.
+					</p>
+				</div>
+				<dl class="facts">
+					<div><dt>Booking fee</dt><dd class="num">{formatRupiah(LEGAL.bookingFee)}</dd></div>
+					<div><dt>PPN</dt><dd class="num">11%, included</dd></div>
+					<div><dt>BPHTB</dt><dd class="num">5%, paid by buyer</dd></div>
+					<div><dt>Handover</dt><dd>{SITE.handover}</dd></div>
+				</dl>
+			</div>
+		</header>
+
+		<div class="container faq-layout">
+			<nav class="faq-nav" aria-label="FAQ topics">
+				<p class="label">Topics</p>
+				<ul>
+					{
+						FAQ_GROUPS.map((group) => (
+							<li>
+								<a href={`#${group.id}`}>
+									{group.title} <span class="num">{group.items.length}</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+				<div class="faq-help">
+					<p>Still unsure?</p>
+					<a class="btn btn-sm btn-block" href={href("/visit/")}>Talk to an advisor</a>
+				</div>
+			</nav>
+
+			<div class="faq-groups">
+				<div class="expand-row">
+					<button class="text-link" type="button" data-expand-all>Expand all</button>
+				</div>
+				{
+					FAQ_GROUPS.map((group) => (
+						<section class="faq-group" id={group.id} aria-labelledby={`${group.id}-title`}>
+							<h2 id={`${group.id}-title`}>{group.title}</h2>
+							<div class="accordion">
+								{group.items.map((item, index) => {
+									const id = `${group.id}-${index}`;
+									return (
+										<div class="acc-item">
+											<h3>
+												<button class="acc-btn" type="button" aria-expanded="false" aria-controls={`${id}-panel`} id={`${id}-btn`} data-acc>
+													<span>{item.question}</span>
+													<span class="acc-icon" aria-hidden="true" />
+												</button>
+											</h3>
+											<div class="acc-panel" id={`${id}-panel`} role="region" aria-labelledby={`${id}-btn`} hidden>
+												<div class="acc-inner">
+													{paragraphs(item.answer).length > 2 ? (
+														<ol class="acc-steps">
+															{paragraphs(item.answer).map((part) => (
+																<li>{part.replace(/^\d\.\s*/, "").trim()}</li>
+															))}
+														</ol>
+													) : (
+														<p>{item.answer}</p>
+													)}
+												</div>
+											</div>
+										</div>
+									);
+								})}
+							</div>
+						</section>
+					))
+				}
+				<aside class="bphtb" aria-labelledby="bphtb-title">
+					<h2 id="bphtb-title">BPHTB, worked through</h2>
+					<p>For a residence at {formatRupiah(2_450_000_000)} in Tangerang Selatan, assuming a tax-free allowance (NPOPTKP) of {formatRupiah(80_000_000)}:</p>
+					<dl>
+						<div><dt>Transaction value</dt><dd class="num">{formatRupiah(2_450_000_000)}</dd></div>
+						<div><dt>Less NPOPTKP</dt><dd class="num">{formatRupiah(80_000_000)}</dd></div>
+						<div><dt>Taxable value</dt><dd class="num">{formatRupiah(2_370_000_000)}</dd></div>
+						<div class="total"><dt>BPHTB at 5 percent</dt><dd class="num">{formatRupiah(118_500_000)}</dd></div>
+					</dl>
+					<p class="muted">Illustration only. The regional allowance and the valuation used by the tax office can differ.</p>
+				</aside>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	const buttons = document.querySelectorAll<HTMLButtonElement>("[data-acc]");
+	const expandAll = document.querySelector<HTMLButtonElement>("[data-expand-all]")!;
+	const setOpen = (button: HTMLButtonElement, open: boolean) => {
+		button.setAttribute("aria-expanded", String(open));
+		const panel = document.getElementById(button.getAttribute("aria-controls")!)!;
+		panel.hidden = !open;
+	};
+	buttons.forEach((button) => button.addEventListener("click", () => setOpen(button, button.getAttribute("aria-expanded") !== "true")));
+	expandAll.addEventListener("click", () => {
+		const anyClosed = Array.from(buttons).some((button) => button.getAttribute("aria-expanded") !== "true");
+		buttons.forEach((button) => setOpen(button, anyClosed));
+		expandAll.textContent = anyClosed ? "Collapse all" : "Expand all";
+	});
+	const hash = location.hash.slice(1);
+	const target = hash ? document.getElementById(hash) : null;
+	const first = target?.querySelector<HTMLButtonElement>("[data-acc]") ?? buttons[0];
+	if (first) setOpen(first, true);
+</script>
+
+<style>
+	.faq-layout {
+		display: grid;
+		gap: var(--space-7);
+		padding-block: var(--space-7) var(--section);
+	}
+	@media (min-width: 1100px) {
+		.faq-layout {
+			grid-template-columns: 280px minmax(0, 1fr);
+			gap: var(--space-9);
+			align-items: start;
+		}
+	}
+	.faq-nav {
+		display: grid;
+		gap: var(--space-3);
+	}
+	@media (min-width: 1100px) {
+		.faq-nav {
+			position: sticky;
+			top: calc(var(--header-h) + var(--space-5));
+		}
+	}
+	.faq-nav ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--night);
+	}
+	@media (min-width: 744px) and (max-width: 1099px) {
+		.faq-nav ul {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			column-gap: var(--space-5);
+		}
+	}
+	.faq-nav ul a {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		min-height: 48px;
+		border-bottom: 1px solid var(--line);
+		color: var(--night);
+		font-weight: 500;
+		text-decoration: none;
+		transition:
+			color var(--dur-2) var(--ease-out),
+			padding var(--dur-3) var(--ease-soft);
+	}
+	.faq-nav ul a:hover {
+		color: var(--brass-ink);
+		padding-left: var(--space-2);
+	}
+	.faq-nav ul a .num {
+		color: var(--slate);
+		font-size: var(--step--1);
+	}
+	.faq-help {
+		display: grid;
+		gap: var(--space-3);
+		margin-top: var(--space-4);
+		padding: var(--space-5);
+		background: var(--paper);
+		border: 1px solid var(--line);
+	}
+	@media (max-width: 1099px) {
+		.faq-help {
+			display: none;
+		}
+	}
+	.faq-groups {
+		display: grid;
+		gap: var(--space-8);
+		min-width: 0;
+	}
+	.expand-row {
+		display: flex;
+		justify-content: flex-end;
+		margin-bottom: calc(var(--space-7) * -1);
+	}
+	.expand-row .text-link {
+		border: 0;
+		background-color: transparent;
+		padding: 0;
+	}
+	.faq-group {
+		scroll-margin-top: calc(var(--header-h) + var(--space-5));
+	}
+	.faq-group h2 {
+		font-size: var(--step-3);
+		margin-bottom: var(--space-4);
+	}
+	.accordion {
+		border-top: 1px solid var(--night);
+	}
+	.acc-item {
+		border-bottom: 1px solid var(--line);
+	}
+	.acc-item h3 {
+		font-family: var(--font-body);
+		font-size: var(--step-0);
+		font-weight: 600;
+		line-height: 1.4;
+	}
+	.acc-btn {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+		width: 100%;
+		min-height: 64px;
+		padding: var(--space-4) 0;
+		border: 0;
+		background: transparent;
+		text-align: left;
+		font: inherit;
+		transition: color var(--dur-2) var(--ease-out);
+	}
+	.acc-btn:hover {
+		color: var(--brass-ink);
+	}
+	.acc-icon {
+		position: relative;
+		flex: none;
+		width: 32px;
+		height: 32px;
+		border: 1px solid var(--line-strong);
+		border-radius: 50%;
+		transition:
+			background-color var(--dur-3) var(--ease-soft),
+			border-color var(--dur-3) var(--ease-soft);
+	}
+	.acc-icon::before,
+	.acc-icon::after {
+		content: "";
+		position: absolute;
+		left: 50%;
+		top: 50%;
+		width: 12px;
+		height: 1.5px;
+		background: currentColor;
+		transform: translate(-50%, -50%);
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+	.acc-icon::after {
+		transform: translate(-50%, -50%) rotate(90deg);
+	}
+	.acc-btn[aria-expanded="true"] .acc-icon {
+		background: var(--night);
+		border-color: var(--night);
+		color: var(--on-night);
+	}
+	.acc-btn[aria-expanded="true"] .acc-icon::after {
+		transform: translate(-50%, -50%) rotate(0deg);
+	}
+	.acc-panel:not([hidden]) .acc-inner {
+		animation: open var(--dur-3) var(--ease-out);
+	}
+	@keyframes open {
+		from {
+			opacity: 0;
+			transform: translateY(-6px);
+		}
+	}
+	.acc-inner {
+		padding: 0 var(--space-7) var(--space-5) 0;
+		max-width: 72ch;
+		color: var(--slate);
+	}
+	.acc-steps {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		padding-left: var(--space-5);
+	}
+	.acc-steps li::marker {
+		color: var(--brass-ink);
+		font-weight: 600;
+	}
+	.bphtb {
+		display: grid;
+		gap: var(--space-4);
+		padding: var(--space-6);
+		background: var(--night);
+		color: var(--on-night);
+	}
+	.bphtb h2 {
+		font-size: var(--step-3);
+	}
+	.bphtb dl {
+		margin: 0;
+		border-top: 1px solid var(--line-night);
+	}
+	.bphtb dl > div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--space-4);
+		padding-block: var(--space-3);
+		border-bottom: 1px solid var(--line-night);
+	}
+	.bphtb dd {
+		margin: 0;
+		font-weight: 600;
+	}
+	.bphtb .total dd {
+		color: var(--brass-light);
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+	}
+	.bphtb .muted {
+		color: var(--mist);
+		font-size: var(--step--1);
+	}
+</style>

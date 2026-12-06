@@ -1,0 +1,300 @@
+---
+import { Picture } from "astro:assets";
+import { absoluteUrl, href, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import { PROJECTS, TEAM } from "../data/content";
+import { DEVELOPER, SITE } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { photo } from "../lib/photos";
+
+const path = "/developer/";
+const title = "The Developer: PT Lintang Graha Properti";
+const description =
+	"Arunika is developed by PT Lintang Graha Properti, a fictional Jakarta developer founded in 2009 with three completed projects and 452 homes handed over in Tangerang.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Developer", path },
+];
+const handedOver = PROJECTS.filter((project) => !project.kind.includes("under construction")).reduce((sum, project) => sum + project.homes, 0);
+
+const jsonLd = [
+	webPageNode({ type: "AboutPage", path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId(path, "developer") }),
+	{
+		"@type": "Organization",
+		"@id": nodeId(path, "developer"),
+		name: DEVELOPER.name,
+		alternateName: DEVELOPER.shortName,
+		url: absoluteUrl(path),
+		email: DEVELOPER.email,
+		foundingDate: DEVELOPER.founded,
+		address: { "@type": "PostalAddress", addressLocality: DEVELOPER.city, addressRegion: "DKI Jakarta", addressCountry: "ID" },
+		description: "A fictional Jakarta residential developer of mid-size townhouse and apartment projects in Tangerang.",
+		subOrganization: { "@id": nodeId("/", "organization") },
+	},
+];
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={jsonLd}>
+	<main id="main">
+		<header class="page-head dev-head">
+			<div class="container page-head-grid">
+				<div>
+					<Breadcrumbs crumbs={crumbs} />
+					<h1>Built slowly, handed over on time</h1>
+					<p class="lede">
+						{DEVELOPER.name} was founded in {DEVELOPER.founded} in {DEVELOPER.city} by an architect and a quantity surveyor who wanted to build fewer homes, better. Arunika is its fourth project and its first tower of this height.
+					</p>
+				</div>
+				<dl class="facts">
+					<div><dt>Founded</dt><dd class="num">{DEVELOPER.founded}</dd></div>
+					<div><dt>Projects</dt><dd class="num">{PROJECTS.length}</dd></div>
+					<div><dt>Homes handed over</dt><dd class="num">{handedOver}</dd></div>
+					<div><dt>Late handovers</dt><dd class="num">0</dd></div>
+				</dl>
+			</div>
+		</header>
+
+		<section class="section story" aria-labelledby="story-title">
+			<div class="container story-grid">
+				<figure class="story-photo media">
+					<Picture src={photo("architects")} alt="Two architects in hard hats unroll a set of drawings in a bright office" widths={[640, 960, 1280]} sizes="(max-width: 999px) 100vw, 50vw" formats={["avif", "webp"]} />
+				</figure>
+				<div class="story-copy">
+					<p class="eyebrow">Our story</p>
+					<h2 id="story-title">Why a tower that curves</h2>
+					<p>
+						Most towers in BSD are rectangles with the same view repeated up the facade. We asked Studio Rangka to bend the long sides so that more homes catch the morning light from the east and fewer stare straight into a neighbour. The curve costs more to build. It also means every Fajar and Senja residence has a balcony angled towards the view instead of the street.
+					</p>
+					<p>
+						We publish the stacking plan as it is, sold units included, because buyers compare anyway. We update construction progress on the 6th of every month, with photographs from the contractor, whether the month went well or not.
+					</p>
+					<blockquote>
+						<p>"We would rather sell a floor plan that is honest than a render that is beautiful."</p>
+						<footer>Ratna Wijayakusuma, president director (fictional)</footer>
+					</blockquote>
+				</div>
+			</div>
+		</section>
+
+		<section class="section track on-night" aria-labelledby="track-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Track record</p>
+						<h2 id="track-title">Four projects in seventeen years</h2>
+					</div>
+					<p>Every project below is fictional, like the developer. A real launch would link each one to its certificates and handover reports.</p>
+				</div>
+				<ol class="projects">
+					{
+						PROJECTS.map((project) => (
+							<li class:list={[project.name === SITE.name && "is-current"]}>
+								<span class="p-year num">{project.year}</span>
+								<span class="p-name">{project.name}</span>
+								<span class="p-kind">{project.kind}</span>
+								<span class="p-place">{project.place}</span>
+								<span class="p-homes num">{project.homes} homes</span>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="section team" aria-labelledby="team-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Project team</p>
+						<h2 id="team-title">Who builds Arunika</h2>
+					</div>
+				</div>
+				<ul class="team-grid">
+					{
+						TEAM.map((member) => (
+							<li>
+								<p class="label">{member.role}</p>
+								<h3>{member.name}</h3>
+								<p>{member.body}</p>
+							</li>
+						))
+					}
+				</ul>
+				<div class="team-photo-row">
+					<figure class="team-photo media">
+						<Picture src={photo("plans")} alt="Two hands pointing at details on a printed floor plan on a desk" widths={[640, 960, 1280]} sizes="(max-width: 999px) 100vw, 60vw" formats={["avif", "webp"]} />
+					</figure>
+					<div class="team-cta">
+						<h3>Questions about the developer?</h3>
+						<p>Ask for the company profile, the audited summary for 2025 and the project's permit status at the marketing gallery.</p>
+						<a class="btn" href={href("/visit/")}>Book a gallery visit <Icon name="arrowRight" size={18} /></a>
+						<a class="text-link" href={`mailto:${DEVELOPER.email}`}>{DEVELOPER.email}</a>
+					</div>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.story-grid {
+		display: grid;
+		gap: var(--space-7);
+	}
+	@media (min-width: 1000px) {
+		.story-grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: var(--space-9);
+			align-items: center;
+		}
+	}
+	.story-photo {
+		margin: 0;
+		aspect-ratio: 4 / 5;
+	}
+	@media (min-width: 744px) and (max-width: 999px) {
+		.story-photo {
+			aspect-ratio: 16 / 9;
+		}
+	}
+	.story-copy {
+		display: grid;
+		gap: var(--space-5);
+	}
+	.story-copy h2 {
+		margin-bottom: var(--space-2);
+	}
+	.story-copy > p {
+		max-width: 60ch;
+		color: var(--slate);
+	}
+	blockquote {
+		margin: var(--space-4) 0 0;
+		padding: var(--space-5) 0 0 var(--space-5);
+		border-left: 1px solid var(--brass);
+	}
+	blockquote p {
+		font-family: var(--font-display);
+		font-style: italic;
+		font-size: var(--step-3);
+		line-height: 1.2;
+	}
+	blockquote footer {
+		margin-top: var(--space-3);
+		font-size: var(--step--1);
+		color: var(--slate);
+	}
+	.projects {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--line-night);
+	}
+	.projects li {
+		display: grid;
+		grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+		grid-template-areas: "year name homes" "year kind kind" "year place place";
+		gap: var(--space-1) var(--space-4);
+		padding-block: var(--space-5);
+		border-bottom: 1px solid var(--line-night);
+	}
+	@media (min-width: 900px) {
+		.projects li {
+			grid-template-columns: 6rem minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 8rem;
+			grid-template-areas: "year name kind place homes";
+			align-items: baseline;
+		}
+	}
+	.p-year {
+		grid-area: year;
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		line-height: 1;
+		color: var(--brass-light);
+	}
+	.p-name {
+		grid-area: name;
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+	}
+	.p-kind {
+		grid-area: kind;
+		color: var(--mist);
+	}
+	.p-place {
+		grid-area: place;
+		color: var(--mist);
+	}
+	.p-homes {
+		grid-area: homes;
+		text-align: right;
+		font-weight: 600;
+	}
+	.is-current .p-name::after {
+		content: "Now selling";
+		margin-left: var(--space-3);
+		padding: 2px 8px;
+		vertical-align: middle;
+		background: var(--brass);
+		color: var(--night);
+		font-family: var(--font-body);
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+	.team-grid {
+		display: grid;
+		gap: var(--space-5);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	@media (min-width: 744px) {
+		.team-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1100px) {
+		.team-grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+	.team-grid li {
+		display: grid;
+		gap: var(--space-3);
+		align-content: start;
+		padding-top: var(--space-4);
+		border-top: 1px solid var(--night);
+	}
+	.team-grid p:last-child {
+		color: var(--slate);
+	}
+	.team-photo-row {
+		display: grid;
+		gap: var(--space-6);
+		margin-top: var(--space-8);
+	}
+	@media (min-width: 1000px) {
+		.team-photo-row {
+			grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+			align-items: end;
+		}
+	}
+	.team-photo {
+		margin: 0;
+		aspect-ratio: 16 / 9;
+	}
+	.team-cta {
+		display: grid;
+		gap: var(--space-4);
+		justify-items: start;
+		padding: var(--space-6);
+		background: var(--paper);
+		border: 1px solid var(--line);
+	}
+	.team-cta p {
+		color: var(--slate);
+	}
+</style>

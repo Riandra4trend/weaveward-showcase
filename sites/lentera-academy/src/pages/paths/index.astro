@@ -1,0 +1,866 @@
+---
+import { breadcrumbNode, faqNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Accordion from "../../components/Accordion.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { FORMAT_LABEL } from "../../data/courses";
+import { PATHS, pathTotals } from "../../data/paths";
+import { POLICY } from "../../data/site";
+import { trackById } from "../../data/tracks";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { TRACK_ICON } from "../../lib/icons";
+import { quotePlans, RULES, rupiah } from "../../lib/pricing";
+import { photoUrl } from "../../lib/schema";
+
+const path = "/paths/";
+const title = "Learning paths: three courses, one new role";
+const description = `Five learning paths of three courses each, ${POLICY.pathDiscountPercent}% cheaper than buying them one by one: data, UI/UX, marketing, front-end and product.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Learning paths", path },
+];
+
+const cards = PATHS.map((learningPath) => {
+	const totals = pathTotals(learningPath);
+	const plans = quotePlans(totals.price);
+	const monthly = plans.find((plan) => plan.id === "6" && plan.available) ?? plans.find((plan) => plan.id === "3" && plan.available);
+	return {
+		path: learningPath,
+		totals,
+		monthly,
+		track: trackById(learningPath.track),
+		percent: Math.round((totals.saving / totals.fullPrice) * 100),
+		first: totals.courses[0],
+	};
+});
+
+const prices = cards.map((card) => card.totals.price);
+const weeks = cards.map((card) => card.totals.weeks);
+const minWeeks = Math.min(...weeks);
+const maxWeeks = Math.max(...weeks);
+
+const FAQ = [
+	{
+		question: "Do I have to pay for the whole path at once?",
+		answer: `No. You can pay for each course when you start it, or pay for the whole path up front. Either way the combined path price is locked when you enrol in the first course. Any amount from ${rupiah(RULES.threeMonthMin)} can be split into 3 monthly instalments at 0%, and from ${rupiah(RULES.sixMonthMin)} into 6 instalments with a ${RULES.sixMonthFeePercent}% service fee.`,
+	},
+	{
+		question: "Can I switch to a different path?",
+		answer: "Yes, within 14 days of enrolling in your first course. We recalculate the combined price for the new path, and a course the two paths share counts as done, so you never pay for it twice.",
+	},
+	{
+		question: "How long does a path take?",
+		answer: `The three course lengths add up to ${minWeeks} to ${maxWeeks} weeks depending on the path. Self-paced courses start any time, while live courses follow their cohort dates, so a short gap between courses can add a few weeks to the calendar.`,
+	},
+];
+
+const ogImage = await photoUrl("learner-notes");
+
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, image: ogImage, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		PATHS.map((learningPath) => ({ name: learningPath.title, path: `/paths/#${learningPath.slug}` })),
+		"Lentera Academy learning paths",
+	),
+	faqNode(path, FAQ),
+];
+
+const HOW = [
+	{ icon: "layers", tone: "var(--sun)", title: "Take the courses in order", text: "Each step builds on the one before, so the first course is often a short self-paced warm-up before a live cohort." },
+	{ icon: "lock", tone: "var(--mint)", title: "Your price is locked", text: `The combined price, ${POLICY.pathDiscountPercent}% below the three full course prices, is fixed when you enrol in the first course.` },
+	{ icon: "wallet", tone: "var(--coral)", title: "Pay per course or all at once", text: "Pay for each course as you start it, or the whole path up front. Instalments work on either amount." },
+	{ icon: "refresh", tone: "var(--indigo-300)", title: "Switch within 14 days", text: "Picked the wrong role? Move to another path within 14 days of your first enrolment." },
+] as const;
+
+const enrolHref = (slug: string) => `${href("/enroll/")}?course=${slug}`;
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={ogImage} imageAlt="A learner taking notes next to a laptop">
+	<main id="main">
+		<section class="page-hero paths-hero">
+			<div class="container paths-hero__grid">
+				<div class="page-hero__inner paths-hero__copy">
+					<Breadcrumbs crumbs={crumbs} />
+					<p class="eyebrow">Learning paths</p>
+					<h1>Three courses, one clear route into a new role</h1>
+					<p class="lead">
+						Each path bundles three courses in the order a hiring manager expects, at {POLICY.pathDiscountPercent}% less than buying them one by one. Combined prices run from
+						{" "}{rupiah(Math.min(...prices))} to {rupiah(Math.max(...prices))}, with 0% instalments over 3 months.
+					</p>
+					<nav class="jump" aria-label="Jump to a path">
+						<ul role="list">
+							{
+								cards.map((card) => (
+									<li>
+										<a class="chip" href={`#${card.path.slug}`}>
+											<Icon name={TRACK_ICON[card.path.track]} size={16} />
+											{card.path.title}
+										</a>
+									</li>
+								))
+							}
+						</ul>
+					</nav>
+				</div>
+				<div class="paths-hero__art" aria-hidden="true">
+					<svg class="trail" viewBox="0 0 520 460" fill="none">
+						<defs>
+							<symbol id="trail-lantern" viewBox="0 0 48 72">
+								<circle cx="24" cy="40" r="24" fill="#FACC15" opacity="0.28"></circle>
+								<circle cx="24" cy="5" r="4" stroke="#1E1B4B" stroke-width="3"></circle>
+								<path d="M14 18 18 9h12l4 9Z" fill="#3730A3"></path>
+								<rect x="8" y="16" width="32" height="6" rx="3" fill="#1E1B4B"></rect>
+								<rect x="13" y="22" width="22" height="34" rx="7" fill="#FEF6C7" stroke="#3730A3" stroke-width="3.5"></rect>
+								<path d="M24 29c5 6 6 12 0 18-6-6-5-12 0-18Z" fill="#F97362"></path>
+								<path d="M24 36c2 3 2 6 0 8-2-2-2-5 0-8Z" fill="#FACC15"></path>
+								<rect x="10" y="56" width="28" height="6" rx="3" fill="#1E1B4B"></rect>
+							</symbol>
+						</defs>
+						<circle cx="430" cy="360" r="70" fill="#FEF6C7"></circle>
+						<circle cx="90" cy="110" r="56" fill="#D5F7EA"></circle>
+						<path d="M60 70h40M80 50v40" stroke="#34D399" stroke-width="5" stroke-linecap="round"></path>
+						<path d="M458 236l8 16 16 8-16 8-8 16-8-16-16-8 16-8Z" fill="#F97362"></path>
+						<path d="M300 400l5 10 10 5-10 5-5 10-5-10-10-5 10-5Z" fill="#3730A3" opacity="0.5"></path>
+						<g>
+							<circle cx="120" cy="380" r="18" fill="#34D399"></circle>
+							<circle cx="140" cy="390" r="13" fill="#08704D" opacity="0.35"></circle>
+							<circle cx="330" cy="250" r="16" fill="#34D399"></circle>
+							<circle cx="346" cy="260" r="10" fill="#08704D" opacity="0.35"></circle>
+						</g>
+						<path class="trail__road" d="M30 430C170 430 270 370 200 305S60 200 200 172 430 160 380 104 300 44 470 52" stroke="#D9D6FB" stroke-width="34" stroke-linecap="round"></path>
+						<path d="M30 430C170 430 270 370 200 305S60 200 200 172 430 160 380 104 300 44 470 52" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 14"></path>
+						<path class="trail__glow" d="M30 430C170 430 270 370 200 305S60 200 200 172 430 160 380 104 300 44 470 52" stroke="#FACC15" stroke-width="6" stroke-linecap="round" pathLength="1"></path>
+						<circle cx="34" cy="430" r="12" fill="#3730A3"></circle>
+						<circle cx="34" cy="430" r="5" fill="#FFFFFF"></circle>
+						<g class="trail__stop" style="animation-delay: 0.7s">
+							<use href="#trail-lantern" x="176" y="234" width="48" height="72"></use>
+							<circle cx="236" cy="300" r="15" fill="#3730A3"></circle>
+							<text x="236" y="305.5" text-anchor="middle" font-size="16" font-weight="700" fill="#FFFFFF">1</text>
+						</g>
+						<g class="trail__stop" style="animation-delay: 1.3s">
+							<use href="#trail-lantern" x="176" y="100" width="48" height="72"></use>
+							<circle cx="164" cy="168" r="15" fill="#F97362"></circle>
+							<text x="164" y="173.5" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1838">2</text>
+						</g>
+						<g class="trail__stop" style="animation-delay: 1.9s">
+							<use href="#trail-lantern" x="356" y="32" width="48" height="72"></use>
+							<circle cx="418" cy="100" r="15" fill="#34D399"></circle>
+							<text x="418" y="105.5" text-anchor="middle" font-size="16" font-weight="700" fill="#1A1838">3</text>
+						</g>
+						<path d="M472 54V6" stroke="#1E1B4B" stroke-width="5" stroke-linecap="round"></path>
+						<path d="M474 8l34 10-34 14Z" fill="#F97362"></path>
+					</svg>
+				</div>
+			</div>
+		</section>
+
+		<section class="section" aria-labelledby="paths-title">
+			<div class="container">
+				<div class="section-head section-head--split">
+					<div class="section-head__copy">
+						<p class="eyebrow">{PATHS.length} paths</p>
+						<h2 id="paths-title">Choose the role you are aiming for</h2>
+					</div>
+					<p class="muted">
+						Course prices below are the full prices, and each path price is {POLICY.pathDiscountPercent}% off their total. Live courses may also show an early-bird price on
+						their own page until its deadline.
+					</p>
+				</div>
+
+				<div class="path-list">
+					{
+						cards.map((card) => (
+							<article id={card.path.slug} class="path card" style={`--tint: ${card.track.tint}; --tint-ink: ${card.track.ink}`} aria-labelledby={`${card.path.slug}-title`}>
+								<header class="path__head">
+									<p class="path__tags">
+										<span class="path__track">
+											<Icon name={TRACK_ICON[card.path.track]} size={16} />
+											{card.track.label}
+										</span>
+										<span class="badge badge--indigo">3 courses</span>
+										<span class="badge badge--mint">Save {card.percent}%</span>
+									</p>
+									<h3 id={`${card.path.slug}-title`}>{card.path.title}</h3>
+									<p class="path__role">
+										<Icon name="briefcase" size={18} />
+										<span>
+											Prepares you for: <strong>{card.path.role}</strong>
+										</span>
+									</p>
+									<p class="path__summary">{card.path.summary}</p>
+								</header>
+
+								<div class="path__grid">
+									<ol role="list" class="timeline">
+										{card.totals.courses.map((course, index) => (
+											<li class="step">
+												<span class="step__num" aria-hidden="true">
+													{index + 1}
+												</span>
+												<div class="step__body">
+													<p class="step__kicker">Step {index + 1}</p>
+													<p class="step__title">
+														<a href={href(`/courses/${course.slug}/`)}>{course.title}</a>
+													</p>
+													<p class="step__text">{card.path.steps[index]}</p>
+													<p class="step__meta">
+														<span class:list={["badge", course.format === "live" ? "badge--coral" : "badge--sun"]}>
+															<Icon name={course.format === "live" ? "video" : "play"} size={14} />
+															{FORMAT_LABEL[course.format]}
+														</span>
+														<span>
+															<Icon name="clock" size={14} /> {course.weeks} weeks
+														</span>
+														<span class="step__price">{rupiah(course.price)}</span>
+													</p>
+												</div>
+											</li>
+										))}
+									</ol>
+
+									<aside class="price" aria-label={`${card.path.title} price and portfolio`}>
+										<div class="price__box">
+											<p class="price__label">Combined path price</p>
+											<p class="price__amount">
+												<strong>{rupiah(card.totals.price)}</strong>
+												<s>
+													<span class="visually-hidden">Full price </span>
+													{rupiah(card.totals.fullPrice)}
+												</s>
+											</p>
+											<p class="price__save">
+												<span class="badge badge--solid">-{card.percent}%</span>
+												You save {rupiah(card.totals.saving)}
+											</p>
+											{card.monthly && (
+												<p class="price__monthly">
+													or from <strong>{rupiah(card.monthly.monthly)} a month</strong> over {`${card.monthly.months} months${card.monthly.fee > 0 ? `, ${RULES.sixMonthFeePercent}% service fee included` : " at 0%"}`}
+												</p>
+											)}
+											<ul role="list" class="price__facts">
+												<li>
+													<Icon name="calendar" size={18} />
+													<span>
+														<strong>{card.totals.weeks} weeks</strong> of courses
+													</span>
+												</li>
+												<li>
+													<Icon name="clock" size={18} />
+													<span>
+														<strong>About {card.totals.hours} hours</strong> in total
+													</span>
+												</li>
+											</ul>
+										</div>
+										<div class="portfolio">
+											<h4>
+												<Icon name="trophy" size={18} /> You finish with
+											</h4>
+											<ul role="list">
+												{card.path.portfolio.map((item) => (
+													<li>
+														<Icon name="check-circle" size={18} />
+														{item}
+													</li>
+												))}
+											</ul>
+										</div>
+										<a class="btn btn--sun btn--lg btn--block price__cta" href={enrolHref(card.first.slug)}>
+											<span>Start with {card.first.title}</span>
+											<Icon name="arrow-right" size={18} class="icon--arrow" />
+										</a>
+									</aside>
+								</div>
+							</article>
+						))
+					}
+				</div>
+			</div>
+		</section>
+
+		<section class="section section--tint" aria-labelledby="how-title">
+			<div class="container">
+				<div class="section-head">
+					<p class="eyebrow">How paths work</p>
+					<h2 id="how-title">One price, three courses, your pace</h2>
+				</div>
+				<ol role="list" class="how">
+					{
+						HOW.map((item, index) => (
+							<li class="how__item card" style={`--tone: ${item.tone}`}>
+								<span class="how__icon">
+									<Icon name={item.icon} size={24} />
+								</span>
+								<p class="how__num">0{index + 1}</p>
+								<h3>{item.title}</h3>
+								<p>{item.text}</p>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="section" aria-labelledby="faq-title">
+			<div class="container faq">
+				<div class="faq__head">
+					<p class="eyebrow">Questions</p>
+					<h2 id="faq-title">Before you pick a path</h2>
+					<p class="muted">
+						More about payments, refunds and certificates in the <a href={href("/faq/")}>full FAQ</a>, or browse <a href={href("/courses/")}>single courses</a> if you
+						only need one skill.
+					</p>
+				</div>
+				<Accordion items={FAQ.map((item, index) => ({ id: `faq-${index + 1}`, title: item.question, body: item.answer, open: index === 0 }))} />
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	/* Hero */
+	.paths-hero {
+		padding-bottom: clamp(3rem, 2rem + 4vw, 5.5rem);
+	}
+
+	.paths-hero__grid {
+		position: relative;
+		display: grid;
+		gap: var(--s-6);
+		align-items: center;
+	}
+
+	.paths-hero__copy {
+		min-width: 0;
+	}
+
+	.paths-hero h1 {
+		max-width: 16ch;
+	}
+
+	.jump ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: var(--s-2);
+	}
+
+	.jump .chip {
+		text-decoration: none;
+	}
+
+	.jump .chip :global(.icon) {
+		color: var(--indigo-700);
+	}
+
+	.jump .chip:hover :global(.icon) {
+		color: inherit;
+	}
+
+	.paths-hero__art {
+		width: min(100%, 32rem);
+		margin-inline: auto;
+	}
+
+	.trail {
+		width: 100%;
+		height: auto;
+		overflow: visible;
+	}
+
+	.trail text {
+		font-family: var(--font-display);
+	}
+
+	.trail__glow {
+		stroke-dasharray: 1;
+		stroke-dashoffset: 0;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.trail__glow {
+			animation: trail-draw 2.4s var(--ease-out) 0.2s both;
+		}
+
+		.trail__stop {
+			transform-box: fill-box;
+			transform-origin: 50% 100%;
+			animation: stop-pop var(--dur-3) var(--ease-spring) both;
+		}
+	}
+
+	@keyframes trail-draw {
+		from {
+			stroke-dashoffset: 1;
+		}
+	}
+
+	@keyframes stop-pop {
+		from {
+			opacity: 0;
+			transform: translateY(10px) scale(0.6);
+		}
+	}
+
+	@media (min-width: 48rem) {
+		.paths-hero__grid {
+			grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.paths-hero__grid {
+			grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+			gap: var(--s-8);
+		}
+	}
+
+	/* Path cards */
+	.section-head__copy {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.path-list {
+		display: grid;
+		gap: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+	}
+
+	.path {
+		display: grid;
+		gap: var(--s-6);
+		padding: clamp(1.25rem, 0.8rem + 2vw, 2.5rem);
+		border-radius: var(--r-xl);
+		scroll-margin-top: calc(var(--header-h) + var(--s-4));
+		background: linear-gradient(180deg, var(--tint) 0, var(--white) 14rem);
+	}
+
+	.path:target {
+		box-shadow: 0 0 0 3px var(--indigo-700), var(--e-3);
+	}
+
+	.path__head {
+		display: grid;
+		gap: var(--s-3);
+		max-width: 46rem;
+	}
+
+	.path__tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.path__track {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		padding: 0.25rem 0.75rem;
+		border-radius: var(--r-pill);
+		background: var(--white);
+		color: var(--tint-ink);
+		font-size: var(--step--2);
+		font-weight: 700;
+		box-shadow: var(--e-1);
+	}
+
+	.path__head h3 {
+		font-size: var(--step-4);
+	}
+
+	.path__role {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+		color: var(--ink-soft);
+	}
+
+	.path__role :global(.icon) {
+		flex: none;
+		margin-top: 0.2rem;
+		color: var(--tint-ink);
+	}
+
+	.path__role strong {
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	.path__summary {
+		font-size: var(--step-1);
+		color: var(--ink-soft);
+	}
+
+	.path__grid {
+		display: grid;
+		gap: var(--s-6);
+		align-items: start;
+	}
+
+	/* Timeline */
+	.timeline {
+		position: relative;
+		display: grid;
+		gap: var(--s-4);
+		margin: 0;
+	}
+
+	.step {
+		position: relative;
+		display: grid;
+		grid-template-columns: 3rem minmax(0, 1fr);
+		gap: var(--s-4);
+	}
+
+	.step:not(:last-child)::before {
+		content: "";
+		position: absolute;
+		top: 3rem;
+		bottom: calc(-1 * var(--s-4));
+		left: calc(1.5rem - 1.5px);
+		border-left: 3px dashed var(--line-strong);
+	}
+
+	.step__num {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 3rem;
+		height: 3rem;
+		border-radius: 50%;
+		background: var(--indigo-700);
+		color: var(--white);
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		font-weight: 700;
+		box-shadow: 0 0 0 5px var(--white);
+	}
+
+	.step:nth-child(2) .step__num {
+		background: var(--coral);
+		color: var(--ink);
+	}
+
+	.step:nth-child(3) .step__num {
+		background: var(--mint);
+		color: var(--ink);
+	}
+
+	.step__body {
+		display: grid;
+		gap: var(--s-1);
+		padding: var(--s-4);
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		background: var(--white);
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out);
+	}
+
+	.step__body:hover {
+		border-color: var(--lavender-300);
+		box-shadow: var(--e-2);
+	}
+
+	.step__kicker {
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--ink-muted);
+	}
+
+	.step__title {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		font-weight: 650;
+		line-height: 1.25;
+	}
+
+	.step__title a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		color: var(--ink);
+		text-decoration: underline;
+		text-decoration-color: var(--line-strong);
+		text-decoration-thickness: 2px;
+		transition:
+			color var(--dur-1) var(--ease-out),
+			text-decoration-color var(--dur-1) var(--ease-out);
+	}
+
+	.step__title a:hover {
+		color: var(--indigo-700);
+		text-decoration-color: var(--sun);
+	}
+
+	.step__title a:active {
+		color: var(--indigo-800);
+	}
+
+	.step__text {
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.step__meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-4);
+		margin-top: var(--s-2);
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.step__meta > span:not(.badge) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+	}
+
+	.step__price {
+		margin-left: auto;
+		font-family: var(--font-display);
+		font-weight: 700;
+		color: var(--ink);
+	}
+
+	/* Price aside */
+	.price {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--lavender);
+	}
+
+	.price__box {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.price__label {
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--ink-muted);
+	}
+
+	.price__amount {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 var(--s-3);
+	}
+
+	.price__amount strong {
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		font-weight: 700;
+		letter-spacing: -0.03em;
+		line-height: 1.1;
+	}
+
+	.price__amount s {
+		color: var(--ink-muted);
+	}
+
+	.price__save {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+		font-weight: 600;
+		color: var(--mint-ink);
+	}
+
+	.price__monthly {
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.price__monthly strong {
+		color: var(--ink);
+	}
+
+	.price__facts {
+		display: grid;
+		gap: var(--s-2);
+		margin-top: var(--s-2);
+		padding-top: var(--s-3);
+		border-top: 1px dashed var(--line-strong);
+	}
+
+	.price__facts li {
+		display: flex;
+		gap: var(--s-2);
+		align-items: center;
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.price__facts :global(.icon) {
+		flex: none;
+		color: var(--indigo-700);
+	}
+
+	.price__facts strong {
+		color: var(--ink);
+	}
+
+	.portfolio {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--white);
+	}
+
+	.portfolio h4 {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step-0);
+	}
+
+	.portfolio h4 :global(.icon) {
+		color: var(--sun-ink);
+	}
+
+	.portfolio ul {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.portfolio li {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+		font-size: var(--step--1);
+	}
+
+	.portfolio li :global(.icon) {
+		flex: none;
+		margin-top: 0.15rem;
+		color: var(--mint-ink);
+	}
+
+	.price__cta {
+		white-space: normal;
+		text-align: left;
+		min-height: 3.5rem;
+		padding-block: var(--s-3);
+		line-height: 1.3;
+	}
+
+	.price__cta :global(.icon) {
+		flex: none;
+	}
+
+	@media (min-width: 48rem) {
+		.path__grid {
+			grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.path__grid {
+			grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+			gap: var(--s-7);
+		}
+
+		.price {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-4));
+			padding: var(--s-6);
+		}
+	}
+
+	/* How paths work */
+	.how {
+		display: grid;
+		gap: var(--s-4);
+		margin: 0;
+	}
+
+	.how__item {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding: var(--s-5);
+		border-top: 5px solid var(--tone);
+	}
+
+	.how__icon {
+		display: grid;
+		place-items: center;
+		width: 3rem;
+		height: 3rem;
+		border-radius: var(--r-md);
+		background: var(--tone);
+		color: var(--ink);
+	}
+
+	.how__num {
+		margin-top: var(--s-2);
+		font-family: var(--font-display);
+		font-size: var(--step--1);
+		font-weight: 700;
+		color: var(--ink-muted);
+	}
+
+	.how__item h3 {
+		font-size: var(--step-1);
+	}
+
+	.how__item p:last-child {
+		color: var(--ink-soft);
+		font-size: var(--step--1);
+	}
+
+	@media (min-width: 48rem) {
+		.how {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 80rem) {
+		.how {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	/* FAQ */
+	.faq {
+		display: grid;
+		gap: var(--s-6);
+		align-items: start;
+	}
+
+	.faq__head {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.faq__head h2 {
+		font-size: var(--step-3);
+	}
+
+	.faq__head a {
+		display: inline-block;
+		padding-block: 0.25rem;
+		color: var(--indigo-700);
+		font-weight: 600;
+	}
+
+	@media (min-width: 64rem) {
+		.faq {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+			gap: var(--s-8);
+		}
+	}
+</style>

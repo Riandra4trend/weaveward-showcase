@@ -1,0 +1,195 @@
+---
+/**
+ * Draws a unit type's floor plan from its room list: rooms to scale, exterior
+ * walls, glazing on the facades, room labels with dimensions, overall
+ * dimension lines and an optional north arrow.
+ */
+import type { Side, UnitType } from "../data/units";
+
+interface Props {
+	type: UnitType;
+	/** Hides room dimensions and outer dimension lines for small thumbnails. */
+	thumb?: boolean;
+	/** Which way the facade (the bottom edge of the plan) faces. */
+	facing?: "North" | "South";
+	class?: string;
+	title?: string;
+}
+
+const { type, thumb = false, facing, class: className, title } = Astro.props;
+const S = 40;
+const W = type.width * S;
+/* Wider plans are drawn smaller on screen, so text and annotations scale up with the plan width. */
+const k = Math.min(1.6, Math.max(1, (W + 140) / 420));
+const pad = thumb ? 10 : 70 * k;
+const outdoor = type.rooms.find((room) => room.kind === "outdoor");
+const totalDepth = type.depth + (outdoor?.h ?? 0);
+const H = totalDepth * S;
+const uid = `${type.code}-${Math.random().toString(36).slice(2, 7)}`;
+const fmt = (value: number) => value.toFixed(1);
+const fill = (kind?: string) =>
+	kind === "wet" ? "#dfe5ec" : kind === "service" ? "#ebe5da" : kind === "outdoor" ? `url(#hatch-${uid})` : "#fbf9f5";
+
+const nameSize = thumb ? 0 : 13 * k;
+const dimSize = 11 * k;
+
+/** Greedy word wrap using an average glyph width, so labels stay inside their room. */
+function wrap(name: string, width: number, size: number): string[] {
+	const fits = (text: string) => text.length * size * 0.56 <= width * 0.88;
+	if (fits(name)) return [name];
+	const lines: string[] = [];
+	for (const word of name.split(" ")) {
+		const last = lines.at(-1);
+		if (last && fits(`${last} ${word}`)) lines[lines.length - 1] = `${last} ${word}`;
+		else lines.push(word);
+	}
+	return lines;
+}
+
+function windowLine(side: Side) {
+	const inset = 0.35 * S;
+	const d = type.depth * S;
+	switch (side) {
+		case "bottom":
+			return { x1: inset, y1: d, x2: W - inset, y2: d };
+		case "top":
+			return { x1: inset, y1: 0, x2: W - inset, y2: 0 };
+		case "left":
+			return { x1: 0, y1: inset, x2: 0, y2: d - inset };
+		case "right":
+			return { x1: W, y1: inset, x2: W, y2: d - inset };
+	}
+}
+
+const entry = type.rooms.find((room) => room.name === "Entry" || room.name === "Lift lobby");
+const compassRotation = facing === "North" ? 180 : 0;
+const label = title ?? `Floor plan of the ${type.name} ${type.label}, ${type.size} m2: ${type.rooms.map((room) => `${room.name} ${fmt(room.w)} by ${fmt(room.h)} m`).join(", ")}`;
+---
+
+<svg
+	class:list={["plan", thumb && "plan-thumb", className]}
+	viewBox={`${-pad} ${-pad} ${W + pad * 2} ${H + pad * 2}`}
+	role="img"
+	aria-label={label}
+	font-family="Inter Tight Variable, Inter Tight, system-ui, sans-serif"
+>
+	<defs>
+		<pattern id={`hatch-${uid}`} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+			<rect width="8" height="8" fill="#f3eee6"></rect>
+			<line x1="0" y1="0" x2="0" y2="8" stroke="#b08d57" stroke-width="1.2" stroke-opacity="0.55"></line>
+		</pattern>
+	</defs>
+
+	{
+		type.rooms.map((room) => (
+			<rect
+				x={room.x * S}
+				y={room.y * S}
+				width={room.w * S}
+				height={room.h * S}
+				fill={fill(room.kind)}
+				stroke="#0e1a2b"
+				stroke-width={room.kind === "outdoor" ? 1 : thumb ? 2 : 1.6}
+				stroke-dasharray={room.kind === "outdoor" ? "5 4" : undefined}
+			/>
+		))
+	}
+
+	<rect x="0" y="0" width={W} height={type.depth * S} fill="none" stroke="#0e1a2b" stroke-width={thumb ? 8 : 6}></rect>
+
+	{
+		type.windows.map((side) => {
+			const line = windowLine(side);
+			return (
+				<g>
+					<line {...line} stroke="#fbf9f5" stroke-width={thumb ? 8 : 6} />
+					<line {...line} stroke="#0e1a2b" stroke-width={thumb ? 2 : 1} transform={side === "left" || side === "right" ? "translate(-2.5 0)" : "translate(0 -2.5)"} />
+					<line {...line} stroke="#0e1a2b" stroke-width={thumb ? 2 : 1} transform={side === "left" || side === "right" ? "translate(2.5 0)" : "translate(0 2.5)"} />
+					<line {...line} stroke="#b08d57" stroke-width={thumb ? 2 : 1.2} />
+				</g>
+			);
+		})
+	}
+
+	{
+		entry && (
+			<path
+				d={`M${(entry.x + entry.w / 2) * S - 9} ${-(thumb ? 2 : 16)} l9 ${thumb ? 0 : 12} l9 ${thumb ? 0 : -12}`}
+				fill={thumb ? "none" : "#b08d57"}
+				stroke={thumb ? "none" : "#b08d57"}
+			/>
+		)
+	}
+
+	{
+		!thumb &&
+			type.rooms.map((room) => {
+				const cx = (room.x + room.w / 2) * S;
+				const cy = (room.y + room.h / 2) * S;
+				const outdoorRoom = room.kind === "outdoor";
+				const size = Math.min(nameSize, (room.w * S * 0.88) / (Math.max(...room.name.split(" ").map((word) => word.length)) * 0.56));
+				const lines = outdoorRoom ? [] : wrap(room.name, room.w * S, size);
+				const showDims = !room.compact && !outdoorRoom && room.w * S > dimSize * 6;
+				const blockHeight = lines.length * (size + 3 * k) + (showDims ? dimSize + 4 * k : 0);
+				const top = cy - blockHeight / 2 + size;
+				return (
+					<g text-anchor="middle">
+						{lines.map((line, index) => (
+							<text x={cx} y={top + index * (size + 3 * k)} font-size={size} font-weight="600" fill="#0e1a2b">
+								{line}
+							</text>
+						))}
+						{showDims && (
+							<text x={cx} y={top + lines.length * (size + 3 * k) + 2 * k} font-size={dimSize} fill="#4a5466" style="font-variant-numeric: tabular-nums">
+								{fmt(room.w)} × {fmt(room.h)} m
+							</text>
+						)}
+						{outdoorRoom && (
+							<text x={cx} y={cy + dimSize * 0.36} font-size={dimSize} fill="#4a5466" font-weight="600">
+								{room.name} {fmt(room.w * room.h)} m²
+							</text>
+						)}
+					</g>
+				);
+			})
+	}
+
+	{
+		!thumb && (
+			<g stroke="#4a5466" stroke-width={k} fill="#4a5466" font-size={12 * k} style="font-variant-numeric: tabular-nums">
+				<line x1="0" y1={-40 * k} x2={W} y2={-40 * k} />
+				<line x1="0" y1={-46 * k} x2="0" y2={-34 * k} />
+				<line x1={W} y1={-46 * k} x2={W} y2={-34 * k} />
+				<text x={W / 2} y={-48 * k} text-anchor="middle" stroke="none">
+					{fmt(type.width)} m
+				</text>
+				<line x1={-40 * k} y1="0" x2={-40 * k} y2={type.depth * S} />
+				<line x1={-46 * k} y1="0" x2={-34 * k} y2="0" />
+				<line x1={-46 * k} y1={type.depth * S} x2={-34 * k} y2={type.depth * S} />
+				<text x={-48 * k} y={(type.depth * S) / 2} text-anchor="middle" stroke="none" transform={`rotate(-90 ${-48 * k} ${(type.depth * S) / 2})`}>
+					{fmt(type.depth)} m
+				</text>
+			</g>
+		)
+	}
+
+	{
+		!thumb && facing && (
+			<g transform={`translate(${W + 38 * k} ${-34 * k}) scale(${k})`}>
+				<circle r="18" fill="none" stroke="#0e1a2b" stroke-width="1" />
+				<path d="M0 -14 L6 6 L0 2 L-6 6 Z" fill="#0e1a2b" transform={`rotate(${compassRotation})`} />
+				<text y={facing === "North" ? 34 : -24} text-anchor="middle" font-size="12" font-weight="700" fill="#0e1a2b">
+					N
+				</text>
+			</g>
+		)
+	}
+</svg>
+
+<style>
+	.plan {
+		width: 100%;
+		height: auto;
+		overflow: visible;
+	}
+</style>

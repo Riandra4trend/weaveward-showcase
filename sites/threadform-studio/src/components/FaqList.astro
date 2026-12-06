@@ -1,0 +1,124 @@
+---
+/** FAQ accordion: each question is a button with aria-expanded controlling its answer. The first opens by default. */
+import Icon from "./Icon.astro";
+
+interface Props {
+	items: readonly { question: string; answer: string }[];
+	idPrefix: string;
+	headingLevel?: 3 | 4;
+	tone?: "paper" | "ink";
+}
+
+const { items, idPrefix, headingLevel = 3, tone = "paper" } = Astro.props;
+const Heading = `h${headingLevel}` as "h3" | "h4";
+---
+
+<div class:list={["faq", `faq--${tone}`]}>
+	{
+		items.map((item, index) => (
+			<div class="faq__item">
+				<Heading class="faq__q">
+					<button type="button" data-accordion aria-expanded={index === 0 ? "true" : "false"} aria-controls={`${idPrefix}-${index}`} id={`${idPrefix}-${index}-q`}>
+						<span>{item.question}</span>
+						<span class="faq__icon" aria-hidden="true">
+							<Icon name="plus" size={20} />
+						</span>
+					</button>
+				</Heading>
+				<div class="faq__a" id={`${idPrefix}-${index}`} role="region" aria-labelledby={`${idPrefix}-${index}-q`} hidden={index !== 0}>
+					<p>{item.answer}</p>
+				</div>
+			</div>
+		))
+	}
+</div>
+
+<style>
+	.faq {
+		border-top: var(--border);
+	}
+
+	.faq--ink {
+		border-color: var(--paper);
+	}
+
+	.faq__item {
+		border-bottom: var(--border);
+	}
+
+	.faq--ink .faq__item {
+		border-color: var(--paper);
+	}
+
+	.faq__q {
+		font-size: var(--step-1);
+		letter-spacing: -0.02em;
+	}
+
+	.faq__q button {
+		width: 100%;
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: var(--s-4);
+		min-height: 64px;
+		padding: var(--s-4) 0;
+		border: 0;
+		background: none;
+		text-align: left;
+		font: inherit;
+		line-height: 1.2;
+	}
+
+	.faq__q button:hover span:first-child {
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.2em;
+	}
+
+	.faq__icon {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border: var(--border);
+		border-radius: 50%;
+		transition:
+			transform var(--dur-2) var(--ease-out),
+			background-color var(--dur-2);
+	}
+
+	.faq--ink .faq__icon {
+		border-color: var(--paper);
+	}
+
+	.faq__q button[aria-expanded="true"] .faq__icon {
+		transform: rotate(45deg);
+		background: var(--orange);
+		color: var(--ink);
+	}
+
+	.faq__a {
+		padding: 0 var(--s-8) var(--s-5) 0;
+		max-width: 72ch;
+		animation: faq-in var(--dur-3) var(--ease-out);
+	}
+
+	.faq--paper .faq__a {
+		color: var(--ink-2);
+	}
+
+	@keyframes faq-in {
+		from {
+			opacity: 0;
+			transform: translateY(-6px);
+		}
+	}
+
+	@media (max-width: 640px) {
+		.faq__a {
+			padding-right: 0;
+		}
+	}
+</style>

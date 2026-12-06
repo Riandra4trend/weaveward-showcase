@@ -233,6 +233,9 @@ function tickCountdowns(): void {
 	if (passed) refreshDealStates();
 }
 
+/* Page captures load every image up front; the browser's lazy-load throttling skips some otherwise. */
+if (navigator.webdriver) document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach((img) => (img.loading = "eager"));
+
 renderBag();
 syncCompareButtons();
 refreshDealStates();

@@ -1,0 +1,1009 @@
+---
+import { breadcrumbNode, faqNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import FaqList from "../components/FaqList.astro";
+import Icon from "../components/Icon.astro";
+import { GARMENTS, SIZES } from "../data/catalog";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const path = "/size-guide/";
+const title = "Size Guide for Tees and Hoodies";
+const description = "Flat measurements in cm for the Classic Tee, Boxy Tee, Long Sleeve and Hoodie from S to XXL, how to measure, and a helper that picks your size.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Size guide", path },
+];
+
+const faqs = [
+	{
+		question: "Should I size up for an oversized look?",
+		answer: "Usually not on the Boxy Tee: it is cut 6 cm wider than the Classic Tee and already gives 18 to 24 cm of room around the chest. On the Classic Tee and Long Sleeve, choose Relaxed in the size helper; it aims for 14 cm of ease, which is often one size up from your usual.",
+	},
+	{
+		question: "Do the shirts shrink after washing?",
+		answer: "Very little. Every blank is pre-shrunk and tested over five washes at 30 C, and shrinkage stays under 3%, about 2 cm on the body length of a size L. Skip the tumble dryer and it will keep its measurements for years.",
+	},
+	{
+		question: "What if the size is wrong?",
+		answer: "Ready-made drops can be exchanged for another size within 14 days if unworn. Custom prints are made for you, so check the chart before ordering; if we send a different size from the one you ordered, we remake it free within 14 days of delivery.",
+	},
+];
+
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs), faqNode(path, faqs)];
+
+const measures = [
+	{ key: "A", title: "Chest width", body: "Lay a tee you like flat and measure straight across, 2 cm below the armpits. Double it for the chest all round." },
+	{ key: "B", title: "Body length", body: "From the high point of the shoulder, where the collar meets the seam, straight down to the hem." },
+	{ key: "C", title: "Sleeve", body: "From the shoulder seam along the top of the sleeve to the edge of the hem or cuff." },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<section class="page-hero halftone">
+			<div class="wrap page-hero__inner">
+				<Breadcrumbs crumbs={crumbs} />
+				<div class="sg-head">
+					<div class="stack">
+						<p class="eyebrow">Size guide</p>
+						<h1>Find your size</h1>
+					</div>
+					<div class="stack">
+						<p class="lead">All charts are flat garment measurements in centimetres, S to XXL, with a tolerance of 1 cm either way. Most people wear their usual size in the Classic Tee; the Boxy Tee is cut wide on purpose.</p>
+						<p><a class="link-arrow" href="#helper">Skip to the size helper <Icon name="arrow-right" size={18} /></a></p>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section" aria-labelledby="measure-title">
+			<div class="wrap sg-measure">
+				<figure class="sg-diagram halftone">
+					<svg viewBox="0 0 400 420" role="img" aria-labelledby="sg-svg-title sg-svg-desc" class="sg-svg">
+						<title id="sg-svg-title">How to measure a flat tee</title>
+						<desc id="sg-svg-desc">A tee laid flat. Arrow A runs across the chest just below the armpits, arrow B runs from the high point of the shoulder down to the hem, and arrow C runs along the top of the sleeve from the shoulder seam to the hem.</desc>
+						<path class="sg-svg__tee" d="M160 40 Q200 70 240 40 L300 55 L370 110 L335 150 L300 128 L300 380 L100 380 L100 128 L65 150 L30 110 L100 55 Z"></path>
+						<path class="sg-svg__seam" d="M168 42 Q200 80 232 42"></path>
+						<path class="sg-svg__seam sg-svg__seam--dash" d="M300 55 L300 128 M100 55 L100 128 M106 366 L294 366"></path>
+						<g class="sg-svg__dim sg-svg__dim--a">
+							<line x1="104" y1="152" x2="296" y2="152"></line>
+							<polyline points="112,144 104,152 112,160"></polyline>
+							<polyline points="288,144 296,152 288,160"></polyline>
+						</g>
+						<g class="sg-svg__dim sg-svg__dim--b">
+							<line x1="236" y1="46" x2="236" y2="376"></line>
+							<polyline points="228,54 236,46 244,54"></polyline>
+							<polyline points="228,368 236,376 244,368"></polyline>
+						</g>
+						<g class="sg-svg__dim sg-svg__dim--a">
+							<line x1="309" y1="44" x2="379" y2="99"></line>
+							<polyline points="321.2,44.7 309,44 312.6,55.7"></polyline>
+							<polyline points="375.4,87.3 379,99 366.8,98.3"></polyline>
+						</g>
+						<g class="sg-svg__tag">
+							<circle cx="160" cy="152" r="15"></circle>
+							<text x="160" y="157">A</text>
+						</g>
+						<g class="sg-svg__tag sg-svg__tag--ink">
+							<circle cx="236" cy="260" r="15"></circle>
+							<text x="236" y="265">B</text>
+						</g>
+						<g class="sg-svg__tag">
+							<circle cx="344" cy="71" r="15"></circle>
+							<text x="344" y="76">C</text>
+						</g>
+					</svg>
+					<figcaption>Measure a tee that already fits you, laid flat on a table</figcaption>
+				</figure>
+				<div class="sg-measure__copy">
+					<div class="section-head">
+						<p class="eyebrow">How to measure</p>
+						<h2 id="measure-title">Three numbers, one tape</h2>
+						<p class="lead">Measuring a shirt you own beats measuring yourself. Smooth it flat, no stretching, then compare with the chart below.</p>
+					</div>
+					<ol class="sg-steps">
+						{
+							measures.map((measure) => (
+								<li>
+									<span class:list={["sg-steps__key", { "sg-steps__key--ink": measure.key === "B" }]} aria-hidden="true">{measure.key}</span>
+									<div>
+										<h3>
+											<span class="visually-hidden">{measure.key}: </span>
+											{measure.title}
+										</h3>
+										<p>{measure.body}</p>
+									</div>
+								</li>
+							))
+						}
+					</ol>
+				</div>
+			</div>
+		</section>
+
+		<section class="section sg-charts halftone" aria-labelledby="charts-title">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="eyebrow">Size charts</p>
+						<h2 id="charts-title">Measurements in cm</h2>
+					</div>
+					<p class="lead">Pick a garment. Chest all round is the flat width doubled; compare it with your body chest plus the room you like.</p>
+				</div>
+
+				<div class="sg-tabs" role="tablist" aria-label="Garment">
+					{
+						GARMENTS.map((garment, index) => (
+							<button
+								class="sg-tab"
+								role="tab"
+								type="button"
+								id={`sg-tab-${garment.id}`}
+								aria-controls={`sg-panel-${garment.id}`}
+								aria-selected={index === 0 ? "true" : "false"}
+								tabindex={index === 0 ? 0 : -1}
+								data-sg-tab={garment.id}
+							>
+								<Icon name="shirt" size={20} />
+								{garment.name}
+							</button>
+						))
+					}
+				</div>
+
+				{
+					GARMENTS.map((garment, index) => (
+						<div class="sg-panel" role="tabpanel" id={`sg-panel-${garment.id}`} aria-labelledby={`sg-tab-${garment.id}`} tabindex="0" hidden={index !== 0}>
+							<div class="sg-panel__meta">
+								<p>
+									<strong>{garment.fit}.</strong> Regular fit aims for {garment.ease.regular} cm of room around the chest, relaxed for {garment.ease.relaxed} cm.
+								</p>
+							</div>
+							<div class="sg-table-wrap" role="region" aria-label={`${garment.name} size chart`} tabindex="0">
+								<table class="sg-table">
+									<caption class="visually-hidden">{garment.name} flat measurements in centimetres</caption>
+									<thead>
+										<tr>
+											<th scope="col">Size</th>
+											<th scope="col">Chest width <span>A</span></th>
+											<th scope="col">Chest all round</th>
+											<th scope="col">Body length <span>B</span></th>
+											<th scope="col">Sleeve <span>C</span></th>
+										</tr>
+									</thead>
+									<tbody>
+										{SIZES.map((size) => {
+											const row = garment.chart[size];
+											return (
+												<tr data-sg-row={`${garment.id}-${size}`}>
+													<th scope="row">{size}</th>
+													<td>{row.chest}</td>
+													<td>{row.chest * 2}</td>
+													<td>{row.length}</td>
+													<td>{row.sleeve}</td>
+												</tr>
+											);
+										})}
+									</tbody>
+								</table>
+							</div>
+						</div>
+					))
+				}
+				<p class="sg-charts__note muted"><Icon name="info" size={18} /> XXL adds Rp 10.000 per piece. Sleeve on the Long Sleeve and Hoodie is measured to the cuff edge.</p>
+			</div>
+		</section>
+
+		<section class="section section--ink sg-helper" id="helper" aria-labelledby="helper-title">
+			<div class="wrap sg-helper__grid">
+				<div class="sg-helper__intro stack">
+					<p class="eyebrow">Size helper</p>
+					<h2 id="helper-title">Tell us your chest, we pick the size</h2>
+					<p class="lead">Measure around the fullest part of your chest under the arms, tape level and snug. We add the room each garment is designed for and choose the smallest size that gives it.</p>
+				</div>
+
+				<div class="sg-helper__card">
+					<form class="sg-form" novalidate data-sg-form>
+						<div class="sg-form__row">
+							<div class="field" data-field="chest">
+								<label for="sg-chest">Body chest</label>
+								<div class="sg-unit">
+									<input class="input" id="sg-chest" name="chest" type="number" inputmode="decimal" min="70" max="150" step="0.5" required aria-describedby="sg-chest-hint" />
+									<span aria-hidden="true">cm</span>
+								</div>
+								<p class="hint" id="sg-chest-hint">Between 70 and 150 cm</p>
+								<p class="error-text" id="sg-chest-error"><Icon name="alert" size={16} /> <span>Enter your chest between 70 and 150 cm.</span></p>
+							</div>
+							<div class="field" data-field="height">
+								<label for="sg-height">Height</label>
+								<div class="sg-unit">
+									<input class="input" id="sg-height" name="height" type="number" inputmode="numeric" min="140" max="210" step="1" required aria-describedby="sg-height-hint" />
+									<span aria-hidden="true">cm</span>
+								</div>
+								<p class="hint" id="sg-height-hint">Between 140 and 210 cm</p>
+								<p class="error-text" id="sg-height-error"><Icon name="alert" size={16} /> <span>Enter your height between 140 and 210 cm.</span></p>
+							</div>
+						</div>
+
+						<div class="field" data-field="garment">
+							<label for="sg-garment">Garment</label>
+							<select class="select" id="sg-garment" name="garment" required>
+								{GARMENTS.map((garment) => <option value={garment.id}>{garment.name}</option>)}
+							</select>
+							<p class="error-text" id="sg-garment-error"><Icon name="alert" size={16} /> <span>Choose a garment.</span></p>
+						</div>
+
+						<fieldset class="field sg-fit" data-field="fit">
+							<legend>Fit preference</legend>
+							<div class="sg-fit__options">
+								<label class="chip">
+									<input type="radio" name="fit" value="regular" checked />
+									Regular
+								</label>
+								<label class="chip">
+									<input type="radio" name="fit" value="relaxed" />
+									Relaxed
+								</label>
+							</div>
+							<p class="error-text" id="sg-fit-error"><Icon name="alert" size={16} /> <span>Choose a fit.</span></p>
+						</fieldset>
+
+						<button class="btn btn--primary btn--lg btn--block" type="submit"><Icon name="ruler" /> Find my size</button>
+					</form>
+				</div>
+
+				<div class="sg-result" data-sg-result aria-live="polite">
+					<div class="sg-result__empty" data-sg-empty>
+						<Icon name="ruler" size={40} />
+						<p>Your size, the room it gives and its body length will appear here.</p>
+					</div>
+					<div class="sg-result__body" data-sg-body hidden>
+						<p class="eyebrow">Your size</p>
+						<h3 class="sg-result__size" tabindex="-1" data-sg-focus><span class="visually-hidden">Recommended size: </span><span data-r-size>M</span></h3>
+						<p class="sg-result__garment" data-r-garment></p>
+						<dl class="sg-result__facts">
+							<div>
+								<dt>Ease</dt>
+								<dd><span data-r-ease></span> cm</dd>
+							</div>
+							<div>
+								<dt>Chest all round</dt>
+								<dd><span data-r-chest></span> cm</dd>
+							</div>
+							<div>
+								<dt>Body length</dt>
+								<dd><span data-r-length></span> cm</dd>
+							</div>
+						</dl>
+						<p class="sg-result__note" data-r-note></p>
+						<a class="btn btn--primary btn--lg" href={href("/customize/")}>Design it in this size <Icon name="arrow-right" /></a>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section section--orange sg-faq" aria-labelledby="sg-faq-title">
+			<div class="wrap sg-faq__grid">
+				<div class="stack">
+					<p class="eyebrow">Sizing questions</p>
+					<h2 id="sg-faq-title">Fit, shrink and swaps</h2>
+					<p>More answers on printing and shipping live in the <a href={href("/faq/")}>full FAQ</a>.</p>
+				</div>
+				<FaqList items={faqs} idPrefix="size-faq" />
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import { GARMENTS, type GarmentType, SIZES, type SizeId } from "../data/catalog";
+
+	/* ---------- tabs ---------- */
+
+	const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-sg-tab]"));
+	const selectTab = (id: string, focus = false) => {
+		for (const tab of tabs) {
+			const active = tab.dataset.sgTab === id;
+			tab.setAttribute("aria-selected", String(active));
+			tab.tabIndex = active ? 0 : -1;
+			const panel = document.getElementById(tab.getAttribute("aria-controls") ?? "");
+			if (panel) panel.hidden = !active;
+			if (active && focus) tab.focus();
+		}
+	};
+	tabs.forEach((tab, index) => {
+		tab.addEventListener("click", () => selectTab(tab.dataset.sgTab ?? "tee"));
+		tab.addEventListener("keydown", (event) => {
+			const keys: Record<string, number> = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 };
+			const target = keys[event.key];
+			if (target === undefined) return;
+			event.preventDefault();
+			const next = tabs[(target + tabs.length) % tabs.length];
+			if (next) selectTab(next.dataset.sgTab ?? "tee", true);
+		});
+	});
+
+	/* ---------- size helper ---------- */
+
+	type Fit = "regular" | "relaxed";
+
+	const form = document.querySelector<HTMLFormElement>("[data-sg-form]");
+	const result = document.querySelector<HTMLElement>("[data-sg-result]");
+	let submitted = false;
+
+	const fieldOf = (name: string) => form?.querySelector<HTMLElement>(`[data-field="${name}"]`) ?? null;
+
+	const setError = (name: string, message: string | null) => {
+		const field = fieldOf(name);
+		if (!field) return;
+		const controls = Array.from(field.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input, select"));
+		const hint = field.querySelector<HTMLElement>(".hint");
+		const errorId = `sg-${name}-error`;
+		field.classList.toggle("has-error", message !== null);
+		const text = field.querySelector<HTMLElement>(".error-text span");
+		if (text && message) text.textContent = message;
+		for (const control of controls) {
+			if (message) {
+				control.setAttribute("aria-invalid", "true");
+				control.setAttribute("aria-describedby", [errorId, hint?.id].filter(Boolean).join(" "));
+			} else {
+				control.removeAttribute("aria-invalid");
+				if (hint) control.setAttribute("aria-describedby", hint.id);
+				else control.removeAttribute("aria-describedby");
+			}
+		}
+	};
+
+	const numberIn = (name: string): number => {
+		const input = form?.querySelector<HTMLInputElement>(`[name="${name}"]`);
+		const raw = input?.value.trim() ?? "";
+		return raw === "" ? Number.NaN : Number(raw.replace(",", "."));
+	};
+
+	const validators: Record<string, () => string | null> = {
+		chest: () => {
+			const value = numberIn("chest");
+			if (Number.isNaN(value)) return "Enter your body chest in cm.";
+			if (value < 70 || value > 150) return "Enter your chest between 70 and 150 cm.";
+			return null;
+		},
+		height: () => {
+			const value = numberIn("height");
+			if (Number.isNaN(value)) return "Enter your height in cm.";
+			if (value < 140 || value > 210) return "Enter your height between 140 and 210 cm.";
+			return null;
+		},
+		garment: () => (GARMENTS.some((garment) => garment.id === form?.querySelector<HTMLSelectElement>("[name='garment']")?.value) ? null : "Choose a garment."),
+		fit: () => (form?.querySelector<HTMLInputElement>("[name='fit']:checked") ? null : "Choose a fit."),
+	};
+
+	const validate = (name: string): boolean => {
+		const check = validators[name];
+		if (!check) return true;
+		const message = check();
+		setError(name, message);
+		return message === null;
+	};
+
+	/** The smallest size whose chest all round leaves at least the ease the fit aims for. */
+	const recommend = (garment: GarmentType, bodyChest: number, fit: Fit): { size: SizeId; fits: boolean } => {
+		const target = garment.ease[fit];
+		const size = SIZES.find((candidate) => garment.chart[candidate].chest * 2 - bodyChest >= target);
+		return size ? { size, fits: true } : { size: "XXL", fits: false };
+	};
+
+	const set = (selector: string, text: string) => {
+		const node = result?.querySelector<HTMLElement>(selector);
+		if (node) node.textContent = text;
+	};
+
+	form?.querySelectorAll<HTMLInputElement | HTMLSelectElement>("input, select").forEach((control) => {
+		const name = control.closest<HTMLElement>("[data-field]")?.dataset.field ?? "";
+		const recheck = () => {
+			if (submitted) validate(name);
+		};
+		control.addEventListener("blur", recheck);
+		control.addEventListener("change", recheck);
+	});
+
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+		submitted = true;
+		const order = ["chest", "height", "garment", "fit"];
+		const invalid = order.filter((name) => !validate(name));
+		const first = invalid[0];
+		if (first) {
+			fieldOf(first)?.querySelector<HTMLElement>("input, select")?.focus();
+			return;
+		}
+
+		const bodyChest = numberIn("chest");
+		const height = numberIn("height");
+		const garmentId = form?.querySelector<HTMLSelectElement>("[name='garment']")?.value ?? "tee";
+		const fit: Fit = form?.querySelector<HTMLInputElement>("[name='fit']:checked")?.value === "relaxed" ? "relaxed" : "regular";
+		const garment = GARMENTS.find((item) => item.id === garmentId) ?? GARMENTS[0];
+		if (!garment) return;
+
+		const { size, fits } = recommend(garment, bodyChest, fit);
+		const row = garment.chart[size];
+		const ease = Math.round((row.chest * 2 - bodyChest) * 10) / 10;
+
+		set("[data-r-size]", size);
+		set("[data-r-garment]", `${garment.name}, ${fit} fit`);
+		set("[data-r-ease]", `${ease > 0 ? "+" : ""}${ease}`);
+		set("[data-r-chest]", String(row.chest * 2));
+		set("[data-r-length]", String(row.length));
+
+		let note: string;
+		if (!fits) {
+			note = `Even our XXL gives only ${ease} cm of room against the ${garment.ease[fit]} cm a ${fit} fit aims for, and a bigger size is not available. Message the studio before ordering and we will suggest the roomiest cut for you.`;
+		} else {
+			note = `${size} leaves ${ease} cm of room around your chest, close to the ${garment.ease[fit]} cm a ${fit} ${garment.short.toLowerCase()} is cut for.`;
+			const expected = Math.round(height * 0.42);
+			if (garment.id !== "boxy" && row.length < expected - 3) note += ` At ${height} cm tall you may find the ${row.length} cm body a little short; one size up adds 2 cm.`;
+			if (garment.id === "boxy") note += " The Boxy Tee is cropped 4 cm shorter by design.";
+		}
+		set("[data-r-note]", note);
+
+		result?.querySelector<HTMLElement>("[data-sg-empty]")?.setAttribute("hidden", "");
+		result?.querySelector<HTMLElement>("[data-sg-body]")?.removeAttribute("hidden");
+		result?.classList.toggle("is-warning", !fits);
+
+		/* Show the matching row in the chart. */
+		selectTab(garment.id);
+		document.querySelectorAll<HTMLElement>("[data-sg-row]").forEach((tr) => tr.classList.toggle("is-match", tr.dataset.sgRow === `${garment.id}-${size}`));
+
+		result?.querySelector<HTMLElement>("[data-sg-focus]")?.focus();
+	});
+</script>
+
+<style>
+	.sg-head {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 960px) {
+		.sg-head {
+			grid-template-columns: 1fr 1fr;
+			align-items: end;
+			gap: var(--s-7);
+		}
+	}
+
+	.sg-head h1 {
+		text-transform: uppercase;
+	}
+
+	/* ---------- measure ---------- */
+
+	.sg-measure {
+		display: grid;
+		gap: var(--s-7);
+		align-items: center;
+	}
+
+	@media (min-width: 900px) {
+		.sg-measure {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--s-8);
+		}
+	}
+
+	.sg-diagram {
+		margin: 0;
+		padding: clamp(1rem, 0.5rem + 2vw, 2.5rem);
+		border: var(--border);
+		border-radius: var(--r-3);
+		background-color: var(--paper-2);
+		box-shadow: var(--shadow-3);
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	@media (max-width: 899px) {
+		.sg-diagram {
+			box-shadow: var(--shadow-2);
+		}
+	}
+
+	.sg-svg {
+		width: 100%;
+		max-width: 460px;
+		height: auto;
+		margin-inline: auto;
+		overflow: visible;
+	}
+
+	.sg-svg path,
+	.sg-svg line,
+	.sg-svg polyline,
+	.sg-svg circle {
+		vector-effect: non-scaling-stroke;
+		stroke-width: 2px;
+		stroke-linecap: square;
+		stroke-linejoin: miter;
+	}
+
+	.sg-svg__tee {
+		fill: var(--white);
+		stroke: var(--ink);
+	}
+
+	.sg-svg__seam {
+		fill: none;
+		stroke: var(--ink);
+	}
+
+	.sg-svg__seam--dash {
+		stroke: var(--muted);
+		stroke-dasharray: 4 5;
+	}
+
+	.sg-svg__dim line,
+	.sg-svg__dim polyline {
+		fill: none;
+		stroke: var(--ink);
+	}
+
+	.sg-svg__dim--a line,
+	.sg-svg__dim--a polyline {
+		stroke: var(--orange-ink);
+	}
+
+	.sg-svg__tag circle {
+		fill: var(--orange);
+		stroke: var(--ink);
+	}
+
+	.sg-svg__tag--ink circle {
+		fill: var(--ink);
+	}
+
+	.sg-svg__tag text {
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: 15px;
+		text-anchor: middle;
+		fill: var(--ink);
+	}
+
+	.sg-svg__tag--ink text {
+		fill: var(--paper);
+	}
+
+	.sg-diagram figcaption {
+		font-weight: 600;
+		font-size: 0.92rem;
+		color: var(--muted);
+		text-align: center;
+	}
+
+	.sg-measure__copy .section-head {
+		margin-bottom: var(--s-6);
+	}
+
+	.sg-steps {
+		list-style: none;
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.sg-steps li {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-4);
+		align-items: start;
+		padding: var(--s-4);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--white);
+		box-shadow: var(--shadow-1);
+	}
+
+	.sg-steps li > div {
+		display: grid;
+		gap: var(--s-1);
+	}
+
+	.sg-steps h3 {
+		font-size: var(--step-1);
+	}
+
+	.sg-steps__key {
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border: var(--border);
+		border-radius: 50%;
+		background: var(--orange);
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: 1.2rem;
+	}
+
+	.sg-steps__key--ink {
+		background: var(--ink);
+		color: var(--paper);
+	}
+
+	/* ---------- charts ---------- */
+
+	.sg-charts {
+		border-block: var(--border);
+		background-color: var(--paper-2);
+	}
+
+	.sg-tabs {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-2);
+		margin-bottom: var(--s-5);
+	}
+
+	@media (min-width: 700px) {
+		.sg-tabs {
+			display: flex;
+			flex-wrap: wrap;
+		}
+	}
+
+	.sg-tab {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-2);
+		min-height: 52px;
+		padding: 0.6rem 1.1rem;
+		border: var(--border);
+		border-radius: var(--r-1);
+		background: var(--white);
+		font-family: var(--font-display);
+		font-weight: 700;
+		font-size: 0.9rem;
+		line-height: 1.1;
+		transition:
+			transform var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-1) var(--ease-out),
+			background-color var(--dur-2);
+	}
+
+	.sg-tab:hover {
+		transform: translate(-2px, -2px);
+		box-shadow: var(--shadow-1);
+	}
+
+	.sg-tab[aria-selected="true"] {
+		background: var(--ink);
+		color: var(--paper);
+		box-shadow: 4px 4px 0 var(--orange);
+		transform: none;
+	}
+
+	.sg-panel {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.sg-panel:focus-visible {
+		outline-offset: 6px;
+	}
+
+	.sg-panel__meta {
+		max-width: 70ch;
+	}
+
+	.sg-table-wrap {
+		overflow-x: auto;
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--white);
+		box-shadow: var(--shadow-2);
+	}
+
+	.sg-table {
+		width: 100%;
+		min-width: 520px;
+		border-collapse: collapse;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.sg-table th,
+	.sg-table td {
+		padding: 0.85rem 1rem;
+		text-align: left;
+		border-bottom: 2px solid var(--paper-3);
+	}
+
+	.sg-table thead th {
+		background: var(--ink);
+		color: var(--paper);
+		font-family: var(--font-display);
+		font-size: 0.78rem;
+		font-weight: 700;
+		letter-spacing: 0.03em;
+		text-transform: uppercase;
+		border-bottom: var(--border);
+		vertical-align: bottom;
+	}
+
+	.sg-table thead th span {
+		display: inline-grid;
+		place-items: center;
+		width: 22px;
+		height: 22px;
+		margin-left: 4px;
+		border-radius: 50%;
+		background: var(--orange);
+		color: var(--ink);
+		font-size: 0.7rem;
+	}
+
+	.sg-table tbody th {
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: 1.1rem;
+	}
+
+	.sg-table td {
+		font-weight: 600;
+		font-size: 1.05rem;
+	}
+
+	.sg-table tbody tr:last-child th,
+	.sg-table tbody tr:last-child td {
+		border-bottom: 0;
+	}
+
+	.sg-table tbody tr:hover {
+		background: var(--paper);
+	}
+
+	.sg-table tbody tr.is-match {
+		background: var(--orange);
+	}
+
+	.sg-table tbody tr.is-match th::after {
+		content: " Your size";
+		font-size: 0.7rem;
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+
+	.sg-charts__note {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-2);
+		margin-top: var(--s-5);
+	}
+
+	.sg-charts__note :global(svg) {
+		flex: none;
+		margin-top: 0.2em;
+	}
+
+	/* ---------- helper ---------- */
+
+	.sg-helper__grid {
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	@media (min-width: 1000px) {
+		.sg-helper__grid {
+			grid-template-columns: 1.1fr 1fr;
+			grid-template-areas:
+				"intro result"
+				"form result";
+			gap: var(--s-6) var(--s-8);
+			align-items: start;
+		}
+
+		.sg-helper__intro {
+			grid-area: intro;
+		}
+
+		.sg-helper__card {
+			grid-area: form;
+		}
+
+		.sg-result {
+			grid-area: result;
+			position: sticky;
+			top: 100px;
+		}
+	}
+
+	.sg-helper__card {
+		padding: clamp(1.25rem, 1rem + 1.5vw, 2.25rem);
+		border: 2px solid var(--paper);
+		border-radius: var(--r-3);
+		background: var(--paper);
+		color: var(--ink);
+		box-shadow: 8px 8px 0 var(--orange);
+	}
+
+	.sg-form {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.sg-form__row {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 560px) {
+		.sg-form__row {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.sg-unit {
+		position: relative;
+	}
+
+	.sg-unit .input {
+		padding-right: 3rem;
+	}
+
+	.sg-unit span {
+		position: absolute;
+		right: 1rem;
+		top: 50%;
+		transform: translateY(-50%);
+		font-weight: 700;
+		color: var(--muted);
+		pointer-events: none;
+	}
+
+	.sg-fit {
+		border: 0;
+		padding: 0;
+		margin: 0;
+		min-width: 0;
+	}
+
+	.sg-fit legend {
+		padding: 0;
+		margin-bottom: var(--s-2);
+	}
+
+	.sg-fit__options {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.sg-fit .chip {
+		position: relative;
+		cursor: pointer;
+		min-width: 120px;
+		justify-content: center;
+	}
+
+	.sg-result {
+		border: 2px solid var(--paper);
+		border-radius: var(--r-3);
+		min-height: 100%;
+	}
+
+	.sg-result__empty {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+		padding: clamp(1.5rem, 1rem + 2vw, 3rem);
+		color: #cfcdc6;
+		font-size: var(--step-1);
+	}
+
+	.sg-result__empty :global(svg) {
+		color: var(--orange);
+	}
+
+	.sg-result__body {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+		padding: clamp(1.5rem, 1rem + 2vw, 3rem);
+		animation: sg-in var(--dur-3) var(--ease-snap) both;
+	}
+
+	.sg-result__size {
+		font-size: clamp(5rem, 3rem + 9vw, 9rem);
+		line-height: 0.85;
+		letter-spacing: -0.06em;
+		color: var(--orange);
+	}
+
+	.sg-result__size:focus {
+		outline: none;
+	}
+
+	.sg-result__size:focus-visible {
+		outline: 3px solid var(--orange);
+	}
+
+	.sg-result__garment {
+		font-family: var(--font-display);
+		font-weight: 700;
+		text-transform: uppercase;
+	}
+
+	.sg-result__facts {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		width: 100%;
+		margin: 0;
+		border-block: 2px solid rgb(242 241 236 / 0.35);
+	}
+
+	.sg-result__facts div {
+		padding: var(--s-4) var(--s-3) var(--s-4) 0;
+	}
+
+	.sg-result__facts div + div {
+		padding-left: var(--s-3);
+		border-left: 2px solid rgb(242 241 236 / 0.35);
+	}
+
+	.sg-result__facts dt {
+		font-size: 0.88rem;
+		color: #cfcdc6;
+	}
+
+	.sg-result__facts dd {
+		margin: 0;
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: clamp(1.1rem, 0.9rem + 1vw, 1.8rem);
+		letter-spacing: -0.03em;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.sg-result__note {
+		max-width: 52ch;
+		color: #e4e2db;
+	}
+
+	.sg-result.is-warning {
+		border-color: var(--orange);
+	}
+
+	.sg-result.is-warning .sg-result__note {
+		padding: var(--s-4);
+		border: 2px solid var(--orange);
+		border-radius: var(--r-2);
+		color: var(--paper);
+	}
+
+	@keyframes sg-in {
+		from {
+			opacity: 0;
+			transform: translateY(12px);
+		}
+	}
+
+	/* ---------- faq ---------- */
+
+	.sg-faq__grid {
+		display: grid;
+		gap: var(--s-7);
+	}
+
+	@media (min-width: 960px) {
+		.sg-faq__grid {
+			grid-template-columns: 1fr 1.6fr;
+		}
+	}
+
+	.sg-faq .eyebrow::before {
+		background: var(--paper);
+	}
+
+	.sg-faq a {
+		font-weight: 700;
+	}
+</style>

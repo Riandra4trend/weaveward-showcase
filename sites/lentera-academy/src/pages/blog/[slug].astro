@@ -1,0 +1,894 @@
+---
+import { absoluteUrl, breadcrumbNode, href, nodeId, webPageNode } from "@showcase/seo";
+import type { GetStaticPaths } from "astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import CompareTray from "../../components/CompareTray.astro";
+import CourseCard from "../../components/CourseCard.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import { type Article, ARTICLES, type Block } from "../../data/blog";
+import { requireCourse } from "../../data/courses";
+import { requireMentor } from "../../data/mentors";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { longDate } from "../../lib/pricing";
+import { personNode, photoUrl } from "../../lib/schema";
+
+export const getStaticPaths = (() => ARTICLES.map((article) => ({ params: { slug: article.slug }, props: { article } }))) satisfies GetStaticPaths;
+
+interface Props {
+	article: Article;
+}
+
+const { article } = Astro.props;
+const path = `/blog/${article.slug}/`;
+const author = requireMentor(article.author);
+const authorPath = `/mentors/${author.slug}/`;
+const courses = article.relatedCourses.map(requireCourse);
+const others = ARTICLES.filter((candidate) => candidate.slug !== article.slug);
+
+/* Titles over 65 characters with the brand suffix fall back to a shorter form. */
+const SHORT_TITLES: Record<string, string> = {
+	"building-a-ux-portfolio": "Building a UX portfolio hiring managers read",
+};
+const fits = (candidate: string) => `${candidate} | ${SITE.name}`.length <= 65;
+const shortened = article.title.split(/[:,]/)[0].trim();
+const title = fits(article.title) ? article.title : (SHORT_TITLES[article.slug] ?? (fits(shortened) ? shortened : article.title));
+const description = article.dek;
+
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Blog", path: "/blog/" },
+	{ name: article.title, path },
+];
+
+/* Heading ids for the table of contents, unique within the article. */
+const slugify = (text: string) =>
+	text
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-+|-+$/g, "");
+const used = new Set<string>();
+const headingIds = new Map<Block, string>();
+for (const block of article.body) {
+	if (block.type !== "h2") continue;
+	let id = slugify(block.text);
+	let n = 2;
+	while (used.has(id)) id = `${slugify(block.text)}-${n++}`;
+	used.add(id);
+	headingIds.set(block, id);
+}
+const toc = article.body.flatMap((block) => (block.type === "h2" ? [{ id: headingIds.get(block)!, text: block.text }] : []));
+
+const blockText = (block: Block): string => {
+	switch (block.type) {
+		case "p":
+		case "h2":
+			return block.text;
+		case "list":
+			return block.items.join(" ");
+		case "quote":
+			return `${block.text} ${block.cite}`;
+		case "callout":
+			return `${block.title} ${block.text}`;
+	}
+};
+const wordCount = article.body.map(blockText).join(" ").split(/\s+/).filter(Boolean).length;
+
+const image = await photoUrl(article.photo);
+const portrait = await photoUrl(author.photo, 600);
+const firstName = author.name.split(" ")[0];
+
+const jsonLd = [
+	webPageNode({ path, name: title, description, image, mainEntity: nodeId(path, "article"), hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	{
+		"@type": "Article",
+		"@id": nodeId(path, "article"),
+		headline: article.title,
+		description: article.dek,
+		image: absoluteUrl(image),
+		datePublished: article.date,
+		dateModified: article.date,
+		author: { "@id": nodeId(authorPath, "person"), name: author.name },
+		publisher: { "@id": nodeId("/", "organization") },
+		mainEntityOfPage: { "@id": nodeId(path, "webpage") },
+		isPartOf: { "@id": nodeId("/blog/", "blog") },
+		articleSection: article.tags,
+		keywords: article.tags.join(", "),
+		wordCount,
+		timeRequired: `PT${article.readMinutes}M`,
+		inLanguage: "en-ID",
+		about: courses.map((course) => ({ "@id": nodeId(`/courses/${course.slug}/`, "course") })),
+	},
+	personNode(author.slug, portrait),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={image} imageAlt={article.photoAlt} type="article">
+	<main id="main">
+		<header class="post-hero">
+			<svg class="post-hero__art" viewBox="0 0 520 360" aria-hidden="true">
+				<path d="M440 0 260 360h120L440 0Z" fill="#FACC15" opacity="0.18"></path>
+				<path d="M440 0 410 360h90L440 0Z" fill="#FACC15" opacity="0.24"></path>
+				<circle cx="90" cy="300" r="10" fill="#F97362"></circle>
+				<circle cx="500" cy="260" r="7" fill="#34D399"></circle>
+			</svg>
+			<div class="container post-hero__inner">
+				<Breadcrumbs crumbs={crumbs} />
+				<ul role="list" class="tags" aria-label="Tags">
+					{article.tags.map((tag, index) => <li class:list={["badge", index === 0 ? "badge--sun" : "badge--indigo"]}>{tag}</li>)}
+				</ul>
+				<h1>{article.title}</h1>
+				<p class="lead">{article.dek}</p>
+				<div class="post-meta">
+					<a class="post-meta__author" href={href(authorPath)}>
+						<Photo class="post-meta__face" src={author.photo} alt="" ratio="1/1" position={author.photoPosition} sizes="3rem" widths={[96, 160]} />
+						<span>
+							<strong>{author.name}</strong>
+							<span class="muted">{author.title}</span>
+						</span>
+					</a>
+					<ul role="list" class="post-meta__facts">
+						<li><Icon name="calendar" size={18} /> <time datetime={article.date}>{longDate(article.date)}</time></li>
+						<li><Icon name="clock" size={18} /> {article.readMinutes} min read</li>
+					</ul>
+				</div>
+			</div>
+		</header>
+
+		<div class="container post-cover">
+			<Photo
+				src={article.photo}
+				alt={article.photoAlt}
+				ratio="16/9"
+				position={article.photoPosition}
+				sizes="(min-width: 78rem) 72rem, 92vw"
+				widths={[480, 800, 1200, 1600]}
+				eager
+			/>
+		</div>
+
+		<div class="container post-layout">
+			<aside class="toc toc--side" aria-labelledby="toc-side-title">
+				<nav aria-labelledby="toc-side-title">
+					<p class="toc__title" id="toc-side-title">In this article</p>
+					<ol role="list" class="toc__list">
+						{
+							toc.map((entry, index) => (
+								<li>
+									<a href={`#${entry.id}`} data-toc-link={entry.id}>
+										<span class="toc__num">{index + 1}</span>
+										<span>{entry.text}</span>
+									</a>
+								</li>
+							))
+						}
+					</ol>
+				</nav>
+			</aside>
+
+			<div class="post-main">
+				<details class="toc toc--inline">
+					<summary>
+						<Icon name="book" size={18} />
+						<span>In this article</span>
+						<Icon name="chevron-down" size={18} class="toc__chevron" />
+					</summary>
+					<nav aria-label="In this article">
+						<ol role="list" class="toc__list">
+							{
+								toc.map((entry, index) => (
+									<li>
+										<a href={`#${entry.id}`}>
+											<span class="toc__num">{index + 1}</span>
+											<span>{entry.text}</span>
+										</a>
+									</li>
+								))
+							}
+						</ol>
+					</nav>
+				</details>
+
+				<article class="post-body">
+					{
+						article.body.map((block) => {
+							switch (block.type) {
+								case "p":
+									return <p>{block.text}</p>;
+								case "h2":
+									return (
+										<h2 id={headingIds.get(block)} data-toc-heading>
+											{block.text}
+										</h2>
+									);
+								case "list":
+									return (
+										<ul class="post-body__list">
+											{block.items.map((item) => (
+												<li>{item}</li>
+											))}
+										</ul>
+									);
+								case "quote":
+									return (
+										<figure class="pull">
+											<svg class="pull__mark" viewBox="0 0 48 40" aria-hidden="true">
+												<path d="M0 40V24C0 10 6 2 18 0l2 6c-6 2-9 6-9 12h9v22H0Zm28 0V24C28 10 34 2 46 0l2 6c-6 2-9 6-9 12h9v22H28Z" fill="currentColor" />
+											</svg>
+											<blockquote>
+												<p>{block.text}</p>
+											</blockquote>
+											<figcaption>{block.cite}</figcaption>
+										</figure>
+									);
+								case "callout":
+									return (
+										<div class="callout" role="note" aria-label={block.title}>
+											<span class="callout__icon">
+												<Icon name="lightbulb" size={22} />
+											</span>
+											<div>
+												<p class="callout__title">{block.title}</p>
+												<p>{block.text}</p>
+											</div>
+										</div>
+									);
+							}
+						})
+					}
+				</article>
+
+				<section class="author card" aria-labelledby="author-title">
+					<a class="author__face" href={href(authorPath)} tabindex="-1" aria-hidden="true">
+						<Photo src={author.photo} alt="" ratio="1/1" position={author.photoPosition} sizes="7rem" widths={[160, 320]} />
+					</a>
+					<div class="author__copy">
+						<p class="author__kicker">Written by</p>
+						<h2 id="author-title" class="author__name">
+							<a href={href(authorPath)}>{author.name}</a>
+						</h2>
+						<p class="author__role">{author.title}, {author.city}</p>
+						<p class="muted">{author.bio[0]}</p>
+						<a class="link-arrow" href={href(authorPath)}>See {firstName}'s profile and courses <Icon name="arrow-right" size={18} /></a>
+					</div>
+				</section>
+			</div>
+		</div>
+
+		<section class="section section--tint" aria-labelledby="courses-title">
+			<div class="container">
+				<div class="section-head section-head--split">
+					<div>
+						<p class="eyebrow">Courses mentioned</p>
+						<h2 id="courses-title">Learn this with a mentor and a cohort</h2>
+					</div>
+					<p class="muted">The courses this article refers to. Tick Compare on up to three to see them side by side.</p>
+				</div>
+				<ul role="list" class="course-grid">
+					{
+						courses.map((course) => (
+							<li>
+								<CourseCard course={course} />
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section" aria-labelledby="more-title">
+			<div class="container">
+				<div class="section-head section-head--split">
+					<div>
+						<p class="eyebrow">Keep reading</p>
+						<h2 id="more-title">More articles</h2>
+					</div>
+					<a class="link-arrow more__all" href={href("/blog/")}>All articles <Icon name="arrow-right" size={18} /></a>
+				</div>
+				<ul role="list" class="more-grid">
+					{
+						others.map((other) => {
+							const otherAuthor = requireMentor(other.author);
+							return (
+								<li>
+									<article class="more card card--hover">
+										<Photo
+											class="more__media"
+											src={other.photo}
+											alt={other.photoAlt}
+											ratio="4/3"
+											position={other.photoPosition}
+											sizes="(min-width: 48rem) 14rem, 92vw"
+											widths={[320, 560, 800]}
+										/>
+										<div class="more__body">
+											<p class="more__meta muted">
+												<time datetime={other.date}>{longDate(other.date)}</time> · {other.readMinutes} min read
+											</p>
+											<h3 class="more__title">
+												<a class="stretched" href={href(`/blog/${other.slug}/`)}>
+													{other.title}
+												</a>
+											</h3>
+											<p class="more__dek">{other.dek}</p>
+											<p class="more__by">By {otherAuthor.name}</p>
+										</div>
+									</article>
+								</li>
+							);
+						})
+					}
+				</ul>
+			</div>
+		</section>
+	</main>
+	<CompareTray />
+</BaseLayout>
+
+<script>
+	/* Marks the section being read in the side table of contents. */
+	const links = new Map(Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-toc-link]")).map((link) => [link.dataset.tocLink!, link]));
+	const headings = Array.from(document.querySelectorAll<HTMLElement>("[data-toc-heading]"));
+	if (links.size && headings.length && "IntersectionObserver" in window) {
+		const mark = (id: string) => {
+			links.forEach((link, key) => {
+				if (key === id) link.setAttribute("aria-current", "true");
+				else link.removeAttribute("aria-current");
+			});
+		};
+		const observer = new IntersectionObserver(
+			(entries) => {
+				const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+				if (visible[0]) mark(visible[0].target.id);
+			},
+			{ rootMargin: "-15% 0px -70% 0px" },
+		);
+		headings.forEach((heading) => observer.observe(heading));
+	}
+
+	/* Closing the inline contents after a jump keeps the reader at the heading. */
+	const inline = document.querySelector<HTMLDetailsElement>(".toc--inline");
+	inline?.addEventListener("click", (event) => {
+		if ((event.target as HTMLElement).closest("a")) inline.open = false;
+	});
+</script>
+
+<style>
+	/* Hero */
+	.post-hero {
+		position: relative;
+		overflow: hidden;
+		padding-block: var(--s-4) clamp(5rem, 3rem + 8vw, 9rem);
+		background: var(--lavender);
+	}
+
+	.post-hero__art {
+		position: absolute;
+		top: 0;
+		right: 0;
+		width: min(60vw, 32.5rem);
+		height: auto;
+		pointer-events: none;
+	}
+
+	.post-hero__inner {
+		position: relative;
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.post-hero h1 {
+		font-size: var(--step-5);
+		line-height: 1.08;
+		max-width: 20ch;
+	}
+
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.post-meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3) var(--s-6);
+		margin-top: var(--s-2);
+	}
+
+	.post-meta__author {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 2.75rem;
+		padding: var(--s-1) var(--s-4) var(--s-1) var(--s-1);
+		border-radius: var(--r-pill);
+		background: var(--white);
+		box-shadow: var(--e-1);
+		color: inherit;
+		text-decoration: none;
+		transition:
+			box-shadow var(--dur-2) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+
+	.post-meta__author:hover {
+		box-shadow: var(--e-2);
+	}
+
+	.post-meta__author:hover strong {
+		color: var(--indigo-700);
+	}
+
+	.post-meta__author:active {
+		transform: scale(0.98);
+	}
+
+	.post-meta__author :global(.post-meta__face) {
+		width: 3rem;
+		flex: none;
+		border-radius: 50%;
+	}
+
+	.post-meta__author > span {
+		display: grid;
+		font-size: var(--step--1);
+		line-height: 1.35;
+	}
+
+	.post-meta__facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-5);
+		color: var(--ink-soft);
+		font-size: var(--step--1);
+		font-weight: 500;
+	}
+
+	.post-meta__facts li {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.post-meta__facts :global(.icon) {
+		color: var(--indigo-700);
+	}
+
+	/* Cover photo overlapping the hero */
+	.post-cover {
+		position: relative;
+		margin-top: calc(-1 * clamp(3.5rem, 2rem + 6vw, 7rem));
+	}
+
+	.post-cover :global(.photo) {
+		border-radius: var(--r-xl);
+		box-shadow: var(--e-3);
+	}
+
+	@media (min-width: 64rem) {
+		.post-cover :global(.photo) {
+			aspect-ratio: 21 / 9 !important;
+		}
+	}
+
+	/* Layout */
+	.post-layout {
+		display: grid;
+		gap: var(--s-6);
+		padding-block: clamp(2rem, 1.4rem + 2.4vw, 4rem) var(--section);
+	}
+
+	.post-main {
+		display: grid;
+		gap: var(--s-6);
+		min-width: 0;
+		max-width: 42rem;
+		width: 100%;
+		margin-inline: auto;
+	}
+
+	.toc--side {
+		display: none;
+	}
+
+	@media (min-width: 64rem) {
+		.post-layout {
+			grid-template-columns: 15rem minmax(0, 42rem);
+			justify-content: center;
+			column-gap: clamp(3rem, 1rem + 4vw, 6rem);
+			align-items: start;
+		}
+
+		.toc--side {
+			display: block;
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-5));
+		}
+
+		.toc--inline {
+			display: none;
+		}
+	}
+
+	.toc__title {
+		margin-bottom: var(--s-3);
+		font-family: var(--font-display);
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--indigo-700);
+	}
+
+	.toc__list {
+		display: grid;
+		gap: var(--s-1);
+	}
+
+	.toc__list a {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		min-height: 2.75rem;
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-md);
+		color: var(--ink-soft);
+		font-size: var(--step--1);
+		line-height: 1.4;
+		text-decoration: none;
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			color var(--dur-1) var(--ease-out);
+	}
+
+	.toc__list a:hover {
+		background: var(--lavender);
+		color: var(--indigo-700);
+	}
+
+	.toc__list a:active {
+		background: var(--lavender-200);
+	}
+
+	.toc__list a[aria-current="true"] {
+		background: var(--indigo-100);
+		color: var(--indigo-700);
+		font-weight: 600;
+	}
+
+	.toc__num {
+		display: inline-grid;
+		place-items: center;
+		flex: none;
+		width: 1.5rem;
+		height: 1.5rem;
+		border-radius: 50%;
+		background: var(--sun-100);
+		color: var(--sun-ink);
+		font-size: var(--step--2);
+		font-weight: 700;
+	}
+
+	.toc--inline {
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		background: var(--white);
+		box-shadow: var(--e-1);
+	}
+
+	.toc--inline summary {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 3.25rem;
+		padding: var(--s-2) var(--s-4);
+		border-radius: var(--r-lg);
+		font-family: var(--font-display);
+		font-weight: 600;
+		color: var(--indigo-700);
+		list-style: none;
+		cursor: pointer;
+	}
+
+	.toc--inline summary::-webkit-details-marker {
+		display: none;
+	}
+
+	.toc--inline summary:hover {
+		background: var(--lavender);
+	}
+
+	.toc--inline summary:active {
+		background: var(--lavender-200);
+	}
+
+	.toc--inline summary > :global(.toc__chevron) {
+		margin-left: auto;
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+
+	.toc--inline[open] summary > :global(.toc__chevron) {
+		transform: rotate(180deg);
+	}
+
+	.toc--inline nav {
+		padding: 0 var(--s-3) var(--s-3);
+	}
+
+	/* Article body */
+	.post-body {
+		display: grid;
+		gap: var(--s-5);
+		max-width: var(--measure);
+		color: var(--ink-soft);
+		font-size: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+		line-height: 1.75;
+	}
+
+	.post-body > p:first-child {
+		color: var(--ink);
+		font-size: 1.1em;
+		line-height: 1.65;
+	}
+
+	.post-body h2 {
+		margin-top: var(--s-5);
+		font-size: var(--step-3);
+		line-height: 1.2;
+		color: var(--ink);
+		scroll-margin-top: calc(var(--header-h) + var(--s-5));
+	}
+
+	.post-body__list {
+		display: grid;
+		gap: var(--s-3);
+		padding-left: 1.5rem;
+	}
+
+	.post-body__list li {
+		padding-left: var(--s-2);
+	}
+
+	.post-body__list li::marker {
+		color: var(--coral);
+		font-size: 1.2em;
+	}
+
+	.pull {
+		position: relative;
+		display: grid;
+		gap: var(--s-3);
+		margin-block: var(--s-4);
+		padding: var(--s-6) var(--s-5) var(--s-5) var(--s-6);
+		border-left: 5px solid var(--coral);
+		border-radius: 0 var(--r-lg) var(--r-lg) 0;
+		background: var(--lavender);
+	}
+
+	.pull__mark {
+		position: absolute;
+		top: calc(-1 * var(--s-4));
+		left: var(--s-5);
+		width: 2.75rem;
+		height: auto;
+		color: var(--sun);
+	}
+
+	.pull blockquote p {
+		font-family: var(--font-display);
+		font-size: clamp(1.1875rem, 1.05rem + 0.6vw, 1.5rem);
+		font-weight: 600;
+		line-height: 1.45;
+		color: var(--indigo-800);
+	}
+
+	.pull figcaption {
+		font-size: var(--step--1);
+		font-weight: 500;
+		color: var(--ink-muted);
+	}
+
+	.callout {
+		display: flex;
+		gap: var(--s-4);
+		align-items: flex-start;
+		padding: var(--s-5);
+		border: 1px solid var(--sun-300);
+		border-radius: var(--r-lg);
+		background: var(--sun-100);
+		color: var(--ink);
+	}
+
+	.callout__icon {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		background: var(--sun);
+		color: var(--ink);
+	}
+
+	.callout__title {
+		margin-bottom: var(--s-1);
+		font-family: var(--font-display);
+		font-weight: 700;
+	}
+
+	/* Author box */
+	.author {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		border-color: var(--lavender-300);
+		background: linear-gradient(135deg, var(--white) 60%, var(--lavender) 100%);
+	}
+
+	.author__face {
+		width: 6rem;
+		border-radius: 50%;
+		overflow: hidden;
+		box-shadow: 0 0 0 4px var(--sun-100);
+	}
+
+	.author__copy {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.author__kicker {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--coral-ink);
+	}
+
+	.author__name {
+		font-size: var(--step-2);
+	}
+
+	.author__name a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.author__name a:hover {
+		color: var(--indigo-700);
+		text-decoration: underline;
+	}
+
+	.author__role {
+		font-weight: 500;
+		color: var(--ink-soft);
+	}
+
+	.author .link-arrow {
+		min-height: 2.75rem;
+	}
+
+	@media (min-width: 40rem) {
+		.author {
+			grid-template-columns: 7rem minmax(0, 1fr);
+			gap: var(--s-5);
+			padding: var(--s-6);
+		}
+
+		.author__face {
+			width: 7rem;
+		}
+	}
+
+	/* Courses mentioned */
+	.course-grid {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 48rem) {
+		.course-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.course-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	/* More articles */
+	.more__all {
+		justify-self: start;
+		min-height: 2.75rem;
+	}
+
+	@media (min-width: 64rem) {
+		.more__all {
+			justify-self: end;
+		}
+	}
+
+	.more-grid {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 48rem) {
+		.more-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	.more-grid > li {
+		display: flex;
+	}
+
+	.more {
+		display: grid;
+		width: 100%;
+		overflow: hidden;
+	}
+
+	.more__body {
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		padding: var(--s-5);
+	}
+
+	.more__meta,
+	.more__by {
+		font-size: var(--step--1);
+	}
+
+	.more__by {
+		font-weight: 600;
+		color: var(--indigo-700);
+	}
+
+	.more__title {
+		font-size: var(--step-2);
+		line-height: 1.25;
+	}
+
+	.more__dek {
+		color: var(--ink-soft);
+	}
+
+	.stretched {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.stretched:hover {
+		color: var(--indigo-700);
+	}
+
+	.stretched:focus-visible {
+		outline: none;
+	}
+
+	.card:has(.stretched:focus-visible) {
+		outline: 3px solid var(--indigo-500);
+		outline-offset: 3px;
+	}
+
+	.more:active {
+		transform: translateY(-1px);
+	}
+
+	@media (min-width: 80rem) {
+		.more {
+			grid-template-columns: 14rem minmax(0, 1fr);
+		}
+
+		.more :global(.more__media) {
+			aspect-ratio: auto !important;
+			height: 100%;
+		}
+	}
+</style>

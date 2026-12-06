@@ -12,7 +12,6 @@ interface Vec3 {
 
 interface HotspotQuery {
 	canvasPosition: Vec3;
-	facingCamera: boolean;
 }
 
 type ModelViewer = HTMLElement & {
@@ -24,6 +23,7 @@ type ModelViewer = HTMLElement & {
 	canActivateAR: boolean;
 	getBoundingBoxCenter(): Vec3;
 	getDimensions(): Vec3;
+	getCameraOrbit(): { theta: number; phi: number; radius: number };
 	updateHotspot(config: { name: string; position: string }): void;
 	queryHotspot(name: string): HotspotQuery | null;
 	jumpCameraToGoal(): void;
@@ -113,9 +113,11 @@ if (root && viewer) {
 	const placeDimensions = () => {
 		const center = viewer.getBoundingBoxCenter();
 		const size = viewer.getDimensions();
-		const x = size.x / 2;
+		// Height and depth run up the far side, where the stage has room for their labels.
+		const { theta } = viewer.getCameraOrbit();
+		const x = (size.x / 2) * (Math.sin(theta) >= 0 ? -1 : 1);
 		const y = size.y / 2;
-		const z = size.z / 2;
+		const z = (size.z / 2) * (Math.cos(theta) >= 0 ? 1 : -1);
 		const at = (dx: number, dy: number, dz: number) => `${center.x + dx}m ${center.y + dy}m ${center.z + dz}m`;
 		viewer.updateHotspot({ name: "hotspot-dot-a", position: at(x, -y, z) });
 		viewer.updateHotspot({ name: "hotspot-dot-b", position: at(x, y, z) });
@@ -126,24 +128,31 @@ if (root && viewer) {
 		viewer.updateHotspot({ name: "hotspot-dim-depth", position: at(x * 1.12, -y, 0) });
 	};
 
-	const drawLine = (line: SVGLineElement | null | undefined, from: string, to: string, label?: string) => {
+	const drawLine = (line: SVGLineElement | null | undefined, from: string, to: string) => {
 		if (!line) return;
 		const a = viewer.queryHotspot(from);
 		const b = viewer.queryHotspot(to);
-		const c = label ? viewer.queryHotspot(label) : null;
 		if (!a || !b) return;
 		line.setAttribute("x1", String(a.canvasPosition.x));
 		line.setAttribute("y1", String(a.canvasPosition.y));
 		line.setAttribute("x2", String(b.canvasPosition.x));
 		line.setAttribute("y2", String(b.canvasPosition.y));
-		line.classList.toggle("is-hidden", Boolean(c && !c.facingCamera));
 	};
 
+	let drawQueued = false;
 	const drawDimensions = () => {
-		if (!dimensionsOn) return;
-		drawLine(lines.width, "hotspot-dot-b", "hotspot-dot-c", "hotspot-dim-width");
-		drawLine(lines.height, "hotspot-dot-a", "hotspot-dot-b", "hotspot-dim-height");
-		drawLine(lines.depth, "hotspot-dot-a", "hotspot-dot-d", "hotspot-dim-depth");
+		if (!dimensionsOn || drawQueued) return;
+		drawQueued = true;
+		placeDimensions();
+		// Hotspot screen positions refresh on model-viewer's next render, so the lines follow two frames later.
+		requestAnimationFrame(() =>
+			requestAnimationFrame(() => {
+				drawQueued = false;
+				drawLine(lines.width, "hotspot-dot-b", "hotspot-dot-c");
+				drawLine(lines.height, "hotspot-dot-a", "hotspot-dot-b");
+				drawLine(lines.depth, "hotspot-dot-a", "hotspot-dot-d");
+			}),
+		);
 	};
 
 	const setDimensions = (on: boolean) => {
@@ -151,23 +160,17 @@ if (root && viewer) {
 		dimensionsButton?.setAttribute("aria-pressed", String(on));
 		for (const hotspot of dimHotspots) hotspot.hidden = !on;
 		if (svg) svg.style.display = on ? "" : "none";
-		if (on && viewer.loaded) {
-			placeDimensions();
-			requestAnimationFrame(drawDimensions);
-		}
+		if (on && viewer.loaded) drawDimensions();
 	};
 
 	dimensionsButton?.addEventListener("click", () => setDimensions(!dimensionsOn));
 	viewer.addEventListener("camera-change", drawDimensions);
 	viewer.addEventListener("load", () => {
-		if (dimensionsOn) {
-			placeDimensions();
-			requestAnimationFrame(drawDimensions);
-		}
+		drawDimensions();
 		const hint = document.querySelector<HTMLElement>("[data-ar-hint]");
 		if (hint) hint.hidden = viewer.canActivateAR;
 		const wanted = swatches.find((input) => input.checked)?.value;
 		if (wanted && viewer.availableVariants.includes(wanted)) viewer.variantName = wanted;
 	});
-	window.addEventListener("resize", () => requestAnimationFrame(drawDimensions));
+	window.addEventListener("resize", drawDimensions);
 }

@@ -42,14 +42,16 @@ export interface Travel {
 
 /**
  * Door-to-door estimate between the end of one trip and the start of the next:
- * under 3 km is a short transfer, up to 350 km is by road or ferry at about
- * 30 km/h on Indonesian roads, anything further means a flight plus 4 hours of
- * transfers and check-in.
+ * under 3 km is a short transfer, up to 350 km is by road at about 30 km/h on
+ * Indonesian roads plus 1.5 hours for a ferry when the trips are on different
+ * islands (a change of time zone, such as Java to Bali), and anything further
+ * means a flight plus 4 hours of transfers and check-in.
  */
 export function travelBetween(from: ClientTrip, to: ClientTrip): Travel {
 	const distance = km(from.end, to.start);
 	if (distance < 3) return { hours: 0.25, mode: distance < 0.3 ? "none" : "local", km: distance };
-	if (distance <= 350) return { hours: Math.round((0.5 + distance / 30) * 2) / 2, mode: "road", km: distance };
+	const ferry = from.tz !== to.tz ? 1.5 : 0;
+	if (distance <= 350) return { hours: Math.round((0.5 + ferry + distance / 30) * 2) / 2, mode: "road", km: distance };
 	return { hours: Math.round((4 + distance / 700) * 2) / 2, mode: "flight", km: distance };
 }
 
@@ -153,7 +155,7 @@ export function autoArrange(start: string, slugs: string[], trips: Map<string, C
 	const ordered = slugs
 		.map((slug) => trips.get(slug))
 		.filter((trip): trip is ClientTrip => Boolean(trip))
-		.sort((a, b) => ROUTE_ORDER.indexOf(a.destination) - ROUTE_ORDER.indexOf(b.destination) || hoursOf(a.slots[0] ?? "0") - hoursOf(b.slots[0] ?? "0"));
+		.sort((a, b) => ROUTE_ORDER.indexOf(a.destination) - ROUTE_ORDER.indexOf(b.destination) || a.start.lng - b.start.lng || hoursOf(a.slots[0] ?? "0") - hoursOf(b.slots[0] ?? "0"));
 	const items: PlanItem[] = [];
 	const plan: Plan = { start, party, items };
 	let last: Placed | null = null;

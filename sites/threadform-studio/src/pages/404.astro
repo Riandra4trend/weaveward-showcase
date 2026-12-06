@@ -1,11 +1,173 @@
 ---
-import { href } from "@showcase/seo";
+import { href, webPageNode } from "@showcase/seo";
+import Icon from "../components/Icon.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
+
+const description = "This page has moved or never existed. Head back to the Threadform home page, design a shirt in 3D or browse the latest drops.";
+const links = [
+	{ path: "/", label: "Home page", note: "Start from the top", icon: "arrow-left" },
+	{ path: "/customize/", label: "Design in 3D", note: "Build a tee or hoodie", icon: "cube" },
+	{ path: "/shop/", label: "Shop drops", note: "Ready-made prints", icon: "shirt" },
+] as const;
 ---
 
-<BaseLayout title="Page not found" description="The page you were looking for has moved or never existed." noindex>
-	<main id="main">
-		<h1>Page not found</h1>
-		<p><a href={href("/")}>Back to the home page</a></p>
+<BaseLayout title="Page not found" description={description} jsonLd={[webPageNode({ path: "/404/", name: "Page not found", description })]} noindex>
+	<main id="main" class="nf halftone">
+		<div class="wrap nf__grid">
+			<div class="nf__copy">
+				<p class="eyebrow">Error 404, misprint</p>
+				<h1><span class="nf__code" aria-hidden="true">404</span><span class="nf__title">Page not found</span></h1>
+				<p class="lead">This page slipped off the press. The link may be old, or the address has a typo. Pick a way back below.</p>
+				<ul class="nf__links">
+					{
+						links.map((link, index) => (
+							<li>
+								<a class:list={["nf__link", { "nf__link--primary": index === 1 }]} href={href(link.path)}>
+									<Icon name={link.icon} size={24} />
+									<span>
+										<strong>{link.label}</strong>
+										<span>{link.note}</span>
+									</span>
+									<Icon name="arrow-right" size={20} class="nf__arrow" />
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+			<p class="nf__sticker" aria-hidden="true">Off<br />register</p>
+		</div>
 	</main>
 </BaseLayout>
+
+<style>
+	.nf {
+		position: relative;
+		padding-block: var(--s-8) var(--section);
+		border-bottom: var(--border);
+		background-color: var(--paper-2);
+		overflow: hidden;
+	}
+
+	.nf__grid {
+		position: relative;
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	.nf__copy {
+		display: grid;
+		gap: var(--s-5);
+		justify-items: start;
+	}
+
+	.nf h1 {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.nf__code {
+		font-size: clamp(5.5rem, 2rem + 22vw, 20rem);
+		line-height: 0.82;
+		letter-spacing: -0.07em;
+		color: var(--ink);
+		text-shadow:
+			0.04em 0.04em 0 var(--orange),
+			0.08em 0.08em 0 var(--ink);
+		-webkit-text-stroke: 2px var(--ink);
+		margin-left: -0.04em;
+	}
+
+	.nf__title {
+		font-size: var(--step-4);
+		text-transform: uppercase;
+	}
+
+	.nf__links {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+		width: 100%;
+		max-width: 44rem;
+		margin-top: var(--s-3);
+	}
+
+	@media (min-width: 760px) {
+		.nf__links {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+
+	.nf__link {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 72px;
+		padding: var(--s-4);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--white);
+		box-shadow: var(--shadow-1);
+		text-decoration: none;
+		transition:
+			transform var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-1) var(--ease-out);
+	}
+
+	.nf__link:hover {
+		color: var(--ink);
+		transform: translate(-2px, -2px);
+		box-shadow: var(--shadow-2);
+	}
+
+	.nf__link--primary {
+		background: var(--orange);
+	}
+
+	.nf__link strong {
+		display: block;
+		font-family: var(--font-display);
+		font-size: 0.95rem;
+		letter-spacing: -0.01em;
+	}
+
+	.nf__link span span {
+		display: block;
+		font-size: 0.9rem;
+		color: var(--ink-2);
+	}
+
+	.nf__link :global(.nf__arrow) {
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+
+	.nf__link:hover :global(.nf__arrow) {
+		transform: translateX(4px);
+	}
+
+	.nf__sticker {
+		display: none;
+	}
+
+	@media (min-width: 1100px) {
+		.nf__sticker {
+			display: grid;
+			place-items: center;
+			position: absolute;
+			right: 4%;
+			top: 6%;
+			width: 190px;
+			height: 190px;
+			border: var(--border);
+			border-radius: 50%;
+			background: var(--orange);
+			box-shadow: var(--shadow-2);
+			font-family: var(--font-gothic);
+			font-size: 2.6rem;
+			line-height: 0.95;
+			text-align: center;
+			transform: rotate(-12deg);
+		}
+	}
+</style>

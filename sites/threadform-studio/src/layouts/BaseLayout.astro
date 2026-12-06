@@ -1,12 +1,15 @@
 ---
+import "../styles/global.css";
 import { href, type JsonLdNode, organizationNode, websiteNode } from "@showcase/seo";
 import SeoHead from "@showcase/seo/SeoHead.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
 import { SITE } from "../data/site";
 
 interface Props {
 	title: string;
 	description: string;
-	/** This page's graph nodes; the layout adds Organization and WebSite. */
+	/** This page's graph nodes; the layout adds ClothingStore and WebSite. */
 	jsonLd?: JsonLdNode[];
 	image?: string;
 	imageAlt?: string;
@@ -15,6 +18,7 @@ interface Props {
 }
 
 const { title, description, jsonLd = [], ...seo } = Astro.props;
+const fullTitle = title.includes(SITE.name) ? title : `${title} | ${SITE.name}`;
 
 const siteNodes: JsonLdNode[] = [
 	organizationNode({
@@ -25,8 +29,18 @@ const siteNodes: JsonLdNode[] = [
 		email: SITE.email,
 		telephone: SITE.telephone,
 		address: SITE.address,
+		extra: {
+			legalName: SITE.legalName,
+			foundingDate: SITE.founded,
+			slogan: SITE.tagline,
+			priceRange: "Rp 95.000 to Rp 389.000",
+			currenciesAccepted: "IDR",
+			paymentAccepted: "QRIS, bank virtual account, e-wallet",
+			areaServed: { "@type": "Country", name: "Indonesia" },
+			openingHours: SITE.hours.filter((hour) => hour.schema).map((hour) => hour.schema),
+		},
 	}),
-	websiteNode({ name: SITE.name, description: SITE.description }),
+	websiteNode({ name: SITE.name, description: SITE.description, searchPath: "/shop/?q={search_term_string}" }),
 ];
 ---
 
@@ -35,18 +49,36 @@ const siteNodes: JsonLdNode[] = [
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<script is:inline>
+			// Before first paint: can this browser run WebGL, and is motion welcome? The 3D scenes read these classes.
+			(() => {
+				const root = document.documentElement;
+				root.classList.add("js");
+				let webgl = false;
+				try {
+					const canvas = document.createElement("canvas");
+					const gl = canvas.getContext("webgl2") || canvas.getContext("webgl");
+					webgl = !!gl;
+					gl?.getExtension("WEBGL_lose_context")?.loseContext();
+				} catch {
+					webgl = false;
+				}
+				root.classList.add(webgl ? "has-webgl" : "no-webgl");
+				const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+				root.classList.add(webgl && !reduced ? "has-3d" : "no-3d");
+			})();
+		</script>
 		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
-		<SeoHead
-			title={title}
-			description={description}
-			siteName={SITE.name}
-			jsonLd={[...siteNodes, ...jsonLd]}
-			themeColor={SITE.themeColor}
-			{...seo}
-		/>
+		<SeoHead title={fullTitle} description={description} siteName={SITE.name} jsonLd={[...siteNodes, ...jsonLd]} themeColor={SITE.themeColor} {...seo} />
 	</head>
 	<body>
 		<a class="skip-link" href="#main">Skip to content</a>
+		<Header />
 		<slot />
+		<Footer />
+		<div class="toast-region" data-toasts role="status" aria-live="polite"></div>
+		<script>
+			import "../lib/ui";
+		</script>
 	</body>
 </html>

@@ -1,0 +1,232 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { CAMPUSES, PAYMENT_METHODS, SITE } from "../data/site";
+import { TRACKS } from "../data/tracks";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+const company = [
+	{ label: "All courses", path: "/courses/" },
+	{ label: "Learning paths", path: "/paths/" },
+	{ label: "Compare courses", path: "/compare/" },
+	{ label: "Mentors", path: "/mentors/" },
+	{ label: "Training for teams", path: "/corporate/" },
+	{ label: "Blog", path: "/blog/" },
+	{ label: "FAQ", path: "/faq/" },
+	{ label: "My learning", path: "/learn/" },
+];
+---
+
+<footer class="site-footer">
+	<svg class="site-footer__rays" viewBox="0 0 600 300" aria-hidden="true" preserveAspectRatio="none">
+		<path d="M300 0 0 300h120L300 0Z" fill="#FACC15" opacity="0.06"></path>
+		<path d="M300 0 220 300h160L300 0Z" fill="#FACC15" opacity="0.08"></path>
+		<path d="M300 0 480 300h120L300 0Z" fill="#FACC15" opacity="0.06"></path>
+	</svg>
+	<div class="container site-footer__grid">
+		<div class="site-footer__brand">
+			<Logo tone="light" />
+			<p class="site-footer__tagline">{SITE.tagline}</p>
+			<p class="site-footer__about">Live cohorts and self-paced courses in data, design, marketing, engineering and product, online across Indonesia and in our Jakarta and Yogyakarta studios.</p>
+			<ul role="list" class="site-footer__contact">
+				<li><Icon name="mail" size={18} /><a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
+				<li><Icon name="phone" size={18} /><a href={`tel:${SITE.telephone.replaceAll(" ", "")}`}>{SITE.telephone}</a></li>
+				<li><Icon name="chat" size={18} /><span>WhatsApp {SITE.whatsapp}, weekdays 09.00 to 21.00 WIB</span></li>
+			</ul>
+		</div>
+		<nav class="site-footer__col" aria-label="Tracks">
+			<h2>Tracks</h2>
+			<ul role="list">
+				{
+					TRACKS.map((track) => (
+						<li>
+							<a href={`${href("/courses/")}?track=${track.id}`}>{track.label}</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+		<nav class="site-footer__col" aria-label="Academy">
+			<h2>Academy</h2>
+			<ul role="list">
+				{
+					company.map((item) => (
+						<li>
+							<a href={href(item.path)}>{item.label}</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+		<div class="site-footer__col">
+			<h2>Studios</h2>
+			<ul role="list" class="site-footer__campuses">
+				{
+					CAMPUSES.map((campus) => (
+						<li>
+							<strong>{campus.name}</strong>
+							<span>
+								{campus.streetAddress}, {campus.addressLocality} {campus.postalCode}
+							</span>
+							<span class="site-footer__hours">{campus.hours}</span>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+	</div>
+	<div class="container site-footer__base">
+		<p class="site-footer__notice">
+			<Icon name="info" size={18} />
+			<span>{DEMO_NOTICE}</span>
+		</p>
+		<p class="site-footer__meta">
+			Payment by {PAYMENT_METHODS.join(", ")}. Photos from Pexels. A Weaveward concept site.
+		</p>
+	</div>
+</footer>
+
+<style>
+	.site-footer {
+		position: relative;
+		overflow: hidden;
+		padding-block: var(--s-8) var(--s-6);
+		background: var(--night);
+		color: var(--night-soft);
+	}
+
+	.site-footer__rays {
+		position: absolute;
+		inset: 0 0 auto;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+	}
+
+	.site-footer__grid {
+		position: relative;
+		display: grid;
+		gap: var(--s-7) var(--s-6);
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.site-footer__brand {
+		grid-column: 1 / -1;
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+	}
+
+	.site-footer__tagline {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		color: var(--white);
+		max-width: 18ch;
+	}
+
+	.site-footer__about {
+		max-width: 34rem;
+	}
+
+	.site-footer__contact {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.site-footer__contact li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+
+	.site-footer__contact :global(.icon) {
+		flex: none;
+		color: var(--sun);
+	}
+
+	.site-footer a {
+		color: var(--white);
+		text-decoration: none;
+	}
+
+	.site-footer a:hover {
+		color: var(--sun);
+		text-decoration: underline;
+	}
+
+	.site-footer__contact a,
+	.site-footer__col a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+	}
+
+	.site-footer__col h2 {
+		margin-bottom: var(--s-3);
+		font-size: var(--step--1);
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--sun);
+	}
+
+	.site-footer__campuses {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.site-footer__campuses li {
+		display: grid;
+		gap: var(--s-1);
+	}
+
+	.site-footer__campuses strong {
+		color: var(--white);
+		font-weight: 600;
+	}
+
+	.site-footer__hours {
+		font-size: var(--step--1);
+	}
+
+	.site-footer__base {
+		position: relative;
+		display: grid;
+		gap: var(--s-3);
+		margin-top: var(--s-7);
+		padding-top: var(--s-5);
+		border-top: 1px solid rgb(199 196 245 / 0.2);
+		font-size: var(--step--1);
+	}
+
+	.site-footer__notice {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		color: var(--white);
+	}
+
+	.site-footer__notice :global(.icon) {
+		flex: none;
+		margin-top: 0.15rem;
+		color: var(--sun);
+	}
+
+	@media (min-width: 48rem) {
+		.site-footer__grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.site-footer__grid {
+			grid-template-columns: 1.6fr 0.8fr 1fr 1.3fr;
+		}
+
+		.site-footer__brand {
+			grid-column: auto;
+		}
+	}
+</style>

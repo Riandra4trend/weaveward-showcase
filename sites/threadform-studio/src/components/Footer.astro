@@ -1,0 +1,241 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { SITE } from "../data/site";
+import Icon from "./Icon.astro";
+
+const columns = [
+	{
+		title: "Make",
+		links: [
+			{ label: "Customise in 3D", path: "/customize/" },
+			{ label: "Shop drops", path: "/shop/" },
+			{ label: "Bulk orders", path: "/bulk-orders/" },
+			{ label: "Size guide", path: "/size-guide/" },
+		],
+	},
+	{
+		title: "Studio",
+		links: [
+			{ label: "About Threadform", path: "/about/" },
+			{ label: "FAQ", path: "/faq/" },
+			{ label: "Credits", path: "/credits/" },
+			{ label: "Bag", path: "/cart/" },
+		],
+	},
+];
+const year = 2026;
+---
+
+<footer class="footer">
+	<div class="footer__cta wrap">
+		<p class="footer__big" aria-hidden="true">Spin it. Style it. <span>Print it.</span></p>
+		<a class="btn btn--primary btn--lg" href={href("/customize/")}>Start a design <Icon name="arrow-right" /></a>
+	</div>
+	<div class="footer__grid wrap">
+		<div class="footer__about">
+			<p class="footer__word">Threadform</p>
+			<p>Print-on-demand heavyweight tees, boxy tees, long sleeves and hoodies, designed by you in 3D and printed in our Bandung studio since {SITE.founded}.</p>
+		</div>
+		{
+			columns.map((column) => (
+				<nav class="footer__col" aria-label={column.title}>
+					<h2>{column.title}</h2>
+					<ul>
+						{column.links.map((link) => (
+							<li>
+								<a href={href(link.path)}>{link.label}</a>
+							</li>
+						))}
+					</ul>
+				</nav>
+			))
+		}
+		<div class="footer__col">
+			<h2>Visit</h2>
+			<address>
+				<p>{SITE.address.streetAddress}<br />{SITE.address.addressLocality} {SITE.address.postalCode}, {SITE.address.addressRegion}</p>
+				<p>{SITE.hours[0].days}, {SITE.hours[0].time}</p>
+				<p><a href={`mailto:${SITE.email}`}>{SITE.email}</a></p>
+				<p><a href={`tel:${SITE.telephone.replaceAll(" ", "")}`}>{SITE.telephone}</a></p>
+			</address>
+		</div>
+	</div>
+	<div class="footer__labels wrap" aria-label="Payment methods and couriers">
+		<ul>
+			{["QRIS", "BCA VA", "Mandiri VA", "BNI VA", "BRI VA", "GoPay", "OVO", "DANA", "ShopeePay"].map((label) => <li>{label}</li>)}
+		</ul>
+		<ul>
+			{["JNE", "SiCepat", "GoSend"].map((label) => <li>{label}</li>)}
+		</ul>
+	</div>
+	<div class="footer__legal wrap">
+		<p class="footer__notice"><Icon name="info" size={18} /> {DEMO_NOTICE}</p>
+		<p>&copy; {year} {SITE.legalName}. <a href={href("/llms.txt")}>llms.txt</a> &middot; <a href={href("/sitemap-index.xml")}>Sitemap</a></p>
+	</div>
+</footer>
+
+<style>
+	.footer {
+		background: var(--ink);
+		color: var(--paper);
+		border-top: var(--border);
+		padding-bottom: var(--s-6);
+	}
+
+	.footer a {
+		color: var(--paper);
+		text-decoration-color: rgb(242 241 236 / 0.4);
+	}
+
+	.footer a:hover {
+		color: var(--orange);
+	}
+
+	.footer .btn {
+		color: var(--ink);
+		border-color: var(--paper);
+		box-shadow: 4px 4px 0 var(--paper);
+	}
+
+	.footer .btn:hover {
+		color: var(--ink);
+		box-shadow: 6px 6px 0 var(--paper);
+	}
+
+	.footer__cta {
+		display: grid;
+		gap: var(--s-5);
+		align-items: end;
+		padding-block: var(--s-9) var(--s-7);
+		border-bottom: 2px solid rgb(242 241 236 / 0.2);
+	}
+
+	.footer__big {
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: var(--step-5);
+		line-height: 0.92;
+		letter-spacing: -0.05em;
+		text-transform: uppercase;
+	}
+
+	.footer__big span {
+		color: var(--orange);
+	}
+
+	@media (min-width: 900px) {
+		.footer__cta {
+			grid-template-columns: 1fr auto;
+		}
+	}
+
+	.footer__grid {
+		display: grid;
+		gap: var(--s-6);
+		padding-block: var(--s-7);
+		grid-template-columns: 1fr 1fr;
+	}
+
+	.footer__about {
+		grid-column: 1 / -1;
+		display: grid;
+		gap: var(--s-3);
+		max-width: 36ch;
+		color: #cfcdc6;
+	}
+
+	.footer__word {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-weight: 800;
+		letter-spacing: -0.04em;
+		text-transform: uppercase;
+		color: var(--paper);
+	}
+
+	.footer__col h2 {
+		font-size: 0.8rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--orange);
+		margin-bottom: var(--s-3);
+	}
+
+	.footer__col ul {
+		list-style: none;
+		display: grid;
+	}
+
+	.footer__col li a {
+		display: inline-block;
+		padding-block: 0.55rem;
+	}
+
+	.footer address a,
+	.footer__legal a {
+		display: inline-block;
+		padding-block: 0.5rem;
+	}
+
+	.footer address {
+		font-style: normal;
+		display: grid;
+		gap: var(--s-3);
+		color: #cfcdc6;
+	}
+
+	@media (min-width: 900px) {
+		.footer__grid {
+			grid-template-columns: 1.6fr 1fr 1fr 1.4fr;
+		}
+
+		.footer__about {
+			grid-column: auto;
+		}
+	}
+
+	.footer__labels {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-4) var(--s-6);
+		padding-block: var(--s-5);
+		border-block: 2px solid rgb(242 241 236 / 0.2);
+	}
+
+	.footer__labels ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		list-style: none;
+	}
+
+	.footer__labels li {
+		padding: 0.25rem 0.6rem;
+		border: 1.5px solid rgb(242 241 236 / 0.5);
+		border-radius: var(--r-1);
+		font-size: 0.8rem;
+		font-weight: 700;
+		letter-spacing: 0.02em;
+	}
+
+	.footer__legal {
+		display: grid;
+		gap: var(--s-3);
+		padding-top: var(--s-5);
+		font-size: 0.9rem;
+		color: #cfcdc6;
+	}
+
+	.footer__notice {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+		color: var(--paper);
+	}
+
+	.footer__notice :global(svg) {
+		flex: none;
+		margin-top: 3px;
+		color: var(--orange);
+	}
+</style>

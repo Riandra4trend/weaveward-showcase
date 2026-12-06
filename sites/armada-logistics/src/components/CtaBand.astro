@@ -1,0 +1,65 @@
+---
+import { href } from "@showcase/seo";
+import { SITE } from "../data/site";
+import Icon from "./Icon.astro";
+
+interface Props {
+	title?: string;
+	body?: string;
+	/** Query string for the quote link, for example "?mode=air". */
+	quoteQuery?: string;
+}
+
+const {
+	title = "Price your next shipment in two minutes",
+	body = "Pick a lane and a mode, enter your cargo and see the full breakdown with surcharges, PPN and transit time before you talk to anyone.",
+	quoteQuery = "",
+} = Astro.props;
+---
+
+<section class="cta-band">
+	<div class="wrap cta-inner">
+		<div class="cta-copy">
+			<h2>{title}</h2>
+			<p>{body}</p>
+		</div>
+		<div class="cta-actions">
+			<a class="btn btn--signal" href={href(`/quote/${quoteQuery}`)}>Get an instant quote <Icon name="arrow-right" size={18} /></a>
+			<a class="btn btn--ghost-dark" href={`tel:${SITE.salesTelephone.replace(/\s/g, "")}`}><Icon name="phone" size={18} /> {SITE.salesTelephone}</a>
+		</div>
+	</div>
+</section>
+
+<style>
+	.cta-band {
+		background:
+			linear-gradient(90deg, var(--orange-500) 0 6px, transparent 6px),
+			var(--navy-800);
+		color: var(--steel-200);
+		padding-block: var(--s-8);
+	}
+	.cta-inner {
+		display: grid;
+		gap: var(--s-5);
+		align-items: center;
+	}
+	.cta-copy {
+		display: grid;
+		gap: var(--s-3);
+		max-width: 44rem;
+	}
+	h2 {
+		color: var(--white);
+	}
+	.cta-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+	@media (min-width: 1000px) {
+		.cta-inner {
+			grid-template-columns: 1fr auto;
+			gap: var(--s-7);
+		}
+	}
+</style>

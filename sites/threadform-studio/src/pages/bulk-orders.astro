@@ -1,0 +1,1321 @@
+---
+import { breadcrumbNode, faqNode, formatRupiah, href, nodeId, webPageNode } from "@showcase/seo";
+import { Image } from "astro:assets";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import FaqList from "../components/FaqList.astro";
+import Icon from "../components/Icon.astro";
+import type { IconName } from "../components/icons";
+import { GARMENTS, quote } from "../data/catalog";
+import { BULK_TIERS } from "../data/content";
+import { SITE } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import communityCrew from "../assets/photos/community-crew.jpg";
+import screenPrintPull from "../assets/photos/screen-print-pull.jpg";
+import teesRack from "../assets/photos/tees-rack.jpg";
+
+const path = "/bulk-orders/";
+const title = "Bulk Orders for Crews and Companies";
+const description = "Custom tees and hoodies for communities, events, bands, offices and schools: 10% off from 12 pieces, 25% off from 48, a free proof from 24.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Bulk orders", path },
+];
+
+const faqs = [
+	{
+		question: "Can we mix sizes and colours in one bulk order?",
+		answer: "Yes. Sizes S to XXL and any of our 10 fabric colours can be mixed, and every piece of the same design counts toward the tier. XXL adds Rp 10.000 per piece.",
+	},
+	{
+		question: "How does payment work for bulk orders?",
+		answer: "Once you approve the proof we send an invoice in your organisation's name. Pay a 50% deposit by bank transfer to start printing and the balance before dispatch; QRIS, virtual accounts and e-wallets work too.",
+	},
+	{
+		question: "What is the minimum for screen print?",
+		answer: "24 pieces per design, in up to 4 spot colours. Below 24 pieces we print by DTG, which has no minimum and handles full colour artwork.",
+	},
+	{
+		question: "Can you deliver to an event on a set date?",
+		answer: "Yes. Tell us the date you need the shirts by and we plan the run backwards from the lead time for your tier. Inside Bandung we drop off by GoSend; elsewhere we ship JNE YES for next-day arrival.",
+	},
+];
+
+/** Quantity bounds for each tier, read from its label ("12 to 23 pcs", "100+ pcs"). */
+const tierBounds = (range: string) => {
+	const [min = 0, max] = (range.match(/\d+/g) ?? []).map(Number);
+	return { min, max };
+};
+
+const offerCatalog = {
+	"@type": "OfferCatalog",
+	"@id": nodeId(path, "bulk-tiers"),
+	name: "Threadform bulk order tiers",
+	description: "Price tiers for custom printed tees, long sleeves and hoodies, counted on the total pieces of one design",
+	itemListElement: BULK_TIERS.map((tier) => {
+		const { min, max } = tierBounds(tier.range);
+		return {
+			"@type": "Offer",
+			name: `Bulk order, ${tier.range}, ${tier.off}`,
+			description: `${tier.note}. Lead time ${tier.lead}.`,
+			eligibleQuantity: { "@type": "QuantitativeValue", minValue: min, ...(max ? { maxValue: max } : {}), unitText: "pieces" },
+			offeredBy: { "@id": nodeId("/", "organization") },
+		};
+	}),
+};
+
+const jsonLd = [
+	webPageNode({ type: "ContactPage", path, name: title, description, hasBreadcrumb: true, image: communityCrew.src }),
+	breadcrumbNode(path, crumbs),
+	offerCatalog,
+	faqNode(path, faqs),
+];
+
+const example = quote({ garment: "tee", weight: 240, method: "screen", zones: ["front"], sizes: { S: 8, M: 16, L: 16, XL: 8, XXL: 0 } });
+
+const audiences: { icon: IconName; title: string; body: string; run: string }[] = [
+	{ icon: "users", title: "Communities", body: "Running clubs, motor clubs, alumni groups and komunitas of every kind", run: "Typical run: 40 tees" },
+	{ icon: "sparkle", title: "Events", body: "Festival crew, fun runs, launches, weddings and committee shirts", run: "Typical run: 120 tees" },
+	{ icon: "star", title: "Bands", body: "Tour merch and release drops, reprinted in batches as you sell out", run: "Typical run: 60 tees" },
+	{ icon: "bank", title: "Offices", body: "Team hoodies, onboarding kits and outing tees with your brand on the back", run: "Typical run: 80 hoodies" },
+	{ icon: "layers", title: "Schools", body: "Class shirts, OSIS committees, campus organisations and graduation tees", run: "Typical run: 150 tees" },
+];
+
+const included = [
+	{ from: "24", title: "Free flat proof", body: "A to-scale mock-up of every print zone with ink colours and placement in cm, emailed before anything is printed. Revisions until you approve." },
+	{ from: "48", title: "Free sample piece", body: "One finished piece from the real run, printed and shipped to you before we press the rest. Feel the fabric, check the colours." },
+	{ from: "100", title: "Custom neck labels", body: "Your logo and size printed inside the neck instead of ours, plus every piece folded and bagged individually for handing out." },
+];
+
+const steps = [
+	{ title: "Send the enquiry", body: "Garment, quantity, date and artwork if you have it. Two minutes." },
+	{ title: "Quote and mock-up", body: "A fixed price and a first mock-up within one working day." },
+	{ title: "Proof and deposit", body: "Approve the proof, pay 50% and we book your slot on the press." },
+	{ title: "Printed and delivered", body: "Cured, checked, counted and shipped or dropped off on time." },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={communityCrew.src} imageAlt="Three volunteers in matching white tees">
+	<main id="main">
+		<section class="page-hero halftone bk-hero">
+			<div class="wrap page-hero__inner">
+				<Breadcrumbs crumbs={crumbs} />
+				<div class="bk-hero__grid">
+					<div class="bk-hero__copy">
+						<p class="eyebrow">Bulk orders from 12 pieces</p>
+						<h1>Merch for the <span class="mark">whole</span> crew</h1>
+						<p class="lead">Custom tees, long sleeves and hoodies for communities, events, bands, offices and schools. 10% off from 12 pieces, 17% from 24 and 25% from 48, printed in Bandung in 5 to 15 working days.</p>
+						<div class="bk-hero__ctas">
+							<a class="btn btn--primary btn--lg" href="#enquiry">Start an enquiry <Icon name="arrow-right" /></a>
+							<a class="btn btn--lg" href={href("/customize/")}><Icon name="cube" /> Design it in 3D first</a>
+						</div>
+					</div>
+					<figure class="bk-hero__photo">
+						<Image src={communityCrew} alt="Three volunteers in matching plain white tees standing together against a white wall" widths={[600, 900, 1300]} sizes="(min-width: 960px) 48vw, 100vw" loading="eager" fetchpriority="high" />
+						<p class="bk-hero__sticker" aria-hidden="true"><span>From</span>12<span>pcs</span></p>
+					</figure>
+				</div>
+			</div>
+		</section>
+
+		<section class="section section--tight" aria-labelledby="who-title">
+			<div class="wrap">
+				<div class="section-head">
+					<p class="eyebrow">Who it is for</p>
+					<h2 id="who-title">Anyone who needs matching shirts</h2>
+				</div>
+				<ul class="bk-who">
+					{
+						audiences.map((audience) => (
+							<li>
+								<span class="bk-who__icon" aria-hidden="true">
+									<Icon name={audience.icon} size={26} />
+								</span>
+								<h3>{audience.title}</h3>
+								<p>{audience.body}</p>
+								<p class="bk-who__run">{audience.run}</p>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section section--ink" aria-labelledby="tiers-title">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="eyebrow">Price tiers</p>
+						<h2 id="tiers-title">The more you print, the less each costs</h2>
+					</div>
+					<p class="lead">Discounts apply to blank plus print, counted on the total pieces of one design across all sizes and colours.</p>
+				</div>
+				<ol class="bk-tiers">
+					{
+						BULK_TIERS.map((tier, index) => (
+							<li class:list={["bk-tier", { "bk-tier--hot": index === 2 }]}>
+								{index === 2 && <span class="badge badge--orange bk-tier__flag">Crew favourite</span>}
+								<p class="bk-tier__range">{tier.range}</p>
+								<p class="bk-tier__off">{tier.off}</p>
+								<dl class="bk-tier__meta">
+									<div>
+										<dt>
+											<Icon name="clock" size={18} /> Lead time
+										</dt>
+										<dd>{tier.lead}</dd>
+									</div>
+									<div>
+										<dt>
+											<Icon name="check" size={18} /> Included
+										</dt>
+										<dd>{tier.note}</dd>
+									</div>
+								</dl>
+							</li>
+						))
+					}
+				</ol>
+				<p class="bk-example">
+					<Icon name="info" size={20} />
+					<span>
+						Example: {example.quantity} Classic Tees in 240 gsm with a one-colour screen print on the front come to <strong>{formatRupiah(example.unit)}</strong> each instead of {formatRupiah(example.listUnit)}, {formatRupiah(example.total)} in total.
+					</span>
+				</p>
+			</div>
+		</section>
+
+		<section class="section" aria-labelledby="included-title">
+			<div class="wrap bk-included">
+				<div class="bk-included__copy">
+					<div class="section-head">
+						<p class="eyebrow">What is included</p>
+						<h2 id="included-title">Extras that kick in as you grow</h2>
+						<p class="lead">Every bulk order gets a named contact in the studio and a press check. These come free on top.</p>
+					</div>
+					<ul class="bk-perks">
+						{
+							included.map((perk) => (
+								<li>
+									<p class="bk-perks__from">
+										<span>From</span>
+										<strong>{perk.from}</strong>
+										<span>pcs</span>
+									</p>
+									<div>
+										<h3>{perk.title}</h3>
+										<p>{perk.body}</p>
+									</div>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+				<figure class="bk-included__photo">
+					<Image src={screenPrintPull} alt="A printer pulling ink through a screen onto an olive shirt on a manual press" widths={[400, 700, 1000]} sizes="(min-width: 960px) 36vw, 90vw" loading="lazy" />
+					<figcaption>Screen print runs start at 24 pieces per design</figcaption>
+				</figure>
+			</div>
+		</section>
+
+		<section class="bk-steps-band section--orange" aria-labelledby="steps-title">
+			<div class="wrap">
+				<h2 id="steps-title" class="bk-steps-band__title">How a bulk run works</h2>
+				<ol class="bk-steps">
+					{
+						steps.map((step, index) => (
+							<li>
+								<span class="bk-steps__num" aria-hidden="true">{index + 1}</span>
+								<h3>{step.title}</h3>
+								<p>{step.body}</p>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="section bk-enquiry halftone" id="enquiry" aria-labelledby="enquiry-title">
+			<div class="wrap bk-enquiry__grid">
+				<aside class="bk-enquiry__aside">
+					<p class="eyebrow">Enquiry</p>
+					<h2 id="enquiry-title">Tell us about your run</h2>
+					<p class="lead">We reply with a fixed quote and a first mock-up within one working day, Tuesday to Sunday.</p>
+					<ul class="bk-contact">
+						<li>
+							<Icon name="info" size={20} />
+							<span>Prefer email? <a href={`mailto:${SITE.bulkEmail}`}>{SITE.bulkEmail}</a></span>
+						</li>
+						<li>
+							<Icon name="clock" size={20} />
+							<span>{SITE.hours[0].days}, {SITE.hours[0].time}</span>
+						</li>
+						<li>
+							<Icon name="pin" size={20} />
+							<span>{SITE.address.streetAddress}, {SITE.address.addressLocality}</span>
+						</li>
+					</ul>
+					<div class="bk-enquiry__photo">
+						<Image src={teesRack} alt="A rail of finished black tees on hangers ready for a crew order" widths={[400, 700]} sizes="(min-width: 1000px) 30vw, 90vw" loading="lazy" />
+					</div>
+				</aside>
+
+				<div class="bk-formcard">
+					<form class="bk-form" novalidate data-bk-form>
+						<div class="bk-form__grid">
+							<div class="field" data-field="name">
+								<label for="bk-name">Your name</label>
+								<input class="input" id="bk-name" name="name" type="text" autocomplete="name" required />
+								<p class="error-text" id="bk-name-error"><Icon name="alert" size={16} /> <span>Enter your name.</span></p>
+							</div>
+							<div class="field" data-field="organisation">
+								<label for="bk-org">Organisation</label>
+								<input class="input" id="bk-org" name="organisation" type="text" autocomplete="organization" required aria-describedby="bk-org-hint" />
+								<p class="hint" id="bk-org-hint">Community, band, company or school</p>
+								<p class="error-text" id="bk-organisation-error"><Icon name="alert" size={16} /> <span>Enter your organisation.</span></p>
+							</div>
+							<div class="field" data-field="email">
+								<label for="bk-email">Email</label>
+								<input class="input" id="bk-email" name="email" type="email" autocomplete="email" inputmode="email" required />
+								<p class="error-text" id="bk-email-error"><Icon name="alert" size={16} /> <span>Enter a valid email address.</span></p>
+							</div>
+							<div class="field" data-field="whatsapp">
+								<label for="bk-wa">WhatsApp number</label>
+								<input class="input" id="bk-wa" name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" required aria-describedby="bk-wa-hint" />
+								<p class="hint" id="bk-wa-hint">Starts with 0 or +62</p>
+								<p class="error-text" id="bk-whatsapp-error"><Icon name="alert" size={16} /> <span>Enter an Indonesian number.</span></p>
+							</div>
+							<div class="field" data-field="garment">
+								<label for="bk-garment">Garment</label>
+								<select class="select" id="bk-garment" name="garment" required>
+									<option value="">Choose a garment</option>
+									{GARMENTS.map((garment) => <option value={garment.id}>{garment.name}</option>)}
+								</select>
+								<p class="error-text" id="bk-garment-error"><Icon name="alert" size={16} /> <span>Choose a garment.</span></p>
+							</div>
+							<div class="field" data-field="quantity">
+								<label for="bk-qty">Estimated quantity</label>
+								<input class="input" id="bk-qty" name="quantity" type="number" inputmode="numeric" min="12" step="1" required aria-describedby="bk-qty-hint" />
+								<p class="hint" id="bk-qty-hint" data-tier-hint>Minimum 12 pieces per design</p>
+								<p class="error-text" id="bk-quantity-error"><Icon name="alert" size={16} /> <span>Enter at least 12 pieces.</span></p>
+							</div>
+							<div class="field bk-form__full" data-field="date">
+								<label for="bk-date">Needed by</label>
+								<input class="input bk-form__date" id="bk-date" name="date" type="date" required aria-describedby="bk-date-hint" data-date-input />
+								<p class="hint" id="bk-date-hint">At least 7 days from today; leave more room for screen print</p>
+								<p class="error-text" id="bk-date-error"><Icon name="alert" size={16} /> <span>Choose a date at least 7 days from today.</span></p>
+							</div>
+						</div>
+
+						<fieldset class="field bk-radios" data-field="method">
+							<legend>Print method</legend>
+							<div class="bk-radios__options">
+								<label class="chip"><input type="radio" name="method" value="DTG" /> DTG</label>
+								<label class="chip"><input type="radio" name="method" value="Screen print" /> Screen print</label>
+								<label class="chip"><input type="radio" name="method" value="Not sure yet" /> Not sure</label>
+							</div>
+							<p class="error-text" id="bk-method-error"><Icon name="alert" size={16} /> <span>Choose a print method.</span></p>
+						</fieldset>
+
+						<fieldset class="field bk-radios" data-field="artwork">
+							<legend>Is your artwork ready?</legend>
+							<div class="bk-radios__options">
+								<label class="chip"><input type="radio" name="artwork" value="Yes, print-ready files" /> Yes, print-ready</label>
+								<label class="chip"><input type="radio" name="artwork" value="A sketch or reference" /> A sketch</label>
+								<label class="chip"><input type="radio" name="artwork" value="Need design help" /> Need design help</label>
+							</div>
+							<p class="error-text" id="bk-artwork-error"><Icon name="alert" size={16} /> <span>Tell us where your artwork stands.</span></p>
+						</fieldset>
+
+						<div class="field" data-field="message">
+							<label for="bk-message">Message <span class="muted">(optional)</span></label>
+							<textarea class="textarea" id="bk-message" name="message" rows="4" maxlength="1000" aria-describedby="bk-message-hint"></textarea>
+							<p class="hint" id="bk-message-hint">Colours, print zones, size split or anything else we should know</p>
+							<p class="error-text" id="bk-message-error"><Icon name="alert" size={16} /> <span>Keep the message under 1000 characters.</span></p>
+						</div>
+
+						<div class="field bk-consent" data-field="consent">
+							<label class="bk-consent__label">
+								<input type="checkbox" name="consent" value="yes" required />
+								<span>Threadform may contact me by email and WhatsApp about this enquiry.</span>
+							</label>
+							<p class="error-text" id="bk-consent-error"><Icon name="alert" size={16} /> <span>Tick the box so we can reply to you.</span></p>
+						</div>
+
+						<button class="btn btn--primary btn--lg btn--block" type="submit">Send enquiry <Icon name="arrow-right" /></button>
+						<p class="bk-form__demo muted"><Icon name="info" size={16} /> Demo form: nothing is sent anywhere.</p>
+					</form>
+
+					<div class="bk-success" data-bk-success hidden>
+						<span class="bk-success__icon" aria-hidden="true"><Icon name="check" size={36} /></span>
+						<p class="eyebrow">Enquiry ready</p>
+						<h3 class="bk-success__title" tabindex="-1" data-bk-success-title>Thanks, <span data-s="name"></span></h3>
+						<p class="bk-success__ref">Reference <strong data-s="ref">TF-BULK-0000</strong></p>
+						<dl class="bk-summary">
+							<div><dt>Organisation</dt><dd data-s="organisation"></dd></div>
+							<div><dt>Email</dt><dd data-s="email"></dd></div>
+							<div><dt>WhatsApp</dt><dd data-s="whatsapp"></dd></div>
+							<div><dt>Garment</dt><dd data-s="garment"></dd></div>
+							<div><dt>Quantity</dt><dd data-s="quantity"></dd></div>
+							<div><dt>Needed by</dt><dd data-s="date"></dd></div>
+							<div><dt>Print method</dt><dd data-s="method"></dd></div>
+							<div><dt>Artwork</dt><dd data-s="artwork"></dd></div>
+							<div class="bk-summary__full" data-s-message-row><dt>Message</dt><dd data-s="message"></dd></div>
+						</dl>
+						<p class="bk-success__demo"><Icon name="alert" size={20} /> <span>This is a demo. Nothing was sent, no one at Threadform will receive it and no quote will arrive.</span></p>
+						<button class="btn" type="button" data-bk-again><Icon name="undo" /> Start another enquiry</button>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section" aria-labelledby="bulk-faq-title">
+			<div class="wrap bk-faq">
+				<div class="stack">
+					<p class="eyebrow">Bulk questions</p>
+					<h2 id="bulk-faq-title">Before you ask</h2>
+					<p class="muted">Anything else goes to <a href={`mailto:${SITE.bulkEmail}`}>{SITE.bulkEmail}</a>, or read the <a href={href("/faq/")}>full FAQ</a>.</p>
+				</div>
+				<FaqList items={faqs} idPrefix="bulk-faq" />
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import { GARMENTS } from "../data/catalog";
+	import { BULK_TIERS } from "../data/content";
+
+	const form = document.querySelector<HTMLFormElement>("[data-bk-form]");
+	const success = document.querySelector<HTMLElement>("[data-bk-success]");
+	const dateInput = document.querySelector<HTMLInputElement>("[data-date-input]");
+	const tierHint = document.querySelector<HTMLElement>("[data-tier-hint]");
+	let submitted = false;
+
+	/* ---------- dates ---------- */
+
+	const isoDate = (date: Date) => {
+		const pad = (value: number) => String(value).padStart(2, "0");
+		return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+	};
+	const earliest = new Date();
+	earliest.setDate(earliest.getDate() + 7);
+	const earliestIso = isoDate(earliest);
+	const longDate = (iso: string) => {
+		const [y = 0, m = 1, d = 1] = iso.split("-").map(Number);
+		return new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "long", year: "numeric" }).format(new Date(y, m - 1, d));
+	};
+	if (dateInput) dateInput.min = earliestIso;
+
+	/* ---------- helpers ---------- */
+
+	const control = <T extends HTMLElement = HTMLInputElement>(name: string) => form?.querySelector<T>(`[name="${name}"]`) ?? null;
+	const value = (name: string) => (control<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(name)?.value ?? "").trim();
+	const checked = (name: string) => form?.querySelector<HTMLInputElement>(`[name="${name}"]:checked`)?.value ?? "";
+	const fieldOf = (name: string) => form?.querySelector<HTMLElement>(`[data-field="${name}"]`) ?? null;
+	const quantity = () => {
+		const raw = value("quantity");
+		return raw === "" ? Number.NaN : Number(raw);
+	};
+	const tierFor = (count: number) => [...BULK_TIERS].reverse().find((tier) => count >= Number.parseInt(tier.range, 10));
+
+	const setError = (name: string, message: string | null) => {
+		const field = fieldOf(name);
+		if (!field) return;
+		const inputs = Array.from(field.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea"));
+		const hint = field.querySelector<HTMLElement>(".hint");
+		field.classList.toggle("has-error", message !== null);
+		const text = field.querySelector<HTMLElement>(".error-text span");
+		if (text && message) text.textContent = message;
+		for (const input of inputs) {
+			if (message) {
+				input.setAttribute("aria-invalid", "true");
+				input.setAttribute("aria-describedby", [`bk-${name}-error`, hint?.id].filter(Boolean).join(" "));
+			} else {
+				input.removeAttribute("aria-invalid");
+				if (hint) input.setAttribute("aria-describedby", hint.id);
+				else input.removeAttribute("aria-describedby");
+			}
+		}
+	};
+
+	const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+	/** Indonesian numbers: 0 or +62 then 8 to 13 digits; spaces, dots and hyphens are ignored. */
+	const PHONE = /^(?:\+62|0)\d{8,13}$/;
+
+	const validators: Record<string, () => string | null> = {
+		name: () => (value("name").length >= 2 ? null : "Enter your name."),
+		organisation: () => (value("organisation").length >= 2 ? null : "Enter your community, band, company or school."),
+		email: () => {
+			const email = value("email");
+			if (!email) return "Enter your email address.";
+			return EMAIL.test(email) ? null : "Enter an email like name@example.com.";
+		},
+		whatsapp: () => {
+			const phone = value("whatsapp").replace(/[\s.-]/g, "");
+			if (!phone) return "Enter your WhatsApp number.";
+			return PHONE.test(phone) ? null : "Use an Indonesian number that starts with 0 or +62.";
+		},
+		garment: () => (GARMENTS.some((garment) => garment.id === value("garment")) ? null : "Choose a garment."),
+		quantity: () => {
+			const count = quantity();
+			if (Number.isNaN(count)) return "Enter an estimated quantity.";
+			if (!Number.isInteger(count)) return "Enter a whole number of pieces.";
+			if (count < 12) return "Bulk orders start at 12 pieces; smaller runs can be ordered in the configurator.";
+			if (count > 100000) return "Enter a quantity under 100.000 pieces.";
+			return null;
+		},
+		date: () => {
+			const date = value("date");
+			if (!date) return "Choose the date you need the shirts by.";
+			return date >= earliestIso ? null : `Choose ${longDate(earliestIso)} or later.`;
+		},
+		method: () => {
+			const method = checked("method");
+			if (!method) return "Choose a print method, or Not sure.";
+			const count = quantity();
+			if (method === "Screen print" && !Number.isNaN(count) && count >= 12 && count < 24) return "Screen print starts at 24 pieces per design; choose DTG or raise the quantity.";
+			return null;
+		},
+		artwork: () => (checked("artwork") ? null : "Tell us where your artwork stands."),
+		message: () => (value("message").length <= 1000 ? null : "Keep the message under 1000 characters."),
+		consent: () => (form?.querySelector<HTMLInputElement>("[name='consent']")?.checked ? null : "Tick the box so we can reply to you."),
+	};
+	const ORDER = Object.keys(validators);
+
+	const validate = (name: string): boolean => {
+		const check = validators[name];
+		if (!check) return true;
+		const message = check();
+		setError(name, message);
+		return message === null;
+	};
+
+	/* Live tier next to the quantity. */
+	const renderTier = () => {
+		if (!tierHint) return;
+		const count = quantity();
+		const tier = !Number.isNaN(count) && count >= 12 ? tierFor(count) : undefined;
+		tierHint.textContent = tier ? `${count} pcs: ${tier.off}, ${tier.lead}` : "Minimum 12 pieces per design";
+	};
+
+	form?.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>("input, select, textarea").forEach((input) => {
+		const name = input.closest<HTMLElement>("[data-field]")?.dataset.field ?? "";
+		const recheck = () => {
+			if (!submitted) return;
+			validate(name);
+			if (name === "quantity") validate("method");
+		};
+		input.addEventListener("blur", recheck);
+		input.addEventListener("change", recheck);
+		if (name === "quantity") input.addEventListener("input", renderTier);
+	});
+
+	/* ---------- submit ---------- */
+
+	const fill = (key: string, text: string) => {
+		const node = success?.querySelector<HTMLElement>(`[data-s="${key}"]`);
+		if (node) node.textContent = text;
+	};
+
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+		submitted = true;
+		const invalid = ORDER.filter((name) => !validate(name));
+		const first = invalid[0];
+		if (first) {
+			const target = fieldOf(first)?.querySelector<HTMLElement>("input:not([type='radio']), select, textarea, input[type='radio']");
+			target?.focus();
+			return;
+		}
+
+		const count = quantity();
+		const tier = tierFor(count);
+		const garment = GARMENTS.find((item) => item.id === value("garment"));
+		const message = value("message");
+
+		fill("ref", `TF-BULK-${Math.floor(1000 + Math.random() * 9000)}`);
+		fill("name", value("name").split(/\s+/)[0] ?? value("name"));
+		fill("organisation", value("organisation"));
+		fill("email", value("email"));
+		fill("whatsapp", value("whatsapp"));
+		fill("garment", garment?.name ?? value("garment"));
+		fill("quantity", tier ? `${count} pcs, ${tier.off} (${tier.lead})` : `${count} pcs`);
+		fill("date", longDate(value("date")));
+		fill("method", checked("method"));
+		fill("artwork", checked("artwork"));
+		fill("message", message);
+		const messageRow = success?.querySelector<HTMLElement>("[data-s-message-row]");
+		if (messageRow) messageRow.hidden = message === "";
+
+		if (form) form.hidden = true;
+		if (success) {
+			success.hidden = false;
+			success.querySelector<HTMLElement>("[data-bk-success-title]")?.focus();
+		}
+	});
+
+	const again = success?.querySelector<HTMLButtonElement>("[data-bk-again]");
+	again?.addEventListener("click", () => {
+		if (!form || !success) return;
+		form.reset();
+		submitted = false;
+		ORDER.forEach((name) => setError(name, null));
+		renderTier();
+		success.hidden = true;
+		form.hidden = false;
+		control("name")?.focus();
+	});
+</script>
+
+<style>
+	/* ---------- hero ---------- */
+
+	.bk-hero__grid {
+		display: grid;
+		gap: var(--s-7);
+		align-items: center;
+	}
+
+	@media (min-width: 960px) {
+		.bk-hero__grid {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--s-8);
+		}
+	}
+
+	.bk-hero__copy {
+		display: grid;
+		gap: var(--s-5);
+		justify-items: start;
+	}
+
+	.bk-hero h1 {
+		font-size: clamp(2.3rem, 1.3rem + 4.4vw, 5.4rem);
+		text-transform: uppercase;
+		max-width: 11ch;
+	}
+
+	.bk-hero__ctas {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	.bk-hero__photo {
+		position: relative;
+		margin: 0 var(--s-4) var(--s-4) 0;
+	}
+
+	.bk-hero__photo img {
+		width: 100%;
+		aspect-ratio: 3 / 2;
+		object-fit: cover;
+		border: var(--border);
+		border-radius: var(--r-3);
+		box-shadow: var(--shadow-3);
+	}
+
+	.bk-hero__sticker {
+		position: absolute;
+		right: calc(-1 * var(--s-4));
+		bottom: calc(-1 * var(--s-5));
+		display: grid;
+		place-items: center;
+		align-content: center;
+		width: clamp(96px, 70px + 6vw, 150px);
+		aspect-ratio: 1;
+		border: var(--border);
+		border-radius: 50%;
+		background: var(--orange);
+		box-shadow: var(--shadow-1);
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: clamp(1.8rem, 1.2rem + 2vw, 3rem);
+		line-height: 0.9;
+		letter-spacing: -0.05em;
+		transform: rotate(10deg);
+	}
+
+	.bk-hero__sticker span {
+		font-size: 0.75rem;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
+	@media (max-width: 959px) {
+		.bk-hero__photo img {
+			box-shadow: var(--shadow-2);
+		}
+	}
+
+	/* ---------- who ---------- */
+
+	.bk-who {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+	}
+
+	.bk-who li {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding: var(--s-5);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--white);
+		transition:
+			transform var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-1) var(--ease-out);
+	}
+
+	.bk-who li:hover {
+		transform: translate(-2px, -2px);
+		box-shadow: var(--shadow-2);
+	}
+
+	.bk-who__icon {
+		display: grid;
+		place-items: center;
+		width: 52px;
+		height: 52px;
+		margin-bottom: var(--s-2);
+		border: var(--border);
+		border-radius: var(--r-1);
+		background: var(--orange);
+	}
+
+	.bk-who h3 {
+		font-size: var(--step-1);
+		text-transform: uppercase;
+	}
+
+	.bk-who p {
+		color: var(--ink-2);
+	}
+
+	.bk-who .bk-who__run {
+		margin-top: var(--s-2);
+		font-family: var(--font-display);
+		font-size: 0.8rem;
+		font-weight: 700;
+		color: var(--orange-ink);
+		text-transform: uppercase;
+		letter-spacing: 0.03em;
+	}
+
+	@media (max-width: 639px) {
+		.bk-who li {
+			grid-template-columns: auto 1fr;
+			column-gap: var(--s-4);
+			padding: var(--s-4);
+		}
+
+		.bk-who li > :not(.bk-who__icon) {
+			grid-column: 2;
+		}
+
+		.bk-who__icon {
+			grid-row: 1 / span 3;
+			margin-bottom: 0;
+		}
+	}
+
+	/* ---------- tiers ---------- */
+
+	.bk-tiers {
+		list-style: none;
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	@media (min-width: 640px) {
+		.bk-tiers {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.bk-tiers {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	.bk-tier {
+		position: relative;
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		padding: var(--s-5);
+		border: 2px solid var(--paper);
+		border-radius: var(--r-2);
+		background: var(--ink);
+		color: var(--paper);
+	}
+
+	.bk-tier--hot {
+		background: var(--paper);
+		color: var(--ink);
+		box-shadow: 8px 8px 0 var(--orange);
+	}
+
+	.bk-tier__flag {
+		position: absolute;
+		top: calc(-1 * var(--s-3));
+		right: var(--s-4);
+		border-color: var(--ink);
+	}
+
+	.bk-tier__range {
+		font-family: var(--font-display);
+		font-weight: 700;
+		font-size: var(--step-1);
+		letter-spacing: -0.02em;
+	}
+
+	.bk-tier__off {
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: clamp(2rem, 1rem + 2.4vw, 3.4rem);
+		line-height: 0.95;
+		letter-spacing: -0.05em;
+		color: var(--orange);
+		padding-bottom: var(--s-3);
+		border-bottom: 2px solid currentColor;
+	}
+
+	.bk-tier--hot .bk-tier__off {
+		color: var(--ink);
+		border-color: var(--ink);
+	}
+
+	.bk-tier__meta {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+	}
+
+	.bk-tier__meta dt {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: 0.85rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		color: #cfcdc6;
+	}
+
+	.bk-tier--hot .bk-tier__meta dt {
+		color: var(--muted);
+	}
+
+	.bk-tier__meta dd {
+		margin: 2px 0 0;
+		font-weight: 600;
+	}
+
+	.bk-example {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		margin-top: var(--s-6);
+		max-width: 72ch;
+		color: #e4e2db;
+	}
+
+	.bk-example :global(svg) {
+		flex: none;
+		color: var(--orange);
+		margin-top: 0.2em;
+	}
+
+	.bk-example strong {
+		color: var(--orange);
+	}
+
+	/* ---------- included ---------- */
+
+	.bk-included {
+		display: grid;
+		gap: var(--s-7);
+		align-items: center;
+	}
+
+	@media (min-width: 960px) {
+		.bk-included {
+			grid-template-columns: 1.3fr 1fr;
+			gap: var(--s-8);
+		}
+	}
+
+	.bk-included__copy .section-head {
+		margin-bottom: var(--s-6);
+	}
+
+	.bk-perks {
+		list-style: none;
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.bk-perks li {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-5);
+		align-items: center;
+		padding: var(--s-4);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--white);
+		box-shadow: var(--shadow-1);
+	}
+
+	.bk-perks li > div {
+		display: grid;
+		gap: var(--s-1);
+	}
+
+	.bk-perks h3 {
+		font-size: var(--step-1);
+	}
+
+	.bk-perks__from {
+		display: grid;
+		place-items: center;
+		align-content: center;
+		width: 96px;
+		aspect-ratio: 1;
+		border: var(--border);
+		border-radius: var(--r-1);
+		background: var(--ink);
+		color: var(--paper);
+		font-family: var(--font-display);
+		text-transform: uppercase;
+		line-height: 1;
+	}
+
+	.bk-perks__from strong {
+		font-size: 2rem;
+		font-weight: 800;
+		letter-spacing: -0.05em;
+		color: var(--orange);
+	}
+
+	.bk-perks__from span {
+		font-size: 0.7rem;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+	}
+
+	@media (max-width: 479px) {
+		.bk-perks li {
+			grid-template-columns: 1fr;
+			gap: var(--s-3);
+		}
+
+		.bk-perks__from {
+			width: auto;
+			aspect-ratio: auto;
+			display: flex;
+			justify-content: flex-start;
+			align-items: baseline;
+			gap: var(--s-2);
+			padding: var(--s-2) var(--s-3);
+			justify-self: start;
+		}
+	}
+
+	.bk-included__photo {
+		margin: 0;
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.bk-included__photo img {
+		width: 100%;
+		aspect-ratio: 4 / 5;
+		object-fit: cover;
+		border: var(--border);
+		border-radius: var(--r-3);
+		box-shadow: var(--shadow-3);
+		transform: rotate(1.5deg);
+	}
+
+	@media (max-width: 959px) {
+		.bk-included__photo img {
+			aspect-ratio: 4 / 3;
+			box-shadow: var(--shadow-2);
+			transform: none;
+		}
+	}
+
+	.bk-included__photo figcaption {
+		font-weight: 600;
+		font-size: 0.92rem;
+		color: var(--muted);
+	}
+
+	/* ---------- steps ---------- */
+
+	.bk-steps-band {
+		padding-block: var(--s-8);
+		border-block: var(--border);
+	}
+
+	.bk-steps-band__title {
+		font-size: var(--step-3);
+		text-transform: uppercase;
+		margin-bottom: var(--s-6);
+	}
+
+	.bk-steps {
+		list-style: none;
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	@media (min-width: 640px) {
+		.bk-steps {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.bk-steps {
+			grid-template-columns: repeat(4, 1fr);
+		}
+	}
+
+	.bk-steps li {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding: var(--s-5);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--paper);
+		box-shadow: var(--shadow-2);
+	}
+
+	.bk-steps__num {
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: var(--step-4);
+		line-height: 1;
+		letter-spacing: -0.05em;
+		color: var(--orange-ink);
+	}
+
+	.bk-steps h3 {
+		font-size: var(--step-1);
+	}
+
+	/* ---------- enquiry ---------- */
+
+	.bk-enquiry {
+		background-color: var(--paper-2);
+		border-bottom: var(--border);
+	}
+
+	.bk-enquiry__grid {
+		display: grid;
+		gap: var(--s-7);
+		align-items: start;
+	}
+
+	@media (min-width: 1000px) {
+		.bk-enquiry__grid {
+			grid-template-columns: 0.8fr 1.2fr;
+			gap: var(--s-8);
+		}
+
+		.bk-enquiry__aside {
+			position: sticky;
+			top: 100px;
+		}
+	}
+
+	.bk-enquiry__aside {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+	}
+
+	.bk-contact {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+
+	.bk-contact li {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-3);
+		align-items: start;
+	}
+
+	.bk-contact :global(svg) {
+		margin-top: 0.2em;
+		color: var(--orange-ink);
+	}
+
+	.bk-contact a {
+		font-weight: 700;
+		overflow-wrap: anywhere;
+		display: inline-block;
+		padding-block: 0.5rem;
+		margin-block: -0.5rem;
+	}
+
+	.bk-enquiry__photo {
+		width: 100%;
+		margin-top: var(--s-4);
+	}
+
+	.bk-enquiry__photo img {
+		width: 100%;
+		aspect-ratio: 16 / 10;
+		object-fit: cover;
+		object-position: 50% 30%;
+		border: var(--border);
+		border-radius: var(--r-2);
+		transform: rotate(-1.5deg);
+		box-shadow: var(--shadow-2);
+	}
+
+	@media (max-width: 999px) {
+		.bk-enquiry__photo {
+			display: none;
+		}
+	}
+
+	.bk-formcard {
+		padding: clamp(1.25rem, 0.8rem + 2vw, 2.75rem);
+		border: var(--border);
+		border-radius: var(--r-3);
+		background: var(--white);
+		box-shadow: var(--shadow-3);
+		min-width: 0;
+	}
+
+	@media (max-width: 639px) {
+		.bk-formcard {
+			box-shadow: var(--shadow-2);
+		}
+	}
+
+	.bk-form {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.bk-form__grid {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 640px) {
+		.bk-form__grid {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.bk-form__full {
+			grid-column: 1 / -1;
+		}
+	}
+
+	.bk-form__date {
+		max-width: 320px;
+	}
+
+	.bk-radios {
+		border: 0;
+		padding: 0;
+		margin: 0;
+		min-width: 0;
+	}
+
+	.bk-radios legend {
+		padding: 0;
+		margin-bottom: var(--s-2);
+	}
+
+	.bk-radios__options {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.bk-radios .chip {
+		position: relative;
+		cursor: pointer;
+	}
+
+	.bk-radios.has-error .chip {
+		border-color: var(--danger);
+	}
+
+	.bk-consent__label {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-3);
+		align-items: start;
+		font-weight: 500;
+		cursor: pointer;
+		min-height: 44px;
+	}
+
+	.bk-consent__label input {
+		width: 24px;
+		height: 24px;
+		margin: 0.1em 0 0;
+		accent-color: var(--orange-ink);
+		cursor: pointer;
+	}
+
+	.bk-consent.has-error .bk-consent__label input {
+		outline: 2px solid var(--danger);
+		outline-offset: 2px;
+	}
+
+	.bk-form__demo {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: 0.9rem;
+	}
+
+	/* ---------- success ---------- */
+
+	.bk-success {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+		animation: bk-in var(--dur-3) var(--ease-snap) both;
+	}
+
+	.bk-success__icon {
+		display: grid;
+		place-items: center;
+		width: 72px;
+		height: 72px;
+		border: var(--border);
+		border-radius: 50%;
+		background: var(--orange);
+		box-shadow: var(--shadow-1);
+	}
+
+	.bk-success__title {
+		font-size: var(--step-4);
+		text-transform: uppercase;
+		overflow-wrap: anywhere;
+	}
+
+	.bk-success__title:focus {
+		outline: none;
+	}
+
+	.bk-success__title:focus-visible {
+		outline: 3px solid var(--orange);
+	}
+
+	.bk-success__ref {
+		font-size: var(--step-1);
+	}
+
+	.bk-success__ref strong {
+		display: inline-block;
+		padding: 0.1rem 0.6rem;
+		border: var(--border);
+		border-radius: var(--r-1);
+		background: var(--ink);
+		color: var(--paper);
+		font-family: var(--font-display);
+		letter-spacing: 0.02em;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.bk-summary {
+		display: grid;
+		width: 100%;
+		margin: 0;
+		border-top: var(--border);
+	}
+
+	@media (min-width: 640px) {
+		.bk-summary {
+			grid-template-columns: 1fr 1fr;
+			column-gap: var(--s-5);
+		}
+
+		.bk-summary__full {
+			grid-column: 1 / -1;
+		}
+	}
+
+	.bk-summary div {
+		display: grid;
+		gap: 2px;
+		padding-block: var(--s-3);
+		border-bottom: 2px solid var(--paper-3);
+		min-width: 0;
+	}
+
+	.bk-summary dt {
+		font-size: 0.85rem;
+		font-weight: 700;
+		color: var(--muted);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+
+	.bk-summary dd {
+		margin: 0;
+		font-weight: 600;
+		overflow-wrap: anywhere;
+		white-space: pre-line;
+	}
+
+	.bk-success__demo {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-3);
+		width: 100%;
+		padding: var(--s-4);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--orange-soft);
+		font-weight: 600;
+	}
+
+	.bk-success__demo :global(svg) {
+		margin-top: 0.15em;
+	}
+
+	@keyframes bk-in {
+		from {
+			opacity: 0;
+			transform: translateY(14px);
+		}
+	}
+
+	/* ---------- faq ---------- */
+
+	.bk-faq {
+		display: grid;
+		gap: var(--s-7);
+	}
+
+	@media (min-width: 960px) {
+		.bk-faq {
+			grid-template-columns: 1fr 1.6fr;
+		}
+	}
+
+	.bk-faq a {
+		font-weight: 700;
+		color: var(--ink);
+	}
+</style>

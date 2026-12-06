@@ -171,7 +171,7 @@ export function THead({ children }: { children: ReactNode }) {
 
 export function ListSkeleton({ rows = 6, className }: { rows?: number; className?: string }) {
 	return (
-		<div aria-busy="true" aria-label="Loading" className={clsx("flex flex-col gap-3 p-4 md:p-5", className)}>
+		<div role="status" aria-busy="true" aria-label="Loading" className={clsx("flex flex-col gap-3 p-4 md:p-5", className)}>
 			{Array.from({ length: rows }, (_, index) => (
 				<div key={index} className="flex items-center gap-3">
 					<Skeleton className="size-10 shrink-0 rounded-lg" />

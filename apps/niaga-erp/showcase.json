@@ -3,15 +3,110 @@
   "name": "Niaga Sales ERP",
   "kind": "app",
   "category": "Business app",
-  "tagline": "",
-  "summary": "",
+  "tagline": "From quotation to cash, every carton accounted for.",
+  "summary": "Niaga is an order-to-cash ERP for Indonesian distributors and wholesalers, shown running PT Sinar Niaga Distribusi, a fictional FMCG distributor with DCs in Cikarang and Sidoarjo, 302 SKUs, 180 B2B customers and 12 salespeople. Teams quote from customer price lists, approve credit holds and discounts, pick, ship and invoice with PPN 11 percent, record and allocate payments, process returns into credit notes, and read targets, margin and AR aging that update with every step.",
+  "highlights": [
+    "Linked document flow from quotation to sales order, surat jalan, invoice and payment, with a tracker on every document",
+    "Credit check of receivables plus open orders plus the new order against the limit, with a hold and a release step for Finance or the Sales Director",
+    "Carton and piece units with conversion, customer group price lists, line and order discounts, PPN 11 percent and a manager approval above 10 percent",
+    "Stock per warehouse and lot with reservations, first-expiry-first-out picking, partial deliveries, backorders, transfers and reorder suggestions",
+    "Printable quotation, pick list, surat jalan, invoice and statement of account with print CSS on an A4 sheet",
+    "Deterministic demo tenant of about 2,800 documents over four and a half months generated into IndexedDB in about a second, with role switching and Reset demo data"
+  ],
+  "palette": [
+    { "name": "Deep blue", "hex": "#1E3A8A", "role": "Primary actions, active states, charts" },
+    { "name": "Navy", "hex": "#0E1D4A", "role": "Sidebar and revenue hero" },
+    { "name": "Teal", "hex": "#0F766E", "role": "Success, paid, delivered, gross margin" },
+    { "name": "Amber", "hex": "#B45309", "role": "Credit holds, approvals, backorders" },
+    { "name": "Red", "hex": "#C8302B", "role": "Overdue invoices, rejections" },
+    { "name": "Ink", "hex": "#111A2E", "role": "Text on light surfaces" },
+    { "name": "Slate", "hex": "#4A5568", "role": "Secondary text" },
+    { "name": "Canvas", "hex": "#F3F5F9", "role": "App background behind white cards" }
+  ],
+  "typography": { "display": "IBM Plex Sans", "body": "IBM Plex Sans", "numbers": "IBM Plex Sans with tabular figures" },
+  "stack": ["React 19", "Vite 8", "TypeScript", "Tailwind CSS 4", "React Router 7 (hash routing)", "Dexie (IndexedDB)", "dexie-react-hooks", "recharts", "lucide-react", "IBM Plex Sans (Fontsource)"],
   "pages": [
     {
       "key": "dashboard",
       "name": "Dashboard",
       "path": "#/",
-      "summary": "",
-      "capture": "viewport"
+      "summary": "Revenue month to date against target with a pace line, gross margin, the order-to-cash pipeline, sales by territory, AR aging, orders by status, top customers and SKUs and overdue invoices.",
+      "jsonLd": [],
+      "capture": "viewport",
+      "settleMs": 2500
+    },
+    {
+      "key": "order-detail",
+      "name": "Sales order with document flow",
+      "path": "#/orders/SO-2612-0005",
+      "summary": "A wholesale order converted from a quotation and shipped in two drops: document flow tracker, lines with reserved, shipped, invoiced and backorder quantities, stock by warehouse, credit and activity.",
+      "jsonLd": [],
+      "capture": "viewport",
+      "settleMs": 2500
+    },
+    {
+      "key": "quotation-editor",
+      "name": "Quotation editor",
+      "path": "#/quotations/QT-2612-0044/edit",
+      "summary": "Line items with carton or piece units, the horeca price list, line and order discounts, live PPN totals, stock hints and the discount and credit checks before converting to an order.",
+      "jsonLd": [],
+      "capture": "viewport",
+      "settleMs": 2500
+    },
+    {
+      "key": "credit-hold",
+      "name": "Credit hold and approval",
+      "path": "#/orders/SO-2612-0079",
+      "summary": "An order over the customer's credit limit, with the exposure bar of receivables, open orders and this order against the limit, opened in the release dialog for Finance or the Sales Director.",
+      "jsonLd": [],
+      "capture": "viewport",
+      "settleMs": 2500,
+      "setup": "(async () => { for (let i = 0; i < 40 && !Array.from(document.querySelectorAll('button')).some((b) => /Review/.test(b.textContent || '')); i++) await new Promise((r) => setTimeout(r, 150)); const button = Array.from(document.querySelectorAll('button')).find((b) => /Review/.test(b.textContent || '') && b.offsetParent !== null); button && button.click(); })()"
+    },
+    {
+      "key": "delivery-print",
+      "name": "Surat jalan print view",
+      "path": "#/deliveries/DO-2612-0077/print",
+      "summary": "The delivery order as an A4 sheet: ship from and to, driver and vehicle, items with pieces, lots and expiry, packages and weight, check boxes and signature blocks, with print CSS.",
+      "jsonLd": [],
+      "capture": "viewport",
+      "settleMs": 2500
+    },
+    {
+      "key": "invoice",
+      "name": "Invoice",
+      "path": "#/invoices/INV-2612-0017",
+      "summary": "An invoice from delivered quantities with a sample tax invoice number, due date from NET 30 terms, a part payment, aging bucket, billed lines with DPP and PPN 11 percent, and links to payments.",
+      "jsonLd": [],
+      "capture": "viewport",
+      "settleMs": 2500
+    },
+    {
+      "key": "ar-aging",
+      "name": "AR aging",
+      "path": "#/reports/aging",
+      "summary": "Receivables in current, 1 to 30, 31 to 60, 61 to 90 and over 90 day buckets as a chart and a per-customer table with credit limits, territory filter and CSV export.",
+      "jsonLd": [],
+      "capture": "viewport",
+      "settleMs": 2500
+    },
+    {
+      "key": "targets",
+      "name": "Targets",
+      "path": "#/targets",
+      "summary": "Monthly targets against achievement by salesperson and territory, with pace, projected month end and a commission estimate from the floor, base and accelerated rates.",
+      "jsonLd": [],
+      "capture": "viewport",
+      "settleMs": 2500
+    },
+    {
+      "key": "reports",
+      "name": "Reports",
+      "path": "#/reports",
+      "summary": "Sales by month, week, customer, product, salesperson, territory or category for a chosen period, with charts, share of total and CSV export; margin analysis on its own tab.",
+      "jsonLd": [],
+      "capture": "viewport",
+      "settleMs": 2500
     }
   ]
 }

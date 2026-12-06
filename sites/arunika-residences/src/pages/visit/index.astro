@@ -1,0 +1,864 @@
+---
+import { Picture } from "astro:assets";
+import { href, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { SITE } from "../../data/site";
+import { UNIT_TYPES } from "../../data/units";
+import { VISIT_MODES } from "../../data/visit";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { photo } from "../../lib/photos";
+
+const path = "/visit/";
+const title = "Book a Gallery Visit or Video Call";
+const description =
+	"Book a 60 minute visit to the Arunika marketing gallery in BSD City, Tuesday to Sunday 10:00 to 18:00, or a 30 minute video call with a sales advisor.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Book a visit", path },
+];
+
+const jsonLd = [
+	webPageNode({ type: "ContactPage", path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId(path, "preview") }),
+	{
+		"@type": "Event",
+		"@id": nodeId(path, "preview"),
+		name: "Arunika show suite preview weekends",
+		description: "Guided tours of the furnished Senja 2 bedroom show suite and the tower model, with advisors on hand for the price list and payment plans. Free, by appointment.",
+		startDate: "2026-12-12T10:00:00+07:00",
+		endDate: "2026-12-20T18:00:00+07:00",
+		eventStatus: "https://schema.org/EventScheduled",
+		eventAttendanceMode: "https://schema.org/MixedEventAttendanceMode",
+		location: [
+			{
+				"@type": "Place",
+				name: SITE.galleryName,
+				address: { "@type": "PostalAddress", addressCountry: "ID", ...SITE.address },
+				geo: { "@type": "GeoCoordinates", latitude: SITE.geo.latitude, longitude: SITE.geo.longitude },
+			},
+			{ "@type": "VirtualLocation", url: `${import.meta.env.SITE}${href("/visit/")}` },
+		],
+		organizer: { "@id": nodeId("/", "organization") },
+		offers: { "@type": "Offer", price: "0", priceCurrency: "IDR", availability: "https://schema.org/InStock", url: `${import.meta.env.SITE}${href("/visit/")}`, validFrom: "2026-12-01" },
+		image: `${import.meta.env.SITE}${photo("touring-2").src}`,
+	},
+];
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={jsonLd}>
+	<main id="main">
+		<header class="page-head visit-head">
+			<div class="container page-head-grid">
+				<div>
+					<Breadcrumbs crumbs={crumbs} />
+					<h1>Come and see the show suite</h1>
+					<p class="lede">
+						The marketing gallery is on {SITE.address.streetAddress}, open {SITE.hours[0].days} from {SITE.hours[0].opens} to {SITE.hours[0].closes}. Visits take about an hour; video calls run every day from 09:00 to 20:30.
+					</p>
+				</div>
+				<figure class="head-photo media">
+					<Picture src={photo("touring-2")} alt="An advisor in a white shirt shows two visitors around a bright, empty apartment" widths={[480, 720, 960]} sizes="(max-width: 899px) 100vw, 40vw" formats={["avif", "webp"]} />
+				</figure>
+			</div>
+		</header>
+
+		<section class="container booking" aria-label="Booking form">
+			<form class="book-form" novalidate data-book-form>
+				<div class="unit-request" data-unit-request hidden>
+					<Icon name="key" size={20} />
+					<div>
+						<p class="label" data-request-label>Requesting unit</p>
+						<p class="request-title" data-request-title></p>
+						<p class="muted" data-request-meta></p>
+					</div>
+					<a class="text-link" href={href("/availability/")} data-request-change>Change</a>
+				</div>
+
+				<div class="error-summary" role="alert" tabindex="-1" hidden data-error-summary>
+					<Icon name="alert" size={18} />
+					<div>
+						<strong>Please fix the following:</strong>
+						<ul data-error-list></ul>
+					</div>
+				</div>
+
+				<fieldset class="step">
+					<legend><span class="step-num num">1</span> How would you like to meet?</legend>
+					<div class="mode-grid">
+						{
+							VISIT_MODES.map((mode, index) => (
+								<label class="mode">
+									<input type="radio" name="mode" value={mode.key} checked={index === 0} />
+									<span class="mode-icon">
+										<Icon name={mode.key === "gallery" ? "building" : "video"} size={24} />
+									</span>
+									<span class="mode-name">{mode.name}</span>
+									<span class="mode-len num">{mode.length}</span>
+									<span class="mode-sum">{mode.summary}</span>
+								</label>
+							))
+						}
+					</div>
+				</fieldset>
+
+				<fieldset class="step">
+					<legend><span class="step-num num">2</span> Choose a date</legend>
+					<div class="days-wrap">
+						<button class="icon-btn days-nav" type="button" aria-label="Earlier dates" data-days-prev><Icon name="chevronLeft" size={20} /></button>
+						<div class="days" role="radiogroup" aria-label="Date" data-days></div>
+						<button class="icon-btn days-nav" type="button" aria-label="Later dates" data-days-next><Icon name="chevronRight" size={20} /></button>
+					</div>
+					<p class="field-error" data-error-for="date" hidden><Icon name="alert" size={16} /><span></span></p>
+					<p class="field-hint" data-closed-note>The gallery is closed on Mondays and national public holidays.</p>
+				</fieldset>
+
+				<fieldset class="step">
+					<legend><span class="step-num num">3</span> Choose a time <span class="legend-date" data-chosen-date></span></legend>
+					<div class="slots" role="radiogroup" aria-label="Time" data-slots></div>
+					<p class="field-error" data-error-for="time" hidden><Icon name="alert" size={16} /><span></span></p>
+				</fieldset>
+
+				<fieldset class="step">
+					<legend><span class="step-num num">4</span> Your details</legend>
+					<div class="form-grid">
+						<div class="field">
+							<label for="v-name">Full name</label>
+							<input class="input" id="v-name" name="name" type="text" autocomplete="name" />
+							<p class="field-error" data-error-for="name" hidden><Icon name="alert" size={16} /><span></span></p>
+						</div>
+						<div class="field">
+							<label for="v-phone">Mobile number (WhatsApp)</label>
+							<input class="input" id="v-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" />
+							<p class="field-error" data-error-for="phone" hidden><Icon name="alert" size={16} /><span></span></p>
+						</div>
+						<div class="field">
+							<label for="v-email">Email</label>
+							<input class="input" id="v-email" name="email" type="email" autocomplete="email" />
+							<p class="field-error" data-error-for="email" hidden><Icon name="alert" size={16} /><span></span></p>
+						</div>
+						<div class="field" data-guests-field>
+							<label for="v-guests">Number of visitors</label>
+							<select class="select" id="v-guests" name="guests">
+								<option value="1">1 person</option>
+								<option value="2" selected>2 people</option>
+								<option value="3">3 people</option>
+								<option value="4">4 people</option>
+								<option value="5">5 or more</option>
+							</select>
+						</div>
+						<div class="field">
+							<label for="v-interest">Most interested in</label>
+							<select class="select" id="v-interest" name="interest">
+								{UNIT_TYPES.map((type) => <option value={type.code}>{type.name}, {type.label}</option>)}
+								<option value="any" selected>Not sure yet</option>
+							</select>
+						</div>
+						<div class="field field-wide">
+							<label for="v-notes">Anything we should prepare? <span class="optional">Optional</span></label>
+							<textarea class="textarea" id="v-notes" name="notes" rows="3" placeholder="For example: a KPR simulation with BCA, or wheelchair access"></textarea>
+						</div>
+					</div>
+					<label class="check check-field">
+						<input type="checkbox" name="consent" />
+						<span>I agree that an Arunika advisor may contact me by WhatsApp, phone or email about this appointment.</span>
+					</label>
+					<p class="field-error" data-error-for="consent" hidden><Icon name="alert" size={16} /><span></span></p>
+				</fieldset>
+
+				<div class="submit-row">
+					<button class="btn btn-brass" type="submit" data-submit>
+						<span data-submit-label>Confirm appointment</span>
+						<Icon name="arrowRight" size={18} />
+					</button>
+					<p class="muted">Demo site: nothing is booked and no one will contact you.</p>
+				</div>
+			</form>
+
+			<aside class="summary" aria-labelledby="summary-title">
+				<div class="summary-card">
+					<h2 id="summary-title" class="label">Your appointment</h2>
+					<p class="summary-mode" data-sum-mode>Marketing gallery visit</p>
+					<dl class="summary-list">
+						<div><dt><Icon name="calendar" size={18} /> Date</dt><dd data-sum-date>Choose a date</dd></div>
+						<div><dt><Icon name="clock" size={18} /> Time</dt><dd data-sum-time>Choose a time</dd></div>
+						<div><dt><Icon name="pin" size={18} /> Where</dt><dd data-sum-where>{SITE.galleryName}, {SITE.address.streetAddress}</dd></div>
+					</dl>
+					<ul class="summary-notes">
+						<li>Free parking for visitors in front of the gallery</li>
+						<li>Bring your KTP if you plan to reserve a unit on the day</li>
+						<li>Booking fee payable by bank transfer, virtual account or debit card</li>
+					</ul>
+					<p class="summary-contact">
+						Prefer to talk first? <a class="inline-link" href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a>
+					</p>
+				</div>
+			</aside>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import { formatRupiah, href } from "@showcase/seo";
+	import { SITE } from "../../data/site";
+	import { TYPE_BY_CODE, UNITS } from "../../data/units";
+	import { BOOKING_KEY, type Booking, isOpen, isoDate, isTaken, SLOTS, type VisitMode, VISIT_MODES } from "../../data/visit";
+	import { PAYMENT_PLANS } from "../../lib/finance";
+	import { liveValidate, rules, validate } from "../../scripts/forms";
+
+	const form = document.querySelector<HTMLFormElement>("[data-book-form]")!;
+	const daysEl = form.querySelector<HTMLElement>("[data-days]")!;
+	const slotsEl = form.querySelector<HTMLElement>("[data-slots]")!;
+	const prev = form.querySelector<HTMLButtonElement>("[data-days-prev]")!;
+	const next = form.querySelector<HTMLButtonElement>("[data-days-next]")!;
+	const chosenDate = form.querySelector<HTMLElement>("[data-chosen-date]")!;
+	const guestsField = form.querySelector<HTMLElement>("[data-guests-field]")!;
+	const closedNote = form.querySelector<HTMLElement>("[data-closed-note]")!;
+	const summary = form.querySelector<HTMLElement>("[data-error-summary]")!;
+	const sum = (key: string) => document.querySelector<HTMLElement>(`[data-sum-${key}]`)!;
+
+	const asOf = new Date(`${SITE.asOf}T00:00:00`);
+	const today = new Date();
+	today.setHours(0, 0, 0, 0);
+	const start = new Date(Math.max(today.getTime(), asOf.getTime()));
+	start.setDate(start.getDate() + 1);
+	const days = Array.from({ length: 21 }, (_, index) => {
+		const day = new Date(start);
+		day.setDate(start.getDate() + index);
+		return day;
+	});
+	const longDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+	const PAGE = 7;
+	let page = 0;
+	let mode: VisitMode = "gallery";
+	let date = "";
+	let time = "";
+
+	const renderDays = () => {
+		const visible = days.slice(page * PAGE, page * PAGE + PAGE);
+		daysEl.innerHTML = visible
+			.map((day) => {
+				const iso = isoDate(day);
+				const open = isOpen(day, mode);
+				const taken = SLOTS[mode].every((slot) => isTaken(iso, slot, mode));
+				const disabled = !open || taken;
+				return `<button class="day" type="button" role="radio" aria-checked="${iso === date}" ${disabled ? 'aria-disabled="true"' : ""} data-date="${iso}" aria-label="${longDate.format(day)}${!open ? ", gallery closed" : taken ? ", fully booked" : ""}">
+					<span class="day-wd">${day.toLocaleDateString("en-GB", { weekday: "short" })}</span>
+					<span class="day-num num">${day.getDate()}</span>
+					<span class="day-mo">${day.toLocaleDateString("en-GB", { month: "short" })}</span>
+					${!open ? '<span class="day-flag">Closed</span>' : ""}
+				</button>`;
+			})
+			.join("");
+		prev.disabled = page === 0;
+		next.disabled = (page + 1) * PAGE >= days.length;
+		const focusTarget = daysEl.querySelector<HTMLButtonElement>('[aria-checked="true"]') ?? daysEl.querySelector<HTMLButtonElement>('.day:not([aria-disabled="true"])');
+		daysEl.querySelectorAll<HTMLButtonElement>(".day").forEach((button) => (button.tabIndex = button === focusTarget ? 0 : -1));
+	};
+
+	const renderSlots = () => {
+		if (!date) {
+			slotsEl.innerHTML = `<p class="slots-empty">Choose a date to see the times still free.</p>`;
+			chosenDate.textContent = "";
+			return;
+		}
+		chosenDate.textContent = `for ${longDate.format(new Date(`${date}T00:00:00`))}`;
+		slotsEl.innerHTML = SLOTS[mode]
+			.map((slot) => {
+				const taken = isTaken(date, slot, mode);
+				return `<button class="slot num" type="button" role="radio" aria-checked="${slot === time}" ${taken ? 'aria-disabled="true"' : ""} data-time="${slot}" aria-label="${slot}${taken ? ", already booked" : ""}">${slot}${taken ? '<span class="slot-flag">Booked</span>' : ""}</button>`;
+			})
+			.join("");
+		const focusTarget = slotsEl.querySelector<HTMLButtonElement>('[aria-checked="true"]') ?? slotsEl.querySelector<HTMLButtonElement>('.slot:not([aria-disabled="true"])');
+		slotsEl.querySelectorAll<HTMLButtonElement>(".slot").forEach((button) => (button.tabIndex = button === focusTarget ? 0 : -1));
+	};
+
+	const renderSummary = () => {
+		const modeInfo = VISIT_MODES.find((item) => item.key === mode)!;
+		sum("mode").textContent = `${modeInfo.name}, ${modeInfo.length}`;
+		sum("date").textContent = date ? longDate.format(new Date(`${date}T00:00:00`)) : "Choose a date";
+		sum("time").textContent = time ? `${time} WIB` : "Choose a time";
+		sum("where").textContent = mode === "gallery" ? `${SITE.galleryName}, ${SITE.address.streetAddress}` : "Google Meet or WhatsApp video; the link is sent the day before";
+		guestsField.hidden = mode !== "gallery";
+		closedNote.hidden = mode !== "gallery";
+	};
+
+	const renderAll = () => {
+		renderDays();
+		renderSlots();
+		renderSummary();
+	};
+
+	/* roving radio groups for days and slots */
+	const handleGroupKeys = (container: HTMLElement, selector: string, pick: (button: HTMLButtonElement) => void) => {
+		container.addEventListener("keydown", (event) => {
+			const keys = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"];
+			if (!keys.includes(event.key)) return;
+			event.preventDefault();
+			const buttons = Array.from(container.querySelectorAll<HTMLButtonElement>(selector)).filter((button) => button.getAttribute("aria-disabled") !== "true");
+			const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+			const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
+			const target = buttons[(index + step + buttons.length) % buttons.length];
+			if (target) {
+				pick(target);
+				container.querySelector<HTMLButtonElement>(`${selector}[data-${target.dataset.date ? "date" : "time"}="${target.dataset.date ?? target.dataset.time}"]`)?.focus();
+			}
+		});
+	};
+
+	const pickDate = (button: HTMLButtonElement) => {
+		if (button.getAttribute("aria-disabled") === "true") return;
+		date = button.dataset.date!;
+		if (time && isTaken(date, time, mode)) time = "";
+		hideGroupError("date");
+		renderAll();
+	};
+	const pickTime = (button: HTMLButtonElement) => {
+		if (button.getAttribute("aria-disabled") === "true") return;
+		time = button.dataset.time!;
+		hideGroupError("time");
+		renderSlots();
+		renderSummary();
+	};
+	const hideGroupError = (key: string) => {
+		const error = form.querySelector<HTMLElement>(`[data-error-for="${key}"]`)!;
+		error.hidden = true;
+	};
+
+	daysEl.addEventListener("click", (event) => {
+		const button = (event.target as HTMLElement).closest<HTMLButtonElement>(".day");
+		if (button) pickDate(button);
+	});
+	slotsEl.addEventListener("click", (event) => {
+		const button = (event.target as HTMLElement).closest<HTMLButtonElement>(".slot");
+		if (button) pickTime(button);
+	});
+	handleGroupKeys(daysEl, ".day", pickDate);
+	handleGroupKeys(slotsEl, ".slot", pickTime);
+	prev.addEventListener("click", () => {
+		page = Math.max(0, page - 1);
+		renderDays();
+	});
+	next.addEventListener("click", () => {
+		page = Math.min(Math.ceil(days.length / PAGE) - 1, page + 1);
+		renderDays();
+	});
+	form.querySelectorAll<HTMLInputElement>('input[name="mode"]').forEach((input) =>
+		input.addEventListener("change", () => {
+			mode = input.value as VisitMode;
+			if (date && !isOpen(new Date(`${date}T00:00:00`), mode)) date = "";
+			if (date && time && isTaken(date, time, mode)) time = "";
+			if (time && !SLOTS[mode].includes(time)) time = "";
+			renderAll();
+		}),
+	);
+
+	/* unit request from the unit finder */
+	const params = new URL(location.href).searchParams;
+	const unitId = params.get("unit");
+	const unit = UNITS.find((item) => item.id === unitId);
+	const planKey = params.get("plan");
+	const waitlist = params.get("waitlist") === "1";
+	if (unit) {
+		const type = TYPE_BY_CODE[unit.type];
+		const plan = PAYMENT_PLANS.find((item) => item.key === planKey);
+		const box = form.querySelector<HTMLElement>("[data-unit-request]")!;
+		box.hidden = false;
+		box.querySelector("[data-request-label]")!.textContent = waitlist ? "Waiting list for unit" : "Requesting unit";
+		box.querySelector("[data-request-title]")!.textContent = `${unit.label}, ${type.name} ${type.label}`;
+		box.querySelector("[data-request-meta]")!.textContent = `${unit.size} m², level ${unit.floor}, ${formatRupiah(unit.price)}${plan ? `, ${plan.name}` : ""}`;
+		box.querySelector<HTMLAnchorElement>("[data-request-change]")!.href = `${href("/availability/")}?unit=${unit.id}`;
+		(form.elements.namedItem("interest") as HTMLSelectElement).value = unit.type;
+	}
+
+	const specs = [
+		{ name: "name", rules: [rules.name()] },
+		{ name: "phone", rules: [rules.phone()] },
+		{ name: "email", rules: [rules.email()] },
+		{ name: "consent", rules: [rules.checked("Tick the box so an advisor may confirm your appointment")] },
+	];
+	liveValidate(form, specs);
+
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const problems: { id: string; text: string; focus: () => void }[] = [];
+		if (!date) {
+			const error = form.querySelector<HTMLElement>('[data-error-for="date"]')!;
+			error.hidden = false;
+			error.querySelector("span")!.textContent = "Choose a date for your appointment";
+			problems.push({ id: "date", text: "Choose a date", focus: () => daysEl.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus() });
+		}
+		if (!time) {
+			const error = form.querySelector<HTMLElement>('[data-error-for="time"]')!;
+			error.hidden = false;
+			error.querySelector("span")!.textContent = date ? "Choose one of the free times" : "Choose a date first, then a time";
+			problems.push({ id: "time", text: "Choose a time", focus: () => (slotsEl.querySelector<HTMLButtonElement>('[tabindex="0"]') ?? daysEl.querySelector<HTMLButtonElement>('[tabindex="0"]'))?.focus() });
+		}
+		validate(form, specs);
+		form.querySelectorAll<HTMLElement>("[aria-invalid='true']").forEach((field) => {
+			const label = form.querySelector(`label[for="${field.id}"]`)?.textContent?.trim() ?? "Consent";
+			const message = form.querySelector(`[data-error-for="${(field as HTMLInputElement).name}"] span`)?.textContent ?? "";
+			problems.push({ id: field.id, text: `${label}: ${message}`, focus: () => field.focus() });
+		});
+		const list = summary.querySelector<HTMLUListElement>("[data-error-list]")!;
+		list.innerHTML = "";
+		problems.forEach((problem) => {
+			const item = document.createElement("li");
+			const button = document.createElement("button");
+			button.type = "button";
+			button.className = "summary-link";
+			button.textContent = problem.text;
+			button.addEventListener("click", problem.focus);
+			item.append(button);
+			list.append(item);
+		});
+		summary.hidden = problems.length === 0;
+		if (problems.length) {
+			summary.focus();
+			return;
+		}
+
+		const data = new FormData(form);
+		const submit = form.querySelector<HTMLButtonElement>("[data-submit]")!;
+		submit.disabled = true;
+		submit.setAttribute("aria-busy", "true");
+		form.querySelector("[data-submit-label]")!.textContent = "Confirming";
+		const reference = `ARK-${date.replace(/-/g, "").slice(2)}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+		const booking: Booking = {
+			reference,
+			mode,
+			date,
+			time,
+			name: String(data.get("name")).trim(),
+			email: String(data.get("email")).trim(),
+			phone: String(data.get("phone")).trim(),
+			guests: mode === "gallery" ? Number(data.get("guests")) : 1,
+			interest: String(data.get("interest")),
+			unit: unit?.id,
+			plan: planKey ?? undefined,
+			waitlist: unit ? waitlist : undefined,
+			notes: String(data.get("notes") ?? "").trim() || undefined,
+			createdAt: new Date().toISOString(),
+		};
+		sessionStorage.setItem(BOOKING_KEY, JSON.stringify(booking));
+		setTimeout(() => location.assign(href("/visit/confirmation/")), 650);
+	});
+
+	renderAll();
+</script>
+
+<style>
+	.head-photo {
+		margin: 0;
+		aspect-ratio: 16 / 10;
+	}
+	@media (max-width: 743px) {
+		.head-photo {
+			display: none;
+		}
+	}
+	.booking {
+		display: grid;
+		gap: var(--space-7);
+		padding-block: var(--space-7) var(--section);
+	}
+	@media (min-width: 1100px) {
+		.booking {
+			grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.8fr);
+			gap: var(--space-8);
+			align-items: start;
+		}
+	}
+	.book-form {
+		display: grid;
+		gap: var(--space-7);
+		min-width: 0;
+	}
+	.unit-request {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--space-4);
+		padding: var(--space-4) var(--space-5);
+		background: var(--night);
+		color: var(--on-night);
+	}
+	.unit-request[hidden] {
+		display: none;
+	}
+	.unit-request :global(svg) {
+		color: var(--brass-light);
+	}
+	.unit-request .label,
+	.unit-request .muted {
+		color: var(--mist);
+	}
+	.request-title {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1.15;
+	}
+	.unit-request .muted {
+		font-size: var(--step--1);
+	}
+	.unit-request .text-link {
+		color: var(--on-night);
+	}
+	.unit-request :focus-visible {
+		outline-color: var(--brass-light);
+	}
+	.error-summary {
+		display: flex;
+		gap: var(--space-3);
+		padding: var(--space-4) var(--space-5);
+		background: var(--danger-soft);
+		color: var(--danger);
+		border-left: 2px solid var(--danger);
+	}
+	.error-summary[hidden] {
+		display: none;
+	}
+	.error-summary ul {
+		margin: var(--space-2) 0 0;
+		padding-left: var(--space-5);
+	}
+	.error-summary :global(.summary-link) {
+		min-height: 32px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--danger);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		text-align: left;
+	}
+	.step {
+		display: grid;
+		gap: var(--space-4);
+	}
+	.step > legend {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		margin-bottom: var(--space-4);
+		padding-bottom: var(--space-3);
+		width: 100%;
+		border-bottom: 1px solid var(--night);
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-weight: 500;
+	}
+	.step-num {
+		display: inline-grid;
+		place-items: center;
+		width: 32px;
+		height: 32px;
+		border: 1px solid var(--brass-ink);
+		border-radius: 50%;
+		color: var(--brass-ink);
+		font-family: var(--font-body);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+	.legend-date {
+		font-family: var(--font-body);
+		font-size: var(--step--1);
+		color: var(--slate);
+	}
+	.mode-grid {
+		display: grid;
+		gap: var(--space-3);
+	}
+	@media (min-width: 640px) {
+		.mode-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	.mode {
+		position: relative;
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
+		padding: var(--space-5);
+		border: 1px solid var(--line-strong);
+		background: var(--white);
+		cursor: pointer;
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			box-shadow var(--dur-3) var(--ease-soft);
+	}
+	.mode:hover {
+		border-color: var(--night);
+	}
+	.mode input {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		margin: 0;
+		cursor: pointer;
+	}
+	.mode:has(input:checked) {
+		border-color: var(--night);
+		box-shadow: inset 0 0 0 1px var(--night);
+		background: var(--paper);
+	}
+	.mode:has(input:focus-visible) {
+		outline: 2px solid var(--brass);
+		outline-offset: 2px;
+	}
+	.mode-icon {
+		color: var(--brass-ink);
+	}
+	.mode-name {
+		font-weight: 600;
+	}
+	.mode-len {
+		font-size: var(--step--1);
+		color: var(--slate);
+	}
+	.mode-sum {
+		grid-column: 1 / -1;
+		font-size: var(--step--1);
+		color: var(--slate);
+	}
+	.mode:has(input:checked)::after {
+		content: "";
+		position: absolute;
+		top: 12px;
+		right: 12px;
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background: var(--brass);
+	}
+	.days-wrap {
+		display: grid;
+		grid-template-columns: 44px minmax(0, 1fr) 44px;
+		gap: var(--space-2);
+		align-items: stretch;
+	}
+	.days-nav {
+		height: auto;
+		border-color: var(--line-strong);
+	}
+	.days-nav:disabled {
+		opacity: 0.35;
+		cursor: not-allowed;
+	}
+	.days {
+		display: grid;
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+		gap: var(--space-2);
+	}
+	.days :global(.day) {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		gap: 0;
+		min-height: 84px;
+		padding: var(--space-2) 2px;
+		border: 1px solid var(--line-strong);
+		background: var(--white);
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			background-color var(--dur-2) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+	.days :global(.day:hover) {
+		border-color: var(--night);
+	}
+	.days :global(.day:active) {
+		transform: scale(0.97);
+	}
+	.days :global(.day[aria-checked="true"]) {
+		background: var(--night);
+		border-color: var(--night);
+		color: var(--on-night);
+	}
+	.days :global(.day[aria-disabled="true"]) {
+		background: repeating-linear-gradient(135deg, var(--stone) 0 4px, var(--paper) 4px 8px);
+		color: var(--slate);
+		cursor: not-allowed;
+	}
+	.days :global(.day-wd),
+	.days :global(.day-mo) {
+		font-size: 0.75rem;
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+	.days :global(.day-num) {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1.2;
+	}
+	.days :global(.day-flag) {
+		position: absolute;
+		inset: auto 0 -1px 0;
+		font-size: 0.625rem;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--slate);
+	}
+	@media (max-width: 600px) {
+		.days-wrap {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.days-nav {
+			display: none;
+		}
+		.days {
+			grid-template-columns: none;
+			grid-auto-flow: column;
+			grid-auto-columns: 64px;
+			overflow-x: auto;
+			padding-bottom: var(--space-2);
+			scroll-snap-type: x mandatory;
+		}
+		.days :global(.day) {
+			scroll-snap-align: start;
+		}
+	}
+	.slots {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+		gap: var(--space-2);
+	}
+	.slots :global(.slots-empty) {
+		grid-column: 1 / -1;
+		padding: var(--space-5);
+		border: 1px dashed var(--line-strong);
+		color: var(--slate);
+		text-align: center;
+	}
+	.slots :global(.slot) {
+		position: relative;
+		display: grid;
+		place-items: center;
+		min-height: 52px;
+		border: 1px solid var(--line-strong);
+		background: var(--white);
+		font-weight: 600;
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			background-color var(--dur-2) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+	.slots :global(.slot:hover) {
+		border-color: var(--night);
+	}
+	.slots :global(.slot:active) {
+		transform: scale(0.97);
+	}
+	.slots :global(.slot[aria-checked="true"]) {
+		background: var(--night);
+		border-color: var(--night);
+		color: var(--on-night);
+	}
+	.slots :global(.slot[aria-disabled="true"]) {
+		color: var(--slate);
+		text-decoration: line-through;
+		background: var(--stone);
+		cursor: not-allowed;
+	}
+	.slots :global(.slot-flag) {
+		position: absolute;
+		inset: auto 0 2px 0;
+		font-size: 0.625rem;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		text-decoration: none;
+	}
+	.form-grid {
+		display: grid;
+		gap: var(--space-5);
+	}
+	@media (min-width: 640px) {
+		.form-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+		.field-wide {
+			grid-column: 1 / -1;
+		}
+	}
+	.field[hidden] {
+		display: none;
+	}
+	.optional {
+		font-weight: 400;
+		color: var(--slate);
+	}
+	.submit-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-4);
+		padding-top: var(--space-5);
+		border-top: 1px solid var(--line);
+	}
+	.submit-row .muted {
+		font-size: var(--step--1);
+	}
+	@media (max-width: 600px) {
+		.submit-row .btn {
+			width: 100%;
+		}
+	}
+	.summary-card {
+		position: sticky;
+		top: calc(var(--header-h) + var(--space-5));
+		display: grid;
+		gap: var(--space-4);
+		padding: var(--space-6);
+		background: var(--paper);
+		border: 1px solid var(--line);
+	}
+	.summary-card h2 {
+		font-family: var(--font-body);
+	}
+	.summary-mode {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1.15;
+	}
+	.summary-list {
+		margin: 0;
+		border-top: 1px solid var(--night);
+	}
+	.summary-list > div {
+		display: grid;
+		gap: var(--space-1);
+		padding-block: var(--space-3);
+		border-bottom: 1px solid var(--line);
+	}
+	.summary-list dt {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--slate);
+	}
+	.summary-list dt :global(svg) {
+		color: var(--brass-ink);
+	}
+	.summary-list dd {
+		margin: 0;
+		font-weight: 600;
+	}
+	.summary-notes {
+		display: grid;
+		gap: var(--space-2);
+		margin: 0;
+		padding-left: var(--space-5);
+		font-size: var(--step--1);
+		color: var(--slate);
+	}
+	.summary-contact {
+		font-size: var(--step--1);
+	}
+</style>

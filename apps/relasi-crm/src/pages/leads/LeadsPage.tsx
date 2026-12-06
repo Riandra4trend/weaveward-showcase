@@ -237,7 +237,7 @@ export function LeadsPage() {
 						<Button icon={<Upload aria-hidden />} onClick={() => update({ import: "1" })}>
 							Import CSV
 						</Button>
-						<Button icon={<Download aria-hidden />} onClick={exportCsv} disabled={filtered.length === 0}>
+						<Button icon={<Download aria-hidden />} onClick={exportCsv} disabled={filtered.length === 0} className="max-sm:hidden">
 							Export
 						</Button>
 						<Button variant="primary" icon={<Plus aria-hidden />} onClick={() => openCreate("lead")}>

@@ -49,7 +49,9 @@ export function AppShell() {
 	);
 }
 
-function useBadges(): Record<NonNullable<NavItem["badge"]>, number> {
+type Badges = Record<NonNullable<NavItem["badge"]>, number>;
+
+function useBadges(): Badges {
 	const leads = useLeads();
 	const activities = useActivities();
 	return useMemo(() => {
@@ -62,6 +64,7 @@ function useBadges(): Record<NonNullable<NavItem["badge"]>, number> {
 }
 
 function Shell() {
+	const badges = useBadges();
 	const [drawer, setDrawer] = useState(false);
 	const location = useLocation();
 	useEffect(() => {
@@ -81,16 +84,16 @@ function Shell() {
 			>
 				Skip to content
 			</a>
-			<Sidebar />
+			<Sidebar badges={badges} />
 			<div className="md:pl-[72px] xl:pl-[248px]">
 				<TopBar onMenu={() => setDrawer(true)} />
 				<main id="main" tabIndex={-1} className="min-w-0 px-4 pb-28 pt-5 outline-none md:px-6 md:pb-10 md:pt-6 xl:px-8">
 					<Outlet />
 				</main>
 			</div>
-			<MobileTabBar onMore={() => setDrawer(true)} moreOpen={drawer} />
+			<MobileTabBar badges={badges} onMore={() => setDrawer(true)} moreOpen={drawer} />
 			<Drawer open={drawer} onClose={() => setDrawer(false)} side="left" title={<span className="flex items-center gap-2.5"><LogoMark className="size-7" /> Relasi CRM</span>} ariaLabel="Navigation" width="w-[min(86vw,340px)]">
-				<NavList variant="drawer" />
+				<NavList variant="drawer" badges={badges} />
 			</Drawer>
 		</div>
 	);
@@ -98,7 +101,7 @@ function Shell() {
 
 /* Sidebar: full on laptop, icon rail on iPad, hidden on phones */
 
-function Sidebar() {
+function Sidebar({ badges }: { badges: Badges }) {
 	return (
 		<aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] flex-col border-r border-line bg-surface md:flex xl:w-[248px]">
 			<div className="flex h-14 shrink-0 items-center gap-2.5 border-b border-line px-[18px] xl:px-4">
@@ -109,15 +112,14 @@ function Sidebar() {
 				</div>
 			</div>
 			<div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-3 py-4 scrollbar-thin">
-				<NavList variant="sidebar" />
+				<NavList variant="sidebar" badges={badges} />
 				<QuarterCard />
 			</div>
 		</aside>
 	);
 }
 
-function NavList({ variant }: { variant: "sidebar" | "drawer" }) {
-	const badges = useBadges();
+function NavList({ variant, badges }: { variant: "sidebar" | "drawer"; badges: Badges }) {
 	const rail = variant === "sidebar";
 	const renderItem = (item: NavItem) => {
 		const Icon = item.icon;
@@ -147,7 +149,7 @@ function NavList({ variant }: { variant: "sidebar" | "drawer" }) {
 									className={clsx(
 										"grid min-w-5 place-items-center rounded-full px-1.5 text-2xs font-semibold tabular-nums",
 										isActive ? "bg-brand-600 text-white dark:bg-brand-500" : "bg-sunken text-muted ring-1 ring-line",
-										rail && "absolute right-1.5 top-1 min-w-4 px-1 text-[10px] leading-4 xl:static xl:min-w-5 xl:px-1.5 xl:text-2xs",
+										rail && "absolute left-[27px] top-1 min-w-4 px-1 text-[10px] leading-4 xl:static xl:min-w-5 xl:px-1.5 xl:text-2xs",
 									)}
 								>
 									<span className="sr-only">, </span>
@@ -256,7 +258,7 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
 				<kbd className="hidden rounded border border-line bg-surface px-1.5 py-0.5 font-sans text-2xs font-medium text-muted lg:inline">Ctrl K</kbd>
 			</button>
 			{role !== "manager" ? (
-				<Badge tone={role === "rep" ? "warning" : "brand"} className="hidden lg:inline-flex">
+				<Badge tone={role === "rep" ? "warning" : "brand"} className="max-lg:hidden">
 					{role === "rep" ? "Rep view: own records only" : "Admin view"}
 				</Badge>
 			) : null}
@@ -304,7 +306,7 @@ function TopBar({ onMenu }: { onMenu: () => void }) {
 function ThemeButton() {
 	const { theme, toggleTheme } = useSession();
 	return (
-		<IconButton label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={toggleTheme} className="hidden md:inline-grid">
+		<IconButton label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={toggleTheme} className="max-md:hidden">
 			{theme === "dark" ? <Sun aria-hidden /> : <Moon aria-hidden />}
 		</IconButton>
 	);
@@ -434,8 +436,7 @@ function UserMenu() {
 
 /* Phone bottom bar */
 
-function MobileTabBar({ onMore, moreOpen }: { onMore: () => void; moreOpen: boolean }) {
-	const badges = useBadges();
+function MobileTabBar({ badges, onMore, moreOpen }: { badges: Badges; onMore: () => void; moreOpen: boolean }) {
 	const create = useCreate();
 	return (
 		<nav aria-label="Primary" className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 backdrop-blur-md md:hidden">

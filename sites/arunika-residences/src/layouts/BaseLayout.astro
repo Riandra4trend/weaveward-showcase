@@ -1,52 +1,108 @@
 ---
-import { href, type JsonLdNode, organizationNode, websiteNode } from "@showcase/seo";
+import "@fontsource-variable/bodoni-moda/index.css";
+import "@fontsource-variable/bodoni-moda/wght-italic.css";
+import "@fontsource-variable/inter-tight/index.css";
+import "../styles/global.css";
+import { absoluteUrl, breadcrumbNode, type Crumb, href, type JsonLdNode, nodeId, organizationNode, websiteNode } from "@showcase/seo";
 import SeoHead from "@showcase/seo/SeoHead.astro";
-import { SITE } from "../data/site";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import { DEVELOPER, SITE } from "../data/site";
 
 interface Props {
 	title: string;
 	description: string;
-	/** This page's graph nodes; the layout adds Organization and WebSite. */
+	/** This page's graph nodes; the layout adds RealEstateAgent and WebSite. */
 	jsonLd?: JsonLdNode[];
+	/** Inner pages pass their trail; the layout adds the BreadcrumbList node. */
+	crumbs?: Crumb[];
 	image?: string;
 	imageAlt?: string;
 	type?: "website" | "article" | "product";
 	noindex?: boolean;
+	/** The header sits over a night-blue hero. */
+	overlayHeader?: boolean;
 }
 
-const { title, description, jsonLd = [], ...seo } = Astro.props;
+const { title, description, jsonLd = [], crumbs, overlayHeader = false, ...seo } = Astro.props;
+const fullTitle = title.includes(SITE.name) ? title : `${title} | ${SITE.name}`;
 
 const siteNodes: JsonLdNode[] = [
 	organizationNode({
 		type: SITE.schemaType,
-		name: SITE.name,
-		description: SITE.description,
+		name: SITE.galleryName,
+		description: `The on-site marketing gallery for ${SITE.name}, a 26-floor residential tower in BSD City. Visit the show suite, see the scale model and reserve a residence.`,
 		logo: "/favicon.svg",
-		email: SITE.email,
+		email: SITE.salesEmail,
 		telephone: SITE.telephone,
 		address: SITE.address,
+		extra: {
+			geo: { "@type": "GeoCoordinates", latitude: SITE.geo.latitude, longitude: SITE.geo.longitude },
+			openingHoursSpecification: SITE.hours.map((slot) => ({
+				"@type": "OpeningHoursSpecification",
+				dayOfWeek: slot.schema.map((day) => `https://schema.org/${day}`),
+				opens: slot.opens,
+				closes: slot.closes,
+			})),
+			areaServed: { "@type": "City", name: "Tangerang Selatan" },
+			parentOrganization: { "@type": "Organization", "@id": nodeId("/developer/", "developer"), name: DEVELOPER.name, url: absoluteUrl("/developer/") },
+			makesOffer: { "@id": nodeId("/", "residence") },
+		},
 	}),
 	websiteNode({ name: SITE.name, description: SITE.description }),
 ];
+if (crumbs?.length) siteNodes.push(breadcrumbNode(Astro.url.pathname.replace(href("/"), "/"), crumbs));
 ---
 
 <!doctype html>
 <html lang="en">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
-		<SeoHead
-			title={title}
-			description={description}
-			siteName={SITE.name}
-			jsonLd={[...siteNodes, ...jsonLd]}
-			themeColor={SITE.themeColor}
-			{...seo}
-		/>
+		<SeoHead title={fullTitle} description={description} siteName={SITE.name} jsonLd={[...siteNodes, ...jsonLd]} themeColor={SITE.themeColor} {...seo} />
 	</head>
 	<body>
 		<a class="skip-link" href="#main">Skip to content</a>
+		<Header overlay={overlayHeader} />
 		<slot />
+		<Footer />
+		<div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
+		<script>
+			const pending = new Set(document.querySelectorAll<HTMLElement>(".reveal"));
+			const show = (item: HTMLElement) => {
+				item.classList.add("is-in");
+				pending.delete(item);
+			};
+			if (!("IntersectionObserver" in window) || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+				pending.forEach(show);
+			} else {
+				const observer = new IntersectionObserver(
+					(entries) => {
+						for (const entry of entries) {
+							if (entry.isIntersecting) {
+								show(entry.target as HTMLElement);
+								observer.unobserve(entry.target);
+							}
+						}
+					},
+					{ rootMargin: "0px 0px -6% 0px" },
+				);
+				pending.forEach((item) => observer.observe(item));
+				let queued = false;
+				const sweep = () => {
+					queued = false;
+					for (const item of pending) if (item.getBoundingClientRect().top < innerHeight * 0.94) show(item);
+					if (!pending.size) removeEventListener("scroll", onScroll);
+				};
+				const onScroll = () => {
+					if (!queued) {
+						queued = true;
+						setTimeout(sweep, 60);
+					}
+				};
+				addEventListener("scroll", onScroll, { passive: true });
+			}
+		</script>
 	</body>
 </html>

@@ -39,6 +39,8 @@ function render(): void {
 	set("[data-order-payment]", order.payment);
 	set("[data-order-delivery]", order.deliveryLabel);
 	set("[data-order-date]", new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date(`${order.deliveryDate}T12:00:00`)));
+	set("[data-order-date-big]", new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(new Date(`${order.deliveryDate}T12:00:00`)));
+	set("[data-order-delivery-short]", `${order.deliveryLabel} to ${order.city}`);
 	set("[data-order-address]", `${order.address}, ${order.city} ${order.postalCode}`);
 	set("[data-order-phone]", order.phone);
 	set("[data-order-subtotal]", rupiah(order.subtotal));

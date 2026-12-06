@@ -577,7 +577,7 @@ export const EXPERIENCES: Experience[] = [
 		rating: 4.7,
 		reviewCount: 523,
 		languages: ["English", "Bahasa Indonesia", "Japanese", "French"],
-		freeCancelHours: 24,
+		freeCancelHours: null,
 		halfRefundHours: null,
 		pickup: JOGJA_PICKUP("15:00", "15:00", "14:15"),
 		meetingPoint: {
@@ -603,7 +603,10 @@ export const EXPERIENCES: Experience[] = [
 		difficultyNote: "Easy: about 2 km on flat paths, with optional temple steps.",
 		accessibility: ["Prambanan's paths are mostly flat and paved", "The ballet stage has ramp access to the front section", "Seats are stone benches with cushions"],
 		addOns: [{ id: "vip", name: "VIP seats", detail: "Front rows with backrests", price: 150000, per: "person" }],
-		faq: [{ question: "Which days does the ballet run?", answer: "The open-air Ramayana runs on Tuesdays, Thursdays and Saturdays, so the trip runs on those days only. Other days show as closed in the calendar." }],
+		faq: [
+			{ question: "Which days does the ballet run?", answer: "The open-air Ramayana runs on Tuesdays, Thursdays and Saturdays, so the trip runs on those days only. Other days show as closed in the calendar." },
+			{ question: "Why is there no free cancellation?", answer: "Ballet seats are bought from the theatre as soon as you book and the theatre doesn't refund them. If the show is cancelled for rain, you get a full refund or another date." },
+		],
 		images: ["prambanan", "warung-snacks"],
 		closedWeekdays: [0, 1, 3, 5],
 		reviews: [
@@ -1225,8 +1228,8 @@ export const EXPERIENCES: Experience[] = [
 		rating: 4.8,
 		reviewCount: 412,
 		languages: ["English", "Bahasa Indonesia", "Dutch", "Spanish"],
-		freeCancelHours: 72,
-		halfRefundHours: 24,
+		freeCancelHours: null,
+		halfRefundHours: null,
 		pickup: [
 			{ area: "Senaru", fee: 0, time: "06:00", hotels: ["Senaru Panorama Lodge", "Rinjani Gate Homestay"] },
 			{ area: "Senggigi", fee: 0, time: "04:30", hotels: ["Senggigi Pantai Hotel", "Batu Bolong Cottages"] },
@@ -1263,7 +1266,10 @@ export const EXPERIENCES: Experience[] = [
 			{ id: "porter", name: "Personal porter", detail: "Carries up to 12 kg of your own gear", price: 600000, per: "booking" },
 			{ id: "homestay", name: "Night before at base camp", detail: "Double room, dinner and breakfast", price: 350000, per: "booking" },
 		],
-		faq: [{ question: "When is Rinjani closed?", answer: "The national park closes the trails from January to March every year. Those months show as closed in our calendar, and treks restart in April." }],
+		faq: [
+			{ question: "When is Rinjani closed?", answer: "The national park closes the trails from January to March every year. Those months show as closed in our calendar, and treks restart in April." },
+			{ question: "Why is there no free cancellation?", answer: "Your national park permit is issued in your name and porters are booked and paid when you book, so neither can be refunded. If the park closes the trail, you get a full refund or a new date." },
+		],
 		images: ["rinjani-summit", "rinjani-crater", "rinjani-trail"],
 		closedMonths: [1, 2, 3],
 		reviews: [

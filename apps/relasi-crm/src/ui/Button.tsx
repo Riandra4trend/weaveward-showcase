@@ -11,7 +11,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
 	secondary: "border border-line bg-surface text-fg shadow-card hover:bg-hover hover:border-line-strong active:bg-sunken",
 	ghost: "text-muted hover:bg-hover hover:text-fg active:bg-sunken",
 	danger: "bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-800",
-	success: "bg-emerald-600 text-white hover:bg-emerald-700 active:bg-emerald-800",
+	success: "bg-emerald-700 text-white hover:bg-emerald-800 active:bg-emerald-900",
 };
 
 /* Dense on mouse, 44 px on touch screens. */

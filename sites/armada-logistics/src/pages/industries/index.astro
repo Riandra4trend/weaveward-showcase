@@ -1,0 +1,510 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode, type Crumb } from "@showcase/seo";
+import { Image } from "astro:assets";
+import CtaBand from "../../components/CtaBand.astro";
+import Icon from "../../components/Icon.astro";
+import PageHero from "../../components/PageHero.astro";
+import { INDUSTRIES } from "../../data/industries";
+import { photo } from "../../data/photos";
+import { service } from "../../data/services";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/industries/";
+const title = "Industries: freight plans by sector";
+const description =
+	"How Armada Logistics moves cargo for FMCG distributors, online sellers, mining and energy sites and construction projects across Indonesia.";
+const crumbs: Crumb[] = [
+	{ name: "Home", path: "/" },
+	{ name: "Industries", path },
+];
+const heroImage = photo(INDUSTRIES[0]?.photo ?? "wh-team");
+
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, image: heroImage.src, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		INDUSTRIES.map((item) => ({ name: item.name, path: `/industries/#${item.id}`, image: photo(item.photo).src })),
+		"Industries served by Armada Logistics",
+	),
+];
+
+const pad = (index: number) => String(index + 1).padStart(2, "0");
+const scenarioTitle = (text: string) => text.replace(/^Sample scenario:\s*(\w)/i, (_, first: string) => first.toUpperCase());
+const PHOTO_W = 760;
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={heroImage.src}>
+	<main id="main">
+		<PageHero
+			crumbs={crumbs}
+			kicker="Industries"
+			title="Freight planned around the cargo you actually move"
+			lede="Shelf stock, parcels, haul truck spares and steel all travel the same lanes, but each needs a different plan. Here is how we run them for four kinds of business."
+			code="IND-04"
+		>
+			<dl class="hero-stats" slot="aside">
+				{
+					INDUSTRIES.map((item, index) => (
+						<div class="hero-stat">
+							<dt>
+								<span class="mono">IND-{pad(index)}</span>
+								<Icon name={item.icon} size={20} />
+							</dt>
+							<dd>
+								<span class="hero-stat-name">{item.name}</span>
+								<span class="hero-stat-codes mono">{item.services.map((slug) => service(slug).code).join(" / ")}</span>
+							</dd>
+						</div>
+					))
+				}
+			</dl>
+		</PageHero>
+
+		<nav class="ind-nav" aria-label="Industries on this page">
+			<div class="wrap">
+				<ul role="list">
+					{
+						INDUSTRIES.map((item, index) => (
+							<li>
+								<a href={`#${item.id}`}>
+									<span class="mono">{pad(index)}</span>
+									{item.name}
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</nav>
+
+		{
+			INDUSTRIES.map((item, index) => {
+				const image = photo(item.photo);
+				return (
+					<section class:list={["section", "ind", { "section--white": index % 2 === 1, "ind--flip": index % 2 === 1 }]} id={item.id} aria-labelledby={`${item.id}-h`}>
+						<div class="wrap ind-grid">
+							<div class="ind-media" data-reveal>
+								<Image
+									src={image}
+									alt={item.photoAlt}
+									width={PHOTO_W}
+									height={Math.round((PHOTO_W * image.height) / image.width)}
+									sizes="(min-width: 1000px) 38vw, 100vw"
+									loading="lazy"
+								/>
+								<span class="ind-media-tag mono" aria-hidden="true">
+									IND-{pad(index)}
+								</span>
+							</div>
+
+							<div class="ind-main">
+								<div class="ind-head">
+									<p class="kicker">
+										{pad(index)} / Sector
+									</p>
+									<h2 id={`${item.id}-h`}>{item.name}</h2>
+									<p class="ind-tagline">{item.tagline}</p>
+									<p class="ind-body">{item.body}</p>
+								</div>
+
+								<h3 class="ind-sub">Challenges and how we handle them</h3>
+								<ol class="pairs">
+									{item.solutions.map((pair, pairIndex) => (
+										<li class="pair">
+											<span class="pair-n mono">{pad(pairIndex)}</span>
+											<p class="pair-challenge">
+												<span class="pair-label mono">Challenge</span>
+												{pair.challenge}
+											</p>
+											<span class="pair-arrow" aria-hidden="true">
+												<Icon name="arrow-right" size={18} />
+											</span>
+											<p class="pair-answer">
+												<span class="pair-label mono">Our answer</span>
+												{pair.answer}
+											</p>
+										</li>
+									))}
+								</ol>
+
+								<div class="ind-foot">
+									<div class="ind-services">
+										<h3 class="ind-sub">Services used</h3>
+										<ul role="list">
+											{item.services.map((slug) => {
+												const used = service(slug);
+												return (
+													<li>
+														<a href={href(`/services/${used.slug}/`)}>
+															<span class="svc-code mono">{used.code}</span>
+															<Icon name={used.icon} size={18} />
+															{used.name}
+														</a>
+													</li>
+												);
+											})}
+										</ul>
+									</div>
+
+									<div class="scenario">
+										<p class="chip chip--amber">Sample scenario</p>
+										<h3 id={`${item.id}-scenario`}>{scenarioTitle(item.example.title)}</h3>
+										<p class="scenario-body">{item.example.body}</p>
+										<dl class="scenario-figures">
+											{item.example.figures.map((figure) => (
+												<div>
+													<dt>{figure.label}</dt>
+													<dd class="mono">{figure.value}</dd>
+												</div>
+											))}
+										</dl>
+									</div>
+								</div>
+							</div>
+						</div>
+					</section>
+				);
+			})
+		}
+
+		<CtaBand title="Tell us what you move and where" body="Price a lane in the quote tool now, or send us your volumes and we will put together a freight plan for your sector." />
+	</main>
+</BaseLayout>
+
+<style>
+	/* Hero aside: sector index */
+	.hero-stats {
+		display: grid;
+		margin: 0;
+		border: 1px solid rgb(169 184 199 / 0.22);
+		border-radius: var(--r-md);
+		background: rgb(7 24 42 / 0.72);
+		overflow: hidden;
+	}
+	.hero-stat {
+		display: grid;
+		grid-template-columns: 5.5rem minmax(0, 1fr);
+		gap: var(--s-4);
+		align-items: center;
+		padding: var(--s-4) var(--s-5);
+	}
+	.hero-stat + .hero-stat {
+		border-top: 1px solid rgb(169 184 199 / 0.14);
+	}
+	.hero-stat dt {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		color: var(--orange-500);
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.06em;
+	}
+	.hero-stat dt :global(.icon) {
+		color: var(--steel-300);
+	}
+	.hero-stat dd {
+		display: grid;
+		gap: 0.1rem;
+		margin: 0;
+	}
+	.hero-stat-name {
+		color: var(--white);
+		font-weight: 650;
+		line-height: 1.3;
+	}
+	.hero-stat-codes {
+		font-size: var(--step--2);
+		color: var(--steel-300);
+		letter-spacing: 0.06em;
+	}
+
+	/* Anchor nav: sticky under the header, scrolls sideways on small screens */
+	.ind-nav {
+		position: sticky;
+		top: var(--header-h);
+		z-index: 20;
+		background: rgb(243 245 247 / 0.94);
+		backdrop-filter: blur(8px);
+		border-bottom: 1px solid var(--line-strong);
+	}
+	.ind-nav ul {
+		display: flex;
+		gap: var(--s-2);
+		margin: 0;
+		padding: var(--s-2) 0;
+		list-style: none;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.ind-nav ul::-webkit-scrollbar {
+		display: none;
+	}
+	.ind-nav li {
+		flex-shrink: 0;
+	}
+	.ind-nav a {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 2.75rem;
+		padding: 0 var(--s-4);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-sm);
+		background: var(--white);
+		color: var(--navy-900);
+		font-size: var(--step--1);
+		font-weight: 650;
+		text-decoration: none;
+		white-space: nowrap;
+		transition:
+			border-color var(--d-fast) var(--ease-out),
+			background-color var(--d-fast) var(--ease-out);
+	}
+	.ind-nav a:hover {
+		color: var(--navy-900);
+		border-color: var(--navy-900);
+	}
+	.ind-nav a .mono {
+		font-size: var(--step--2);
+		color: var(--orange-700);
+	}
+
+	/* Industry sections */
+	.ind {
+		scroll-margin-top: calc(var(--header-h) + 3.75rem);
+	}
+	.ind-grid {
+		display: grid;
+		gap: var(--s-6);
+	}
+	.ind-media {
+		position: relative;
+		aspect-ratio: 4 / 3;
+		border-radius: var(--r-lg);
+		overflow: hidden;
+		background: var(--steel-100);
+	}
+	.ind-media :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.ind-media-tag {
+		position: absolute;
+		left: var(--s-3);
+		bottom: var(--s-3);
+		padding: 0.2rem 0.5rem;
+		border-radius: var(--r-xs);
+		background: var(--navy-900);
+		color: var(--white);
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+	}
+	.ind-main {
+		display: grid;
+		gap: var(--s-5);
+		min-width: 0;
+	}
+	.ind-head {
+		display: grid;
+		gap: var(--s-3);
+	}
+	.ind-head .kicker {
+		text-transform: uppercase;
+	}
+	.ind-head h2 {
+		font-size: var(--step-4);
+		line-height: 1;
+	}
+	.ind-tagline {
+		font-size: var(--step-1);
+		font-weight: 600;
+		color: var(--navy-700);
+	}
+	.ind-body {
+		color: var(--text-2);
+		max-width: var(--measure);
+	}
+	.ind-sub {
+		font-family: var(--mono);
+		font-size: var(--step--2);
+		font-weight: 700;
+		font-stretch: 100%;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+
+	/* Challenge to answer pairs */
+	.pairs {
+		list-style: none;
+		margin: calc(var(--s-3) * -1) 0 0;
+		padding: 0;
+		border-top: 2px solid var(--navy-900);
+	}
+	.pair {
+		display: grid;
+		grid-template-columns: 2.25rem minmax(0, 1fr);
+		gap: var(--s-2) var(--s-3);
+		padding-block: var(--s-4);
+		border-bottom: 1px solid var(--line-strong);
+	}
+	.pair-n {
+		grid-row: span 2;
+		font-size: var(--step--2);
+		font-weight: 700;
+		color: var(--orange-700);
+		padding-top: 0.2rem;
+	}
+	.pair-label {
+		display: block;
+		font-size: var(--step--2);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--muted);
+		margin-bottom: 0.1rem;
+	}
+	.pair-challenge {
+		font-weight: 650;
+		color: var(--navy-900);
+	}
+	.pair-answer {
+		color: var(--text-2);
+	}
+	.pair-arrow {
+		display: none;
+	}
+	@media (min-width: 760px) {
+		.pair {
+			grid-template-columns: 2.25rem minmax(0, 1fr) 1.5rem minmax(0, 1.2fr);
+			align-items: start;
+		}
+		.pair-n {
+			grid-row: auto;
+		}
+		.pair-arrow {
+			display: block;
+			color: var(--orange-600);
+			padding-top: 1.35rem;
+		}
+	}
+
+	/* Services used and the sample scenario */
+	.ind-foot {
+		display: grid;
+		gap: var(--s-5);
+		align-items: start;
+	}
+	.ind-services {
+		display: grid;
+		gap: var(--s-3);
+	}
+	.ind-services ul {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.ind-services a {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 2.75rem;
+		padding: var(--s-2) var(--s-4);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-sm);
+		background: var(--white);
+		color: var(--navy-900);
+		font-weight: 650;
+		text-decoration: none;
+		transition: border-color var(--d-fast) var(--ease-out);
+	}
+	.ind-services a:hover {
+		color: var(--navy-900);
+		border-color: var(--navy-900);
+	}
+	.ind-services a :global(.icon) {
+		color: var(--navy-600);
+	}
+	.svc-code {
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		padding: 0.1rem 0.4rem;
+		border-radius: var(--r-xs);
+		background: var(--orange-500);
+		color: var(--navy-900);
+	}
+	.section--white .ind-services a {
+		background: var(--steel-50);
+	}
+	.scenario {
+		display: grid;
+		gap: var(--s-3);
+		justify-items: start;
+		padding: var(--s-5);
+		border-radius: var(--r-md);
+		background: var(--navy-900);
+		color: var(--steel-200);
+	}
+	.scenario h3 {
+		color: var(--white);
+	}
+	.scenario-body {
+		font-size: var(--step--1);
+		line-height: 1.55;
+		color: var(--steel-300);
+	}
+	.scenario-figures {
+		display: grid;
+		width: 100%;
+		margin: 0;
+		border-top: 1px solid rgb(169 184 199 / 0.22);
+	}
+	.scenario-figures > div {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--s-1) var(--s-4);
+		padding-block: var(--s-2);
+		border-bottom: 1px dashed rgb(169 184 199 / 0.22);
+	}
+	.scenario-figures dt {
+		font-size: var(--step--1);
+		color: var(--steel-300);
+	}
+	.scenario-figures dd {
+		margin: 0;
+		color: var(--orange-500);
+		font-weight: 700;
+		overflow-wrap: anywhere;
+	}
+
+	@media (min-width: 820px) {
+		.ind-foot {
+			grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+		}
+	}
+	@media (min-width: 1100px) {
+		.ind-grid {
+			grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.4fr);
+			gap: var(--s-8);
+			align-items: start;
+		}
+		.ind-media {
+			position: sticky;
+			top: calc(var(--header-h) + 5rem);
+			aspect-ratio: 4 / 5;
+		}
+		.ind--flip .ind-media {
+			order: 2;
+		}
+		.ind--flip .ind-grid {
+			grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.85fr);
+		}
+	}
+</style>

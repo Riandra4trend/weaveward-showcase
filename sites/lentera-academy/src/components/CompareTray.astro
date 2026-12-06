@@ -1,0 +1,160 @@
+---
+/** A floating tray listing the courses chosen for comparison; it links to /compare/ once two are picked. */
+import { href } from "@showcase/seo";
+import { COURSES } from "../data/courses";
+import Icon from "./Icon.astro";
+
+const titles = Object.fromEntries(COURSES.map((course) => [course.slug, course.title]));
+---
+
+<aside class="tray" aria-label="Compare courses" data-tray hidden>
+	<div class="tray__inner">
+		<span class="tray__icon"><Icon name="columns" size={20} /></span>
+		<div class="tray__text">
+			<p class="tray__title"><span data-tray-count>0</span> of 3 selected</p>
+			<p class="tray__names" data-tray-names></p>
+		</div>
+		<button class="tray__clear" type="button" data-tray-clear>Clear</button>
+		<a class="btn btn--sun btn--sm" href={href("/compare/")} data-tray-go>Compare</a>
+	</div>
+</aside>
+
+<script type="application/json" id="course-titles" set:html={JSON.stringify(titles)} />
+
+<script>
+	import { COMPARE_EVENT, readCompare, syncCompareButtons, toggleCompare, writeCompare } from "../lib/compare";
+	import { toast } from "../lib/ui";
+
+	const tray = document.querySelector<HTMLElement>("[data-tray]");
+	const titles = JSON.parse(document.getElementById("course-titles")?.textContent ?? "{}") as Record<string, string>;
+
+	const render = () => {
+		if (!tray) return;
+		const list = readCompare();
+		tray.hidden = list.length === 0;
+		document.body.classList.toggle("has-tray", list.length > 0);
+		tray.querySelector("[data-tray-count]")!.textContent = String(list.length);
+		tray.querySelector("[data-tray-names]")!.textContent = list.map((slug) => titles[slug] ?? slug).join(", ");
+		const go = tray.querySelector<HTMLAnchorElement>("[data-tray-go]")!;
+		go.setAttribute("aria-disabled", String(list.length < 2));
+		go.textContent = list.length < 2 ? "Pick one more" : "Compare now";
+		syncCompareButtons();
+	};
+
+	tray?.querySelector("[data-tray-go]")?.addEventListener("click", (event) => {
+		if (readCompare().length < 2) {
+			event.preventDefault();
+			toast("Choose at least two courses to compare.", { tone: "info" });
+		}
+	});
+	tray?.querySelector("[data-tray-clear]")?.addEventListener("click", () => {
+		writeCompare([]);
+		toast("Compare list cleared");
+	});
+
+	document.addEventListener("click", (event) => {
+		const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-compare-toggle]");
+		if (!button) return;
+		const slug = button.dataset.compareToggle ?? "";
+		const result = toggleCompare(slug);
+		const name = titles[slug] ?? "Course";
+		if (result === "full") toast("You can compare up to three courses. Remove one first.", { tone: "info" });
+		else toast(result === "added" ? `${name} added to compare` : `${name} removed from compare`);
+	});
+
+	window.addEventListener(COMPARE_EVENT, render);
+	window.addEventListener("storage", render);
+	render();
+</script>
+
+<style>
+	.tray {
+		position: fixed;
+		z-index: 40;
+		left: 50%;
+		bottom: calc(var(--s-4) + var(--bar-h, 0px));
+		width: min(36rem, calc(100% - 1.5rem));
+		transform: translateX(-50%);
+		animation: tray-in var(--dur-3) var(--ease-spring);
+	}
+
+	.tray[hidden] {
+		display: none;
+	}
+
+	@keyframes tray-in {
+		from {
+			opacity: 0;
+			transform: translate(-50%, 16px);
+		}
+	}
+
+	.tray__inner {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3);
+		border-radius: var(--r-pill);
+		background: var(--night);
+		color: var(--white);
+		box-shadow: var(--e-3);
+	}
+
+	.tray__icon {
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 50%;
+		background: rgb(255 255 255 / 0.1);
+		color: var(--sun);
+		flex: none;
+	}
+
+	.tray__text {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.tray__title {
+		font-weight: 600;
+		font-size: var(--step--1);
+	}
+
+	.tray__names {
+		font-size: var(--step--2);
+		color: var(--night-soft);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.tray__clear {
+		min-height: 2.75rem;
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: transparent;
+		color: var(--night-soft);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	.tray__clear:hover {
+		color: var(--white);
+		background: rgb(255 255 255 / 0.08);
+	}
+
+	.tray .btn[aria-disabled="true"] {
+		opacity: 1;
+		cursor: pointer;
+		--btn-bg: rgb(255 255 255 / 0.12);
+		--btn-fg: var(--white);
+	}
+
+	@media (max-width: 29.99rem) {
+		.tray__icon {
+			display: none;
+		}
+	}
+</style>

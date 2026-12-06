@@ -1,0 +1,476 @@
+---
+import { faqNode, formatRupiah, href, nodeId, webPageNode } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import { DELIVERY_RULES, FAQ } from "../data/content";
+import { POLICIES, SITE } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { AREAS, hourLabel, WINDOW_CAPACITY } from "../lib/delivery";
+import { photo } from "../lib/photos";
+
+const path = "/delivery/";
+const title = "Delivery areas, slots and fees";
+const description = `Same-day 2-hour delivery to Jakarta Selatan, Jakarta Barat, Tangerang Selatan, Depok and Bekasi. Fees from ${formatRupiah(9_000)}, free over ${formatRupiah(POLICIES.freeDeliveryFrom)}.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Delivery", path },
+];
+const deliveryFaq = FAQ.find((group) => group.key === "delivery")!.items.concat(FAQ.find((group) => group.key === "freshness")!.items.slice(0, 2));
+const jsonLd = [
+	webPageNode({ path, name: `${title} | Petik Fresh`, description, image: photo("rider").src, hasBreadcrumb: true, extra: { about: { "@id": nodeId("/", "organization") } } }),
+	...AREAS.map((area) => ({
+		"@type": "DeliveryChargeSpecification",
+		"@id": nodeId(path, `fee-${area.key}`),
+		name: `Delivery to ${area.name}`,
+		price: area.fee,
+		priceCurrency: "IDR",
+		eligibleRegion: { "@type": "AdministrativeArea", name: area.name },
+		eligibleTransactionVolume: { "@type": "PriceSpecification", maxPrice: POLICIES.freeDeliveryFrom - 1, priceCurrency: "IDR" },
+		appliesToDeliveryMethod: "https://schema.org/DeliveryModeOwnFleet",
+	})),
+	faqNode(path, deliveryFaq),
+];
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={jsonLd} image={photo("rider").src} imageAlt="A Petik rider holding a grocery box next to his scooter">
+	<main id="main">
+		<section class="d-hero">
+			<div class="wrap">
+				<Breadcrumbs crumbs={crumbs} />
+				<div class="d-hero-grid">
+					<div class="d-hero-copy">
+						<p class="eyebrow"><Icon name="scooter" size={18} />Delivered by our own riders</p>
+						<h1>Delivery areas, slots and fees</h1>
+						<p class="lede">
+							We pack every order at our dark store at {SITE.address.streetAddress}, {SITE.address.addressLocality}, and deliver it in a 2-hour window you choose, up to three days ahead. Minimum order {formatRupiah(POLICIES.minimumOrder)}; delivery is free over {formatRupiah(POLICIES.freeDeliveryFrom)}.
+						</p>
+						<div class="d-actions">
+							<button type="button" class="btn" data-area-open aria-haspopup="dialog"><Icon name="pin" size={18} />Check my district</button>
+							<a class="btn btn-ghost" href="#fees">See fees</a>
+						</div>
+					</div>
+					<div class="coverage">
+						<svg viewBox="0 0 420 320" role="img" aria-labelledby="map-title map-desc" class="coverage-map">
+							<title id="map-title">Petik Fresh delivery coverage map</title>
+							<desc id="map-desc">Schematic map of Jabodetabek with the Cilandak dark store in Jakarta Selatan and the five covered areas around it: Jakarta Barat to the north-west, Tangerang Selatan to the south-west, Depok to the south and Bekasi to the east.</desc>
+							<rect width="420" height="320" rx="28" fill="#EDF7F0"></rect>
+							<path d="M0 34c60 10 120-6 180 4s140 10 240-8V0H0Z" fill="#CFE6F2"></path>
+							<text x="24" y="24" font-size="12" font-weight="700" fill="#3c4a42">Java Sea</text>
+							<g font-size="13" font-weight="800" fill="#13201a" text-anchor="middle">
+								<path d="M70 60h110l20 70-50 30H60Z" fill="#D6EEDD" stroke="#fff" stroke-width="3"></path>
+								<text x="125" y="108">Jakarta Barat</text>
+								<path d="M200 130h110l10 90-70 10-50-40Z" fill="#1F8A4C" stroke="#fff" stroke-width="3"></path>
+								<text x="258" y="160" fill="#fff">Jakarta</text>
+								<text x="258" y="176" fill="#fff">Selatan</text>
+								<path d="M60 160h90l50 30 0 70-130 10Z" fill="#B3DFC0" stroke="#fff" stroke-width="3"></path>
+								<text x="128" y="218">Tangerang</text>
+								<text x="128" y="234">Selatan</text>
+								<path d="M200 190l50 40 70-10 10 70H200Z" fill="#B3DFC0" stroke="#fff" stroke-width="3"></path>
+								<text x="262" y="268">Depok</text>
+								<path d="M310 80h90v150h-80l-10-90Z" fill="#D6EEDD" stroke="#fff" stroke-width="3"></path>
+								<text x="358" y="160">Bekasi</text>
+								<path d="M200 60h110v70H200l-20-70Z" fill="#E5E0D7" stroke="#fff" stroke-width="3"></path>
+								<text x="252" y="92" fill="#59665f" font-weight="700" font-size="11">Central and</text>
+								<text x="252" y="106" fill="#59665f" font-weight="700" font-size="11">North Jakarta:</text>
+								<text x="252" y="120" fill="#59665f" font-weight="700" font-size="11">not covered</text>
+							</g>
+							<g transform="translate(258 202)">
+								<circle r="26" fill="#FFC83D" opacity=".35"><animate attributeName="r" values="14;30;14" dur="3s" repeatCount="indefinite"></animate></circle>
+								<circle r="12" fill="#FFC83D" stroke="#13201a" stroke-width="2"></circle>
+								<path d="M-4 0h8M0-4v8" stroke="#13201a" stroke-width="2" stroke-linecap="round"></path>
+							</g>
+							<g transform="translate(28 300)">
+								<circle r="7" fill="#FFC83D" stroke="#13201a" stroke-width="1.5"></circle>
+								<text x="14" y="4" font-size="12" font-weight="700" fill="#3c4a42">Petik dark store, Cilandak</text>
+							</g>
+						</svg>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="wrap section-tight" id="fees" aria-labelledby="fees-title">
+			<div class="section-head">
+				<div>
+					<h2 id="fees-title">Areas, windows and fees</h2>
+					<p>Fees apply below {formatRupiah(POLICIES.freeDeliveryFrom)}. Order cut-off is counted back from the start of your window.</p>
+				</div>
+			</div>
+			<div class="area-cards">
+				{
+					AREAS.map((area) => (
+						<article class="area-card">
+							<header>
+								<h3>{area.name}</h3>
+								<p class="fee">{formatRupiah(area.fee)}<span> delivery</span></p>
+							</header>
+							<dl>
+								<div><dt><Icon name="clock" size={16} />Windows</dt><dd>{hourLabel(area.windows[0]!)} to {hourLabel(area.windows[area.windows.length - 1]! + 2)}</dd></div>
+								<div><dt><Icon name="timer" size={16} />Order by</dt><dd>{area.leadHours} hours before</dd></div>
+								<div><dt><Icon name="scooter" size={16} />Drive</dt><dd>{area.drive}</dd></div>
+							</dl>
+							<ul class="districts" aria-label={`Districts in ${area.name}`}>
+								{area.districts.map((district) => (
+									<li class:list={{ "is-out": !district.covered }}>
+										<Icon name={district.covered ? "check" : "close"} size={14} />
+										{district.name}
+										{!district.covered && <span class="sr-only"> (not covered yet)</span>}
+									</li>
+								))}
+							</ul>
+						</article>
+					))
+				}
+			</div>
+		</section>
+
+		<section class="wrap section-tight rules-grid" aria-labelledby="rules-title">
+			<div class="rules">
+				<h2 id="rules-title">How slots work</h2>
+				<ul>
+					{DELIVERY_RULES.map((rule) => <li><Icon name="check" size={18} />{rule}</li>)}
+				</ul>
+				<div class="slot-demo" aria-hidden="true">
+					{["07:00", "09:00", "11:00", "13:00", "15:00", "17:00", "19:00"].map((time, index) => (
+						<span class:list={["slot-chip", { full: index === 4, few: index === 5, past: index < 2 }]}>
+							{time}
+						</span>
+					))}
+				</div>
+				<p class="unit">Each window takes {WINDOW_CAPACITY} orders. Full and past windows are greyed out at checkout.</p>
+			</div>
+			<div class="guarantee">
+				<div class="g-photo">
+					<Picture src={photo("unpacking")} alt="A woman unpacking fresh groceries from a paper bag in her kitchen" formats={["avif", "webp"]} widths={[400, 640, 900]} sizes="(min-width: 1024px) 560px, 92vw" loading="lazy" />
+				</div>
+				<div class="g-copy">
+					<p class="eyebrow"><Icon name="shield" size={18} />Freshness guarantee</p>
+					<h2>Damaged or not fresh? Refunded within 24 hours</h2>
+					<p>{POLICIES.freshness}</p>
+					<ol class="g-steps">
+						<li><span>1</span>Open Orders and choose the delivery</li>
+						<li><span>2</span>Send a photo on WhatsApp to {SITE.whatsapp}</li>
+						<li><span>3</span>Refund or Petik credit the same day</li>
+					</ol>
+				</div>
+			</div>
+		</section>
+
+		<section class="wrap section-tight" aria-labelledby="dfaq-title">
+			<div class="section-head">
+				<div>
+					<h2 id="dfaq-title">Delivery questions</h2>
+				</div>
+				<a class="link-arrow" href={href("/faq/")}>All FAQ<Icon name="arrowRight" size={18} /></a>
+			</div>
+			<div class="faq-list">
+				{
+					deliveryFaq.map((item) => (
+						<details>
+							<summary>
+								{item.question}
+								<Icon name="chevronDown" size={18} />
+							</summary>
+							<p>{item.answer}</p>
+						</details>
+					))
+				}
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.d-hero {
+		padding-block: var(--s-4) var(--s-10);
+		background: linear-gradient(180deg, var(--green-50), #fff);
+	}
+	.d-hero-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+		gap: var(--s-10);
+		align-items: center;
+		margin-top: var(--s-4);
+	}
+	.d-hero-copy {
+		display: grid;
+		gap: var(--s-4);
+	}
+	.lede {
+		max-width: 58ch;
+		color: var(--ink-2);
+		font-size: var(--step-1);
+	}
+	.d-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+	.coverage-map {
+		width: 100%;
+		height: auto;
+		filter: drop-shadow(0 20px 30px rgb(19 32 26 / 0.12));
+	}
+	.area-cards {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: var(--s-3);
+	}
+	.area-card {
+		display: grid;
+		align-content: start;
+		gap: var(--s-3);
+		padding: var(--s-5);
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+	}
+	.area-card header {
+		display: grid;
+		gap: 4px;
+		padding-bottom: var(--s-3);
+		border-bottom: 1px solid var(--line);
+	}
+	.fee {
+		font-size: var(--step-2);
+		font-weight: 900;
+		color: var(--green-700);
+	}
+	.fee span {
+		color: var(--ink-3);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+	.area-card dl {
+		display: grid;
+		gap: 6px;
+		margin: 0;
+		font-size: var(--step--1);
+	}
+	.area-card dl div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-2);
+	}
+	.area-card dt {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--ink-3);
+	}
+	.area-card dd {
+		margin: 0;
+		font-weight: 700;
+		text-align: right;
+	}
+	.districts {
+		display: grid;
+		gap: 4px;
+		margin: 0;
+		padding: var(--s-3) 0 0;
+		border-top: 1px solid var(--line);
+		list-style: none;
+		font-size: var(--step--1);
+	}
+	.districts li {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.districts :global(.icon) {
+		flex: none;
+		color: var(--green-600);
+	}
+	.districts .is-out {
+		color: var(--ink-3);
+		text-decoration: line-through;
+	}
+	.districts .is-out :global(.icon) {
+		color: var(--tomato-600);
+	}
+	.rules-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+		gap: var(--s-8);
+		align-items: start;
+	}
+	.rules {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-6);
+		border-radius: var(--r-lg);
+		background: var(--surface);
+	}
+	.rules h2 {
+		font-size: var(--step-2);
+	}
+	.rules ul {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.rules li {
+		display: flex;
+		gap: 10px;
+	}
+	.rules li :global(.icon) {
+		flex: none;
+		margin-top: 3px;
+		color: var(--green-600);
+	}
+	.slot-demo {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+	.slot-chip {
+		padding: 6px 10px;
+		border-radius: var(--r-sm);
+		background: #fff;
+		border: 1.5px solid var(--green-200);
+		font-weight: 700;
+		font-size: var(--step--1);
+		font-variant-numeric: tabular-nums;
+	}
+	.slot-chip.full,
+	.slot-chip.past {
+		border-style: dashed;
+		border-color: var(--line-strong);
+		color: var(--ink-3);
+		text-decoration: line-through;
+	}
+	.slot-chip.few {
+		border-color: var(--tomato-500);
+		color: var(--tomato-600);
+	}
+	.guarantee {
+		display: grid;
+		grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+		overflow: hidden;
+		border-radius: var(--r-lg);
+		background: var(--green-900);
+		color: rgb(255 255 255 / 0.86);
+	}
+	.g-photo :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.g-copy {
+		display: grid;
+		align-content: center;
+		gap: var(--s-3);
+		padding: var(--s-6);
+	}
+	.g-copy .eyebrow {
+		color: var(--sun-400);
+	}
+	.g-copy h2 {
+		color: #fff;
+		font-size: var(--step-2);
+	}
+	.g-steps {
+		display: grid;
+		gap: var(--s-2);
+		margin: var(--s-2) 0 0;
+		padding: 0;
+		list-style: none;
+		font-weight: 600;
+	}
+	.g-steps li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.g-steps span {
+		display: grid;
+		place-items: center;
+		width: 28px;
+		height: 28px;
+		flex: none;
+		border-radius: 50%;
+		background: var(--sun-400);
+		color: var(--ink);
+		font-weight: 900;
+		font-size: var(--step--1);
+	}
+	.faq-list {
+		display: grid;
+		border-top: 1px solid var(--line);
+	}
+	.faq-list details {
+		border-bottom: 1px solid var(--line);
+	}
+	.faq-list summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-4);
+		min-height: 60px;
+		padding-block: 10px;
+		font-weight: 700;
+		font-size: var(--step-1);
+		cursor: pointer;
+		list-style: none;
+	}
+	.faq-list summary::-webkit-details-marker {
+		display: none;
+	}
+	.faq-list summary :global(.icon) {
+		flex: none;
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.faq-list details[open] summary :global(.icon) {
+		transform: rotate(180deg);
+	}
+	.faq-list details p {
+		max-width: 75ch;
+		padding-bottom: var(--s-5);
+		color: var(--ink-2);
+	}
+	@media (max-width: 1180px) {
+		.area-cards {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.rules-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	@media (max-width: 900px) {
+		.d-hero-grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-6);
+		}
+		.coverage {
+			max-width: 520px;
+		}
+		.area-cards {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (max-width: 760px) {
+		.lede {
+			font-size: var(--step-0);
+		}
+		.area-cards {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.guarantee {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.g-photo {
+			aspect-ratio: 16 / 10;
+		}
+		.g-copy {
+			padding: var(--s-5);
+		}
+		.rules {
+			padding: var(--s-5);
+		}
+		.faq-list summary {
+			font-size: var(--step-0);
+		}
+	}
+</style>

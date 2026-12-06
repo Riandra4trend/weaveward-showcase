@@ -270,6 +270,9 @@ async function start(rootEl: HTMLElement, stageEl: HTMLElement): Promise<void> {
 
 	const renderShadows = contactShadows(renderer, scene);
 	renderShadows();
+	// Lights and furniture never move, so the sun's shadow map is drawn once, not every frame.
+	renderer.shadowMap.autoUpdate = false;
+	renderer.shadowMap.needsUpdate = true;
 
 	stageEl.append(renderer.domElement);
 
@@ -282,20 +285,23 @@ async function start(rootEl: HTMLElement, stageEl: HTMLElement): Promise<void> {
 	let height = 1;
 	let shift = 0;
 
+	const overlay = window.matchMedia("(min-width: 1024px)");
 	const resize = () => {
 		const rect = stageEl.getBoundingClientRect();
 		width = Math.max(1, Math.round(rect.width));
 		height = Math.max(1, Math.round(rect.height));
 		renderer.setSize(width, height, false);
 		camera.aspect = width / height;
-		const wide = width / height > 1.25;
+		// Laptop: the copy overlays the left of the stage, so the room is framed into the right two thirds.
+		const wide = overlay.matches && width / height > 1.25;
 		const vertical = THREE.MathUtils.degToRad(camera.fov);
 		const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * camera.aspect);
-		const sceneWidth = wide ? 4.4 : 3.3;
+		const sceneWidth = wide ? 4.4 : 4.1;
 		const usable = wide ? 0.66 : 1;
 		const fitWidth = sceneWidth / 2 / Math.tan((horizontal * usable) / 2);
-		const fitHeight = 2.2 / 2 / Math.tan(vertical / 2);
+		const fitHeight = (wide ? 2.2 : 1.9) / 2 / Math.tan(vertical / 2);
 		base.radius = Math.max(fitWidth, fitHeight) * 1.02;
+		target.set(wide ? 0.05 : 0.02, wide ? 0.62 : 0.86, -0.35);
 		shift = wide ? -width * 0.17 : 0;
 		if (shift) camera.setViewOffset(width, height, shift, 0, width, height);
 		else camera.clearViewOffset();
@@ -308,14 +314,36 @@ async function start(rootEl: HTMLElement, stageEl: HTMLElement): Promise<void> {
 		if (!running) frame(performance.now());
 	}).observe(stageEl);
 
+	/* On slow GPUs the scene stops drifting and only redraws when something changes. */
+	let lowPower = false;
+	let pending = false;
+	const requestFrame = () => {
+		if (running || pending) return;
+		pending = true;
+		requestAnimationFrame((now) => {
+			pending = false;
+			frame(now);
+		});
+	};
+
 	stageEl.addEventListener("pointermove", (event) => {
 		const rect = stageEl.getBoundingClientRect();
 		pointer.tx = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
 		pointer.ty = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
+		if (lowPower) {
+			pointer.x = pointer.tx;
+			pointer.y = pointer.ty;
+			requestFrame();
+		}
 	});
 	stageEl.addEventListener("pointerleave", () => {
 		pointer.tx = 0;
 		pointer.ty = 0;
+		if (lowPower) {
+			pointer.x = 0;
+			pointer.y = 0;
+			requestFrame();
+		}
 	});
 
 	const projected = new THREE.Vector3();
@@ -338,9 +366,10 @@ async function start(rootEl: HTMLElement, stageEl: HTMLElement): Promise<void> {
 		const t = (now - started) / 1000;
 		pointer.x += (pointer.tx - pointer.x) * 0.05;
 		pointer.y += (pointer.ty - pointer.y) * 0.05;
-		const drift = reduceMotion ? 0 : 1;
-		const azimuth = live.azimuth + drift * (Math.sin(t * 0.13) * 0.05 + pointer.x * 0.07);
-		const polar = live.polar + drift * (Math.sin(t * 0.09) * 0.015 + pointer.y * 0.03);
+		const drift = reduceMotion || lowPower ? 0 : 1;
+		const sway = reduceMotion ? 0 : 1;
+		const azimuth = live.azimuth + drift * Math.sin(t * 0.13) * 0.05 + sway * pointer.x * 0.07;
+		const polar = live.polar + drift * Math.sin(t * 0.09) * 0.015 + sway * pointer.y * 0.03;
 		const radius = live.radius;
 		camera.position.set(
 			target.x + radius * Math.sin(polar) * Math.sin(azimuth),
@@ -352,14 +381,31 @@ async function start(rootEl: HTMLElement, stageEl: HTMLElement): Promise<void> {
 		placeHotspots();
 	};
 
+	const deltas: number[] = [];
+	let last = 0;
 	const loop = (now: number) => {
 		if (!running) return;
 		frame(now);
+		if (last) deltas.push(now - last);
+		last = now;
+		if (deltas.length === 20) {
+			const sorted = [...deltas].sort((a, b) => a - b);
+			if ((sorted[10] ?? 0) > 40) {
+				lowPower = true;
+				running = false;
+				renderer.setPixelRatio(1);
+				resize();
+				// Let the dolly-in finish on demand, then stay still until the pointer moves.
+				gsap.to(live, { radius: base.radius, duration: 0.6, ease: "power2.out", onUpdate: requestFrame, overwrite: true });
+				return;
+			}
+		}
 		requestAnimationFrame(loop);
 	};
 	const play = () => {
-		if (running || reduceMotion || !visible || document.hidden) return;
+		if (running || reduceMotion || lowPower || !visible || document.hidden) return;
 		running = true;
+		last = 0;
 		requestAnimationFrame(loop);
 	};
 	const pause = () => {

@@ -1,0 +1,766 @@
+---
+import { Picture } from "astro:assets";
+import { formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import FloorPlan from "../components/FloorPlan.astro";
+import Icon from "../components/Icon.astro";
+import { LEGAL } from "../data/site";
+import { priceFrom, priceTo, typeCount, UNIT_TYPES, UNITS, VIEWS, viewsLabel, type ViewKey } from "../data/units";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { photo } from "../lib/photos";
+import { apartmentNode, residenceNode } from "../lib/schema";
+
+const path = "/residences/";
+const title = "Residences and Floor Plans";
+const description =
+	"Five residence types from a 45 m2 one bedroom to a 236 m2 penthouse, with drawn floor plans, room sizes, views and prices from Rp 1,42 miliar. Compare up to three.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Residences", path },
+];
+
+const viewsFor = (code: string): ViewKey[] => [...new Set(UNITS.filter((unit) => unit.type === code).flatMap((unit) => unit.views))];
+const types = UNIT_TYPES.map((type) => {
+	const units = UNITS.filter((unit) => unit.type === type.code);
+	return {
+		type,
+		from: priceFrom(type.code),
+		to: priceTo(type.code),
+		count: typeCount(type.code),
+		available: units.filter((unit) => unit.status === "available").length,
+		views: viewsFor(type.code),
+		perM2: Math.round(priceFrom(type.code) / type.size),
+	};
+});
+
+const compareData = types.map(({ type, from, available, views, perM2, count }) => ({
+	code: type.code,
+	name: type.name,
+	label: type.label,
+	slug: type.slug,
+	rows: {
+		Size: `${type.size} m²`,
+		"Internal area": `${type.internal} m²`,
+		"Balcony or terrace": `${type.balcony} m²`,
+		Bedrooms: String(type.bedrooms),
+		Bathrooms: String(type.bathrooms),
+		"Ceiling height": `${type.ceiling.toFixed(1)} m`,
+		Frontage: `${type.width.toFixed(1)} m`,
+		Views: viewsLabel(views),
+		Levels: type.floorsLabel,
+		"Price from": formatRupiah(from),
+		"Price per m² from": formatRupiah(perM2),
+		Available: `${available} of ${count}`,
+	},
+}));
+
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+	itemListNode(
+		path,
+		UNIT_TYPES.map((type) => ({ name: `${type.name} ${type.label}`, path: `${path}#${type.slug}`, image: photo(type.photo).src })),
+		"Arunika Residences unit types",
+	),
+	residenceNode(),
+	...UNIT_TYPES.map((type) => apartmentNode(type, photo(type.photo))),
+];
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={jsonLd}>
+	<main id="main">
+		<header class="page-head">
+			<div class="container page-head-grid">
+				<div>
+					<Breadcrumbs crumbs={crumbs} />
+					<h1>Five plans, drawn to the centimetre</h1>
+					<p class="lede">
+						One, two and three bedroom residences from 45 to 118 m² on levels 5 to 24, and four 236 m² penthouses on levels 25 and 26. Every price includes PPN; areas are semi-gross, including the balcony.
+					</p>
+				</div>
+				<dl class="facts">
+					<div><dt>Types</dt><dd>5</dd></div>
+					<div><dt>Sizes</dt><dd class="num">45 to 236 m²</dd></div>
+					<div><dt>From</dt><dd class="num">Rp {(Math.min(...types.map((entry) => entry.from)) / 1e9).toLocaleString("id-ID", { maximumFractionDigits: 2 })} miliar</dd></div>
+					<div><dt>Ceilings</dt><dd class="num">3.0 to 3.6 m</dd></div>
+				</dl>
+			</div>
+		</header>
+
+		<nav class="type-tabs" aria-label="Residence types">
+			<div class="container">
+				<ul>
+					{
+						types.map(({ type }) => (
+							<li>
+								<a href={`#${type.slug}`}>
+									<span class="num">{type.size} m²</span> {type.name}
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</nav>
+
+		{
+			types.map(({ type, from, to, count, available, views, perM2 }, index) => (
+				<section class:list={["type-section", index % 2 === 1 && "is-alt"]} id={type.slug} aria-labelledby={`${type.slug}-title`}>
+					<div class="container type-grid">
+						<div class="type-plan-col">
+							<div class="plan-sheet">
+								<p class="plan-sheet-head">
+									<span class="label">Plan {type.code}</span>
+									<span class="label">Scale indicative</span>
+								</p>
+								<div class:list={["plan-scroll", type.width * 40 >= 360 && "is-wide"]}>
+									<FloorPlan type={type} />
+								</div>
+								{type.width * 40 >= 360 && <p class="plan-hint">Swipe sideways to see the whole plan</p>}
+							</div>
+						</div>
+						<div class="type-info">
+							<p class="eyebrow">{type.label}</p>
+							<h2 id={`${type.slug}-title`}>{type.name}</h2>
+							<p class="type-summary">{type.summary}</p>
+							<dl class="spec">
+								<div>
+									<dt>Size</dt>
+									<dd class="num">{type.size} m²</dd>
+								</div>
+								<div>
+									<dt>Bedrooms</dt>
+									<dd class="num">{type.bedrooms}</dd>
+								</div>
+								<div>
+									<dt>Bathrooms</dt>
+									<dd class="num">{type.bathrooms}</dd>
+								</div>
+								<div class="spec-price">
+									<dt>Price from, PPN included</dt>
+									<dd class="num">{formatRupiah(from)}</dd>
+								</div>
+							</dl>
+							<ul class="type-lines">
+								<li>
+									<Icon name="plan" size={18} />
+									<span>
+										Internal {type.internal} m² plus {type.balcony} m² {type.code === "PH" ? "terrace" : "balcony"}, ceilings {type.ceiling.toFixed(1)} m
+									</span>
+								</li>
+								<li>
+									<Icon name="view" size={18} />
+									<span>Views: {viewsLabel(views)}</span>
+								</li>
+								<li>
+									<Icon name="layers" size={18} />
+									<span>
+										{type.floorsLabel}, {count} homes, <strong>{available} available</strong>
+									</span>
+								</li>
+								<li>
+									<Icon name="ruler" size={18} />
+									<span class="num">
+										{formatRupiah(from)} to {formatRupiah(to)}, from {formatRupiah(perM2)} per m²
+									</span>
+								</li>
+							</ul>
+							<ul class="features">{type.features.map((feature) => <li>{feature}</li>)}</ul>
+							<div class="type-actions">
+								<a class="btn" href={href(`/availability/?type=${type.code}`)}>
+									See available units
+									<Icon name="arrowRight" size={18} />
+								</a>
+								<button class="btn btn-ghost compare-toggle" type="button" aria-pressed="false" data-compare={type.code}>
+									<Icon name="compare" size={18} />
+									<span data-compare-label>Add to compare</span>
+								</button>
+								<a class="text-link" href={href(`/calculator/?price=${from}`)}>
+									Simulate a KPR <Icon name="arrowRight" size={16} />
+								</a>
+							</div>
+						</div>
+						<figure class="type-photo media media-zoom">
+							<Picture src={photo(type.photo)} alt={type.photoAlt} widths={[480, 720, 960, 1280]} sizes="(max-width: 899px) 100vw, 50vw" formats={["avif", "webp"]} />
+							<figcaption>Mood photograph; finishes as listed in the PPJB specification.</figcaption>
+						</figure>
+					</div>
+				</section>
+			))
+		}
+
+		<section class="section views-note" aria-labelledby="views-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Views</p>
+						<h2 id="views-title">What each side of the tower looks at</h2>
+					</div>
+					<p>{LEGAL.priceNote}</p>
+				</div>
+				<ul class="view-grid">
+					{
+						(Object.keys(VIEWS) as ViewKey[]).map((key) => (
+							<li>
+								<h3>{VIEWS[key].label}</h3>
+								<p>{VIEWS[key].note}.</p>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+	</main>
+
+	<div class="compare-tray" data-compare-tray hidden>
+		<div class="container compare-tray-inner">
+			<p><strong data-compare-count>0</strong> of 3 selected <span class="muted" data-compare-names></span></p>
+			<div class="compare-tray-actions">
+				<button class="btn btn-ghost btn-sm" type="button" data-compare-clear>Clear</button>
+				<button class="btn btn-brass btn-sm" type="button" data-compare-open>Compare</button>
+			</div>
+		</div>
+	</div>
+
+	<dialog class="compare-dialog" aria-labelledby="compare-title" data-compare-dialog>
+		<div class="compare-head">
+			<h2 id="compare-title">Compare residences</h2>
+			<button class="icon-btn" type="button" aria-label="Close comparison" data-compare-close><Icon name="close" size={22} /></button>
+		</div>
+		<div class="compare-body" data-compare-body></div>
+		<div class="compare-plans" hidden>
+			{
+				UNIT_TYPES.map((type) => (
+					<div data-plan-template={type.code}>
+						<FloorPlan type={type} thumb />
+					</div>
+				))
+			}
+		</div>
+	</dialog>
+</BaseLayout>
+
+<script type="application/json" id="compare-data" set:html={JSON.stringify(compareData)} />
+
+<script>
+	import { href } from "@showcase/seo";
+	import { showToast } from "../scripts/toast";
+
+	interface CompareType {
+		code: string;
+		name: string;
+		label: string;
+		slug: string;
+		rows: Record<string, string>;
+	}
+	const data: CompareType[] = JSON.parse(document.getElementById("compare-data")?.textContent ?? "[]");
+	const KEY = "arunika-compare-v1";
+	const MAX = 3;
+	const tray = document.querySelector<HTMLElement>("[data-compare-tray]")!;
+	const dialog = document.querySelector<HTMLDialogElement>("[data-compare-dialog]")!;
+	const body = dialog.querySelector<HTMLElement>("[data-compare-body]")!;
+	const buttons = document.querySelectorAll<HTMLButtonElement>("[data-compare]");
+	let selected: string[] = [];
+	try {
+		selected = (JSON.parse(localStorage.getItem(KEY) ?? "[]") as string[]).filter((code) => data.some((type) => type.code === code)).slice(0, MAX);
+	} catch {
+		selected = [];
+	}
+
+	const render = () => {
+		localStorage.setItem(KEY, JSON.stringify(selected));
+		buttons.forEach((button) => {
+			const on = selected.includes(button.dataset.compare!);
+			button.setAttribute("aria-pressed", String(on));
+			button.querySelector("[data-compare-label]")!.textContent = on ? "In compare" : "Add to compare";
+		});
+		tray.hidden = selected.length === 0;
+		document.body.classList.toggle("has-tray", selected.length > 0);
+		tray.querySelector("[data-compare-count]")!.textContent = String(selected.length);
+		tray.querySelector("[data-compare-names]")!.textContent = selected.length
+			? `: ${selected.map((code) => data.find((type) => type.code === code)!.name).join(", ")}`
+			: "";
+		const open = tray.querySelector<HTMLButtonElement>("[data-compare-open]")!;
+		open.disabled = selected.length < 2;
+		open.textContent = selected.length < 2 ? "Pick one more" : `Compare ${selected.length}`;
+	};
+
+	buttons.forEach((button) =>
+		button.addEventListener("click", () => {
+			const code = button.dataset.compare!;
+			if (selected.includes(code)) {
+				selected = selected.filter((item) => item !== code);
+			} else if (selected.length >= MAX) {
+				showToast({ title: "Compare up to three residences", body: "Remove one from the tray to add another.", tone: "error" });
+				return;
+			} else {
+				selected = [...selected, code];
+				const type = data.find((item) => item.code === code)!;
+				showToast({ title: `${type.name} added to compare`, body: selected.length < 2 ? "Add one more to compare side by side." : `${selected.length} of 3 selected.` });
+			}
+			render();
+		}),
+	);
+
+	tray.querySelector("[data-compare-clear]")?.addEventListener("click", () => {
+		selected = [];
+		render();
+	});
+
+	const buildTable = () => {
+		const chosen = selected.map((code) => data.find((type) => type.code === code)!);
+		const rows = Object.keys(chosen[0].rows);
+		const head = chosen
+			.map((type) => {
+				const plan = document.querySelector(`[data-plan-template="${type.code}"]`)?.innerHTML ?? "";
+				return `<th scope="col"><div class="cmp-plan">${plan}</div><span class="cmp-label">${type.label}</span><span class="cmp-name">${type.name}</span><button class="cmp-remove" type="button" data-remove="${type.code}">Remove</button></th>`;
+			})
+			.join("");
+		const bodyRows = rows
+			.map((row) => `<tr><th scope="row">${row}</th>${chosen.map((type) => `<td>${type.rows[row]}</td>`).join("")}</tr>`)
+			.join("");
+		const links = chosen.map((type) => `<td><a class="btn btn-sm" href="${href(`/availability/?type=${type.code}`)}">Find units</a></td>`).join("");
+		body.innerHTML = `<table class="cmp-table"><caption class="sr-only">Comparison of ${chosen.map((type) => type.name).join(", ")}</caption><thead><tr><td></td>${head}</tr></thead><tbody>${bodyRows}<tr><td></td>${links}</tr></tbody></table>`;
+		body.querySelectorAll<HTMLButtonElement>("[data-remove]").forEach((button) =>
+			button.addEventListener("click", () => {
+				selected = selected.filter((code) => code !== button.dataset.remove);
+				render();
+				if (selected.length < 2) dialog.close();
+				else buildTable();
+			}),
+		);
+	};
+
+	tray.querySelector("[data-compare-open]")?.addEventListener("click", () => {
+		if (selected.length < 2) return;
+		buildTable();
+		dialog.showModal();
+		document.body.classList.add("has-modal");
+	});
+	dialog.querySelector("[data-compare-close]")?.addEventListener("click", () => dialog.close());
+	dialog.addEventListener("click", (event) => {
+		if (event.target === dialog) dialog.close();
+	});
+	dialog.addEventListener("close", () => {
+		document.body.classList.remove("has-modal");
+		tray.querySelector<HTMLButtonElement>("[data-compare-open]")?.focus();
+	});
+
+	render();
+</script>
+
+<style>
+	.type-tabs {
+		position: sticky;
+		top: var(--header-h);
+		z-index: 20;
+		background: rgb(234 228 218 / 0.94);
+		backdrop-filter: blur(10px);
+		border-bottom: 1px solid var(--line);
+	}
+	.type-tabs ul {
+		display: flex;
+		gap: var(--space-5);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.type-tabs a {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		min-height: 52px;
+		white-space: nowrap;
+		font-weight: 600;
+		font-size: var(--step--1);
+		text-decoration: none;
+		color: var(--night);
+		border-bottom: 1px solid transparent;
+		transition: border-color var(--dur-3) var(--ease-soft);
+	}
+	.type-tabs a .num {
+		color: var(--brass-ink);
+		font-weight: 500;
+	}
+	.type-tabs a:hover {
+		border-bottom-color: var(--night);
+	}
+	.type-section {
+		padding-block: var(--section);
+		scroll-margin-top: calc(var(--header-h) + 52px);
+		border-bottom: 1px solid var(--line);
+	}
+	.type-section.is-alt {
+		background: var(--paper);
+	}
+	.type-grid {
+		display: grid;
+		gap: var(--space-7);
+		grid-template-areas: "info" "plan" "photo";
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.type-grid > * {
+		min-width: 0;
+	}
+	@media (min-width: 744px) and (max-width: 1099px) {
+		.type-grid {
+			grid-template-areas: "info info" "plan photo";
+			grid-template-columns: 1.3fr 1fr;
+			align-items: start;
+		}
+	}
+	@media (min-width: 1100px) {
+		.type-grid {
+			grid-template-areas: "plan info" "plan photo";
+			grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+			column-gap: var(--space-9);
+			row-gap: var(--space-6);
+		}
+		.is-alt .type-grid {
+			grid-template-areas: "info plan" "photo plan";
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+		}
+	}
+	.type-plan-col {
+		grid-area: plan;
+	}
+	.plan-sheet {
+		position: sticky;
+		top: calc(var(--header-h) + 80px);
+		padding: var(--space-5);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+	@media (max-width: 743px) {
+		.plan-scroll.is-wide {
+			overflow-x: auto;
+			margin-inline: calc(var(--space-5) * -1);
+			padding-inline: var(--space-5);
+			scrollbar-width: thin;
+		}
+		.plan-scroll.is-wide :global(svg) {
+			width: 640px;
+			max-width: none;
+		}
+	}
+	.plan-hint {
+		display: none;
+		margin-top: var(--space-3);
+		font-size: var(--step--2);
+		color: var(--slate);
+	}
+	@media (max-width: 743px) {
+		.plan-hint {
+			display: block;
+		}
+	}
+	.plan-sheet-head {
+		display: flex;
+		justify-content: space-between;
+		margin-bottom: var(--space-4);
+		padding-bottom: var(--space-3);
+		border-bottom: 1px solid var(--line);
+	}
+	.type-info {
+		grid-area: info;
+	}
+	.type-info h2 {
+		font-size: var(--step-5);
+	}
+	.type-summary {
+		margin-top: var(--space-4);
+		font-size: var(--step-1);
+		max-width: 50ch;
+	}
+	.spec {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		margin: var(--space-6) 0 0;
+		border-top: 1px solid var(--night);
+	}
+	.spec > .spec-price {
+		grid-column: 1 / -1;
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-4);
+	}
+	.spec > .spec-price dd {
+		font-size: var(--step-3);
+		color: var(--brass-ink);
+	}
+	.spec > div {
+		padding: var(--space-4) var(--space-3) var(--space-4) 0;
+		border-bottom: 1px solid var(--line);
+	}
+	.spec dt {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--slate);
+	}
+	.spec dd {
+		margin: var(--space-1) 0 0;
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1.1;
+	}
+	.type-lines {
+		display: grid;
+		gap: var(--space-3);
+		list-style: none;
+		margin: var(--space-5) 0 0;
+		padding: 0;
+	}
+	.type-lines li {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--space-3);
+	}
+	.type-lines :global(svg) {
+		flex: none;
+		margin-top: 3px;
+		color: var(--brass-ink);
+	}
+	.features {
+		display: grid;
+		gap: var(--space-2);
+		margin: var(--space-5) 0 0;
+		padding: var(--space-5) 0 0;
+		border-top: 1px solid var(--line);
+		list-style: none;
+		color: var(--slate);
+	}
+	.features li {
+		position: relative;
+		padding-left: var(--space-5);
+	}
+	.features li::before {
+		content: "";
+		position: absolute;
+		left: 0;
+		top: 0.75em;
+		width: 12px;
+		height: 1px;
+		background: var(--brass-ink);
+	}
+	.type-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3) var(--space-4);
+		margin-top: var(--space-6);
+	}
+	.compare-toggle[aria-pressed="true"] {
+		--btn-bg: var(--brass-soft);
+		--btn-border: var(--brass-ink);
+		--btn-fg: var(--night);
+	}
+	.type-photo {
+		grid-area: photo;
+		margin: 0;
+		aspect-ratio: 3 / 2;
+	}
+	.type-photo figcaption {
+		position: absolute;
+		left: 0;
+		bottom: 0;
+		padding: var(--space-2) var(--space-3);
+		background: rgb(14 26 43 / 0.72);
+		color: var(--on-night);
+		font-size: var(--step--2);
+	}
+
+	.view-grid {
+		display: grid;
+		gap: var(--space-5);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	@media (min-width: 744px) {
+		.view-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1100px) {
+		.view-grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+	.view-grid li {
+		display: grid;
+		gap: var(--space-3);
+		align-content: start;
+		padding-top: var(--space-4);
+		border-top: 1px solid var(--night);
+	}
+	.view-grid p {
+		color: var(--slate);
+	}
+
+	.compare-tray {
+		position: fixed;
+		inset: auto 0 0 0;
+		z-index: 40;
+		background: var(--night);
+		color: var(--on-night);
+		border-top: 1px solid var(--brass);
+		animation: tray-in 400ms var(--ease-out);
+	}
+	.compare-tray[hidden] {
+		display: none;
+	}
+	.compare-tray-inner {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-4);
+		min-height: 72px;
+		padding-block: var(--space-3);
+	}
+	.compare-tray .muted {
+		color: var(--mist);
+	}
+	.compare-tray-actions {
+		display: flex;
+		gap: var(--space-2);
+	}
+	.compare-tray .btn-ghost {
+		--btn-fg: var(--on-night);
+		--btn-border: rgb(245 241 234 / 0.4);
+	}
+	.compare-tray .btn-ghost:hover {
+		--btn-bg: rgb(245 241 234 / 0.08);
+	}
+	.compare-tray :focus-visible {
+		outline-color: var(--brass-light);
+	}
+	@media (max-width: 899px) {
+		.compare-tray {
+			bottom: calc(64px + env(safe-area-inset-bottom));
+		}
+		[data-compare-names] {
+			display: none;
+		}
+	}
+	:global(body.has-tray) {
+		--toast-lift: 72px;
+	}
+	@keyframes tray-in {
+		from {
+			transform: translateY(100%);
+		}
+	}
+
+	.compare-dialog {
+		width: min(1080px, calc(100% - 2rem));
+		max-height: calc(100dvh - 2rem);
+		padding: 0;
+		border: 0;
+		background: var(--paper);
+		color: var(--night);
+		box-shadow: var(--shadow-3);
+		opacity: 0;
+		transform: translateY(16px);
+		transition:
+			opacity var(--dur-3) var(--ease-out),
+			transform var(--dur-3) var(--ease-out),
+			overlay var(--dur-3) allow-discrete,
+			display var(--dur-3) allow-discrete;
+	}
+	.compare-dialog[open] {
+		opacity: 1;
+		transform: none;
+	}
+	@starting-style {
+		.compare-dialog[open] {
+			opacity: 0;
+			transform: translateY(16px);
+		}
+	}
+	.compare-dialog::backdrop {
+		background: rgb(14 26 43 / 0.6);
+	}
+	@media (max-width: 700px) {
+		.compare-dialog {
+			width: 100%;
+			max-width: 100%;
+			height: 100dvh;
+			max-height: 100dvh;
+			margin: 0;
+		}
+	}
+	.compare-head {
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: var(--space-4) var(--space-5);
+		background: var(--paper);
+		border-bottom: 1px solid var(--line);
+	}
+	.compare-head h2 {
+		font-size: var(--step-3);
+	}
+	.compare-body {
+		padding: var(--space-4) var(--space-5) var(--space-6);
+		overflow-x: auto;
+	}
+	.compare-body :global(.cmp-table) {
+		width: 100%;
+		min-width: 560px;
+		border-collapse: collapse;
+		font-size: var(--step--1);
+	}
+	.compare-body :global(th),
+	.compare-body :global(td) {
+		padding: var(--space-3);
+		text-align: left;
+		vertical-align: top;
+		border-bottom: 1px solid var(--line);
+	}
+	.compare-body :global(tbody th) {
+		width: 20%;
+		font-weight: 600;
+		color: var(--slate);
+	}
+	.compare-body :global(thead th) {
+		border-bottom: 1px solid var(--night);
+	}
+	.compare-body :global(.cmp-plan) {
+		max-width: 180px;
+		padding: var(--space-2);
+		background: var(--white);
+		border: 1px solid var(--line);
+		margin-bottom: var(--space-3);
+	}
+	.compare-body :global(.cmp-label) {
+		display: block;
+		font-size: var(--step--2);
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--slate);
+	}
+	.compare-body :global(.cmp-name) {
+		display: block;
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-weight: 500;
+	}
+	.compare-body :global(.cmp-remove) {
+		min-height: 44px;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--brass-ink);
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+</style>

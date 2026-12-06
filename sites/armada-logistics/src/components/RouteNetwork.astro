@@ -1,0 +1,263 @@
+---
+/**
+ * Hub-to-hub network drawn over the dot map: sea lanes with a slow flowing
+ * dash, air arcs out of Jakarta and Surabaya, vessels moving along a few
+ * lanes and a pulsing marker per hub. Motion stops under reduced motion.
+ */
+import { HUBS } from "../data/hubs";
+import { project } from "../data/map-dots";
+import type { HubCode } from "../data/types";
+import { arcPath, DIRECT_SEA_LANES, hubLonLat, seaRoute, smoothPath } from "../lib/routes";
+import ArchipelagoMap from "./ArchipelagoMap.astro";
+
+interface Props {
+	label: string;
+	/** Draw the air arcs as well as the sea lanes. */
+	air?: boolean;
+	/** Moving vessel markers. */
+	vessels?: boolean;
+	/** Make every hub a focusable button that selects it (the network page). */
+	interactive?: boolean;
+	class?: string;
+}
+
+const { label, air = true, vessels = true, interactive = false, class: className } = Astro.props;
+
+const lanes = DIRECT_SEA_LANES.map(([a, b]) => ({ id: `${a}-${b}`, a, b, d: smoothPath(seaRoute(a, b)) }));
+const airArcs: { id: string; d: string }[] = air
+	? (
+			[
+				["JKT", "MDN"],
+				["JKT", "BPN"],
+				["JKT", "DJJ"],
+				["SUB", "MKS"],
+			] as [HubCode, HubCode][]
+		).map(([a, b]) => ({ id: `${a}-${b}`, d: arcPath(hubLonLat(a), hubLonLat(b), 0.16) }))
+	: [];
+const vesselLanes = vessels ? ["JKT-SUB", "SUB-MKS", "JKT-MDN", "MKS-DJJ", "SUB-BPN"] : [];
+
+/** Label placement per hub, in map units relative to the marker. */
+const LABEL: Record<HubCode, { dx: number; dy: number; anchor: "start" | "end" | "middle" }> = {
+	JKT: { dx: -14, dy: 30, anchor: "end" },
+	SUB: { dx: 0, dy: 38, anchor: "middle" },
+	MKS: { dx: 16, dy: 26, anchor: "start" },
+	MDN: { dx: 16, dy: -12, anchor: "start" },
+	BPN: { dx: -16, dy: -14, anchor: "end" },
+	DJJ: { dx: -14, dy: -16, anchor: "end" },
+};
+const hubs = HUBS.map((item) => ({ item, at: project(item.lon, item.lat), label: LABEL[item.code] }));
+---
+
+<ArchipelagoMap label={label} interactive={interactive} class:list={["route-network", className, { "is-interactive": interactive }]}>
+	<g class="air">
+		{airArcs.map((arc) => <path class="air-arc" d={arc.d} data-air={arc.id} />)}
+	</g>
+	<g class="sea">
+		{
+			lanes.map((lane) => (
+				<g data-lane={lane.id} data-hubs={`${lane.a} ${lane.b}`}>
+					<path class="lane" d={lane.d} />
+					<path class="lane-flow" d={lane.d} />
+				</g>
+			))
+		}
+	</g>
+	<g class="vessels" aria-hidden="true">
+		{
+			lanes
+				.filter((lane) => vesselLanes.includes(lane.id))
+				.map((lane, index) => (
+					<g class="vessel" style={`offset-path: path("${lane.d}"); animation-delay: -${index * 3.1}s; animation-duration: ${14 + index * 2}s`}>
+						<circle r="7" class="vessel-halo" />
+						<circle r="3.6" class="vessel-dot" />
+					</g>
+				))
+		}
+	</g>
+	<g class="hubs">
+		{
+			hubs.map(({ item, at, label: place }) => (
+				<g
+					class="hub"
+					data-hub={item.code}
+					transform={`translate(${at.x} ${at.y})`}
+					tabindex={interactive ? "0" : undefined}
+					role={interactive ? "button" : undefined}
+					aria-label={interactive ? `${item.city} hub, ${item.port}` : undefined}
+					aria-pressed={interactive ? "false" : undefined}
+				>
+					<circle class="hub-hit" r="34" />
+					<circle class="hub-pulse" r="9" />
+					<circle class="hub-ring" r="9" />
+					<circle class="hub-core" r="4.5" />
+					<text class="hub-label" x={place.dx} y={place.dy} text-anchor={place.anchor}>
+						<tspan class="hub-code">{item.code}</tspan>
+						<tspan class="hub-city" dx="6">
+							{item.city}
+						</tspan>
+					</text>
+				</g>
+			))
+		}
+	</g>
+</ArchipelagoMap>
+
+<style is:global>
+	.route-network .lane {
+		fill: none;
+		stroke: rgb(255 106 19 / 0.38);
+		stroke-width: 1.6;
+	}
+	.route-network .lane-flow {
+		fill: none;
+		stroke: var(--orange-500);
+		stroke-width: 2;
+		stroke-dasharray: 2 14;
+		stroke-linecap: round;
+		animation: lane-flow 2.4s linear infinite;
+	}
+	.route-network .air-arc {
+		fill: none;
+		stroke: rgb(205 213 221 / 0.45);
+		stroke-width: 1.2;
+		stroke-dasharray: 1 7;
+		stroke-linecap: round;
+	}
+	@keyframes lane-flow {
+		to {
+			stroke-dashoffset: -32;
+		}
+	}
+	.route-network .vessel {
+		offset-rotate: 0deg;
+		animation-name: sail;
+		animation-timing-function: linear;
+		animation-iteration-count: infinite;
+	}
+	.route-network .vessel-dot {
+		fill: var(--white);
+	}
+	.route-network .vessel-halo {
+		fill: rgb(255 255 255 / 0.18);
+	}
+	@keyframes sail {
+		from {
+			offset-distance: 0%;
+		}
+		to {
+			offset-distance: 100%;
+		}
+	}
+	.route-network .hub-hit {
+		fill: transparent;
+	}
+	.route-network .hub-core {
+		fill: var(--orange-500);
+	}
+	.route-network .hub-ring {
+		fill: var(--navy-900);
+		stroke: var(--orange-500);
+		stroke-width: 2;
+	}
+	.route-network .hub-pulse {
+		fill: none;
+		stroke: var(--orange-500);
+		stroke-width: 1.5;
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: pulse 2.8s var(--ease-out) infinite;
+	}
+	@keyframes pulse {
+		from {
+			transform: scale(1);
+			opacity: 0.9;
+		}
+		to {
+			transform: scale(3.2);
+			opacity: 0;
+		}
+	}
+	.route-network .hub-label {
+		font-family: var(--mono);
+		font-size: 15px;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		paint-order: stroke;
+		stroke: var(--navy-900);
+		stroke-width: 5px;
+		stroke-linejoin: round;
+	}
+	.route-network .hub-code {
+		fill: var(--orange-500);
+	}
+	.route-network .hub-city {
+		fill: var(--white);
+		font-family: var(--font);
+		font-weight: 600;
+		letter-spacing: 0;
+	}
+	@media (max-width: 639px) {
+		.route-network .hub-label {
+			font-size: 30px;
+			stroke-width: 8px;
+		}
+		.route-network .hub-city {
+			display: none;
+		}
+		.route-network .hub-ring {
+			r: 12;
+		}
+		.route-network .hub-core {
+			r: 6;
+		}
+	}
+
+	/* interactive hubs (network page) */
+	.route-network.is-interactive .hub {
+		cursor: pointer;
+		outline: none;
+	}
+	.route-network.is-interactive .hub .hub-ring {
+		transition:
+			stroke-width var(--d-fast) var(--ease-out),
+			fill var(--d-fast) var(--ease-out);
+	}
+	.route-network.is-interactive .hub:hover .hub-ring,
+	.route-network.is-interactive .hub:focus-visible .hub-ring {
+		stroke-width: 4;
+	}
+	.route-network.is-interactive .hub:focus-visible .hub-hit {
+		stroke: var(--white);
+		stroke-width: 2;
+		stroke-dasharray: 4 4;
+	}
+	.route-network.is-interactive .hub[aria-pressed="true"] .hub-ring {
+		fill: var(--orange-500);
+		stroke: var(--white);
+		stroke-width: 3;
+	}
+	.route-network.is-interactive .hub[aria-pressed="true"] .hub-core {
+		fill: var(--navy-900);
+	}
+	.route-network.is-interactive .is-dim .lane,
+	.route-network.is-interactive .is-dim .lane-flow {
+		opacity: 0.15;
+	}
+	.route-network.is-interactive .lane,
+	.route-network.is-interactive .lane-flow {
+		transition: opacity var(--d-med) var(--ease-out);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.route-network .lane-flow,
+		.route-network .hub-pulse {
+			animation: none;
+		}
+		.route-network .hub-pulse {
+			opacity: 0;
+		}
+		.route-network .vessels {
+			display: none;
+		}
+	}
+</style>

@@ -75,16 +75,16 @@ export function PaletteProvider({ children }: { children: ReactNode }) {
 	return (
 		<PaletteContext.Provider value={value}>
 			{children}
-			<CommandPalette open={isOpen} onClose={() => setOpen(false)} />
+			{/* Mounted only while open, so its search queries do not run in the background. */}
+			{isOpen ? <CommandPalette onClose={() => setOpen(false)} /> : null}
 		</PaletteContext.Provider>
 	);
 }
 
-function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
+function CommandPalette({ onClose }: { onClose: () => void }) {
 	const ref = useRef<HTMLDialogElement>(null);
 	const inputRef = useRef<HTMLInputElement>(null);
 	const listRef = useRef<HTMLDivElement>(null);
-	const opener = useRef<Element | null>(null);
 	const [query, setQuery] = useState("");
 	const [active, setActive] = useState(0);
 	const navigate = useNavigate();
@@ -101,17 +101,13 @@ function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void 
 	useEffect(() => {
 		const dialog = ref.current;
 		if (!dialog) return;
-		if (open && !dialog.open) {
-			opener.current = document.activeElement;
-			setQuery("");
-			setActive(0);
-			dialog.showModal();
-			inputRef.current?.focus();
-		} else if (!open && dialog.open) {
-			dialog.close();
-			if (opener.current instanceof HTMLElement) opener.current.focus();
-		}
-	}, [open]);
+		const opener = document.activeElement;
+		dialog.showModal();
+		inputRef.current?.focus();
+		return () => {
+			if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+		};
+	}, []);
 
 	const go = useCallback(
 		(path: string) => {

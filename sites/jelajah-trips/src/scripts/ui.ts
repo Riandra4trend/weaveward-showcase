@@ -65,20 +65,29 @@ paintSaved();
 
 /* ---------- reveal on scroll ---------- */
 
-const reveal = document.querySelectorAll<HTMLElement>("[data-reveal]");
-if ("IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-	const observer = new IntersectionObserver(
-		(entries) => {
-			for (const entry of entries) {
-				if (entry.isIntersecting) {
-					entry.target.classList.add("is-in");
-					observer.unobserve(entry.target);
-				}
-			}
-		},
-		{ rootMargin: "0px 0px -8% 0px" },
-	);
-	reveal.forEach((element) => observer.observe(element));
+/*
+ * Checks positions on scroll rather than with IntersectionObserver, so content
+ * scrolled past during a fast jump (anchor links, a busy main thread) is
+ * revealed too instead of staying invisible above the viewport.
+ */
+let pending = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+	pending.forEach((element) => element.classList.add("is-in"));
 } else {
-	reveal.forEach((element) => element.classList.add("is-in"));
+	let frame = 0;
+	const check = () => {
+		frame = 0;
+		const line = window.innerHeight * 0.92;
+		pending = pending.filter((element) => {
+			if (element.getBoundingClientRect().top > line) return true;
+			element.classList.add("is-in");
+			return false;
+		});
+		if (!pending.length) window.removeEventListener("scroll", onScroll);
+	};
+	const onScroll = () => {
+		if (!frame) frame = requestAnimationFrame(check);
+	};
+	window.addEventListener("scroll", onScroll, { passive: true });
+	check();
 }

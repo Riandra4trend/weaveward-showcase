@@ -1,0 +1,774 @@
+---
+import { breadcrumbNode, formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import { getImage } from "astro:assets";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import ProductCard from "../components/ProductCard.astro";
+import { COLORS, GARMENTS, garmentById, SIZES } from "../data/catalog";
+import { PRODUCTS, productColorName } from "../data/products";
+import { RENDERS } from "../data/renders";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const path = "/shop/";
+const title = "Shop Ready-Made Drops";
+const description = `${PRODUCTS.length} ready-made Threadform drops: heavyweight tees, boxy tees, long sleeves and hoodies with original Bandung prints, from ${formatRupiah(189000)}.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Shop", path },
+];
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		PRODUCTS.map((product) => ({ name: product.name, path: `/products/${product.slug}/`, image: RENDERS[`${product.slug}-front`]?.src })),
+		"Threadform drops",
+	),
+];
+
+const usedColors = COLORS.filter((color) => PRODUCTS.some((product) => product.color === color.id));
+const drops = [...new Set(PRODUCTS.map((product) => product.drop))];
+
+const quick = await Promise.all(
+	PRODUCTS.map(async (product) => {
+		const front = RENDERS[`${product.slug}-front`];
+		const back = RENDERS[`${product.slug}-back`];
+		const optimise = async (image: typeof front) => (image ? (await getImage({ src: image, width: 640, format: "webp" })).src : "");
+		return {
+			slug: product.slug,
+			name: product.name,
+			garment: garmentById(product.garment).name,
+			weight: product.weight,
+			color: productColorName(product),
+			price: product.price,
+			summary: product.summary,
+			print: product.print,
+			soldOut: product.soldOut,
+			rating: product.rating,
+			reviewCount: product.reviewCount,
+			front: await optimise(front),
+			back: await optimise(back),
+			hasBack: product.zones.back.length > 0,
+		};
+	}),
+);
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<section class="page-hero halftone">
+			<div class="wrap page-hero__inner">
+				<Breadcrumbs crumbs={crumbs} />
+				<div class="shop__head">
+					<h1>Shop the drops</h1>
+					<p class="lead">Designs from our studio on the same blanks you can customise. Each drop is printed to order by DTG in Bandung and ships in 3 to 5 working days. Like one but not the colour? Open it in the configurator.</p>
+				</div>
+			</div>
+		</section>
+
+		<section class="section section--tight" aria-label="Products">
+			<div class="wrap shop">
+				<div class="shop__bar">
+					<div class="shop__search">
+						<label class="visually-hidden" for="shop-q">Search drops</label>
+						<Icon name="search" size={20} />
+						<input class="input" id="shop-q" type="search" placeholder="Search drops, for example hoodie or ombak" data-search autocomplete="off" />
+					</div>
+					<button class="btn shop__filter-btn" type="button" data-open-filters aria-controls="shop-filters" aria-expanded="false"><Icon name="filter" /> Filters <span class="badge badge--orange" data-filter-count hidden>0</span></button>
+					<div class="field shop__sort">
+						<label class="visually-hidden" for="shop-sort">Sort by</label>
+						<select class="select" id="shop-sort" data-sort>
+							<option value="featured">Sort: featured</option>
+							<option value="new">Newest drop</option>
+							<option value="price-asc">Price, low to high</option>
+							<option value="price-desc">Price, high to low</option>
+							<option value="rating">Top rated</option>
+						</select>
+					</div>
+				</div>
+
+				<div class="shop__layout">
+					<aside class="shop__filters" id="shop-filters" data-filters aria-label="Filters">
+						<div class="shop__filters-head">
+							<h2>Filters</h2>
+							<button class="icon-btn" type="button" data-close-filters><Icon name="close" /><span class="visually-hidden">Close filters</span></button>
+						</div>
+						<fieldset class="shop__group">
+							<legend>Garment</legend>
+							{
+								GARMENTS.map((garment) => (
+									<label class="shop__check">
+										<input type="checkbox" name="garment" value={garment.id} />
+										<span>{garment.name}</span>
+										<span class="muted">{PRODUCTS.filter((product) => product.garment === garment.id).length}</span>
+									</label>
+								))
+							}
+						</fieldset>
+						<fieldset class="shop__group">
+							<legend>Colour</legend>
+							<div class="shop__colors">
+								{
+									usedColors.map((color) => (
+										<label class="shop__color" title={color.name}>
+											<input type="checkbox" name="color" value={color.id} aria-label={color.name} />
+											<span style={`--swatch:${color.hex}`} aria-hidden="true" />
+										</label>
+									))
+								}
+							</div>
+						</fieldset>
+						<fieldset class="shop__group">
+							<legend>Drop</legend>
+							{
+								drops.map((drop) => (
+									<label class="shop__check">
+										<input type="checkbox" name="drop" value={drop} />
+										<span>{drop}</span>
+									</label>
+								))
+							}
+						</fieldset>
+						<fieldset class="shop__group">
+							<legend>Size in stock</legend>
+							<div class="shop__sizes">
+								{
+									SIZES.map((size) => (
+										<label class="chip">
+											<input type="checkbox" name="size" value={size} />
+											{size}
+										</label>
+									))
+								}
+							</div>
+						</fieldset>
+						<div class="shop__filter-actions">
+							<button class="btn btn--sm btn--ghost" type="button" data-clear>Clear all</button>
+							<button class="btn btn--primary shop__apply" type="button" data-close-filters>Show <span data-result-count>{PRODUCTS.length}</span> drops</button>
+						</div>
+					</aside>
+
+					<div class="shop__results">
+						<p class="shop__count" aria-live="polite"><span data-result-text>{PRODUCTS.length} drops</span></p>
+						<div class="shop__grid" data-grid>
+							{
+								PRODUCTS.map((product, index) => (
+									<div
+										class="shop__item"
+										data-item
+										data-name={`${product.name} ${garmentById(product.garment).name} ${productColorName(product)} ${product.drop} ${product.summary}`.toLowerCase()}
+										data-garment={product.garment}
+										data-color={product.color}
+										data-drop={product.drop}
+										data-price={product.price}
+										data-date={product.dropDate}
+										data-rating={product.rating}
+										data-order={index}
+										data-sold-out={product.soldOut.join(",")}
+									>
+										<ProductCard product={product} quickView headingLevel={2} eager={index < 2} />
+									</div>
+								))
+							}
+						</div>
+						<div class="shop__empty" data-empty hidden>
+							<Icon name="search" size={36} />
+							<h2>No drops match those filters</h2>
+							<p>Try fewer filters, or design exactly what you were looking for.</p>
+							<div class="shop__empty-actions">
+								<button class="btn" type="button" data-clear>Clear filters</button>
+								<a class="btn btn--primary" href={href("/customize/")}>Design your own</a>
+							</div>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<dialog class="sheet qv" data-quick-dialog aria-labelledby="qv-title">
+			<div class="sheet__head">
+				<h2 id="qv-title" data-qv-name>Quick view</h2>
+				<button class="icon-btn" type="button" data-qv-close><Icon name="close" /><span class="visually-hidden">Close</span></button>
+			</div>
+			<div class="sheet__body qv__body">
+				<div class="qv__media halftone">
+					<img data-qv-img alt="" width="640" height="711" />
+					<div class="qv__flip" role="group" aria-label="Side">
+						<button type="button" class="chip" data-qv-side="front" aria-pressed="true">Front</button>
+						<button type="button" class="chip" data-qv-side="back" aria-pressed="false">Back</button>
+					</div>
+				</div>
+				<div class="qv__info">
+					<p class="muted" data-qv-meta></p>
+					<p class="price qv__price" data-qv-price></p>
+					<p data-qv-summary></p>
+					<p class="qv__print"><Icon name="printer" size={18} /> <span data-qv-print></span></p>
+					<fieldset class="qv__sizes">
+						<legend>Size</legend>
+						<div data-qv-sizes></div>
+						<p class="error-text" data-qv-error><Icon name="alert" size={16} /> Choose a size first.</p>
+					</fieldset>
+					<button class="btn btn--primary btn--lg btn--block" type="button" data-qv-add><Icon name="bag" /> Add to bag</button>
+					<div class="qv__links">
+						<a class="link-arrow" data-qv-link href={href("/shop/")}>Full details <Icon name="arrow-right" size={18} /></a>
+						<a class="link-arrow" data-qv-custom href={href("/customize/")}>Customise this <Icon name="cube" size={18} /></a>
+					</div>
+				</div>
+			</div>
+		</dialog>
+	</main>
+</BaseLayout>
+
+<script is:inline type="application/json" id="shop-data" set:html={JSON.stringify(quick)} />
+
+<script>
+	import { formatRupiah, href } from "@showcase/seo";
+	import { SIZES, type SizeId } from "../data/catalog";
+	import { addProductToBag } from "../lib/bag";
+
+	interface Quick {
+		slug: string;
+		name: string;
+		garment: string;
+		weight: number;
+		color: string;
+		price: number;
+		summary: string;
+		print: string;
+		soldOut: string[];
+		rating: number;
+		reviewCount: number;
+		front: string;
+		back: string;
+		hasBack: boolean;
+	}
+
+	const data: Quick[] = JSON.parse(document.getElementById("shop-data")?.textContent ?? "[]");
+	const grid = document.querySelector<HTMLElement>("[data-grid]");
+	const items = Array.from(document.querySelectorAll<HTMLElement>("[data-item]"));
+	const search = document.querySelector<HTMLInputElement>("[data-search]");
+	const sort = document.querySelector<HTMLSelectElement>("[data-sort]");
+	const filters = document.querySelector<HTMLElement>("[data-filters]");
+	const openButton = document.querySelector<HTMLButtonElement>("[data-open-filters]");
+
+	const params = new URLSearchParams(location.search);
+	if (search && params.get("q")) search.value = params.get("q") ?? "";
+
+	const checked = (name: string) => Array.from(document.querySelectorAll<HTMLInputElement>(`input[name="${name}"]:checked`)).map((input) => input.value);
+
+	function apply(): void {
+		const q = (search?.value ?? "").trim().toLowerCase();
+		const garments = checked("garment");
+		const colors = checked("color");
+		const drops = checked("drop");
+		const sizes = checked("size");
+		let shown = 0;
+		for (const item of items) {
+			const soldOut = (item.dataset.soldOut ?? "").split(",");
+			const match =
+				(!q || q.split(/\s+/).every((word) => item.dataset.name?.includes(word))) &&
+				(!garments.length || garments.includes(item.dataset.garment ?? "")) &&
+				(!colors.length || colors.includes(item.dataset.color ?? "")) &&
+				(!drops.length || drops.includes(item.dataset.drop ?? "")) &&
+				(!sizes.length || sizes.every((size) => !soldOut.includes(size)));
+			item.hidden = !match;
+			if (match) shown++;
+		}
+		const key = sort?.value ?? "featured";
+		const sorted = [...items].sort((a, b) => {
+			const n = (el: HTMLElement, k: string) => Number(el.dataset[k]);
+			if (key === "price-asc") return n(a, "price") - n(b, "price");
+			if (key === "price-desc") return n(b, "price") - n(a, "price");
+			if (key === "rating") return n(b, "rating") - n(a, "rating");
+			if (key === "new") return (b.dataset.date ?? "").localeCompare(a.dataset.date ?? "") || n(a, "order") - n(b, "order");
+			return n(a, "order") - n(b, "order");
+		});
+		sorted.forEach((item) => grid?.append(item));
+		const active = garments.length + colors.length + drops.length + sizes.length;
+		document.querySelectorAll<HTMLElement>("[data-filter-count]").forEach((badge) => {
+			badge.hidden = active === 0;
+			badge.textContent = String(active);
+		});
+		document.querySelectorAll("[data-result-count]").forEach((node) => (node.textContent = String(shown)));
+		const text = document.querySelector("[data-result-text]");
+		if (text) text.textContent = `${shown} drop${shown === 1 ? "" : "s"}${q ? ` for “${search?.value.trim()}”` : ""}`;
+		const empty = document.querySelector<HTMLElement>("[data-empty]");
+		if (empty) empty.hidden = shown > 0;
+	}
+
+	search?.addEventListener("input", apply);
+	sort?.addEventListener("change", apply);
+	filters?.addEventListener("change", apply);
+	document.querySelectorAll("[data-clear]").forEach((button) =>
+		button.addEventListener("click", () => {
+			filters?.querySelectorAll<HTMLInputElement>("input").forEach((input) => (input.checked = false));
+			if (search) search.value = "";
+			apply();
+		}),
+	);
+
+	/* Filters become a full-height sheet on phones and tablets. */
+	const mobile = matchMedia("(max-width: 1099px)");
+	const setOpen = (open: boolean) => {
+		filters?.classList.toggle("is-open", open);
+		openButton?.setAttribute("aria-expanded", String(open));
+		document.body.style.overflow = open && mobile.matches ? "hidden" : "";
+		if (open) filters?.querySelector<HTMLElement>("input, button")?.focus();
+		else openButton?.focus();
+	};
+	openButton?.addEventListener("click", () => setOpen(true));
+	document.querySelectorAll("[data-close-filters]").forEach((button) => button.addEventListener("click", () => setOpen(false)));
+	document.addEventListener("keydown", (event) => {
+		if (event.key === "Escape" && filters?.classList.contains("is-open")) setOpen(false);
+	});
+	filters?.addEventListener("keydown", (event) => {
+		if (event.key !== "Tab" || !filters.classList.contains("is-open") || !mobile.matches) return;
+		const focusable = Array.from(filters.querySelectorAll<HTMLElement>("input, button")).filter((el) => el.offsetParent !== null);
+		const first = focusable[0];
+		const last = focusable.at(-1);
+		if (event.shiftKey && document.activeElement === first) {
+			event.preventDefault();
+			last?.focus();
+		} else if (!event.shiftKey && document.activeElement === last) {
+			event.preventDefault();
+			first?.focus();
+		}
+	});
+
+	/* Quick view */
+	const dialog = document.querySelector<HTMLDialogElement>("[data-quick-dialog]");
+	let current: Quick | undefined;
+	let size: SizeId | undefined;
+	const q = <T extends HTMLElement>(selector: string) => dialog?.querySelector<T>(selector);
+
+	const showSide = (side: "front" | "back") => {
+		if (!current) return;
+		const img = q<HTMLImageElement>("[data-qv-img]");
+		if (img) {
+			img.src = side === "back" ? current.back : current.front;
+			img.alt = `${current.name}, ${current.color} ${current.garment}, ${side} view`;
+		}
+		dialog?.querySelectorAll("[data-qv-side]").forEach((button) => button.setAttribute("aria-pressed", String((button as HTMLElement).dataset.qvSide === side)));
+	};
+
+	const open = (slug: string) => {
+		current = data.find((item) => item.slug === slug);
+		if (!current || !dialog) return;
+		size = undefined;
+		const set = (selector: string, text: string) => {
+			const node = q(selector);
+			if (node) node.textContent = text;
+		};
+		set("[data-qv-name]", current.name);
+		set("[data-qv-meta]", `${current.garment}, ${current.weight} gsm, ${current.color}. Rated ${current.rating.toFixed(1)} from ${current.reviewCount} reviews`);
+		set("[data-qv-price]", formatRupiah(current.price));
+		set("[data-qv-summary]", current.summary);
+		set("[data-qv-print]", current.print);
+		const sizes = q("[data-qv-sizes]");
+		if (sizes) {
+			sizes.innerHTML = "";
+			for (const s of SIZES) {
+				const out = current.soldOut.includes(s);
+				const label = document.createElement("label");
+				label.className = "chip";
+				label.innerHTML = `<input type="radio" name="qv-size" value="${s}" ${out ? "disabled" : ""} />${s}${out ? '<span class="visually-hidden"> sold out</span>' : ""}`;
+				if (out) label.classList.add("is-out");
+				label.querySelector("input")?.addEventListener("change", () => {
+					size = s;
+					q(".qv__sizes")?.classList.remove("has-error");
+				});
+				sizes.append(label);
+			}
+		}
+		q(".qv__sizes")?.classList.remove("has-error");
+		const link = q<HTMLAnchorElement>("[data-qv-link]");
+		if (link) link.href = href(`/products/${current.slug}/`);
+		const custom = q<HTMLAnchorElement>("[data-qv-custom]");
+		if (custom) custom.href = `${href("/customize/")}?product=${current.slug}`;
+		showSide(current.hasBack ? "back" : "front");
+		dialog.showModal();
+	};
+
+	document.querySelectorAll<HTMLButtonElement>("[data-quick-view]").forEach((button) => button.addEventListener("click", () => open(button.dataset.quickView ?? "")));
+	dialog?.querySelectorAll<HTMLButtonElement>("[data-qv-side]").forEach((button) => button.addEventListener("click", () => showSide(button.dataset.qvSide === "back" ? "back" : "front")));
+	q("[data-qv-close]")?.addEventListener("click", () => dialog?.close());
+	dialog?.addEventListener("click", (event) => {
+		if (event.target === dialog) dialog.close();
+	});
+	q("[data-qv-add]")?.addEventListener("click", () => {
+		if (!current) return;
+		if (!size) {
+			q(".qv__sizes")?.classList.add("has-error");
+			q<HTMLInputElement>('input[name="qv-size"]:not(:disabled)')?.focus();
+			return;
+		}
+		if (addProductToBag({ slug: current.slug, name: current.name, garment: current.garment, color: current.color, price: current.price, thumb: current.front }, size)) dialog?.close();
+	});
+
+	apply();
+</script>
+
+<style>
+	.shop__head {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	@media (min-width: 960px) {
+		.shop__head {
+			grid-template-columns: 1fr 1fr;
+			align-items: end;
+			gap: var(--s-7);
+		}
+	}
+
+	.shop__bar {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: var(--s-3);
+		margin-bottom: var(--s-5);
+	}
+
+	.shop__search {
+		position: relative;
+		grid-column: 1 / -1;
+	}
+
+	.shop__search :global(svg) {
+		position: absolute;
+		left: 14px;
+		top: 50%;
+		transform: translateY(-50%);
+		pointer-events: none;
+	}
+
+	.shop__search .input {
+		padding-left: 46px;
+	}
+
+	@media (min-width: 700px) {
+		.shop__bar {
+			grid-template-columns: 1fr auto auto;
+		}
+
+		.shop__search {
+			grid-column: auto;
+		}
+	}
+
+	.shop__filter-btn {
+		min-height: 50px;
+	}
+
+	.shop__layout {
+		display: grid;
+		gap: var(--s-6);
+		align-items: start;
+	}
+
+	@media (min-width: 1100px) {
+		.shop__layout {
+			grid-template-columns: 260px 1fr;
+		}
+
+		.shop__filter-btn,
+		.shop__filters-head .icon-btn,
+		.shop__apply {
+			display: none;
+		}
+
+		.shop__bar {
+			grid-template-columns: 1fr auto;
+			margin-left: calc(260px + var(--s-6));
+		}
+
+		.shop__filters {
+			position: sticky;
+			top: 100px;
+		}
+	}
+
+	.shop__filters {
+		display: grid;
+		gap: var(--s-5);
+		padding: var(--s-5);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--white);
+	}
+
+	@media (max-width: 1099px) {
+		.shop__filters {
+			position: fixed;
+			inset: 0;
+			z-index: 90;
+			border: 0;
+			border-radius: 0;
+			overflow-y: auto;
+			align-content: start;
+			transform: translateY(100%);
+			visibility: hidden;
+			transition:
+				transform var(--dur-3) var(--ease-out),
+				visibility 0s var(--dur-3);
+		}
+
+		.shop__filters:global(.is-open) {
+			transform: none;
+			visibility: visible;
+			transition-delay: 0s;
+		}
+
+		.shop__filter-actions {
+			position: sticky;
+			bottom: 0;
+			margin: 0 calc(-1 * var(--s-5)) calc(-1 * var(--s-5));
+			padding: var(--s-4) var(--s-5);
+			background: var(--white);
+			border-top: var(--border);
+		}
+	}
+
+	@media (min-width: 700px) and (max-width: 1099px) {
+		.shop__filters {
+			inset: 0 0 0 auto;
+			width: min(420px, 100%);
+			border-left: var(--border);
+			transform: translateX(100%);
+		}
+	}
+
+	.shop__filters-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+	}
+
+	.shop__filters-head h2 {
+		font-size: var(--step-2);
+	}
+
+	.shop__group {
+		border: 0;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-1);
+	}
+
+	.shop__group legend {
+		font-family: var(--font-display);
+		font-weight: 700;
+		font-size: 0.9rem;
+		margin-bottom: var(--s-2);
+	}
+
+	.shop__check {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 44px;
+		cursor: pointer;
+		font-weight: 600;
+	}
+
+	.shop__check input {
+		width: 22px;
+		height: 22px;
+		accent-color: var(--ink);
+	}
+
+	.shop__colors,
+	.shop__sizes {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.shop__color {
+		position: relative;
+		cursor: pointer;
+	}
+
+	.shop__color input {
+		position: absolute;
+		opacity: 0;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		cursor: pointer;
+	}
+
+	.shop__color span {
+		display: block;
+		width: 44px;
+		height: 44px;
+		border: var(--border);
+		border-radius: 50%;
+		background: var(--swatch);
+		transition: transform var(--dur-2) var(--ease-snap);
+	}
+
+	.shop__color:hover span {
+		transform: scale(1.08);
+	}
+
+	.shop__color:has(input:checked) span {
+		box-shadow:
+			0 0 0 3px var(--white),
+			0 0 0 5px var(--ink);
+	}
+
+	.shop__color:has(input:focus-visible) span {
+		outline: 3px solid var(--orange);
+		outline-offset: 5px;
+	}
+
+	.shop__filter-actions {
+		display: flex;
+		gap: var(--s-3);
+		justify-content: space-between;
+		align-items: center;
+	}
+
+	.shop__count {
+		font-weight: 700;
+		margin-bottom: var(--s-4);
+	}
+
+	.shop__grid {
+		display: grid;
+		gap: var(--s-5);
+		grid-template-columns: 1fr;
+	}
+
+	@media (min-width: 560px) {
+		.shop__grid {
+			grid-template-columns: repeat(2, 1fr);
+			gap: var(--s-4);
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.shop__grid {
+			grid-template-columns: repeat(3, 1fr);
+			gap: var(--s-5);
+		}
+	}
+
+	.shop__item {
+		display: grid;
+	}
+
+	.shop__empty {
+		display: grid;
+		justify-items: start;
+		gap: var(--s-3);
+		padding: var(--s-7) var(--s-6);
+		border: 2px dashed var(--ink);
+		border-radius: var(--r-2);
+	}
+
+	.shop__empty h2 {
+		font-size: var(--step-2);
+	}
+
+	.shop__empty-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	/* quick view */
+
+	.qv__body {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 700px) {
+		.qv__body {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.qv__media {
+		position: relative;
+		background-color: var(--paper-2);
+		border: var(--border);
+		border-radius: var(--r-2);
+		padding: var(--s-4) var(--s-4) var(--s-8);
+	}
+
+	.qv__media img {
+		width: 100%;
+		height: auto;
+		max-height: 46vh;
+		object-fit: contain;
+	}
+
+	.qv__flip {
+		position: absolute;
+		left: 50%;
+		bottom: var(--s-3);
+		transform: translateX(-50%);
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.qv__info {
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+	}
+
+	.qv__price {
+		font-size: var(--step-2);
+	}
+
+	.qv__print {
+		display: flex;
+		gap: var(--s-2);
+		align-items: center;
+		font-weight: 600;
+		font-size: 0.92rem;
+	}
+
+	.qv__sizes {
+		border: 0;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.qv__sizes legend {
+		font-weight: 700;
+		margin-bottom: var(--s-2);
+	}
+
+	.qv__sizes > div {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.qv__sizes :global(.chip.is-out) {
+		opacity: 0.45;
+		text-decoration: line-through;
+		cursor: not-allowed;
+	}
+
+	.qv__sizes.has-error .error-text {
+		display: flex;
+	}
+
+	.qv__links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-4);
+		padding-top: var(--s-2);
+	}
+</style>

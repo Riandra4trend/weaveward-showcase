@@ -1,0 +1,1004 @@
+---
+import { formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { POLICIES } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/checkout/";
+const title = "Checkout";
+const description = "Choose a 2-hour delivery slot, enter your address and notes for the driver, and pay with QRIS, virtual account, e-wallet or cash on delivery.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Cart", path: "/cart/" },
+	{ name: "Checkout", path },
+];
+const PAYMENTS = [
+	{ value: "qris", icon: "qr", label: "QRIS", note: "Scan with any banking or e-wallet app" },
+	{ value: "va", icon: "card", label: "Bank virtual account", note: "BCA, Mandiri, BNI or BRI" },
+	{ value: "ewallet", icon: "wallet", label: "E-wallet", note: "GoPay, OVO, DANA or ShopeePay" },
+	{ value: "cod", icon: "cash", label: "Cash on delivery", note: `Orders up to ${formatRupiah(POLICIES.codLimit)}` },
+] as const;
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={[webPageNode({ type: "CheckoutPage", path, name: `${title} | Petik Fresh`, description, hasBreadcrumb: true })]} noindex>
+	<main id="main" class="wrap checkout" data-checkout>
+		<Breadcrumbs crumbs={crumbs} />
+		<h1>Checkout</h1>
+
+		<div class="blocked" data-blocked hidden>
+			<div class="blocked-icon" aria-hidden="true"><Icon name="basket" size={32} /></div>
+			<h2 data-blocked-title>Your cart is empty</h2>
+			<p data-blocked-text>Add some groceries before choosing a delivery slot.</p>
+			<a class="btn" href={href("/cart/")} data-blocked-link>Go to cart</a>
+		</div>
+
+		<div class="co-grid" data-ready hidden>
+			<form class="co-form" data-form novalidate>
+				<div class="error-summary" data-errors tabindex="-1" hidden>
+					<h2><Icon name="alert" size={20} />Please check <span data-error-count></span></h2>
+					<ul data-error-list></ul>
+				</div>
+
+				<section class="co-step" aria-labelledby="step-slot">
+					<div class="co-step-head">
+						<span class="co-num">1</span>
+						<h2 id="step-slot">Delivery slot</h2>
+					</div>
+					<div class="area-bar">
+						<p><Icon name="pin" size={18} /><span>Delivering to <strong data-area-name>your area</strong></span></p>
+						<button type="button" class="btn btn-ghost btn-sm" data-area-open aria-haspopup="dialog">Change area</button>
+					</div>
+					<div class="notice notice-tomato" data-uncovered hidden>
+						<Icon name="alert" size={18} />
+						<p><strong>We do not deliver to this district yet.</strong> Change your area to a covered district to see slots.</p>
+					</div>
+					<fieldset class="slots" id="slot-field" data-slot-field>
+						<legend class="sr-only">Choose a delivery day and window</legend>
+						<div class="days" role="tablist" aria-label="Delivery day" data-days></div>
+						<div class="slot-grid" data-slots></div>
+						<p class="slot-legend">
+							<span><i class="dot dot-open"></i>Available</span>
+							<span><i class="dot dot-few"></i>Few left</span>
+							<span><i class="dot dot-full"></i>Full or past the cut-off</span>
+						</p>
+						<p class="field-error" data-error-for="slot"><Icon name="alert" size={16} />Choose a delivery window</p>
+					</fieldset>
+				</section>
+
+				<section class="co-step" aria-labelledby="step-address">
+					<div class="co-step-head">
+						<span class="co-num">2</span>
+						<h2 id="step-address">Address and contact</h2>
+					</div>
+					<div class="fields">
+						<div class="field">
+							<label for="f-name">Full name</label>
+							<input id="f-name" class="input" name="name" autocomplete="name" required aria-describedby="e-name" />
+							<p class="field-error" id="e-name"><Icon name="alert" size={16} /><span>Enter the name of the person receiving the order</span></p>
+						</div>
+						<div class="field">
+							<label for="f-phone">Mobile number</label>
+							<input id="f-phone" class="input" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" required aria-describedby="h-phone e-phone" />
+							<p class="hint" id="h-phone">The rider calls this number and we message it on WhatsApp</p>
+							<p class="field-error" id="e-phone"><Icon name="alert" size={16} /><span>Enter an Indonesian mobile number, such as 0812 3456 7890</span></p>
+						</div>
+						<div class="field span-2">
+							<label for="f-address">Street address</label>
+							<input id="f-address" class="input" name="address" autocomplete="street-address" placeholder="Jl. Wijaya I No. 21, RT 03 RW 05" required aria-describedby="e-address" />
+							<p class="field-error" id="e-address"><Icon name="alert" size={16} /><span>Enter a street name and house number</span></p>
+						</div>
+						<div class="field">
+							<label for="f-district">District</label>
+							<select id="f-district" class="select" name="district" required aria-describedby="h-district e-district" data-district></select>
+							<p class="hint" id="h-district" data-district-hint></p>
+							<p class="field-error" id="e-district"><Icon name="alert" size={16} /><span>Choose a district we deliver to</span></p>
+						</div>
+						<div class="field">
+							<label for="f-postal">Postal code</label>
+							<input id="f-postal" class="input" name="postal" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="12170" required aria-describedby="e-postal" />
+							<p class="field-error" id="e-postal"><Icon name="alert" size={16} /><span>Enter the 5-digit postal code</span></p>
+						</div>
+						<div class="field span-2">
+							<label for="f-unit">Building, floor or unit <span class="optional">optional</span></label>
+							<input id="f-unit" class="input" name="unit" autocomplete="address-line2" placeholder="Tower B, 12th floor, unit 1206" />
+						</div>
+						<div class="field span-2">
+							<label for="f-notes">Notes for the driver <span class="optional">optional</span></label>
+							<textarea id="f-notes" class="textarea" name="notes" maxlength="200" placeholder="Green gate next to the warung; leave with the security post if nobody answers" aria-describedby="h-notes"></textarea>
+							<p class="hint" id="h-notes"><span data-notes-count>0</span>/200 characters</p>
+						</div>
+					</div>
+				</section>
+
+				<section class="co-step" aria-labelledby="step-pay">
+					<div class="co-step-head">
+						<span class="co-num">3</span>
+						<h2 id="step-pay">Payment</h2>
+					</div>
+					<fieldset class="pay" id="pay-field">
+						<legend class="sr-only">Payment method</legend>
+						{
+							PAYMENTS.map((payment, index) => (
+								<label class="pay-opt" data-pay={payment.value}>
+									<input type="radio" name="payment" value={payment.value} checked={index === 0} />
+									<span class="pay-card">
+										<span class="pay-icon"><Icon name={payment.icon} size={22} /></span>
+										<span class="pay-text">
+											<strong>{payment.label}</strong>
+											<span data-pay-note>{payment.note}</span>
+										</span>
+										<span class="pay-radio" aria-hidden="true" />
+									</span>
+								</label>
+							))
+						}
+						<div class="pay-extra" data-extra="va" hidden>
+							<label for="f-bank" class="field-label">Bank</label>
+							<select id="f-bank" class="select" name="bank">
+								<option>BCA</option>
+								<option>Mandiri</option>
+								<option>BNI</option>
+								<option>BRI</option>
+							</select>
+						</div>
+						<div class="pay-extra" data-extra="ewallet" hidden>
+							<label for="f-wallet" class="field-label">E-wallet</label>
+							<select id="f-wallet" class="select" name="wallet">
+								<option>GoPay</option>
+								<option>OVO</option>
+								<option>DANA</option>
+								<option>ShopeePay</option>
+							</select>
+						</div>
+						<p class="field-error" data-error-for="payment"><Icon name="alert" size={16} /><span data-pay-error>Choose a payment method</span></p>
+					</fieldset>
+				</section>
+
+				<div class="place">
+					<div class="notice">
+						<Icon name="info" size={18} />
+						<p>This is a demo store. Placing the order saves it on this device only: nothing is charged, packed or delivered.</p>
+					</div>
+					<button type="submit" class="btn btn-lg btn-block" data-place><Icon name="check" size={20} /><span data-place-label>Place order</span></button>
+				</div>
+			</form>
+
+			<aside class="co-summary panel" aria-labelledby="sum-title">
+				<div class="sum-head">
+					<h2 id="sum-title">Your order</h2>
+					<a href={href("/cart/")}>Edit cart</a>
+				</div>
+				<ul class="sum-lines" data-sum-lines tabindex="0" aria-label="Items in your order"></ul>
+				<dl class="totals" data-totals></dl>
+				<div class="sum-slot" data-sum-slot><Icon name="calendar" size={18} /><span>Choose a delivery window</span></div>
+			</aside>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.checkout {
+		padding-top: var(--s-3);
+	}
+	.checkout > h1 {
+		margin: var(--s-2) 0 var(--s-6);
+	}
+	.blocked {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		max-width: 520px;
+		margin: var(--s-8) auto;
+		padding: var(--s-10) var(--s-6);
+		border: 2px dashed var(--line-strong);
+		border-radius: var(--r-lg);
+		text-align: center;
+	}
+	.blocked p {
+		color: var(--ink-2);
+	}
+	.blocked-icon {
+		display: grid;
+		place-items: center;
+		width: 72px;
+		height: 72px;
+		border-radius: 50%;
+		background: var(--sun-100);
+		color: var(--green-700);
+	}
+	.co-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 400px;
+		gap: var(--s-8);
+		align-items: start;
+	}
+	.co-form {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--s-6);
+		min-width: 0;
+	}
+	.error-summary {
+		padding: var(--s-4) var(--s-5);
+		border: 2px solid var(--tomato-600);
+		border-radius: var(--r-md);
+		background: var(--tomato-50);
+	}
+	.error-summary h2 {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-bottom: var(--s-2);
+		color: var(--tomato-600);
+		font-size: var(--step-1);
+	}
+	.error-summary ul {
+		display: grid;
+		gap: 4px;
+		margin: 0;
+		padding-left: 28px;
+	}
+	.error-summary a {
+		color: var(--ink);
+		font-weight: 700;
+	}
+	.co-step {
+		display: grid;
+		gap: var(--s-4);
+		padding: clamp(var(--s-4), 2.5vw, var(--s-6));
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+	}
+	.co-step-head {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.co-step-head h2 {
+		font-size: var(--step-2);
+	}
+	.co-num {
+		display: grid;
+		place-items: center;
+		width: 36px;
+		height: 36px;
+		flex: none;
+		border-radius: 50%;
+		background: var(--green-600);
+		color: #fff;
+		font-weight: 900;
+	}
+	.area-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
+		padding: 10px 10px 10px 14px;
+		border-radius: var(--r-md);
+		background: var(--surface);
+	}
+	.area-bar p {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.area-bar :global(.icon) {
+		color: var(--green-600);
+	}
+	.slots {
+		display: grid;
+		gap: var(--s-4);
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-width: 0;
+	}
+	.days {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-2);
+	}
+	.days :global(button) {
+		display: grid;
+		gap: 2px;
+		padding: 10px;
+		border: 1.5px solid var(--line);
+		border-radius: var(--r-md);
+		background: #fff;
+		text-align: left;
+		line-height: 1.25;
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			background-color var(--dur-1) var(--ease-out);
+	}
+	.days :global(button:hover) {
+		border-color: var(--line-strong);
+	}
+	.days :global(button[aria-selected="true"]) {
+		border-color: var(--ink);
+		background: var(--ink);
+		color: #fff;
+	}
+	.days :global(button span) {
+		font-size: var(--step--1);
+		opacity: 0.8;
+	}
+	.slot-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+		gap: var(--s-2);
+	}
+	.slot-grid :global(.slot) {
+		position: relative;
+		cursor: pointer;
+	}
+	.slot-grid :global(.slot input) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		pointer-events: none;
+	}
+	.slot-grid :global(.slot > span) {
+		display: grid;
+		gap: 2px;
+		padding: 12px 14px;
+		border: 1.5px solid var(--line);
+		border-radius: var(--r-md);
+		line-height: 1.25;
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			background-color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+	.slot-grid :global(.slot strong) {
+		font-variant-numeric: tabular-nums;
+	}
+	.slot-grid :global(.slot small) {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--ink-3);
+		font-size: 0.8125rem;
+		font-weight: 600;
+	}
+	.slot-grid :global(.slot:hover > span) {
+		border-color: var(--line-strong);
+	}
+	.slot-grid :global(.slot:active > span) {
+		transform: scale(0.98);
+	}
+	.slot-grid :global(.slot input:checked + span) {
+		border-color: var(--green-600);
+		background: var(--green-50);
+		box-shadow: inset 0 0 0 1px var(--green-600);
+	}
+	.slot-grid :global(.slot input:focus-visible + span) {
+		outline: 3px solid var(--focus);
+		outline-offset: 2px;
+	}
+	.slot-grid :global(.slot.is-few small) {
+		color: var(--tomato-600);
+	}
+	.slot-grid :global(.slot.is-disabled) {
+		cursor: not-allowed;
+	}
+	.slot-grid :global(.slot.is-disabled > span) {
+		border-style: dashed;
+		background: var(--surface);
+		color: var(--ink-3);
+	}
+	.slot-grid :global(.slot.is-disabled strong) {
+		text-decoration: line-through;
+		text-decoration-thickness: 1px;
+	}
+	.slot-legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-4);
+		color: var(--ink-3);
+		font-size: var(--step--1);
+	}
+	.slot-legend span {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+	}
+	.dot {
+		display: inline-block;
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+	}
+	.dot-open {
+		background: var(--green-500);
+	}
+	.dot-few {
+		background: var(--tomato-500);
+	}
+	.dot-full {
+		background: var(--line-strong);
+	}
+	.slots.has-error .slot-grid,
+	.pay.has-error {
+		outline: 2px solid var(--tomato-600);
+		outline-offset: 6px;
+		border-radius: var(--r-md);
+	}
+	.slots.has-error .field-error,
+	.pay.has-error .field-error {
+		display: flex;
+	}
+	.fields {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-4);
+	}
+	.span-2 {
+		grid-column: 1 / -1;
+	}
+	.optional {
+		color: var(--ink-3);
+		font-weight: 500;
+	}
+	.pay {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.pay-opt {
+		position: relative;
+		cursor: pointer;
+	}
+	.pay-opt input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		pointer-events: none;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+	}
+	.pay-card {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		height: 100%;
+		padding: 14px;
+		border: 1.5px solid var(--line);
+		border-radius: var(--r-md);
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			background-color var(--dur-1) var(--ease-out);
+	}
+	.pay-opt:hover .pay-card {
+		border-color: var(--line-strong);
+	}
+	.pay-opt input:checked + .pay-card {
+		border-color: var(--green-600);
+		background: var(--green-50);
+		box-shadow: inset 0 0 0 1px var(--green-600);
+	}
+	.pay-opt input:focus-visible + .pay-card {
+		outline: 3px solid var(--focus);
+		outline-offset: 2px;
+	}
+	.pay-opt input:disabled + .pay-card {
+		background: var(--surface);
+		color: var(--ink-3);
+		cursor: not-allowed;
+	}
+	.pay-icon {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		flex: none;
+		border-radius: 12px;
+		background: var(--surface);
+		color: var(--green-700);
+	}
+	.pay-text {
+		display: grid;
+		flex: 1;
+		line-height: 1.3;
+	}
+	.pay-text span {
+		color: var(--ink-3);
+		font-size: var(--step--1);
+	}
+	.pay-radio {
+		width: 22px;
+		height: 22px;
+		flex: none;
+		border: 2px solid var(--line-strong);
+		border-radius: 50%;
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-1) var(--ease-out);
+	}
+	.pay-opt input:checked + .pay-card .pay-radio {
+		border-color: var(--green-600);
+		box-shadow: inset 0 0 0 5px var(--green-600);
+	}
+	.pay-extra {
+		grid-column: 1 / -1;
+		display: grid;
+		gap: 6px;
+		max-width: 320px;
+	}
+	.pay .field-error {
+		grid-column: 1 / -1;
+	}
+	.place {
+		display: grid;
+		gap: var(--s-3);
+	}
+	.co-summary {
+		position: sticky;
+		top: 150px;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.sum-head {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+	}
+	.sum-head h2 {
+		font-size: var(--step-2);
+	}
+	.sum-head a {
+		color: var(--green-700);
+		font-weight: 700;
+	}
+	.sum-lines {
+		display: grid;
+		gap: var(--s-2);
+		max-height: 300px;
+		margin: 0;
+		padding: 0 4px 0 0;
+		overflow: auto;
+		list-style: none;
+	}
+	.sum-lines :global(li) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		font-size: var(--step--1);
+		line-height: 1.3;
+	}
+	.sum-lines :global(.sum-thumb) {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		flex: none;
+		border-radius: 10px;
+		background: var(--tile);
+	}
+	.sum-lines :global(.sum-thumb img) {
+		width: 100%;
+		height: 100%;
+		border-radius: inherit;
+		object-fit: cover;
+	}
+	.sum-lines :global(.sum-thumb .art) {
+		padding: 4px;
+	}
+	.sum-lines :global(.sum-qty) {
+		position: absolute;
+		top: -6px;
+		right: -6px;
+		min-width: 20px;
+		height: 20px;
+		padding: 0 5px;
+		border-radius: var(--r-pill);
+		background: var(--ink);
+		color: #fff;
+		font-size: 0.75rem;
+		font-weight: 800;
+		line-height: 20px;
+		text-align: center;
+	}
+	.sum-lines :global(.sum-text) {
+		display: grid;
+		flex: 1;
+		min-width: 0;
+	}
+	.sum-lines :global(.sum-text span) {
+		color: var(--ink-3);
+	}
+	.sum-lines :global(.sum-price) {
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.totals {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+	}
+	.totals :global(div) {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+	.totals :global(dt) {
+		color: var(--ink-2);
+	}
+	.totals :global(dd) {
+		margin: 0;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.totals :global(.saving) {
+		color: var(--green-700);
+	}
+	.totals :global(.total) {
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--line);
+		font-size: var(--step-1);
+	}
+	.totals :global(.total dt) {
+		color: var(--ink);
+		font-weight: 800;
+	}
+	.totals :global(.total dd) {
+		font-weight: 900;
+	}
+	.sum-slot {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 12px 14px;
+		border-radius: var(--r-md);
+		background: var(--sun-100);
+		font-weight: 700;
+		font-size: var(--step--1);
+	}
+	.sum-slot.is-set {
+		background: var(--green-50);
+		color: var(--green-700);
+	}
+
+	@media (max-width: 1024px) {
+		.co-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.co-summary {
+			position: static;
+			order: -1;
+		}
+		.sum-lines {
+			max-height: none;
+		}
+	}
+	@media (max-width: 760px) {
+		.fields,
+		.pay {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.days :global(button) {
+			padding: 8px;
+		}
+		.slot-grid {
+			grid-template-columns: 1fr 1fr;
+		}
+		.co-summary .sum-lines {
+			display: none;
+		}
+	}
+</style>
+
+<script>
+	import { formatRupiah, href } from "@showcase/seo";
+	import { POLICIES } from "../../data/site";
+	import { findSlot, isBookable, slotDays, type Slot } from "../../lib/delivery";
+	import { iconSvg } from "../../lib/icons";
+	import { computeTotals } from "../../lib/pricing";
+	import { cartSubtotal, clearCart, readArea, readCart, readSettings, saveOrder, writeArea, writeSettings, type Order } from "../../scripts/store";
+	import { escapeHtml, thumbHtml } from "../../scripts/ui";
+
+	const root = document.querySelector<HTMLElement>("[data-checkout]")!;
+	const form = root.querySelector<HTMLFormElement>("[data-form]")!;
+	const $ = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+	const daysBox = $("[data-days]");
+	const slotsBox = $("[data-slots]");
+	const districtSelect = $<HTMLSelectElement>("[data-district]");
+	let dayIndex = 0;
+	let slotId: string | null = null;
+	let attempted = false;
+
+	function totalsNow() {
+		const { area } = readArea();
+		const settings = readSettings();
+		return computeTotals({ subtotal: cartSubtotal(readCart()), deliveryFee: area.fee, bags: settings.bags, promo: settings.promo });
+	}
+
+	function renderGate(): boolean {
+		const lines = readCart();
+		const totals = totalsNow();
+		const blocked = !lines.length || totals.belowMinimum;
+		$("[data-blocked]").hidden = !blocked;
+		$("[data-ready]").hidden = blocked;
+		if (!lines.length) {
+			$("[data-blocked-title]").textContent = "Your cart is empty";
+			$("[data-blocked-text]").textContent = "Add some groceries before choosing a delivery slot.";
+			$<HTMLAnchorElement>("[data-blocked-link]").href = href("/c/vegetables/");
+			$("[data-blocked-link]").textContent = "Start shopping";
+		} else if (totals.belowMinimum) {
+			$("[data-blocked-title]").textContent = `Add ${formatRupiah(totals.toMinimum)} more to check out`;
+			$("[data-blocked-text]").textContent = `The minimum order is ${formatRupiah(POLICIES.minimumOrder)}. Your groceries come to ${formatRupiah(totals.subtotal)}.`;
+			$<HTMLAnchorElement>("[data-blocked-link]").href = href("/cart/");
+			$("[data-blocked-link]").textContent = "Back to cart";
+		}
+		return !blocked;
+	}
+
+	function renderSlots() {
+		const { area, district } = readArea();
+		$("[data-uncovered]").hidden = district.covered;
+		$("[data-slot-field]").hidden = !district.covered;
+		if (!district.covered) {
+			slotId = null;
+			return;
+		}
+		const days = slotDays(area);
+		if (slotId && !findSlot(area, slotId)?.status.match(/open|few/)) slotId = null;
+		if (!slotId) {
+			const first = days.flatMap((day) => day.slots).find(isBookable);
+			if (first && !attempted) {
+				slotId = first.id;
+				dayIndex = first.dayIndex;
+			}
+		}
+		daysBox.innerHTML = days
+			.map((day) => {
+				const free = day.slots.filter(isBookable).length;
+				return `<button type="button" role="tab" id="day-${day.dayIndex}" aria-controls="slot-panel" aria-selected="${day.dayIndex === dayIndex}" tabindex="${day.dayIndex === dayIndex ? 0 : -1}" data-day="${day.dayIndex}"><strong>${escapeHtml(day.dayLabel)}</strong><span>${escapeHtml(day.dateLabel)}</span><span>${free ? `${free} free` : "Full"}</span></button>`;
+			})
+			.join("");
+		const day = days[dayIndex]!;
+		slotsBox.id = "slot-panel";
+		slotsBox.setAttribute("role", "tabpanel");
+		slotsBox.setAttribute("aria-labelledby", `day-${dayIndex}`);
+		slotsBox.innerHTML = day.slots
+			.map((slot) => {
+				const disabled = !isBookable(slot);
+				const status =
+					slot.status === "full" ? "Full" : slot.status === "closed" ? "Past the cut-off" : slot.status === "few" ? `${slot.remaining} left` : "Available";
+				return `<label class="slot${disabled ? " is-disabled" : ""}${slot.status === "few" ? " is-few" : ""}"><input type="radio" name="slot" value="${slot.id}"${disabled ? " disabled" : ""}${slot.id === slotId ? " checked" : ""} /><span><strong>${slot.label}</strong><small>${status}</small></span></label>`;
+			})
+			.join("");
+		if (!day.slots.some(isBookable)) slotsBox.insertAdjacentHTML("beforeend", `<p class="unit">Every window on ${escapeHtml(day.dateLabel)} is taken. Try the next day.</p>`);
+		renderSummarySlot(slotId ? findSlot(area, slotId) : undefined);
+	}
+
+	function renderSummarySlot(slot?: Slot) {
+		const box = $("[data-sum-slot]");
+		box.classList.toggle("is-set", Boolean(slot));
+		box.innerHTML = slot ? `${iconSvg("calendar", 18)}<span>${escapeHtml(slot.dateLabel)}, ${escapeHtml(slot.label)}</span>` : `${iconSvg("calendar", 18)}<span>Choose a delivery window</span>`;
+	}
+
+	function renderDistricts() {
+		const { area, district } = readArea();
+		const current = districtSelect.value || district.name;
+		districtSelect.innerHTML = area.districts
+			.filter((candidate) => candidate.covered)
+			.map((candidate) => `<option${candidate.name === current ? " selected" : ""}>${escapeHtml(candidate.name)}</option>`)
+			.join("");
+		$("[data-district-hint]").textContent = `${area.name}. Change the area above to deliver elsewhere.`;
+	}
+
+	function renderSummary() {
+		const lines = readCart();
+		const totals = totalsNow();
+		const { area } = readArea();
+		$("[data-sum-lines]").innerHTML = lines
+			.map(
+				(line) =>
+					`<li><span class="sum-thumb">${thumbHtml(line, 48)}<span class="sum-qty">${line.qty}</span></span><span class="sum-text"><strong>${escapeHtml(line.name)}</strong><span>${escapeHtml(line.size)}</span></span><span class="sum-price">${formatRupiah(line.price * line.qty)}</span></li>`,
+			)
+			.join("");
+		$("[data-totals]").innerHTML = `
+			<div><dt>Groceries (${lines.reduce((sum, line) => sum + line.qty, 0)} items)</dt><dd>${formatRupiah(totals.subtotal)}</dd></div>
+			${totals.promoApplied ? `<div><dt>Promo ${escapeHtml(readSettings().promo ?? "")}</dt><dd class="saving">−${formatRupiah(totals.discount)}</dd></div>` : ""}
+			<div><dt>Delivery, ${escapeHtml(area.name)}</dt><dd>${totals.delivery ? formatRupiah(totals.delivery) : "Free"}</dd></div>
+			${totals.bagFee ? `<div><dt>Paper bags</dt><dd>${formatRupiah(totals.bagFee)}</dd></div>` : ""}
+			<div class="total"><dt>Total</dt><dd>${formatRupiah(totals.total)}</dd></div>`;
+		$("[data-place-label]").textContent = `Place order · ${formatRupiah(totals.total)}`;
+
+		const cod = form.querySelector<HTMLInputElement>("input[value='cod']")!;
+		const codNote = cod.closest("label")!.querySelector<HTMLElement>("[data-pay-note]")!;
+		const overLimit = totals.total > POLICIES.codLimit;
+		cod.disabled = overLimit;
+		codNote.textContent = overLimit ? `Not available over ${formatRupiah(POLICIES.codLimit)}` : `Orders up to ${formatRupiah(POLICIES.codLimit)}`;
+		if (overLimit && cod.checked) {
+			form.querySelector<HTMLInputElement>("input[value='qris']")!.checked = true;
+			renderPayExtra();
+		}
+	}
+
+	function renderPayExtra() {
+		const method = new FormData(form).get("payment");
+		root.querySelectorAll<HTMLElement>("[data-extra]").forEach((box) => (box.hidden = box.dataset.extra !== method));
+	}
+
+	function renderAll() {
+		if (!renderGate()) return;
+		renderSlots();
+		renderDistricts();
+		renderSummary();
+		renderPayExtra();
+	}
+
+	/* ---------- Interaction ---------- */
+	daysBox.addEventListener("click", (event) => {
+		const button = (event.target as Element).closest<HTMLButtonElement>("[data-day]");
+		if (!button) return;
+		dayIndex = Number(button.dataset.day);
+		renderSlots();
+		daysBox.querySelector<HTMLButtonElement>(`[data-day="${dayIndex}"]`)?.focus();
+	});
+	daysBox.addEventListener("keydown", (event) => {
+		if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+		event.preventDefault();
+		dayIndex = (dayIndex + (event.key === "ArrowRight" ? 1 : 2)) % 3;
+		renderSlots();
+		daysBox.querySelector<HTMLButtonElement>(`[data-day="${dayIndex}"]`)?.focus();
+	});
+	form.addEventListener("change", (event) => {
+		const target = event.target as HTMLInputElement;
+		if (target.name === "slot") {
+			slotId = target.value;
+			renderSummarySlot(findSlot(readArea().area, slotId));
+			if (attempted) validate();
+		}
+		if (target.name === "payment") renderPayExtra();
+		if (target.name === "district") {
+			const { area } = readArea();
+			writeArea({ area: area.key, district: target.value, confirmed: true });
+		}
+	});
+	form.addEventListener("input", (event) => {
+		const target = event.target as HTMLInputElement;
+		if (target.name === "notes") $("[data-notes-count]").textContent = String(target.value.length);
+		if (target.name === "postal") target.value = target.value.replace(/\D/g, "").slice(0, 5);
+		if (attempted) validate(false);
+	});
+
+	/* ---------- Validation ---------- */
+	interface Problem {
+		field: string;
+		id: string;
+		message: string;
+	}
+
+	function validate(showSummary = true): Problem[] {
+		const data = new FormData(form);
+		const problems: Problem[] = [];
+		const { area, district } = readArea();
+		const slot = slotId ? findSlot(area, slotId) : undefined;
+		if (!district.covered) problems.push({ field: "slot", id: "slot-field", message: "Your district is not covered yet. Change your delivery area" });
+		else if (!slot || !isBookable(slot)) problems.push({ field: "slot", id: "slot-field", message: "Choose an available delivery window" });
+		const name = String(data.get("name") ?? "").trim();
+		if (name.length < 2) problems.push({ field: "name", id: "f-name", message: "Enter the name of the person receiving the order" });
+		const phone = String(data.get("phone") ?? "").replace(/[\s-]/g, "");
+		if (!/^(\+62|62|0)8\d{8,11}$/.test(phone)) problems.push({ field: "phone", id: "f-phone", message: "Enter an Indonesian mobile number, such as 0812 3456 7890" });
+		const address = String(data.get("address") ?? "").trim();
+		if (address.length < 8 || !/\d/.test(address)) problems.push({ field: "address", id: "f-address", message: "Enter a street name and house number" });
+		if (!data.get("district")) problems.push({ field: "district", id: "f-district", message: "Choose a district we deliver to" });
+		if (!/^\d{5}$/.test(String(data.get("postal") ?? ""))) problems.push({ field: "postal", id: "f-postal", message: "Enter the 5-digit postal code" });
+		const payment = data.get("payment");
+		if (!payment) problems.push({ field: "payment", id: "pay-field", message: "Choose a payment method" });
+		if (payment === "cod" && totalsNow().total > POLICIES.codLimit) problems.push({ field: "payment", id: "pay-field", message: `Cash on delivery is only available up to ${formatRupiah(POLICIES.codLimit)}` });
+
+		for (const input of form.querySelectorAll<HTMLElement>(".field")) input.classList.remove("has-error");
+		form.querySelectorAll("[aria-invalid]").forEach((node) => node.removeAttribute("aria-invalid"));
+		$("[data-slot-field]").classList.toggle("has-error", problems.some((problem) => problem.field === "slot"));
+		$("#pay-field").classList.toggle("has-error", problems.some((problem) => problem.field === "payment"));
+		for (const problem of problems) {
+			const control = root.querySelector<HTMLElement>(`#${problem.id}`);
+			if (!control || problem.field === "slot" || problem.field === "payment") continue;
+			control.setAttribute("aria-invalid", "true");
+			const field = control.closest<HTMLElement>(".field")!;
+			field.classList.add("has-error");
+			field.querySelector(".field-error span")!.textContent = problem.message;
+		}
+		const payError = $("[data-pay-error]");
+		payError.textContent = problems.find((problem) => problem.field === "payment")?.message ?? "Choose a payment method";
+
+		const summary = $("[data-errors]");
+		if (showSummary || !summary.hidden) {
+			summary.hidden = problems.length === 0;
+			$("[data-error-count]").textContent = problems.length === 1 ? "1 thing" : `${problems.length} things`;
+			$("[data-error-list]").innerHTML = problems.map((problem) => `<li><a href="#${problem.id}">${escapeHtml(problem.message)}</a></li>`).join("");
+		}
+		return problems;
+	}
+
+	$("[data-error-list]").addEventListener("click", (event) => {
+		const link = (event.target as Element).closest<HTMLAnchorElement>("a");
+		if (!link) return;
+		event.preventDefault();
+		const target = root.querySelector<HTMLElement>(link.getAttribute("href")!);
+		const focusable = target?.matches("input, select, textarea") ? target : target?.querySelector<HTMLElement>("input:not([disabled]), button");
+		target?.scrollIntoView({ behavior: "smooth", block: "center" });
+		focusable?.focus({ preventScroll: true });
+	});
+
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		attempted = true;
+		const problems = validate();
+		if (problems.length) {
+			const summary = $("[data-errors]");
+			summary.scrollIntoView({ behavior: "smooth", block: "start" });
+			summary.focus({ preventScroll: true });
+			return;
+		}
+		const data = new FormData(form);
+		const { area } = readArea();
+		const slot = findSlot(area, slotId!)!;
+		const lines = readCart();
+		const totals = totalsNow();
+		const settings = readSettings();
+		const payment = String(data.get("payment"));
+		const paymentLabels: Record<string, string> = { qris: "QRIS", va: `${data.get("bank")} virtual account`, ewallet: String(data.get("wallet")), cod: "Cash on delivery" };
+		const now = new Date();
+		const stamp = new Date(now.getTime() + 7 * 3600_000).toISOString().slice(2, 10).replace(/-/g, "");
+		const order: Order = {
+			number: `PTK-${stamp}-${String(Math.floor(1000 + Math.random() * 9000))}`,
+			placedAt: now.toISOString(),
+			slot: { id: slot.id, date: slot.date, start: slot.start, end: slot.end, label: slot.label, dateLabel: slot.dateLabel },
+			area: area.name,
+			district: String(data.get("district")),
+			name: String(data.get("name")).trim(),
+			phone: String(data.get("phone")).trim(),
+			address: [String(data.get("address")).trim(), String(data.get("unit") ?? "").trim()].filter(Boolean).join(", ") + `, ${data.get("postal")}`,
+			notes: String(data.get("notes") ?? "").trim(),
+			payment: paymentLabels[payment] ?? payment,
+			paymentDetail: payment,
+			lines,
+			subtotal: totals.subtotal,
+			discount: totals.discount,
+			delivery: totals.delivery,
+			bagFee: totals.bagFee,
+			total: totals.total,
+			promo: totals.promoApplied ? settings.promo : null,
+		};
+		const button = $<HTMLButtonElement>("[data-place]");
+		button.disabled = true;
+		$("[data-place-label]").textContent = "Placing your order…";
+		setTimeout(() => {
+			saveOrder(order);
+			clearCart();
+			writeSettings({ bags: settings.bags, promo: null });
+			location.href = `${href("/checkout/confirmation/")}?order=${encodeURIComponent(order.number)}`;
+		}, 650);
+	});
+
+	document.addEventListener("cart:change", renderAll);
+	document.addEventListener("cart:settings", renderAll);
+	document.addEventListener("area:change", () => {
+		districtSelect.value = "";
+		renderAll();
+		if (attempted) validate(false);
+	});
+	setInterval(() => !$("[data-ready]").hidden && renderSlots(), 60_000);
+	renderAll();
+</script>

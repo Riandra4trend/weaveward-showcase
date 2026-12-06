@@ -1,0 +1,339 @@
+---
+import { href } from "@showcase/seo";
+import { NAV, SITE } from "../data/site";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+interface Props {
+	/** The home page sits the header over the night-blue hero. */
+	overlay?: boolean;
+}
+const { overlay = false } = Astro.props;
+const path = Astro.url.pathname;
+const isActive = (target: string) => path.startsWith(href(target));
+---
+
+<header class:list={["site-header", overlay && "is-overlay"]} data-header>
+	<div class="container header-inner">
+		<a class="brand" href={href("/")} aria-label="Arunika Residences home">
+			<Logo />
+		</a>
+		<nav class="main-nav" aria-label="Main">
+			<ul>
+				{
+					NAV.map((item) => (
+						<li>
+							<a href={href(item.path)} aria-current={isActive(item.path) ? "page" : undefined}>
+								{item.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+		<div class="header-actions">
+			<a class="btn btn-brass btn-sm header-cta" href={href("/visit/")}>Book a visit</a>
+			<button class="icon-btn menu-btn" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="nav-drawer" data-menu-open>
+				<Icon name="menu" size={22} />
+			</button>
+		</div>
+	</div>
+</header>
+
+<dialog class="drawer nav-drawer on-night" id="nav-drawer" aria-label="Menu" data-nav-drawer>
+	<div class="nav-drawer-inner">
+		<div class="nav-drawer-top">
+			<Logo />
+			<button class="icon-btn" type="button" aria-label="Close menu" data-menu-close>
+				<Icon name="close" size={22} />
+			</button>
+		</div>
+		<nav aria-label="Menu">
+			<ul class="drawer-links">
+				<li><a href={href("/")} aria-current={path === href("/") ? "page" : undefined}>Home</a></li>
+				{
+					NAV.map((item) => (
+						<li>
+							<a href={href(item.path)} aria-current={isActive(item.path) ? "page" : undefined}>
+								{item.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+		<div class="drawer-foot">
+			<a class="btn btn-brass btn-block" href={href("/visit/")}>
+				Book a gallery visit
+				<Icon name="arrowRight" size={18} />
+			</a>
+			<p class="muted">
+				{SITE.galleryName}<br />
+				{SITE.hours[0].days}, {SITE.hours[0].opens} to {SITE.hours[0].closes}<br />
+				<a class="inline-link" href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a>
+			</p>
+		</div>
+	</div>
+</dialog>
+
+<nav class="bottom-bar" aria-label="Quick actions">
+	<a href={`${href("/")}#floors`}>
+		<Icon name="layers" size={20} />
+		<span>Floors</span>
+	</a>
+	<a href={href("/availability/")} aria-current={isActive("/availability/") ? "page" : undefined}>
+		<Icon name="grid" size={20} />
+		<span>Units</span>
+	</a>
+	<a href={href("/calculator/")} aria-current={isActive("/calculator/") ? "page" : undefined}>
+		<Icon name="ruler" size={20} />
+		<span>KPR</span>
+	</a>
+	<a class="bottom-cta" href={href("/visit/")} aria-current={isActive("/visit/") ? "page" : undefined}>
+		<Icon name="calendar" size={20} />
+		<span>Book a visit</span>
+	</a>
+</nav>
+
+<style>
+	.site-header {
+		position: fixed;
+		inset: 0 0 auto 0;
+		z-index: 50;
+		height: var(--header-h);
+		color: var(--night);
+		background: rgb(234 228 218 / 0);
+		border-bottom: 1px solid transparent;
+		transition:
+			background-color var(--dur-3) var(--ease-soft),
+			border-color var(--dur-3) var(--ease-soft),
+			color var(--dur-3) var(--ease-soft),
+			transform var(--dur-3) var(--ease-soft);
+	}
+	.site-header.is-overlay {
+		color: var(--on-night);
+	}
+	.site-header.is-scrolled {
+		background: rgb(234 228 218 / 0.94);
+		border-bottom-color: var(--line);
+		backdrop-filter: blur(12px);
+		color: var(--night);
+	}
+	.site-header.is-overlay.is-scrolled {
+		background: rgb(14 26 43 / 0.94);
+		border-bottom-color: var(--line-night);
+		color: var(--on-night);
+	}
+	.header-inner {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-5);
+		height: 100%;
+	}
+	.brand {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		text-decoration: none;
+		color: inherit;
+	}
+	.main-nav ul {
+		display: flex;
+		gap: clamp(var(--space-3), 1.4vw, var(--space-5));
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.main-nav a {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		font-size: var(--step--1);
+		font-weight: 500;
+		text-decoration: none;
+		color: inherit;
+		opacity: 0.86;
+		transition: opacity var(--dur-2) var(--ease-out);
+	}
+	.main-nav a::after {
+		content: "";
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 8px;
+		height: 1px;
+		background: var(--brass);
+		transform: scaleX(0);
+		transform-origin: left;
+		transition: transform var(--dur-3) var(--ease-soft);
+	}
+	.main-nav a:hover,
+	.main-nav a[aria-current="page"] {
+		opacity: 1;
+	}
+	.main-nav a:hover::after,
+	.main-nav a[aria-current="page"]::after {
+		transform: scaleX(1);
+	}
+	.header-actions {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+	}
+	.is-overlay :focus-visible {
+		outline-color: var(--brass-light);
+	}
+	.menu-btn {
+		display: none;
+		border-color: currentColor;
+		opacity: 0.9;
+	}
+	@media (max-width: 1180px) {
+		.main-nav {
+			display: none;
+		}
+		.menu-btn {
+			display: inline-grid;
+		}
+	}
+	@media (max-width: 899px) {
+		:root {
+			--header-h: 64px;
+		}
+		.header-cta {
+			display: none;
+		}
+	}
+
+	/* drawer */
+	.nav-drawer {
+		width: min(420px, 100%);
+		background: var(--night);
+		color: var(--on-night);
+	}
+	.nav-drawer-inner {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-6);
+		min-height: 100%;
+		padding: var(--space-4) var(--space-5) var(--space-6);
+	}
+	.nav-drawer-top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 48px;
+	}
+	.nav-drawer-top .icon-btn {
+		border-color: var(--line-night);
+	}
+	.drawer-links {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--line-night);
+	}
+	.drawer-links a {
+		display: flex;
+		align-items: center;
+		min-height: 56px;
+		border-bottom: 1px solid var(--line-night);
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		text-decoration: none;
+		color: var(--on-night);
+		transition:
+			color var(--dur-2) var(--ease-out),
+			padding var(--dur-3) var(--ease-soft);
+	}
+	.drawer-links a:hover {
+		color: var(--brass-light);
+		padding-left: 8px;
+	}
+	.drawer-links a[aria-current="page"] {
+		color: var(--brass-light);
+	}
+	.drawer-foot {
+		margin-top: auto;
+		display: grid;
+		gap: var(--space-5);
+		font-size: var(--step--1);
+		line-height: 1.7;
+	}
+
+	/* bottom bar for phones and tablets */
+	.bottom-bar {
+		display: none;
+	}
+	@media (max-width: 899px) {
+		.bottom-bar {
+			position: fixed;
+			inset: auto 0 0 0;
+			z-index: 45;
+			display: grid;
+			grid-template-columns: 1fr 1fr 1fr 1.6fr;
+			gap: 1px;
+			padding-bottom: env(safe-area-inset-bottom);
+			background: var(--night);
+			border-top: 1px solid var(--line-night);
+		}
+		.bottom-bar a {
+			display: grid;
+			place-items: center;
+			gap: 2px;
+			min-height: 64px;
+			padding: 8px 4px;
+			color: var(--mist);
+			font-size: 0.8125rem;
+			font-weight: 600;
+			text-decoration: none;
+			transition: color var(--dur-2) var(--ease-out);
+		}
+		.bottom-bar a:hover,
+		.bottom-bar a[aria-current="page"] {
+			color: var(--on-night);
+		}
+		.bottom-bar .bottom-cta {
+			grid-auto-flow: column;
+			gap: 8px;
+			background: var(--brass);
+			color: var(--night);
+		}
+		.bottom-bar .bottom-cta:hover,
+		.bottom-bar .bottom-cta[aria-current="page"] {
+			background: var(--brass-light);
+			color: var(--night);
+		}
+		.bottom-bar :focus-visible {
+			outline-color: var(--brass-light);
+			outline-offset: -4px;
+		}
+		:global(body) {
+			padding-bottom: calc(64px + env(safe-area-inset-bottom));
+		}
+	}
+</style>
+
+<script>
+	const header = document.querySelector<HTMLElement>("[data-header]");
+	const onScroll = () => header?.classList.toggle("is-scrolled", window.scrollY > 24);
+	onScroll();
+	addEventListener("scroll", onScroll, { passive: true });
+
+	const drawer = document.querySelector<HTMLDialogElement>("[data-nav-drawer]");
+	const opener = document.querySelector<HTMLButtonElement>("[data-menu-open]");
+	opener?.addEventListener("click", () => {
+		drawer?.showModal();
+		document.body.classList.add("has-modal");
+	});
+	drawer?.querySelector("[data-menu-close]")?.addEventListener("click", () => drawer.close());
+	drawer?.addEventListener("click", (event) => {
+		if (event.target === drawer) drawer.close();
+	});
+	drawer?.addEventListener("close", () => {
+		document.body.classList.remove("has-modal");
+		opener?.focus();
+	});
+</script>

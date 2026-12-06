@@ -1,20 +1,28 @@
 ---
-import { href, type JsonLdNode, organizationNode, websiteNode } from "@showcase/seo";
+import "@fontsource-variable/sora/wght.css";
+import "@fontsource-variable/inter/wght.css";
+import "../styles/global.css";
+import { href, type JsonLdNode, nodeId, organizationNode, websiteNode } from "@showcase/seo";
 import SeoHead from "@showcase/seo/SeoHead.astro";
-import { SITE } from "../data/site";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import { CAMPUSES, PAYMENT_METHODS, SITE } from "../data/site";
 
 interface Props {
 	title: string;
 	description: string;
-	/** This page's graph nodes; the layout adds Organization and WebSite. */
+	/** This page's graph nodes; the layout adds EducationalOrganization and WebSite. */
 	jsonLd?: JsonLdNode[];
 	image?: string;
 	imageAlt?: string;
 	type?: "website" | "article" | "product";
 	noindex?: boolean;
+	/** Pages with a sticky action bar on mobile reserve space for it. */
+	stickyBar?: boolean;
 }
 
-const { title, description, jsonLd = [], ...seo } = Astro.props;
+const { title, description, jsonLd = [], stickyBar = false, ...seo } = Astro.props;
+const fullTitle = title.includes(SITE.name) ? title : `${title} | ${SITE.name}`;
 
 const siteNodes: JsonLdNode[] = [
 	organizationNode({
@@ -25,8 +33,29 @@ const siteNodes: JsonLdNode[] = [
 		email: SITE.email,
 		telephone: SITE.telephone,
 		address: SITE.address,
+		extra: {
+			slogan: SITE.tagline,
+			foundingDate: SITE.founded,
+			areaServed: { "@type": "Country", name: "Indonesia" },
+			knowsAbout: ["Data analytics", "UI/UX design", "Digital marketing", "Web development", "Product management"],
+			location: CAMPUSES.map((campus) => ({
+				"@type": "Place",
+				"@id": nodeId("/", `campus-${campus.slug}`),
+				name: campus.name,
+				address: {
+					"@type": "PostalAddress",
+					streetAddress: campus.streetAddress,
+					addressLocality: campus.addressLocality,
+					addressRegion: campus.addressRegion,
+					postalCode: campus.postalCode,
+					addressCountry: "ID",
+				},
+			})),
+			paymentAccepted: PAYMENT_METHODS.join(", "),
+			currenciesAccepted: "IDR",
+		},
 	}),
-	websiteNode({ name: SITE.name, description: SITE.description }),
+	websiteNode({ name: SITE.name, description: SITE.description, searchPath: "/courses/?q={search_term_string}" }),
 ];
 ---
 
@@ -37,16 +66,56 @@ const siteNodes: JsonLdNode[] = [
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
 		<SeoHead
-			title={title}
+			title={fullTitle}
 			description={description}
 			siteName={SITE.name}
 			jsonLd={[...siteNodes, ...jsonLd]}
 			themeColor={SITE.themeColor}
 			{...seo}
 		/>
+		<script is:inline>
+			if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js-motion");
+		</script>
 	</head>
-	<body>
+	<body class:list={{ "has-sticky-bar": stickyBar }}>
 		<a class="skip-link" href="#main">Skip to content</a>
+		<Header />
 		<slot />
+		<Footer />
+		<script>
+			/*
+			 * One scroll sweep based on scroll position: reveals anything whose top has entered the
+			 * viewport and starts loading lazy images within two and a half screens of it.
+			 */
+			const motion = document.documentElement.classList.contains("js-motion");
+			let reveals = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+			if (!motion) {
+				reveals.forEach((target) => target.classList.add("is-in"));
+				reveals = [];
+			}
+			let lazy = Array.from(document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]'));
+			let frame = 0;
+			const sweep = () => {
+				frame = 0;
+				const view = window.innerHeight;
+				reveals = reveals.filter((target) => {
+					if (target.getBoundingClientRect().top >= view * 0.94) return true;
+					target.classList.add("is-in");
+					return false;
+				});
+				lazy = lazy.filter((img) => {
+					if (img.getBoundingClientRect().top >= view * 2.5) return true;
+					img.loading = "eager";
+					return false;
+				});
+				if (!reveals.length && !lazy.length) window.removeEventListener("scroll", onScroll);
+			};
+			const onScroll = () => {
+				if (!frame) frame = requestAnimationFrame(sweep);
+			};
+			window.addEventListener("scroll", onScroll, { passive: true });
+			window.addEventListener("resize", onScroll, { passive: true });
+			sweep();
+		</script>
 	</body>
 </html>

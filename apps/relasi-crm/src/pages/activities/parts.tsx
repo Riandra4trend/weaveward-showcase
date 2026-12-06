@@ -56,10 +56,10 @@ export function timeRange(activity: Activity): string {
 	return `${formatTime(activity.at)} to ${formatTime(activity.at + activity.durationMin * 60_000)}`;
 }
 
-/** Soft tint and a solid left edge in the activity type colour. */
-export function chipStyle(type: ActivityType): CSSProperties {
+/** Soft tint and a solid left edge in the activity type colour; done items drop the tint instead of fading text. */
+export function chipStyle(type: ActivityType, done = false): CSSProperties {
 	const hex = ACTIVITY_HEX[type];
-	return { backgroundColor: `${hex}1f`, borderLeftColor: hex };
+	return done ? { backgroundColor: "var(--c-sunken)", borderLeftColor: `${hex}80` } : { backgroundColor: `${hex}1f`, borderLeftColor: hex };
 }
 
 export function chipLabel(activity: Activity, status: ActivityStatus): string {

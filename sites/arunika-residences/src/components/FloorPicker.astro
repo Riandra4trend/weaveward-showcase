@@ -1,0 +1,734 @@
+---
+/**
+ * Pick-your-floor on the tower photo. The SVG overlay shares the photo's pixel
+ * coordinates (cropped by CROP), so each band follows the measured slab lines.
+ * The stage, panel and leader line are placed by the parent grid; the parent
+ * must be position: relative so the leader can span both.
+ */
+import { Picture } from "astro:assets";
+import { formatRupiah } from "@showcase/seo";
+import { CROP, FACADE, PHOTO, SLAB_LINES, slabY } from "../data/tower";
+import { countByStatus, FIRST_RESIDENTIAL_FLOOR, TOP_FLOOR, UNITS } from "../data/units";
+import { SITE } from "../data/site";
+import { photo } from "../lib/photos";
+import Icon from "./Icon.astro";
+
+const counts = countByStatus();
+const from = Math.min(...UNITS.filter((unit) => unit.status === "available").map((unit) => unit.price));
+const imgWidth = (PHOTO.width / CROP.w) * 100;
+const imgLeft = (-CROP.x / CROP.w) * 100;
+const imgTop = (-CROP.y / CROP.h) * 100;
+const rail = {
+	left: ((FACADE.left - CROP.x) / CROP.w) * 100,
+	width: ((FACADE.right - FACADE.left) / CROP.w) * 100,
+	top: ((SLAB_LINES[0] - CROP.y) / CROP.h) * 100,
+	height: ((SLAB_LINES[SLAB_LINES.length - 1] + 12 - SLAB_LINES[0]) / CROP.h) * 100,
+};
+const towerOutline =
+	"M632 800 C660 760 720 730 860 702 C1040 690 1240 708 1368 770 L1372 980 L1388 1300 L1392 2232 L636 2232 Z";
+const tickX = FACADE.right + 22;
+const ticks = SLAB_LINES.slice(0, -1).map((top, index) => {
+	const floor = TOP_FLOOR - index;
+	const bottom = SLAB_LINES[index + 1];
+	const y = (slabY(top, FACADE.right) + slabY(bottom, FACADE.right)) / 2;
+	return { floor, y };
+});
+const podiumY = SLAB_LINES[SLAB_LINES.length - 1] + 40;
+---
+
+<div class="stage" id="floors" data-stage>
+	<div class="stage-photo" style={`width:${imgWidth}%;left:${imgLeft}%;top:${imgTop}%`}>
+		<Picture
+			src={photo("tower-dusk")}
+			alt="Arunika Residences rendered as a curved 26 floor tower at dusk, with balconies on every level and trees at its base"
+			widths={[640, 960, 1280, 1600, 2000]}
+			sizes="(max-width: 899px) 174vw, (max-width: 1099px) 96vw, 1020px"
+			formats={["avif", "webp"]}
+			loading="eager"
+			fetchpriority="high"
+		/>
+	</div>
+	<svg class="stage-svg" viewBox={`${CROP.x} ${CROP.y} ${CROP.w} ${CROP.h}`} preserveAspectRatio="none" aria-hidden="true" focusable="false">
+		<defs>
+			<clipPath id="tower-clip"><path d={towerOutline}></path></clipPath>
+			<filter id="band-glow" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="14"></feGaussianBlur></filter>
+			<mask id="spot" maskUnits="userSpaceOnUse" x={CROP.x} y={CROP.y} width={CROP.w} height={CROP.h}>
+				<rect x={CROP.x} y={CROP.y} width={CROP.w} height={CROP.h} fill="#fff"></rect>
+				<path class="band-shape" data-mask-band fill="#000"></path>
+			</mask>
+			<linearGradient id="band-fill" x1="0" x2="1" y1="0" y2="0">
+				<stop offset="0" stop-color="#c9ae7e" stop-opacity="0.18"></stop>
+				<stop offset="0.5" stop-color="#e8d3a8" stop-opacity="0.42"></stop>
+				<stop offset="1" stop-color="#c9ae7e" stop-opacity="0.18"></stop>
+			</linearGradient>
+			<linearGradient id="stage-fade" x1="0" x2="0" y1="0" y2="1">
+				<stop offset="0.72" stop-color="#0e1a2b" stop-opacity="0"></stop>
+				<stop offset="1" stop-color="#0e1a2b" stop-opacity="0.85"></stop>
+			</linearGradient>
+		</defs>
+		<rect x={CROP.x} y={CROP.y} width={CROP.w} height={CROP.h} fill="url(#stage-fade)"></rect>
+		<rect class="dim" x={CROP.x} y={CROP.y} width={CROP.w} height={CROP.h} fill="#0e1a2b" mask="url(#spot)"></rect>
+		<g clip-path="url(#tower-clip)" class="band-group">
+			<path class="band-shape band-glow" data-band-glow filter="url(#band-glow)"></path>
+			<path class="band-shape band" data-band></path>
+		</g>
+		<path class="band-edge" data-band-top></path>
+		<path class="band-edge" data-band-bottom></path>
+		<g class="ticks">
+			{
+				ticks.map((tick) => (
+					<g class="tick" data-tick={tick.floor}>
+						<line x1={tickX} x2={tickX + (tick.floor % 5 === 0 ? 26 : 14)} y1={tick.y} y2={tick.y} />
+						{tick.floor % 5 === 0 && (
+							<text x={tickX + 34} y={tick.y + 9}>
+								{tick.floor}
+							</text>
+						)}
+					</g>
+				))
+			}
+		</g>
+		<g class="tag" data-tag>
+			<rect x={tickX + 2} y="-26" width="92" height="52"></rect>
+			<text x={tickX + 48} y="11" text-anchor="middle" data-tag-text>L 18</text>
+		</g>
+		<text class="podium" x={(FACADE.left + FACADE.right) / 2} y={podiumY} text-anchor="middle">LEVELS 1 TO 4 · PODIUM</text>
+	</svg>
+	<div
+		class="rail"
+		role="slider"
+		tabindex="0"
+		aria-label="Choose a floor on the tower"
+		aria-valuemin={FIRST_RESIDENTIAL_FLOOR}
+		aria-valuemax={TOP_FLOOR}
+		aria-valuenow={18}
+		aria-valuetext="No floor chosen yet. Use the arrow keys to move between floors."
+		aria-controls="floor-panel"
+		style={`left:${rail.left}%;width:${rail.width}%;top:${rail.top}%;height:${rail.height}%`}
+		data-rail
+	>
+	</div>
+	<p class="stage-hint" data-hint>
+		<Icon name="hand" size={18} />
+		<span class="hint-hover">Hover the tower to choose a floor, or use the arrow keys</span>
+		<span class="hint-touch">Tap or drag up and down the tower</span>
+	</p>
+</div>
+
+<aside class="floor-panel" id="floor-panel" aria-label="Floor details" data-panel>
+	<div class="panel-intro" data-panel-intro>
+		<p class="label">Availability as of {SITE.asOfLabel}</p>
+		<p class="panel-big">
+			<span class="num">{counts.available}</span>
+			<span class="panel-big-of">of {UNITS.length} residences available</span>
+		</p>
+		<ul class="legend" aria-label="Status key">
+			<li><span class="status status-available">{counts.available} available</span></li>
+			<li><span class="status status-reserved">{counts.reserved} reserved</span></li>
+			<li><span class="status status-sold">{counts.sold} sold</span></li>
+		</ul>
+		<p class="panel-copy">
+			Levels 5 to 24 hold eight residences each, from the 45 m² Fajar one bedroom to the 118 m² Lazuardi corner. Levels 25 and 26 hold two penthouses each. Available homes start from <strong>{formatRupiah(from)}</strong>.
+		</p>
+		<p class="panel-copy muted">Choose a floor on the tower to see every residence on that level, its size, price and status.</p>
+	</div>
+	<div class="panel-floor" data-panel-floor hidden>
+		<div class="panel-head">
+			<div class="panel-level">
+				<span class="label">Level</span>
+				<span class="panel-level-num num" data-level-num>18</span>
+				<span class="panel-level-of">of 26</span>
+			</div>
+			<div class="panel-summary">
+				<p class="panel-avail" data-level-avail></p>
+				<p class="panel-from muted" data-level-from></p>
+			</div>
+			<div class="panel-steps">
+				<button class="icon-btn" type="button" aria-label="Floor above" data-step="1"><Icon name="arrowUp" size={18} /></button>
+				<button class="icon-btn" type="button" aria-label="Floor below" data-step="-1"><Icon name="arrowDown" size={18} /></button>
+			</div>
+		</div>
+		<ul class="panel-units" data-level-units></ul>
+		<a class="text-link panel-cta" href="#" data-level-link>
+			<span data-level-link-text>Open this level in the unit finder</span>
+			<Icon name="arrowRight" size={18} />
+		</a>
+	</div>
+</aside>
+
+<svg class="leader" aria-hidden="true" focusable="false" data-leader>
+	<path data-leader-path></path>
+	<circle r="4" data-leader-start></circle>
+	<circle r="3" data-leader-end></circle>
+</svg>
+
+<style>
+	.stage {
+		position: relative;
+		overflow: hidden;
+		aspect-ratio: 1150 / 1700;
+		background: var(--night-2);
+		isolation: isolate;
+	}
+	.stage-photo {
+		position: absolute;
+		z-index: 0;
+	}
+	.stage-photo :global(img) {
+		width: 100%;
+		height: auto;
+	}
+	.stage-svg {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+	}
+	.dim {
+		opacity: 0;
+		transition: opacity 600ms var(--ease-soft);
+	}
+	.stage.has-floor .dim {
+		opacity: 0.5;
+	}
+	.band-shape {
+		transition: d 320ms var(--ease-out);
+	}
+	.band {
+		fill: url(#band-fill);
+	}
+	.band-glow {
+		fill: #e9cf9b;
+		opacity: 0.55;
+	}
+	.band-edge {
+		fill: none;
+		stroke: #e8d3a8;
+		stroke-width: 3;
+		vector-effect: non-scaling-stroke;
+		transition: d 320ms var(--ease-out);
+	}
+	.band-group,
+	.band-edge,
+	.tag {
+		opacity: 0;
+		transition: opacity 400ms var(--ease-soft);
+	}
+	.stage.has-floor .band-group,
+	.stage.has-floor .band-edge,
+	.stage.has-floor .tag {
+		opacity: 1;
+	}
+	.tick line {
+		stroke: rgb(245 241 234 / 0.55);
+		stroke-width: 2;
+		transition: stroke var(--dur-2) var(--ease-out);
+	}
+	.tick text {
+		fill: rgb(245 241 234 / 0.8);
+		font: 600 26px var(--font-body);
+		font-variant-numeric: tabular-nums;
+	}
+	.tick.is-active line {
+		stroke: var(--brass-light);
+		stroke-width: 4;
+	}
+	.tag {
+		transition:
+			opacity 400ms var(--ease-soft),
+			transform 320ms var(--ease-out);
+	}
+	.tag rect {
+		fill: var(--brass);
+	}
+	.tag text {
+		fill: var(--night);
+		font: 700 28px var(--font-body);
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.04em;
+	}
+	.podium {
+		fill: rgb(245 241 234 / 0.82);
+		font: 600 22px var(--font-body);
+		letter-spacing: 0.2em;
+	}
+	.rail {
+		position: absolute;
+		z-index: 2;
+		cursor: ns-resize;
+		touch-action: none;
+		outline: none;
+	}
+	.rail:focus-visible {
+		box-shadow:
+			0 0 0 2px var(--brass-light),
+			0 0 0 6px rgb(201 174 126 / 0.25);
+	}
+	.stage-hint {
+		position: absolute;
+		z-index: 3;
+		left: 50%;
+		bottom: var(--space-4);
+		display: inline-flex;
+		align-items: center;
+		gap: var(--space-2);
+		max-width: calc(100% - 2rem);
+		padding: 8px 14px;
+		background: rgb(14 26 43 / 0.78);
+		border: 1px solid var(--line-night);
+		backdrop-filter: blur(6px);
+		color: var(--on-night);
+		font-size: var(--step--2);
+		font-weight: 500;
+		transform: translateX(-50%);
+		white-space: nowrap;
+		pointer-events: none;
+		transition: opacity 600ms var(--ease-soft);
+	}
+	.stage.has-floor .stage-hint {
+		opacity: 0;
+	}
+	.hint-touch {
+		display: none;
+	}
+	@media (hover: none) {
+		.hint-hover {
+			display: none;
+		}
+		.hint-touch {
+			display: inline;
+		}
+	}
+
+	/* panel */
+	.floor-panel {
+		container-type: inline-size;
+		position: relative;
+		z-index: 2;
+		align-self: end;
+		padding: var(--space-5);
+		background: rgb(22 38 61 / 0.72);
+		border: 1px solid var(--line-night);
+		backdrop-filter: blur(8px);
+	}
+	@media (min-width: 900px) {
+		.floor-panel {
+			padding: var(--space-6);
+		}
+	}
+	.panel-big {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+		margin-top: var(--space-3);
+		font-family: var(--font-display);
+	}
+	.panel-big .num {
+		font-size: var(--step-5);
+		line-height: 1;
+		color: var(--brass-light);
+	}
+	.panel-big-of {
+		font-size: var(--step-1);
+	}
+	.legend {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2);
+		list-style: none;
+		margin: var(--space-4) 0 0;
+		padding: 0;
+	}
+	.panel-copy {
+		margin-top: var(--space-4);
+		max-width: 52ch;
+		font-size: var(--step--1);
+		color: var(--on-night);
+	}
+	.panel-copy strong {
+		color: var(--brass-light);
+		font-weight: 600;
+	}
+	.panel-head {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		grid-template-areas: "level summary steps";
+		align-items: end;
+		gap: var(--space-4);
+		padding-bottom: var(--space-4);
+		border-bottom: 1px solid var(--line-night);
+	}
+	.panel-level {
+		grid-area: level;
+		display: grid;
+		grid-template-columns: auto auto;
+		align-items: baseline;
+		column-gap: var(--space-2);
+	}
+	.panel-level .label {
+		grid-column: 1 / -1;
+	}
+	.panel-level-num {
+		font-family: var(--font-display);
+		font-size: clamp(3.5rem, 2.6rem + 3vw, 5.25rem);
+		line-height: 0.9;
+		color: var(--brass-light);
+		min-width: 2ch;
+	}
+	.panel-level-of {
+		font-size: var(--step--1);
+		color: var(--mist);
+	}
+	.panel-avail {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		line-height: 1.2;
+	}
+	.panel-from {
+		margin-top: 2px;
+		font-size: var(--step--1);
+	}
+	.panel-summary {
+		grid-area: summary;
+	}
+	.panel-steps {
+		grid-area: steps;
+		display: flex;
+		gap: var(--space-2);
+	}
+	@container (max-width: 460px) {
+		.panel-head {
+			grid-template-columns: 1fr auto;
+			grid-template-areas: "level steps" "summary summary";
+			row-gap: var(--space-3);
+		}
+		.panel-units :global(.u-type small) {
+			white-space: nowrap;
+		}
+	}
+	.panel-steps .icon-btn {
+		border-color: var(--line-night);
+	}
+	.panel-units {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.panel-units :global(a) {
+		display: grid;
+		grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 2px var(--space-3);
+		min-height: 52px;
+		padding: 6px 4px;
+		border-bottom: 1px solid var(--line-night);
+		color: var(--on-night);
+		text-decoration: none;
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			padding var(--dur-3) var(--ease-soft);
+	}
+	.panel-units :global(a:hover) {
+		background: rgb(245 241 234 / 0.06);
+		padding-left: 10px;
+	}
+	.panel-units :global(.u-id) {
+		font-weight: 700;
+		color: var(--brass-light);
+	}
+	.panel-units :global(.u-type) {
+		display: grid;
+		min-width: 0;
+		font-size: var(--step--1);
+		line-height: 1.3;
+	}
+	.panel-units :global(.u-type small) {
+		color: var(--mist);
+		font-size: var(--step--2);
+	}
+	.panel-units :global(.u-end) {
+		display: grid;
+		justify-items: end;
+		gap: 3px;
+	}
+	.panel-units :global(.u-price) {
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+	.panel-units :global(.is-sold .u-price) {
+		color: var(--mist);
+		text-decoration: line-through;
+		text-decoration-color: rgb(174 182 194 / 0.6);
+	}
+	.panel-units :global(.status-sold) {
+		background: rgb(174 182 194 / 0.16);
+		color: var(--mist);
+	}
+	.panel-units :global(.status-available) {
+		background: rgb(47 107 85 / 0.9);
+		color: #fff;
+	}
+	.panel-units :global(.status-reserved) {
+		background: rgb(176 141 87 / 0.22);
+		color: var(--brass-light);
+	}
+	.legend .status-sold {
+		background: rgb(174 182 194 / 0.16);
+		color: var(--mist);
+	}
+	.legend .status-available {
+		background: rgb(47 107 85 / 0.9);
+		color: #fff;
+	}
+	.legend .status-reserved {
+		background: rgb(176 141 87 / 0.22);
+		color: var(--brass-light);
+	}
+	.panel-cta {
+		margin-top: var(--space-3);
+	}
+	@media (min-width: 1100px) {
+		.panel-units :global(a) {
+			grid-template-columns: 3.6rem minmax(0, 1fr) auto;
+			min-height: 46px;
+		}
+		.panel-units :global(.u-end) {
+			grid-auto-flow: column;
+			align-items: center;
+			gap: var(--space-3);
+		}
+		.panel-units :global(.u-price) {
+			min-width: 6.4rem;
+			text-align: right;
+		}
+		.panel-units :global(.u-end .status) {
+			min-width: 6.4rem;
+			justify-content: center;
+		}
+	}
+
+	.leader {
+		position: absolute;
+		inset: 0;
+		z-index: 3;
+		width: 100%;
+		height: 100%;
+		overflow: visible;
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity 400ms var(--ease-soft);
+	}
+	.leader.is-on {
+		opacity: 1;
+	}
+	.leader path {
+		fill: none;
+		stroke: var(--brass-light);
+		stroke-width: 1;
+	}
+	.leader circle {
+		fill: var(--brass-light);
+	}
+</style>
+
+<script>
+	import { formatRupiah, href } from "@showcase/seo";
+	import { CROP, FACADE, floorBandPath, SLAB_LINES, slabPath, slabY } from "../data/tower";
+	import { FIRST_RESIDENTIAL_FLOOR, shortRupiah, STATUS_LABEL, TOP_FLOOR, TYPE_BY_CODE, unitsOnFloor } from "../data/units";
+
+	const stage = document.querySelector<HTMLElement>("[data-stage]");
+	const panel = document.querySelector<HTMLElement>("[data-panel]");
+	const leader = document.querySelector<SVGSVGElement>("[data-leader]");
+	if (stage && panel && leader) {
+		const rail = stage.querySelector<HTMLElement>("[data-rail]")!;
+		const shapes = stage.querySelectorAll<SVGPathElement>(".band-shape");
+		const top = stage.querySelector<SVGPathElement>("[data-band-top]")!;
+		const bottom = stage.querySelector<SVGPathElement>("[data-band-bottom]")!;
+		const tag = stage.querySelector<SVGGElement>("[data-tag]")!;
+		const tagText = stage.querySelector<SVGTextElement>("[data-tag-text]")!;
+		const ticks = stage.querySelectorAll<SVGGElement>("[data-tick]");
+		const intro = panel.querySelector<HTMLElement>("[data-panel-intro]")!;
+		const floorView = panel.querySelector<HTMLElement>("[data-panel-floor]")!;
+		const levelNum = panel.querySelector<HTMLElement>("[data-level-num]")!;
+		const levelAvail = panel.querySelector<HTMLElement>("[data-level-avail]")!;
+		const levelFrom = panel.querySelector<HTMLElement>("[data-level-from]")!;
+		const levelUnits = panel.querySelector<HTMLUListElement>("[data-level-units]")!;
+		const levelLink = panel.querySelector<HTMLAnchorElement>("[data-level-link]")!;
+		const levelLinkText = panel.querySelector<HTMLElement>("[data-level-link-text]")!;
+		const leaderPath = leader.querySelector<SVGPathElement>("[data-leader-path]")!;
+		const leaderStart = leader.querySelector<SVGCircleElement>("[data-leader-start]")!;
+		const leaderEnd = leader.querySelector<SVGCircleElement>("[data-leader-end]")!;
+
+		let current: number | null = null;
+
+		const setPath = (element: SVGPathElement, d: string) => {
+			element.setAttribute("d", d);
+			element.style.setProperty("d", `path("${d}")`);
+		};
+
+		const bandMid = (floor: number, x: number) => {
+			const index = TOP_FLOOR - floor;
+			return (slabY(SLAB_LINES[index], x) + slabY(SLAB_LINES[index + 1], x)) / 2;
+		};
+
+		const floorAt = (vx: number, vy: number): number => {
+			for (let index = 0; index < SLAB_LINES.length - 1; index += 1) {
+				if (vy < slabY(SLAB_LINES[index + 1], vx)) return TOP_FLOOR - index;
+			}
+			return FIRST_RESIDENTIAL_FLOOR;
+		};
+
+		const unitRow = (floor: number) =>
+			unitsOnFloor(floor)
+				.map((unit) => {
+					const type = TYPE_BY_CODE[unit.type];
+					return `<li><a class="is-${unit.status}" href="${href(`/availability/?unit=${unit.id}`)}" aria-label="Unit ${unit.label}, ${type.name} ${type.label}, ${unit.size} square metres, ${formatRupiah(unit.price)}, ${STATUS_LABEL[unit.status]}">
+						<span class="u-id num">${unit.label}</span>
+						<span class="u-type"><span>${type.name}, ${type.label}</span><small class="num">${unit.size} m² · faces ${unit.facing.toLowerCase()}</small></span>
+						<span class="u-end"><span class="u-price num">${shortRupiah(unit.price)}</span><span class="status status-${unit.status}">${STATUS_LABEL[unit.status]}</span></span>
+					</a></li>`;
+				})
+				.join("");
+
+		const drawLeader = () => {
+			if (current === null) {
+				leader.classList.remove("is-on");
+				return;
+			}
+			const box = leader.getBoundingClientRect();
+			const stageBox = stage.getBoundingClientRect();
+			const panelBox = panel.getBoundingClientRect();
+			const toX = (vx: number) => stageBox.left - box.left + ((vx - CROP.x) / CROP.w) * stageBox.width;
+			const toY = (vy: number) => stageBox.top - box.top + ((vy - CROP.y) / CROP.h) * stageBox.height;
+			const anchorY = panelBox.top - box.top + Math.min(64, panelBox.height / 2);
+			let d: string;
+			let start: [number, number];
+			let end: [number, number];
+			if (panelBox.right <= stageBox.left + 4) {
+				start = [toX(FACADE.left), toY(bandMid(current, FACADE.left))];
+				const elbow = (panelBox.right + stageBox.left) / 2 - box.left;
+				end = [panelBox.right - box.left, anchorY];
+				d = `M${start[0]} ${start[1]} H${elbow} V${end[1]} H${end[0]}`;
+			} else if (panelBox.left >= stageBox.right - 4) {
+				start = [toX(FACADE.right), toY(bandMid(current, FACADE.right))];
+				const elbow = (stageBox.right + panelBox.left) / 2 - box.left;
+				end = [panelBox.left - box.left, anchorY];
+				d = `M${start[0]} ${start[1]} H${elbow} V${end[1]} H${end[0]}`;
+			} else {
+				start = [toX(FACADE.right), toY(bandMid(current, FACADE.right))];
+				const elbow = stageBox.left - box.left + stageBox.width * 0.955;
+				end = [elbow, panelBox.top - box.top];
+				d = `M${start[0]} ${start[1]} H${elbow} V${end[1]}`;
+			}
+			leaderPath.setAttribute("d", d);
+			leaderStart.setAttribute("cx", String(start[0]));
+			leaderStart.setAttribute("cy", String(start[1]));
+			leaderEnd.setAttribute("cx", String(end[0]));
+			leaderEnd.setAttribute("cy", String(end[1]));
+			leader.classList.add("is-on");
+		};
+
+		const select = (floor: number) => {
+			const next = Math.max(FIRST_RESIDENTIAL_FLOOR, Math.min(TOP_FLOOR, Math.round(floor)));
+			if (next === current) return;
+			current = next;
+			const index = TOP_FLOOR - next;
+			const band = floorBandPath(next);
+			shapes.forEach((shape) => setPath(shape, band));
+			setPath(top, slabPath(SLAB_LINES[index]));
+			setPath(bottom, slabPath(SLAB_LINES[index + 1]));
+			tag.style.transform = `translateY(${bandMid(next, FACADE.right)}px)`;
+			tagText.textContent = `L ${next}`;
+			ticks.forEach((tick) => tick.classList.toggle("is-active", tick.dataset.tick === String(next)));
+			stage.classList.add("has-floor");
+
+			const units = unitsOnFloor(next);
+			const available = units.filter((unit) => unit.status === "available");
+			const open = available.length ? available : units.filter((unit) => unit.status === "reserved");
+			const isPenthouse = next >= 25;
+			intro.hidden = true;
+			floorView.hidden = false;
+			levelNum.textContent = String(next);
+			levelAvail.textContent = available.length
+				? `${available.length} of ${units.length} ${isPenthouse ? "penthouses" : "residences"} available`
+				: `No residences available on this level`;
+			levelFrom.textContent = open.length
+				? `${available.length ? "Available from" : "Reserved from"} ${formatRupiah(Math.min(...open.map((unit) => unit.price)))}`
+				: "Every home on this level is sold; try the floor above or below";
+			levelUnits.innerHTML = unitRow(next);
+			levelLink.href = href(`/availability/?floor=${next}`);
+			levelLinkText.textContent = `Open level ${next} in the unit finder`;
+			rail.setAttribute("aria-valuenow", String(next));
+			rail.setAttribute("aria-valuetext", `Level ${next}: ${available.length} of ${units.length} available`);
+			drawLeader();
+		};
+
+		const pointToFloor = (event: PointerEvent) => {
+			const box = stage.getBoundingClientRect();
+			const vx = CROP.x + ((event.clientX - box.left) / box.width) * CROP.w;
+			const vy = CROP.y + ((event.clientY - box.top) / box.height) * CROP.h;
+			return floorAt(vx, vy);
+		};
+
+		let frame = 0;
+		let pending: PointerEvent | null = null;
+		const queue = (event: PointerEvent) => {
+			pending = event;
+			if (frame) return;
+			frame = requestAnimationFrame(() => {
+				frame = 0;
+				if (pending) select(pointToFloor(pending));
+			});
+		};
+
+		rail.addEventListener("pointermove", (event) => {
+			if (event.pointerType === "mouse" || rail.hasPointerCapture(event.pointerId)) queue(event);
+		});
+		rail.addEventListener("pointerdown", (event) => {
+			rail.setPointerCapture(event.pointerId);
+			select(pointToFloor(event));
+			if (event.pointerType !== "mouse") event.preventDefault();
+		});
+		const release = (event: PointerEvent) => {
+			if (rail.hasPointerCapture(event.pointerId)) rail.releasePointerCapture(event.pointerId);
+		};
+		rail.addEventListener("pointerup", release);
+		rail.addEventListener("pointercancel", release);
+
+		const step = (delta: number) => select((current ?? 17) + delta);
+		rail.addEventListener("keydown", (event) => {
+			const keys: Record<string, () => void> = {
+				ArrowUp: () => step(1),
+				ArrowRight: () => step(1),
+				ArrowDown: () => step(-1),
+				ArrowLeft: () => step(-1),
+				PageUp: () => step(5),
+				PageDown: () => step(-5),
+				Home: () => select(FIRST_RESIDENTIAL_FLOOR),
+				End: () => select(TOP_FLOOR),
+				Enter: () => {
+					if (current !== null) location.href = href(`/availability/?floor=${current}`);
+				},
+			};
+			const action = keys[event.key];
+			if (action) {
+				event.preventDefault();
+				action();
+			}
+		});
+		rail.addEventListener("focus", () => {
+			if (current === null) select(18);
+		});
+		panel.querySelectorAll<HTMLButtonElement>("[data-step]").forEach((button) =>
+			button.addEventListener("click", () => step(Number(button.dataset.step))),
+		);
+
+		new ResizeObserver(() => drawLeader()).observe(stage.parentElement ?? stage);
+		addEventListener("resize", drawLeader);
+
+		(window as unknown as { arunikaPicker: { select: (floor: number) => void } }).arunikaPicker = { select };
+	}
+</script>

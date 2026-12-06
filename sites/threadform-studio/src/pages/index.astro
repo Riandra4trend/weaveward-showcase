@@ -1,14 +1,1048 @@
 ---
-import { webPageNode } from "@showcase/seo";
-import BaseLayout from "../layouts/BaseLayout.astro";
+import { faqNode, formatRupiah, href, itemListNode, nodeId, webPageNode } from "@showcase/seo";
+import { Image } from "astro:assets";
+import FaqList from "../components/FaqList.astro";
+import Icon from "../components/Icon.astro";
+import ProductCard from "../components/ProductCard.astro";
+import { COLORS, GARMENTS } from "../data/catalog";
+import { FABRIC_FACTS, HOME_FAQ, HOW_IT_WORKS } from "../data/content";
+import { FEATURED_REVIEWS, PRODUCTS } from "../data/products";
+import { RENDERS } from "../data/renders";
 import { SITE } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import crewStreet from "../assets/photos/crew-street.jpg";
+import dtgPrinter from "../assets/photos/screen-print-pull.jpg";
+import fabricCloseup from "../assets/photos/fabric-closeup.jpg";
+import packingParcel from "../assets/photos/packing-parcel.jpg";
+import communityCrew from "../assets/photos/community-crew.jpg";
 
-const title = `${SITE.name}`;
-const description = SITE.description || "Replace this description.";
+const path = "/";
+const title = "Threadform | Custom Streetwear Designed in 3D, Printed in Bandung";
+const description = "Design heavyweight tees, boxy tees, long sleeves and hoodies in 3D. Printed to order in Bandung, from Rp 95.000, shipped in 3 to 5 days.";
+
+const featured = PRODUCTS.filter((product) => product.badge === "Best seller" || product.badge === "New").slice(0, 4);
+const ratingCount = PRODUCTS.reduce((sum, product) => sum + product.reviewCount, 0);
+const ratingAverage = PRODUCTS.reduce((sum, product) => sum + product.rating * product.reviewCount, 0) / ratingCount;
+const reviews = FEATURED_REVIEWS.slice(0, 6);
+
+const jsonLd = [
+	webPageNode({ path, name: title, description, mainEntity: nodeId("/", "organization") }),
+	itemListNode(
+		path,
+		PRODUCTS.map((product) => ({ name: product.name, path: `/products/${product.slug}/`, image: RENDERS[`${product.slug}-front`]?.src })),
+		"Threadform drops",
+	),
+	faqNode(path, HOME_FAQ),
+];
+
+const chapters = [
+	{
+		n: "01",
+		key: "base",
+		title: "Pick your base",
+		body: "Four cuts in combed cotton: the Classic Tee, the dropped-shoulder Boxy Tee, a Long Sleeve with rib cuffs and a 330 gsm fleece Hoodie.",
+		picks: GARMENTS.map((garment) => ({ id: garment.id, label: garment.short })),
+		poster: RENDERS["story-base"],
+		alt: "A plain Kapas White boxy tee rendered in 3D",
+	},
+	{
+		n: "02",
+		key: "colour",
+		title: "Pick your colour",
+		body: "Ten colours dyed in Bandung, from Arang Black and Heather Grey to our Blaze Orange. The shirt changes live as you tap.",
+		picks: COLORS.filter((color) => ["heather", "blaze", "hutan", "laut"].includes(color.id)).map((color) => ({ id: color.id, label: color.name, hex: color.hex })),
+		poster: RENDERS["story-colour"],
+		alt: "A Blaze Orange hoodie rendered in 3D",
+	},
+	{
+		n: "03",
+		key: "print",
+		title: "Add your print",
+		body: "Front, back and left sleeve. Upload your art, use our Bandung graphics or set your own words, then drag, scale and rotate it into place.",
+		picks: [
+			{ id: "front", label: "Front" },
+			{ id: "back", label: "Back" },
+			{ id: "sleeve", label: "Left sleeve" },
+		],
+		poster: RENDERS["story-print"],
+		alt: "The back of an Arang Black boxy tee with the Ombak wave print, rendered in 3D",
+	},
+];
+const heroPoster = RENDERS["story-hero"];
 ---
 
-<BaseLayout title={title} description={description} jsonLd={[webPageNode({ path: "/", name: title, description })]}>
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={heroPoster?.src} imageAlt="A black Threadform tee with the Bandung Block print">
 	<main id="main">
-		<h1>{SITE.name}</h1>
+		<section class="story" data-story data-chapter="0" aria-label="Design your shirt in three steps">
+			<div class="story__sticky">
+				<div class="story__stage halftone">
+					<canvas class="story__canvas" data-story-canvas aria-hidden="true"></canvas>
+					{heroPoster && <Image class="story__poster story__poster--hero" src={heroPoster} alt="A black Threadform tee with the Bandung Block print across the chest" widths={[480, 800, 1100]} sizes="(min-width: 1000px) 50vw, 90vw" loading="eager" fetchpriority="high" />}
+					<p class="story__sticker" aria-hidden="true"><span>Made in</span> Bandung</p>
+				</div>
+				<div class="story__copy wrap">
+					<div class="story__intro" data-panel="0">
+						<p class="eyebrow">Print-on-demand streetwear, Bandung</p>
+						<h1>Spin it. Style it. <span>Print&nbsp;it.</span></h1>
+						<p class="story__lead">Heavyweight tees, boxy tees, long sleeves and hoodies you design yourself in 3D, printed in our Cihapit studio and shipped across Indonesia in 3 to 5 days.</p>
+						<div class="story__ctas">
+							<a class="btn btn--primary btn--lg" href={href("/customize/")}><Icon name="cube" /> Start designing</a>
+							<a class="btn btn--lg" href={href("/shop/")}>Shop drops</a>
+						</div>
+						<ul class="story__facts">
+							<li><strong>{formatRupiah(95000)}</strong> blanks from</li>
+							<li><strong>240/280</strong> gsm cotton</li>
+							<li><strong>1 pc</strong> minimum</li>
+						</ul>
+					</div>
+					{
+						chapters.map((chapter, index) => (
+							<article class="story__chapter" data-panel={index + 1} aria-labelledby={`chapter-${chapter.key}`}>
+								<p class="story__num">
+									<span>{chapter.n}</span> / 03
+								</p>
+								<h2 id={`chapter-${chapter.key}`}>{chapter.title}</h2>
+								<p>{chapter.body}</p>
+								<ul class="story__picks" aria-label={`${chapter.title} options`}>
+									{chapter.picks.map((pick) => (
+										<li data-pick={pick.id}>
+											{"hex" in pick && <span class="story__dot" style={`--dot:${pick.hex}`} aria-hidden="true" />}
+											{pick.label}
+										</li>
+									))}
+								</ul>
+								{chapter.poster && (
+									<Image class="story__poster story__poster--chapter" src={chapter.poster} alt={chapter.alt} widths={[400, 700]} sizes="(min-width: 900px) 40vw, 80vw" loading="lazy" />
+								)}
+							</article>
+						))
+					}
+				</div>
+				<div class="story__rail" aria-hidden="true">
+					<span data-story-progress></span>
+				</div>
+			</div>
+		</section>
+
+		<div class="marquee" aria-hidden="true">
+			<div class="marquee__track">
+				{
+					[0, 1].map(() => (
+						<div>
+							<span>240 gsm combed cotton</span>
+							<span>Printed in Bandung</span>
+							<span>DTG from 1 piece</span>
+							<span>Ships in 3 to 5 days</span>
+							<span>10 colours</span>
+							<span>Tiers at 12, 24, 48</span>
+						</div>
+					))
+				}
+			</div>
+		</div>
+
+		<section class="section" aria-labelledby="drops-title">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="eyebrow">Drops and best sellers</p>
+						<h2 id="drops-title">Ready to wear, or ready to remix</h2>
+					</div>
+					<p class="lead">Every drop is a design from our studio. Buy it as it is from {formatRupiah(189000)}, or open it in the configurator and make it yours.</p>
+				</div>
+				<div class="drops">
+					{featured.map((product, index) => <ProductCard product={product} eager={index < 2} />)}
+				</div>
+				<p class="drops__more"><a class="link-arrow" href={href("/shop/")}>See all {PRODUCTS.length} drops <Icon name="arrow-right" size={18} /></a></p>
+			</div>
+		</section>
+
+		<section class="section section--ink how" aria-labelledby="how-title">
+			<div class="wrap">
+				<div class="section-head">
+					<p class="eyebrow">How it works</p>
+					<h2 id="how-title">Design today. Wear it next week.</h2>
+				</div>
+				<ol class="how__steps">
+					{
+						HOW_IT_WORKS.map((step, index) => (
+							<li class="how__step" data-reveal>
+								<span class="how__num">{index + 1}</span>
+								<Icon name={step.icon} size={32} />
+								<h3>{step.title}</h3>
+								<p>{step.body}</p>
+								<p class="how__meta">{step.meta}</p>
+							</li>
+						))
+					}
+				</ol>
+				<div class="how__photos">
+					<figure data-reveal>
+						<Image src={dtgPrinter} alt="A printer pulling ink through a screen onto an olive shirt on a manual press" widths={[480, 800]} sizes="(min-width: 900px) 40vw, 90vw" loading="lazy" />
+						<figcaption>Screen printing on the manual press in Cihapit</figcaption>
+					</figure>
+					<figure data-reveal>
+						<Image src={packingParcel} alt="Hands folding a sage tee into a mailer bag" widths={[480, 800]} sizes="(min-width: 900px) 30vw, 90vw" loading="lazy" />
+						<figcaption>Folded by hand into a recycled mailer</figcaption>
+					</figure>
+				</div>
+			</div>
+		</section>
+
+		<section class="section fabric" aria-labelledby="fabric-title">
+			<div class="wrap fabric__grid">
+				<div class="fabric__photo" data-reveal>
+					<Image src={fabricCloseup} alt="Close-up of white cotton jersey on a shoulder and sleeve" widths={[480, 800, 1000]} sizes="(min-width: 900px) 40vw, 90vw" loading="lazy" />
+					<p class="fabric__tag">Combed cotton, knitted in Bandung</p>
+				</div>
+				<div class="fabric__copy">
+					<p class="eyebrow">Fabric facts</p>
+					<h2 id="fabric-title">Weight you can feel</h2>
+					<p class="lead">Choose 240 gsm for every day or 280 gsm for a proper heavyweight drape. Both are combed cotton, pre-shrunk and tested over five washes before a colour goes on sale.</p>
+					<dl class="fabric__facts">
+						{
+							FABRIC_FACTS.map((fact) => (
+								<div data-reveal>
+									<dt>
+										<span class="fabric__value">{fact.value}</span>
+										<span class="fabric__unit">{fact.unit}</span>
+										<span class="fabric__name">{fact.title}</span>
+									</dt>
+									<dd>{fact.body}</dd>
+								</div>
+							))
+						}
+					</dl>
+				</div>
+			</div>
+		</section>
+
+		<section class="crew" aria-labelledby="crew-title">
+			<div class="crew__grid">
+				<div class="crew__photo">
+					<Image src={crewStreet} alt="Two friends in plain charcoal and black tees laughing on stone city steps" widths={[600, 900, 1400]} sizes="(min-width: 900px) 55vw, 100vw" loading="lazy" />
+				</div>
+				<div class="crew__copy">
+					<p class="eyebrow">For crews, clubs and companies</p>
+					<h2 id="crew-title">Twelve shirts or twelve hundred</h2>
+					<p>Community tees, band merch, office hoodies. From 12 pieces the price drops 10%, from 48 it drops 25%, and from 24 pieces we email a flat proof before anything is printed.</p>
+					<Image class="crew__inset" src={communityCrew} alt="Three volunteers in matching plain white tees against a white wall" widths={[360, 600]} sizes="300px" loading="lazy" />
+					<a class="btn btn--ink btn--lg" href={href("/bulk-orders/")}>Plan a bulk order <Icon name="arrow-right" /></a>
+				</div>
+			</div>
+		</section>
+
+		<section class="section reviews" aria-labelledby="reviews-title">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="eyebrow">Reviews</p>
+						<h2 id="reviews-title">Worn from Bandung to Surabaya</h2>
+					</div>
+					<div class="reviews__score">
+						<p class="reviews__big">{ratingAverage.toFixed(1)}<span>/5</span></p>
+						<p><span class="stars" aria-hidden="true">{[1, 2, 3, 4, 5].map(() => <Icon name="star" size={18} />)}</span><br />Average of {ratingCount} reviews across {PRODUCTS.length} drops</p>
+					</div>
+				</div>
+				<ul class="reviews__list">
+					{
+						reviews.map((review) => (
+							<li class="review" data-reveal>
+								<p class="review__stars" role="img" aria-label={`${review.rating} out of 5 stars`}>
+									{Array.from({ length: 5 }, (_, i) => (
+										<Icon name="star" size={16} class={i < review.rating ? "is-on" : ""} />
+									))}
+								</p>
+								<h3>{review.title}</h3>
+								<p>{review.body}</p>
+								<p class="review__by">
+									<strong>{review.author}</strong>, {review.city}
+									<br />
+									<a href={href(`/products/${review.product.slug}/`)}>{review.product.name}</a>
+									{review.size && <span>, size {review.size}</span>}
+								</p>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section section--orange faq-home" aria-labelledby="faq-title">
+			<div class="wrap faq-home__grid">
+				<div class="stack">
+					<p class="eyebrow">FAQ</p>
+					<h2 id="faq-title">Quick answers</h2>
+					<p>Printing, pricing, shipping and care. Studio questions go to <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
+					<a class="link-arrow" href={href("/faq/")}>All questions <Icon name="arrow-right" size={18} /></a>
+				</div>
+				<FaqList items={HOME_FAQ} idPrefix="home-faq" />
+			</div>
+		</section>
 	</main>
 </BaseLayout>
+
+<script>
+	const section = document.querySelector<HTMLElement>("[data-story]");
+	const canvas = document.querySelector<HTMLCanvasElement>("[data-story-canvas]");
+	if (section && canvas && document.documentElement.classList.contains("has-3d")) {
+		import("../scene/story")
+			.then(({ initStory }) => initStory(section, canvas))
+			.catch(() => document.documentElement.classList.replace("has-3d", "no-3d"));
+	}
+</script>
+
+<style>
+	/* ---------- story ---------- */
+
+	.story {
+		position: relative;
+		border-bottom: var(--border);
+	}
+
+	:global(.has-3d) .story {
+		height: 520vh;
+	}
+
+	.story__sticky {
+		position: relative;
+	}
+
+	:global(.has-3d) .story__sticky {
+		position: sticky;
+		top: 0;
+		height: 100svh;
+		overflow: hidden;
+	}
+
+	.story__stage {
+		position: relative;
+		background-color: var(--paper-2);
+		border-bottom: var(--border);
+		aspect-ratio: 1 / 0.95;
+		max-height: 62svh;
+		width: 100%;
+		overflow: hidden;
+	}
+
+	:global(.has-3d) .story__stage {
+		position: absolute;
+		inset: 0 0 auto;
+		width: auto;
+		height: 58svh;
+		max-height: none;
+		aspect-ratio: auto;
+	}
+
+	.story__canvas {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	:global(.no-3d) .story__canvas {
+		display: none;
+	}
+
+	.story__poster--hero {
+		position: absolute;
+		inset: 4% 0 2%;
+		width: 100%;
+		height: 94%;
+		object-fit: contain;
+	}
+
+	:global(.has-3d) .story :global(.story__poster) {
+		display: none;
+	}
+
+	.story__sticker {
+		position: absolute;
+		right: var(--gutter);
+		bottom: var(--s-5);
+		display: grid;
+		place-content: center;
+		width: 112px;
+		height: 112px;
+		padding: var(--s-2);
+		border: var(--border);
+		border-radius: 50%;
+		background: var(--orange);
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: 1.05rem;
+		line-height: 1;
+		text-align: center;
+		text-transform: uppercase;
+		transform: rotate(-12deg);
+		box-shadow: var(--shadow-1);
+		z-index: 2;
+	}
+
+	.story__sticker span {
+		display: block;
+		font-size: 0.66rem;
+		letter-spacing: 0.08em;
+		margin-bottom: 4px;
+	}
+
+	:global(.has-3d) .story__sticker {
+		animation: wobble 6s var(--ease-in-out) infinite;
+	}
+
+	@keyframes wobble {
+		50% {
+			transform: rotate(-4deg) scale(1.04);
+		}
+	}
+
+	.story__copy {
+		position: relative;
+		padding-block: var(--s-6) var(--s-8);
+		display: grid;
+		gap: var(--s-8);
+	}
+
+	:global(.has-3d) .story__copy {
+		position: absolute;
+		inset: 58svh 0 0;
+		padding-block: var(--s-5);
+		display: block;
+	}
+
+	:global(.has-3d) .story__copy > * {
+		position: absolute;
+		inset: var(--s-5) 0 auto;
+		opacity: 0;
+		visibility: hidden;
+		transform: translateY(18px);
+		transition:
+			opacity var(--dur-3) var(--ease-out),
+			transform var(--dur-3) var(--ease-out),
+			visibility 0s var(--dur-3);
+	}
+
+	:global(.has-3d) .story[data-chapter="0"] [data-panel="0"],
+	:global(.has-3d) .story[data-chapter="1"] [data-panel="1"],
+	:global(.has-3d) .story[data-chapter="2"] [data-panel="2"],
+	:global(.has-3d) .story[data-chapter="3"] [data-panel="3"] {
+		opacity: 1;
+		visibility: visible;
+		transform: none;
+		transition-delay: 0s;
+	}
+
+	.story__intro {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+	}
+
+	.story h1 {
+		font-size: clamp(2.3rem, 1.2rem + 5.4vw, 6.6rem);
+		line-height: 0.9;
+		letter-spacing: -0.055em;
+		text-transform: uppercase;
+	}
+
+	.story h1 span {
+		color: var(--orange-ink);
+		-webkit-text-stroke: 0;
+	}
+
+	.story__lead {
+		font-size: var(--step-1);
+		max-width: 46ch;
+		color: var(--ink-2);
+	}
+
+	.story__ctas {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	.story__facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-5);
+		list-style: none;
+		font-size: 0.9rem;
+		color: var(--muted);
+	}
+
+	.story__facts strong {
+		display: block;
+		font-family: var(--font-display);
+		font-size: 1.1rem;
+		color: var(--ink);
+		letter-spacing: -0.03em;
+	}
+
+	.story__chapter {
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+	}
+
+	.story__chapter h2 {
+		font-size: var(--step-4);
+		text-transform: uppercase;
+		letter-spacing: -0.05em;
+	}
+
+	.story__chapter > p:not(.story__num) {
+		max-width: 46ch;
+		font-size: var(--step-0);
+	}
+
+	.story__num {
+		font-family: var(--font-display);
+		font-weight: 700;
+		font-size: 0.85rem;
+		color: var(--muted);
+	}
+
+	.story__num span {
+		display: inline-block;
+		padding: 0.1rem 0.5rem;
+		background: var(--orange);
+		color: var(--ink);
+		border: 2px solid var(--ink);
+		border-radius: var(--r-1);
+	}
+
+	.story__picks {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		list-style: none;
+	}
+
+	.story__picks li {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding: 0.35rem 0.8rem;
+		border: var(--border);
+		border-radius: var(--r-pill);
+		background: var(--white);
+		font-size: 0.88rem;
+		font-weight: 650;
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			color var(--dur-2),
+			transform var(--dur-2) var(--ease-snap);
+	}
+
+	.story__picks li:global(.is-on) {
+		background: var(--ink);
+		color: var(--paper);
+		transform: translateY(-2px);
+	}
+
+	.story__dot {
+		width: 14px;
+		height: 14px;
+		border-radius: 50%;
+		border: 2px solid currentColor;
+		background: var(--dot);
+	}
+
+	.story__poster--chapter {
+		width: min(100%, 420px);
+		height: auto;
+		margin-top: var(--s-3);
+		background: var(--paper-2);
+		border: var(--border);
+		border-radius: var(--r-2);
+	}
+
+	.story__rail {
+		display: none;
+	}
+
+	:global(.has-3d) .story__rail {
+		display: block;
+		position: absolute;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		height: 6px;
+		background: var(--paper-3);
+	}
+
+	.story__rail span {
+		display: block;
+		height: 100%;
+		background: var(--orange);
+		transform-origin: left;
+		transform: scaleX(0);
+	}
+
+	@media (min-width: 700px) and (max-width: 999px) {
+		:global(.has-3d) .story__stage {
+			height: 60svh;
+		}
+
+		:global(.has-3d) .story__copy {
+			inset: 60svh 0 0;
+		}
+
+		.story__chapter > p:not(.story__num) {
+			font-size: var(--step-1);
+		}
+	}
+
+	@media (min-width: 1000px) {
+		.story__stage {
+			max-height: none;
+		}
+
+		.story__chapter > p:not(.story__num) {
+			font-size: var(--step-1);
+		}
+
+		.story__picks li {
+			font-size: 0.95rem;
+			padding: 0.45rem 0.95rem;
+		}
+
+		:global(.has-3d) .story__stage {
+			inset: 0 0 0 44%;
+			height: auto;
+			border-bottom: 0;
+			border-left: var(--border);
+		}
+
+		:global(.has-3d) .story__copy {
+			inset: 0 56% 0 0;
+			width: auto;
+			margin: 0;
+			padding: 0 var(--s-6) 0 max(var(--gutter), calc((100vw - var(--max)) / 2));
+			display: block;
+		}
+
+		:global(.has-3d) .story__copy > * {
+			inset: 50% var(--s-6) auto max(var(--gutter), calc((100vw - var(--max)) / 2));
+			transform: translateY(calc(-50% + 18px));
+		}
+
+		:global(.has-3d) .story[data-chapter="0"] [data-panel="0"],
+		:global(.has-3d) .story[data-chapter="1"] [data-panel="1"],
+		:global(.has-3d) .story[data-chapter="2"] [data-panel="2"],
+		:global(.has-3d) .story[data-chapter="3"] [data-panel="3"] {
+			transform: translateY(-50%);
+		}
+
+		.story__sticker {
+			width: 140px;
+			height: 140px;
+			font-size: 1.3rem;
+			right: var(--s-7);
+			bottom: var(--s-7);
+		}
+
+		:global(.no-3d) .story__sticky {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+		}
+
+		/* Without 3D the poster stays beside the chapters as they scroll past. */
+		:global(.no-3d) .story__stage {
+			order: 2;
+			position: sticky;
+			top: 77px;
+			align-self: start;
+			height: calc(100svh - 77px);
+			min-height: 560px;
+			aspect-ratio: auto;
+			border-bottom: 0;
+			border-left: var(--border);
+		}
+
+		:global(.no-3d) .story__copy {
+			padding: var(--s-8) var(--s-6) var(--s-8) max(var(--gutter), calc((100vw - var(--max)) / 2));
+			width: auto;
+			margin: 0;
+		}
+	}
+
+	/* ---------- drops ---------- */
+
+	.drops {
+		display: grid;
+		gap: var(--s-5);
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+	}
+
+	@media (min-width: 640px) and (max-width: 1099px) {
+		.drops {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.drops {
+			grid-template-columns: repeat(4, 1fr);
+		}
+	}
+
+	.drops__more {
+		margin-top: var(--s-6);
+	}
+
+	/* ---------- how it works ---------- */
+
+	.how__steps {
+		list-style: none;
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	@media (min-width: 820px) {
+		.how__steps {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+
+	.how__step {
+		position: relative;
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		padding: var(--s-6) var(--s-5) var(--s-5);
+		border: 2px solid var(--paper);
+		border-radius: var(--r-2);
+		color: var(--paper);
+	}
+
+	.how__step :global(svg) {
+		color: var(--orange);
+	}
+
+	.how__num {
+		position: absolute;
+		top: var(--s-4);
+		right: var(--s-5);
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: var(--step-5);
+		line-height: 0.8;
+		color: transparent;
+		-webkit-text-stroke: 2px var(--paper);
+	}
+
+	.how__step p {
+		color: #cfcdc6;
+	}
+
+	.how__meta {
+		margin-top: auto;
+		padding-top: var(--s-3);
+		font-family: var(--font-display);
+		font-weight: 700;
+		font-size: 0.9rem;
+		color: var(--orange) !important;
+	}
+
+	.how__photos {
+		display: grid;
+		gap: var(--s-4);
+		margin-top: var(--s-7);
+	}
+
+	@media (min-width: 820px) {
+		.how__photos {
+			grid-template-columns: 1.4fr 1fr;
+		}
+	}
+
+	.how__photos figure {
+		margin: 0;
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.how__photos img {
+		width: 100%;
+		aspect-ratio: 16 / 10;
+		object-fit: cover;
+		border: 2px solid var(--paper);
+		border-radius: var(--r-2);
+	}
+
+	.how__photos figure:last-child img {
+		object-position: center 40%;
+	}
+
+	.how__photos figcaption {
+		font-size: 0.9rem;
+		color: #cfcdc6;
+	}
+
+	/* ---------- fabric ---------- */
+
+	.fabric__grid {
+		display: grid;
+		gap: var(--s-7);
+		align-items: center;
+	}
+
+	@media (min-width: 960px) {
+		.fabric__grid {
+			grid-template-columns: 0.9fr 1.1fr;
+		}
+	}
+
+	.fabric__photo {
+		position: relative;
+	}
+
+	.fabric__photo img {
+		width: 100%;
+		aspect-ratio: 4 / 5;
+		object-fit: cover;
+		border: var(--border);
+		border-radius: var(--r-3);
+		box-shadow: var(--shadow-3);
+	}
+
+	@media (max-width: 959px) {
+		.fabric__photo img {
+			aspect-ratio: 4 / 3;
+			box-shadow: var(--shadow-2);
+		}
+	}
+
+	.fabric__tag {
+		position: absolute;
+		left: var(--s-4);
+		bottom: var(--s-4);
+		padding: 0.4rem 0.8rem;
+		border: var(--border);
+		border-radius: var(--r-pill);
+		background: var(--paper);
+		font-weight: 700;
+		font-size: 0.88rem;
+	}
+
+	.fabric__copy {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.fabric__facts {
+		display: grid;
+		gap: var(--s-3);
+		margin: var(--s-4) 0 0;
+	}
+
+	@media (min-width: 560px) {
+		.fabric__facts {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.fabric__facts > div {
+		padding: var(--s-4);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--white);
+	}
+
+	.fabric__facts dt {
+		display: flex;
+		align-items: baseline;
+		flex-wrap: wrap;
+		gap: 0 var(--s-2);
+	}
+
+	.fabric__value {
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: var(--step-4);
+		letter-spacing: -0.05em;
+		line-height: 1;
+	}
+
+	.fabric__unit {
+		font-family: var(--font-display);
+		font-weight: 700;
+		color: var(--orange-ink);
+	}
+
+	.fabric__name {
+		width: 100%;
+		font-weight: 800;
+		margin-top: var(--s-1);
+	}
+
+	.fabric__facts dd {
+		margin: var(--s-2) 0 0;
+		font-size: 0.95rem;
+		color: var(--ink-2);
+	}
+
+	/* ---------- crew ---------- */
+
+	.crew {
+		border-block: var(--border);
+		background: var(--orange);
+	}
+
+	.crew__grid {
+		display: grid;
+	}
+
+	@media (min-width: 900px) {
+		.crew__grid {
+			grid-template-columns: 1.15fr 1fr;
+		}
+	}
+
+	.crew__photo img {
+		width: 100%;
+		height: 100%;
+		min-height: 320px;
+		max-height: 760px;
+		object-fit: cover;
+	}
+
+	@media (min-width: 900px) {
+		.crew__photo {
+			border-right: var(--border);
+		}
+	}
+
+	@media (max-width: 899px) {
+		.crew__photo {
+			border-bottom: var(--border);
+		}
+	}
+
+	.crew__copy {
+		display: grid;
+		gap: var(--s-4);
+		align-content: center;
+		justify-items: start;
+		padding: var(--s-8) var(--gutter);
+		max-width: 640px;
+	}
+
+	.crew__copy p {
+		font-size: var(--step-1);
+	}
+
+	.crew__copy .eyebrow::before {
+		background: var(--paper);
+	}
+
+	.crew__inset {
+		width: min(100%, 320px);
+		aspect-ratio: 3 / 2;
+		object-fit: cover;
+		border: var(--border);
+		border-radius: var(--r-2);
+		transform: rotate(-2deg);
+		box-shadow: var(--shadow-2);
+	}
+
+	/* ---------- reviews ---------- */
+
+	.reviews__score {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		font-weight: 600;
+	}
+
+	.reviews__big {
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: var(--step-6);
+		line-height: 0.8;
+		letter-spacing: -0.06em;
+	}
+
+	.reviews__big span {
+		font-size: var(--step-2);
+		color: var(--muted);
+	}
+
+	.reviews__score .stars :global(svg) {
+		fill: var(--orange);
+	}
+
+	.reviews__list {
+		list-style: none;
+		display: grid;
+		gap: var(--s-4);
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+	}
+
+	.review {
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		padding: var(--s-5);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--white);
+		box-shadow: var(--shadow-1);
+	}
+
+	.review:nth-child(3n + 2) {
+		background: var(--paper);
+	}
+
+	.review__stars {
+		display: flex;
+		gap: 2px;
+		color: var(--ink);
+	}
+
+	.review__stars :global(.is-on) {
+		fill: var(--orange);
+		color: var(--orange-ink);
+	}
+
+	.review h3 {
+		font-size: var(--step-1);
+	}
+
+	.review__by {
+		margin-top: auto;
+		font-size: 0.9rem;
+		color: var(--muted);
+	}
+
+	.review__by a {
+		font-weight: 700;
+		color: var(--ink);
+		display: inline-block;
+		padding-block: 4px;
+	}
+
+	/* ---------- faq ---------- */
+
+	.faq-home__grid {
+		display: grid;
+		gap: var(--s-7);
+	}
+
+	@media (min-width: 960px) {
+		.faq-home__grid {
+			grid-template-columns: 1fr 1.6fr;
+		}
+	}
+
+	.faq-home .eyebrow::before {
+		background: var(--paper);
+	}
+
+	.faq-home a:not(.link-arrow) {
+		font-weight: 700;
+	}
+</style>

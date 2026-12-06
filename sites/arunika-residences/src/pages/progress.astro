@@ -1,0 +1,437 @@
+---
+import { Picture } from "astro:assets";
+import { href, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import { MILESTONES, PROGRESS, SITE_LOG } from "../data/content";
+import { SITE } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { photo } from "../lib/photos";
+import { RESIDENCE_ID } from "../lib/schema";
+
+const path = "/progress/";
+const title = "Construction Progress and Timeline";
+const description =
+	"Arunika construction progress as of 6 December 2026: piling and excavation done, raft foundation under way, topping off planned April 2028, handover Q4 2028.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Construction progress", path },
+];
+const doneCount = MILESTONES.filter((milestone) => milestone.state === "done").length;
+
+const jsonLd = [
+	webPageNode({ path, name: title, description, hasBreadcrumb: true, extra: { dateModified: SITE.asOf, about: { "@id": RESIDENCE_ID } } }),
+	{
+		"@type": "ItemList",
+		"@id": nodeId(path, "milestones"),
+		name: "Arunika Residences construction milestones",
+		numberOfItems: MILESTONES.length,
+		itemListElement: MILESTONES.map((milestone, index) => ({
+			"@type": "ListItem",
+			position: index + 1,
+			name: milestone.title,
+			description: `${milestone.date}: ${milestone.body} Status: ${milestone.state === "done" ? "complete" : milestone.state === "current" ? "in progress" : "planned"}.`,
+		})),
+	},
+];
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={jsonLd}>
+	<main id="main">
+		<header class="page-head">
+			<div class="container page-head-grid">
+				<div>
+					<Breadcrumbs crumbs={crumbs} />
+					<h1>From groundbreaking to keys</h1>
+					<p class="lede">
+						Updated on the 6th of each month. As of {PROGRESS.updated} the tower is {PROGRESS.overall} percent complete by contract value, the basement is excavated and the raft foundation is being poured. Handover remains planned for {SITE.handover}.
+					</p>
+				</div>
+				<div class="meter-card">
+					<div class="meter" role="img" aria-label={`Overall progress ${PROGRESS.overall} percent`}>
+						<svg viewBox="0 0 120 120" aria-hidden="true">
+							<circle cx="60" cy="60" r="52" class="meter-track"></circle>
+							<circle cx="60" cy="60" r="52" class="meter-fill" style={`--p:${PROGRESS.overall}`}></circle>
+						</svg>
+						<span class="meter-num num">{PROGRESS.overall}<small>%</small></span>
+					</div>
+					<div>
+						<p class="label">Current stage</p>
+						<p class="stage-name">{PROGRESS.stage}</p>
+						<div class="bar" aria-hidden="true"><span style={`width:${PROGRESS.stageProgress}%`}></span></div>
+						<p class="muted num">Stage {PROGRESS.stageProgress}% done · next update {PROGRESS.nextUpdate}</p>
+					</div>
+				</div>
+			</div>
+		</header>
+
+		<section class="section timeline-section" aria-labelledby="timeline-title">
+			<div class="container timeline-grid">
+				<div class="timeline-aside">
+					<p class="eyebrow">Timeline</p>
+					<h2 id="timeline-title">Nine milestones, {doneCount} complete</h2>
+					<figure class="aside-photo media">
+						<Picture src={photo("construction-frame")} alt="A concrete frame rising floor by floor beside a tower crane against a blue sky" widths={[480, 720, 960]} sizes="(max-width: 1099px) 100vw, 30vw" formats={["avif", "webp"]} />
+						<figcaption>Reference photograph of a tower frame at the stage Arunika reaches in late 2027.</figcaption>
+					</figure>
+				</div>
+				<ol class="timeline">
+					{
+						MILESTONES.map((milestone) => (
+							<li class:list={["ms", `ms-${milestone.state}`]} aria-current={milestone.state === "current" ? "step" : undefined}>
+								<span class="ms-dot" aria-hidden="true">
+									{milestone.state === "done" && <Icon name="check" size={14} />}
+								</span>
+								<div class="ms-body">
+									<p class="ms-date">
+										<time datetime={milestone.iso}>{milestone.date}</time>
+										<span class:list={["status", milestone.state === "done" ? "status-available" : milestone.state === "current" ? "status-reserved" : "status-sold"]}>
+											{milestone.state === "done" ? "Complete" : milestone.state === "current" ? "In progress" : "Planned"}
+										</span>
+									</p>
+									<h3>{milestone.title}</h3>
+									<p>{milestone.body}</p>
+									{milestone.state === "current" && (
+										<div class="ms-progress">
+											<div class="bar"><span style={`width:${PROGRESS.stageProgress}%`} /></div>
+											<span class="num">{PROGRESS.stageProgress}%</span>
+										</div>
+									)}
+								</div>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="section log on-night" aria-labelledby="log-title">
+			<div class="container log-grid">
+				<figure class="log-photo media">
+					<Picture src={photo("construction-cranes")} alt="Two yellow tower cranes beside residential towers under construction" widths={[640, 960, 1280]} sizes="(max-width: 899px) 100vw, 50vw" formats={["avif", "webp"]} />
+				</figure>
+				<div>
+					<p class="eyebrow">Site log</p>
+					<h2 id="log-title">Recent entries from the site office</h2>
+					<ol class="log-list">
+						{
+							SITE_LOG.map((entry) => (
+								<li>
+									<time class="num">{entry.date}</time>
+									<p>{entry.text}</p>
+								</li>
+							))
+						}
+					</ol>
+					<p class="muted log-note">Buyers receive the monthly progress report with site photographs by email, and can join a guided hard-hat walk every quarter once the podium is complete.</p>
+				</div>
+			</div>
+		</section>
+
+		<section class="section protect" aria-labelledby="protect-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Your protection</p>
+						<h2 id="protect-title">What the PPJB says if dates move</h2>
+					</div>
+					<a class="text-link" href={href("/faq/#legal")}>Legal status explained <Icon name="arrowRight" size={16} /></a>
+				</div>
+				<ul class="protect-grid">
+					<li><h3>Handover date in writing</h3><p>The PPJB names the planned handover month and a grace period; it does not rely on this website.</p></li>
+					<li><h3>Late delivery penalty</h3><p>If handover is late beyond the grace period, the developer pays a monthly penalty on the amount you have paid, up to a cap.</p></li>
+					<li><h3>Staged KPR release</h3><p>With a KPR inden, the bank only releases money as each construction stage is certified by an independent surveyor.</p></li>
+				</ul>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.meter-card {
+		display: grid;
+		grid-template-columns: 132px minmax(0, 1fr);
+		gap: var(--space-5);
+		align-items: center;
+		padding: var(--space-5);
+		background: var(--paper);
+		border: 1px solid var(--line);
+	}
+	.meter {
+		position: relative;
+		width: 132px;
+		height: 132px;
+	}
+	.meter svg {
+		width: 100%;
+		height: 100%;
+		transform: rotate(-90deg);
+	}
+	.meter-track {
+		fill: none;
+		stroke: var(--stone-2);
+		stroke-width: 6;
+	}
+	.meter-fill {
+		fill: none;
+		stroke: var(--brass);
+		stroke-width: 6;
+		stroke-dasharray: calc(var(--p) * 3.267) 326.7;
+		animation: meter 1400ms var(--ease-soft) both;
+	}
+	@keyframes meter {
+		from {
+			stroke-dasharray: 0 326.7;
+		}
+	}
+	.meter-num {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+	}
+	.meter-num small {
+		font-size: 0.45em;
+	}
+	.meter-num {
+		grid-auto-flow: column;
+		align-content: center;
+		justify-content: center;
+	}
+	.stage-name {
+		margin-top: var(--space-1);
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1.15;
+	}
+	.bar {
+		height: 4px;
+		margin-block: var(--space-3) var(--space-2);
+		background: var(--stone-2);
+	}
+	.bar span {
+		display: block;
+		height: 100%;
+		background: var(--brass);
+	}
+	.meter-card .muted {
+		font-size: var(--step--1);
+	}
+	@media (max-width: 480px) {
+		.meter-card {
+			grid-template-columns: 96px minmax(0, 1fr);
+			gap: var(--space-4);
+		}
+		.meter {
+			width: 96px;
+			height: 96px;
+		}
+		.meter-num {
+			font-size: var(--step-3);
+		}
+	}
+
+	.timeline-grid {
+		display: grid;
+		gap: var(--space-7);
+	}
+	@media (min-width: 1100px) {
+		.timeline-grid {
+			grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+			gap: var(--space-9);
+			align-items: start;
+		}
+		.timeline-aside {
+			position: sticky;
+			top: calc(var(--header-h) + var(--space-5));
+		}
+	}
+	.timeline-aside h2 {
+		max-width: 12ch;
+	}
+	.aside-photo {
+		margin: var(--space-6) 0 0;
+		aspect-ratio: 4 / 5;
+	}
+	@media (min-width: 744px) and (max-width: 1099px) {
+		.aside-photo {
+			aspect-ratio: 16 / 7;
+		}
+	}
+	.aside-photo figcaption {
+		position: absolute;
+		inset: auto 0 0 0;
+		padding: var(--space-3) var(--space-4);
+		background: rgb(14 26 43 / 0.75);
+		color: var(--on-night);
+		font-size: var(--step--2);
+	}
+	.timeline {
+		position: relative;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.timeline::before {
+		content: "";
+		position: absolute;
+		left: 11px;
+		top: 8px;
+		bottom: 8px;
+		width: 1px;
+		background: var(--line-strong);
+	}
+	.ms {
+		position: relative;
+		display: grid;
+		grid-template-columns: 24px minmax(0, 1fr);
+		gap: var(--space-5);
+		padding-bottom: var(--space-7);
+	}
+	.ms:last-child {
+		padding-bottom: 0;
+	}
+	.ms-dot {
+		position: relative;
+		z-index: 1;
+		display: grid;
+		place-items: center;
+		width: 24px;
+		height: 24px;
+		margin-top: 2px;
+		border: 1px solid var(--line-strong);
+		border-radius: 50%;
+		background: var(--stone);
+	}
+	.ms-done .ms-dot {
+		background: var(--avail);
+		border-color: var(--avail);
+		color: #fff;
+	}
+	.ms-current .ms-dot {
+		background: var(--brass);
+		border-color: var(--brass);
+		box-shadow: 0 0 0 6px rgb(176 141 87 / 0.25);
+		animation: beacon 2.4s var(--ease-soft) infinite;
+	}
+	@keyframes beacon {
+		50% {
+			box-shadow: 0 0 0 12px rgb(176 141 87 / 0);
+		}
+	}
+	.ms-done::after {
+		content: "";
+		position: absolute;
+		left: 11px;
+		top: 28px;
+		bottom: 0;
+		width: 1px;
+		background: var(--avail);
+	}
+	.ms-date {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--slate);
+	}
+	.ms h3 {
+		margin-top: var(--space-2);
+		font-size: var(--step-3);
+	}
+	.ms-next h3 {
+		color: var(--slate);
+	}
+	.ms-body > p:last-of-type {
+		margin-top: var(--space-2);
+		max-width: 60ch;
+	}
+	.ms-current .ms-body {
+		padding: var(--space-5);
+		margin-top: calc(var(--space-2) * -1);
+		background: var(--paper);
+		border: 1px solid var(--brass);
+	}
+	.ms-progress {
+		display: flex;
+		align-items: center;
+		gap: var(--space-3);
+		margin-top: var(--space-3);
+		font-weight: 600;
+		font-size: var(--step--1);
+	}
+	.ms-progress .bar {
+		flex: 1;
+		margin: 0;
+	}
+
+	.log-grid {
+		display: grid;
+		gap: var(--space-7);
+	}
+	@media (min-width: 1000px) {
+		.log-grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: var(--space-9);
+			align-items: center;
+		}
+	}
+	.log-photo {
+		margin: 0;
+		aspect-ratio: 4 / 3;
+		background: var(--night-2);
+	}
+	.log-list {
+		list-style: none;
+		margin: var(--space-6) 0 0;
+		padding: 0;
+		border-top: 1px solid var(--line-night);
+	}
+	.log-list li {
+		display: grid;
+		gap: var(--space-1);
+		padding-block: var(--space-4);
+		border-bottom: 1px solid var(--line-night);
+	}
+	@media (min-width: 600px) {
+		.log-list li {
+			grid-template-columns: 11rem minmax(0, 1fr);
+			gap: var(--space-4);
+		}
+	}
+	.log-list time {
+		color: var(--brass-light);
+		font-weight: 600;
+		font-size: var(--step--1);
+	}
+	.log-note {
+		margin-top: var(--space-5);
+		font-size: var(--step--1);
+	}
+	.protect-grid {
+		display: grid;
+		gap: var(--space-5);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	@media (min-width: 744px) {
+		.protect-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	.protect-grid li {
+		display: grid;
+		gap: var(--space-3);
+		align-content: start;
+		padding-top: var(--space-4);
+		border-top: 1px solid var(--night);
+	}
+	.protect-grid p {
+		color: var(--slate);
+	}
+</style>

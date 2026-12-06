@@ -1,11 +1,91 @@
 ---
 import { href } from "@showcase/seo";
+import Icon from "../components/Icon.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
+
+const links = [
+	{ label: "Get an instant quote", path: "/quote/", icon: "receipt" },
+	{ label: "Track a shipment", path: "/track/", icon: "radar" },
+	{ label: "Hubs and lanes", path: "/network/", icon: "map" },
+	{ label: "Contact a hub desk", path: "/contact/", icon: "phone" },
+] as const;
 ---
 
-<BaseLayout title="Page not found" description="The page you were looking for has moved or never existed." noindex>
-	<main id="main">
-		<h1>Page not found</h1>
-		<p><a href={href("/")}>Back to the home page</a></p>
+<BaseLayout title="Page not found" description="This page has moved or never existed. Get a freight quote, track a shipment or find an Armada hub instead." noindex>
+	<main id="main" class="nf grid-bg">
+		<div class="wrap nf-inner">
+			<p class="nf-code mono">ERR 404 / ROUTE NOT FOUND</p>
+			<h1>This lane does not exist</h1>
+			<p class="nf-lede">The page may have moved, or the link was mistyped. These will get your cargo back on course.</p>
+			<ul class="nf-links">
+				{
+					links.map((link) => (
+						<li>
+							<a href={href(link.path)}>
+								<Icon name={link.icon} size={20} />
+								<span>{link.label}</span>
+								<Icon name="arrow-right" size={18} />
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
 	</main>
 </BaseLayout>
+
+<style>
+	.nf {
+		color: var(--steel-200);
+		padding-block: var(--s-9);
+	}
+	.nf-inner {
+		display: grid;
+		gap: var(--s-5);
+		max-width: 48rem;
+		margin-inline: 0;
+	}
+	.nf-code {
+		color: var(--orange-500);
+		font-size: var(--step--1);
+		letter-spacing: 0.08em;
+	}
+	h1 {
+		color: var(--white);
+		font-size: var(--step-5);
+	}
+	.nf-lede {
+		font-size: var(--step-1);
+	}
+	.nf-links {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-2);
+	}
+	.nf-links a {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 3.5rem;
+		padding: 0 var(--s-4);
+		border: 1px solid rgb(169 184 199 / 0.25);
+		border-radius: var(--r-sm);
+		color: var(--white);
+		text-decoration: none;
+		font-weight: 600;
+		transition:
+			border-color var(--d-fast) var(--ease-out),
+			background-color var(--d-fast) var(--ease-out);
+	}
+	.nf-links a:hover {
+		border-color: var(--orange-500);
+		background: rgb(255 106 19 / 0.08);
+		color: var(--white);
+	}
+	.nf-links :global(.icon) {
+		color: var(--orange-500);
+	}
+</style>

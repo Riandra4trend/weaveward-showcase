@@ -1,0 +1,1839 @@
+---
+import { breadcrumbNode, faqNode, formatRupiah, href, nodeId, webPageNode } from "@showcase/seo";
+import { Image } from "astro:assets";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import FaqList from "../components/FaqList.astro";
+import Icon from "../components/Icon.astro";
+import { COLORS, GARMENTS, INKS, METHODS, priceRange, SIZES, TIERS, XXL_SURCHARGE, ZONES } from "../data/catalog";
+import { FAQS, HOWTO_STEPS } from "../data/content";
+import { GRAPHICS, graphicSvg } from "../data/graphics";
+import { RENDERS } from "../data/renders";
+import { SITE } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { FONTS } from "../lib/design";
+
+const path = "/customize/";
+const title = "Customise a Shirt in 3D";
+const description = "Design a heavyweight tee, boxy tee, long sleeve or hoodie in 3D: 10 colours, your own print, live tier pricing from 12 pieces, printed in Bandung.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Customise", path },
+];
+const faqs = FAQS.filter((faq) => faq.topic === "Design and print" || faq.question.includes("tiers"));
+
+const offers = GARMENTS.map((garment) => {
+	const range = priceRange(garment.id);
+	return {
+		"@type": "Product",
+		"@id": nodeId(path, `custom-${garment.id}`),
+		name: `Custom ${garment.name}`,
+		description: `${garment.fit}. ${garment.weights.map((w) => w.label).join(" or ")}. Printed to order in Bandung.`,
+		brand: { "@type": "Brand", name: SITE.name },
+		category: "Custom printed apparel",
+		offers: {
+			"@type": "AggregateOffer",
+			priceCurrency: "IDR",
+			lowPrice: range.low,
+			highPrice: range.high,
+			offerCount: TIERS.length,
+			availability: "https://schema.org/InStock",
+			seller: { "@id": nodeId("/", "organization") },
+		},
+	};
+});
+
+const jsonLd = [
+	webPageNode({ path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId(path, "howto") }),
+	breadcrumbNode(path, crumbs),
+	{
+		"@type": "HowTo",
+		"@id": nodeId(path, "howto"),
+		name: "How to design a custom shirt with Threadform",
+		description: "Design a custom printed tee or hoodie in the Threadform 3D configurator and order it for printing in Bandung.",
+		totalTime: "PT10M",
+		estimatedCost: { "@type": "MonetaryAmount", currency: "IDR", value: GARMENTS[0]?.weights[0]?.price ?? 95000 },
+		tool: { "@type": "HowToTool", name: "A browser with WebGL" },
+		step: HOWTO_STEPS.map((step, index) => ({ "@type": "HowToStep", position: index + 1, name: step.name, text: step.text, url: nodeId(path, `step-${index + 1}`) })),
+	},
+	...offers,
+	faqNode(path, faqs),
+];
+
+const plainRenders = Object.fromEntries(GARMENTS.map((garment) => [garment.id, RENDERS[`plain-${garment.id}`]]));
+const firstGarment = GARMENTS[0];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main" class="cz" data-configurator>
+		<div class="cz__intro wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<div class="cz__headline">
+				<h1>Make it <span class="mark">yours</span>.</h1>
+				<ul class="cz__facts" aria-label="Key facts">
+					<li><Icon name="shirt" size={18} /> Blanks from {formatRupiah(firstGarment?.weights[0]?.price ?? 95000)}</li>
+					<li><Icon name="printer" size={18} /> DTG from 1 piece</li>
+					<li><Icon name="truck" size={18} /> Ships in 3 to 5 days</li>
+				</ul>
+			</div>
+		</div>
+
+		<section class="cz__app wrap" aria-label="Shirt configurator">
+			<div class="cz__stage halftone" data-stage>
+				<canvas class="cz__canvas" data-canvas aria-label="3D preview of your shirt. Drag to spin, scroll or pinch to zoom." role="img"></canvas>
+				<div class="cz__fallback" data-fallback hidden>
+					{
+						GARMENTS.map((garment) => {
+							const image = plainRenders[garment.id];
+							return image ? (
+								<div class="cz__poster" data-poster={garment.id} hidden={garment.id !== "tee"} style={`--mask:url(${image.src})`}>
+									<Image src={image} alt={`${garment.name} front view`} widths={[480, 800]} sizes="(min-width: 1100px) 50vw, 90vw" loading="lazy" />
+									<span class="cz__tint" data-tint aria-hidden="true" />
+								</div>
+							) : null;
+						})
+					}
+					<p class="cz__fallback-note"><Icon name="info" size={18} /> No 3D view in this browser. Colour, prints, sizes and price still work; your print shows on the placement map.</p>
+				</div>
+				<div class="cz__loading" data-loading>
+					<span class="cz__spinner" aria-hidden="true"></span>
+					<span>Warming up the studio</span>
+				</div>
+				<div class="cz__toolbar cz__toolbar--views" role="group" aria-label="Camera">
+					<button class="cz__tool" type="button" data-view="front" aria-pressed="true">Front</button>
+					<button class="cz__tool" type="button" data-view="back" aria-pressed="false">Back</button>
+					<button class="cz__tool" type="button" data-view="side" aria-pressed="false">Side</button>
+				</div>
+				<div class="cz__toolbar cz__toolbar--zoom" role="group" aria-label="Zoom and history">
+					<button class="icon-btn" type="button" data-zoom="in"><Icon name="zoom-in" /><span class="visually-hidden">Zoom in</span></button>
+					<button class="icon-btn" type="button" data-zoom="out"><Icon name="zoom-out" /><span class="visually-hidden">Zoom out</span></button>
+					<span class="cz__sep" aria-hidden="true"></span>
+					<button class="icon-btn" type="button" data-undo disabled><Icon name="undo" /><span class="visually-hidden">Undo</span></button>
+					<button class="icon-btn" type="button" data-redo disabled><Icon name="redo" /><span class="visually-hidden">Redo</span></button>
+				</div>
+				<p class="cz__hint" data-hint><Icon name="rotate" size={16} /> Drag to spin, scroll or pinch to zoom</p>
+				<p class="cz__label" data-stage-label aria-live="polite">Classic Tee, Arang Black</p>
+			</div>
+
+			<div class="cz__panel">
+				<div class="cz__tabs" role="tablist" aria-label="Design steps">
+					<button role="tab" type="button" id="tab-base" aria-controls="panel-base" aria-selected="true" data-tab="base"><span>1</span>Base</button>
+					<button role="tab" type="button" id="tab-colour" aria-controls="panel-colour" aria-selected="false" tabindex="-1" data-tab="colour"><span>2</span>Colour</button>
+					<button role="tab" type="button" id="tab-print" aria-controls="panel-print" aria-selected="false" tabindex="-1" data-tab="print"><span>3</span>Print</button>
+					<button role="tab" type="button" id="tab-sizes" aria-controls="panel-sizes" aria-selected="false" tabindex="-1" data-tab="sizes"><span>4</span>Sizes</button>
+				</div>
+
+				<div class="cz__panels">
+					<div class="cz__tabpanel" role="tabpanel" id="panel-base" aria-labelledby="tab-base" tabindex="0">
+						<fieldset class="cz__group">
+							<legend>Garment</legend>
+							<div class="cz__garments">
+								{
+									GARMENTS.map((garment) => (
+										<label class="cz__garment">
+											<input type="radio" name="garment" value={garment.id} checked={garment.id === "tee"} />
+											<Icon name="shirt" size={28} />
+											<strong>{garment.name}</strong>
+											<span>{garment.fit}</span>
+											<em class="price">from {formatRupiah(garment.weights[0]?.price ?? 0)}</em>
+										</label>
+									))
+								}
+							</div>
+						</fieldset>
+						<fieldset class="cz__group">
+							<legend>Fabric weight</legend>
+							<div class="cz__weights" data-weights></div>
+							<p class="cz__note" data-weight-note></p>
+						</fieldset>
+						<button class="btn btn--block cz__next" type="button" data-next="colour">Next: colour <Icon name="arrow-right" /></button>
+						<button class="btn btn--sm btn--ghost cz__reset" type="button" data-reset><Icon name="trash" size={18} /> Start a fresh design</button>
+					</div>
+
+					<div class="cz__tabpanel" role="tabpanel" id="panel-colour" aria-labelledby="tab-colour" tabindex="0" hidden>
+						<fieldset class="cz__group">
+							<legend>Colour <span class="cz__legend-value" data-color-name>Arang Black</span></legend>
+							<div class="cz__swatches">
+								{
+									COLORS.map((color) => (
+										<label class="cz__swatch" title={color.name}>
+											<input type="radio" name="color" value={color.id} checked={color.id === "arang"} data-color={color.id} />
+											<span class:list={["cz__chip", { "is-heather": color.heather }]} style={`--swatch:${color.hex}`} aria-hidden="true" />
+											<span class="cz__swatch-name">{color.name}</span>
+										</label>
+									))
+								}
+							</div>
+						</fieldset>
+						<p class="cz__note">All 10 colours come in every garment and weight. Dyed in Bandung with reactive dyes that do not fade to grey.</p>
+						<button class="btn btn--block cz__next" type="button" data-next="print">Next: add a print <Icon name="arrow-right" /></button>
+					</div>
+
+					<div class="cz__tabpanel" role="tabpanel" id="panel-print" aria-labelledby="tab-print" tabindex="0" hidden>
+						<fieldset class="cz__group">
+							<legend>Print zone</legend>
+							<div class="cz__zones">
+								{
+									ZONES.map((zone) => (
+										<label class="chip">
+											<input type="radio" name="zone" value={zone.id} checked={zone.id === "front"} />
+											{zone.name}
+											<span class="cz__zone-count" data-zone-count={zone.id} />
+										</label>
+									))
+								}
+							</div>
+						</fieldset>
+
+						<div class="cz__add" role="group" aria-label="Add to this zone">
+							<button class="btn btn--sm" type="button" data-toggle-gallery aria-expanded="false" aria-controls="cz-gallery"><Icon name="shapes" size={18} /> Graphics</button>
+							<label class="btn btn--sm cz__upload">
+								<Icon name="upload" size={18} /> Upload
+								<input type="file" accept="image/png,image/jpeg" data-upload aria-label="Upload a PNG or JPG" />
+							</label>
+							<button class="btn btn--sm" type="button" data-add-text><Icon name="text" size={18} /> Text</button>
+						</div>
+
+						<div class="cz__gallery" id="cz-gallery" data-gallery hidden>
+							<p class="cz__note">Original Threadform graphics. Tap one to add it to the zone.</p>
+							<ul>
+								{
+									GRAPHICS.map((graphic) => (
+										<li>
+											<button type="button" class="cz__graphic" data-graphic={graphic.id} title={graphic.note}>
+												<span class="cz__graphic-art" set:html={graphicSvg(graphic, "#0d0d0d", "#ff4f1f")} />
+												<span>{graphic.name}</span>
+											</button>
+										</li>
+									))
+								}
+							</ul>
+						</div>
+
+						<div class="cz__map-wrap">
+							<div class="cz__map" data-map>
+								<canvas class="cz__map-canvas" data-map-canvas aria-hidden="true"></canvas>
+								<div class="cz__map-frame" aria-hidden="true"></div>
+								<div class="cz__select" data-select hidden>
+									<button class="cz__select-box" type="button" data-select-box aria-describedby="cz-map-help">Selected print</button>
+									<span class="cz__rotate" data-rotate-handle aria-hidden="true"><Icon name="rotate" size={16} /></span>
+									<span class="cz__resize" data-resize-handle aria-hidden="true"></span>
+								</div>
+								<div class="cz__map-empty" data-map-empty>
+									<Icon name="layers" size={28} />
+									<p>This zone is empty. Add a graphic, upload your art or write some text.</p>
+								</div>
+							</div>
+							<p class="cz__map-caption"><span data-zone-size>Front print area, 28 x 34 cm</span></p>
+							<p class="visually-hidden" id="cz-map-help">Drag on the map to move. With the selected print focused, arrow keys move it, Shift moves further, square brackets rotate, plus and minus scale, Delete removes it.</p>
+						</div>
+
+						<div class="cz__layers" data-layers aria-label="Prints in this zone" role="list"></div>
+
+						<div class="cz__controls" data-controls hidden>
+							<div class="cz__text-controls" data-text-controls hidden>
+								<div class="field">
+									<label for="cz-text">Text</label>
+									<input class="input" id="cz-text" data-text-input maxlength="28" autocomplete="off" />
+								</div>
+								<fieldset class="cz__group cz__group--inline">
+									<legend>Font</legend>
+									<div class="cz__fonts">
+										{
+											Object.entries(FONTS).map(([id, font]) => (
+												<label class="chip">
+													<input type="radio" name="font" value={id} />
+													<span style={`font-family:${font.family};font-weight:${font.weight}`}>{font.name}</span>
+												</label>
+											))
+										}
+									</div>
+								</fieldset>
+								<div class="field">
+									<label for="cz-curve">Curve <output data-out="curve">0</output></label>
+									<input class="range" id="cz-curve" type="range" min="-100" max="100" step="1" value="0" data-range="curve" />
+								</div>
+							</div>
+							<fieldset class="cz__group cz__group--inline" data-ink-group>
+								<legend>Ink</legend>
+								<div class="cz__inks">
+									{
+										INKS.map((ink) => (
+											<label class="cz__ink" title={ink.name}>
+												<input type="radio" name="ink" value={ink.hex} aria-label={ink.name} />
+												<span style={`--swatch:${ink.hex}`} aria-hidden="true" />
+											</label>
+										))
+									}
+								</div>
+							</fieldset>
+							<div class="field">
+								<label for="cz-scale">Scale <output data-out="scale">100%</output></label>
+								<input class="range" id="cz-scale" type="range" min="20" max="200" step="1" value="100" data-range="scale" />
+							</div>
+							<div class="field">
+								<label for="cz-rotate">Rotate <output data-out="rotation">0°</output></label>
+								<div class="cz__rotate-row">
+									<input class="range" id="cz-rotate" type="range" min="-180" max="180" step="1" value="0" data-range="rotation" />
+									<button class="icon-btn" type="button" data-rotate-step="-90"><Icon name="undo" size={18} /><span class="visually-hidden">Rotate 90 degrees left</span></button>
+									<button class="icon-btn" type="button" data-rotate-step="90"><Icon name="redo" size={18} /><span class="visually-hidden">Rotate 90 degrees right</span></button>
+								</div>
+							</div>
+							<div class="cz__control-actions">
+								<button class="btn btn--sm btn--ghost" type="button" data-center><Icon name="move" size={18} /> Centre</button>
+								<button class="btn btn--sm btn--ghost" type="button" data-remove><Icon name="trash" size={18} /> Remove</button>
+							</div>
+						</div>
+						<button class="btn btn--block cz__next" type="button" data-next="sizes">Next: sizes and price <Icon name="arrow-right" /></button>
+					</div>
+
+					<div class="cz__tabpanel" role="tabpanel" id="panel-sizes" aria-labelledby="tab-sizes" tabindex="0" hidden>
+						<fieldset class="cz__group">
+							<legend>Print method</legend>
+							<div class="cz__methods">
+								{
+									METHODS.map((method) => (
+										<label class="cz__method">
+											<input type="radio" name="method" value={method.id} checked={method.id === "dtg"} />
+											<strong>{method.name}</strong>
+											<span>{method.note}</span>
+											<em>{method.minimum > 1 ? `Minimum ${method.minimum} pcs` : "No minimum"}, {method.leadDays}</em>
+										</label>
+									))
+								}
+							</div>
+						</fieldset>
+						<fieldset class="cz__group">
+							<legend>Sizes <span class="cz__legend-value" data-qty-label>1 piece</span></legend>
+							<div class="cz__sizes">
+								{
+									SIZES.map((size) => (
+										<div class="cz__size">
+											<label for={`size-${size}`}>{size}{size === "XXL" && <small>+{formatRupiah(XXL_SURCHARGE)}</small>}</label>
+											<div class="cz__stepper">
+												<button type="button" class="icon-btn" data-step={size} data-delta="-1"><Icon name="minus" size={18} /><span class="visually-hidden">One fewer {size}</span></button>
+												<input class="input" id={`size-${size}`} type="number" inputmode="numeric" min="0" max="999" value={size === "M" ? 1 : 0} data-size={size} />
+												<button type="button" class="icon-btn" data-step={size} data-delta="1"><Icon name="plus" size={18} /><span class="visually-hidden">One more {size}</span></button>
+											</div>
+										</div>
+									))
+								}
+							</div>
+							<a class="cz__size-link" href={href("/size-guide/")}>Not sure? Find your size</a>
+						</fieldset>
+						<div class="cz__tiers" data-tiers>
+							<p class="label">Price per piece by quantity</p>
+							<ol>
+								{
+									TIERS.map((tier, index) => (
+										<li data-tier={index}>
+											<span>{tier.label}</span>
+											<strong class="price" data-tier-price={index} />
+											<em>{tier.off ? `${Math.round(tier.off * 100)}% off` : "List price"}</em>
+										</li>
+									))
+								}
+							</ol>
+							<div class="cz__meter" aria-hidden="true"><span data-meter></span></div>
+							<p class="cz__note" data-next-tier></p>
+						</div>
+					</div>
+				</div>
+
+				<div class="cz__summary" data-summary>
+					<div class="cz__price">
+						<p class="cz__total"><span class="price" data-total>Rp 140.000</span> <span class="cz__per" data-per>1 pc at Rp 140.000</span></p>
+						<p class="cz__tier-badge" data-tier-label>1 to 11 pcs, list price</p>
+					</div>
+					<p class="cz__warning" data-warning hidden></p>
+					<div class="cz__actions">
+						<button class="btn btn--primary btn--lg cz__buy" type="button" data-add-to-bag><Icon name="bag" /> Add to bag</button>
+						<div class="cz__secondary" role="group" aria-label="Design actions">
+							<button class="icon-btn" type="button" data-save title="Save design"><Icon name="save" /><span class="visually-hidden">Save design</span></button>
+							<button class="icon-btn" type="button" data-share title="Copy share link"><Icon name="link" /><span class="visually-hidden">Copy share link</span></button>
+							<button class="icon-btn" type="button" data-open-designs title="My designs"><Icon name="folder" /><span class="visually-hidden">My designs</span><span class="cz__saved-count" data-saved-count hidden>0</span></button>
+						</div>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section cz__info" aria-labelledby="howto-title">
+			<div class="wrap">
+				<div class="section-head">
+					<span class="eyebrow">How the configurator works</span>
+					<h2 id="howto-title">Six steps from blank to bag</h2>
+				</div>
+				<ol class="cz__steps">
+					{
+						HOWTO_STEPS.map((step, index) => (
+							<li id={`step-${index + 1}`}>
+								<span class="cz__step-num">{String(index + 1).padStart(2, "0")}</span>
+								<h3>{step.name}</h3>
+								<p>{step.text}</p>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="section section--ink cz__info" aria-labelledby="pricing-title">
+			<div class="wrap">
+				<div class="section-head">
+					<span class="eyebrow">Pricing in plain numbers</span>
+					<h2 id="pricing-title">Blank plus print, minus your tier</h2>
+					<p class="lead">Each piece costs the blank in your fabric weight plus each print zone you use. One design ordered in 12, 24 or 48 pieces or more, mixed across sizes, drops to the next tier. XXL adds {formatRupiah(XXL_SURCHARGE)}.</p>
+				</div>
+				<div class="cz__tables">
+					<div class="cz__table-wrap">
+						<table>
+							<caption>Blanks</caption>
+							<thead><tr><th scope="col">Garment</th><th scope="col">Weight</th><th scope="col">Blank</th></tr></thead>
+							<tbody>
+								{GARMENTS.flatMap((garment) => garment.weights.map((weight) => (
+									<tr><th scope="row">{garment.name}</th><td>{weight.label}</td><td class="price">{formatRupiah(weight.price)}</td></tr>
+								)))}
+							</tbody>
+						</table>
+					</div>
+					<div class="cz__table-wrap">
+						<table>
+							<caption>Print per zone, per piece</caption>
+							<thead><tr><th scope="col">Zone</th>{METHODS.map((method) => <th scope="col">{method.name}</th>)}</tr></thead>
+							<tbody>
+								{ZONES.map((zone) => (
+									<tr><th scope="row">{zone.name}</th>{METHODS.map((method) => <td class="price">{formatRupiah(method.zone[zone.id])}</td>)}</tr>
+								))}
+							</tbody>
+						</table>
+						<table>
+							<caption>Quantity tiers</caption>
+							<thead><tr><th scope="col">Pieces per design</th><th scope="col">Discount</th></tr></thead>
+							<tbody>
+								{TIERS.map((tier) => <tr><th scope="row">{tier.label}</th><td>{tier.off ? `${Math.round(tier.off * 100)}% off` : "List price"}</td></tr>)}
+							</tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section cz__info" aria-labelledby="cz-faq-title">
+			<div class="wrap cz__faq">
+				<div class="section-head">
+					<span class="eyebrow">Before you print</span>
+					<h2 id="cz-faq-title">Questions about designing</h2>
+				</div>
+				<FaqList items={faqs} idPrefix="cz-faq" />
+			</div>
+		</section>
+
+		<dialog class="sheet" data-save-dialog aria-labelledby="save-title">
+			<form method="dialog" class="cz__save-form" data-save-form novalidate>
+				<div class="sheet__head">
+					<h2 id="save-title">Save to My designs</h2>
+					<button class="icon-btn" type="button" data-close-dialog><Icon name="close" /><span class="visually-hidden">Close</span></button>
+				</div>
+				<div class="sheet__body stack">
+					<div class="field" data-field>
+						<label for="save-name">Design name</label>
+						<input class="input" id="save-name" name="name" maxlength="40" required autocomplete="off" />
+						<p class="error-text" id="save-name-error"><Icon name="alert" size={16} /> Give your design a name, so you can find it later.</p>
+					</div>
+					<p class="muted">Designs are saved in this browser only, with a preview. Uploaded artwork is included.</p>
+					<button class="btn btn--primary btn--block" type="submit"><Icon name="save" /> Save design</button>
+				</div>
+			</form>
+		</dialog>
+
+		<dialog class="sheet" data-designs-dialog aria-labelledby="designs-title">
+			<div class="sheet__head">
+				<h2 id="designs-title">My designs</h2>
+				<button class="icon-btn" type="button" data-close-dialog><Icon name="close" /><span class="visually-hidden">Close</span></button>
+			</div>
+			<div class="sheet__body">
+				<ul class="cz__designs" data-designs-list></ul>
+				<div class="cz__designs-empty" data-designs-empty>
+					<Icon name="folder" size={32} />
+					<p><strong>No saved designs yet.</strong> Press the save button under the price to keep a design here.</p>
+				</div>
+			</div>
+		</dialog>
+	</main>
+</BaseLayout>
+
+<script>
+	import "../scripts/configurator";
+</script>
+
+<style>
+	.cz__intro {
+		padding-top: var(--s-4);
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.cz__headline {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--s-3) var(--s-6);
+		padding-bottom: var(--s-5);
+	}
+
+	.cz__headline h1 {
+		font-size: var(--step-4);
+	}
+
+	.cz__facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		list-style: none;
+	}
+
+	.cz__facts li {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding: 0.35rem 0.75rem;
+		border: var(--border);
+		border-radius: var(--r-pill);
+		background: var(--white);
+		font-size: 0.88rem;
+		font-weight: 650;
+	}
+
+	/* ---------- app shell ---------- */
+
+	.cz__app {
+		display: grid;
+		gap: var(--s-5);
+		align-items: start;
+		padding-bottom: var(--s-8);
+	}
+
+	.cz__stage {
+		position: relative;
+		height: clamp(360px, 54vh, 560px);
+		border: var(--border);
+		border-radius: var(--r-3);
+		background-color: var(--paper-2);
+		overflow: hidden;
+		box-shadow: var(--shadow-2);
+		touch-action: none;
+	}
+
+	@media (max-width: 1099px) {
+		.cz__stage {
+			position: sticky;
+			top: 70px;
+			z-index: 5;
+			height: clamp(260px, 38svh, 520px);
+		}
+	}
+
+	@media (min-width: 700px) and (max-width: 1099px) {
+		.cz__stage {
+			height: clamp(380px, 44svh, 560px);
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.cz__app {
+			grid-template-columns: minmax(0, 1.25fr) minmax(400px, 1fr);
+			gap: var(--s-6);
+		}
+
+		/* Stage and panel fit the first screen under the title, then stick while the page scrolls. */
+		.cz__stage {
+			position: sticky;
+			top: 96px;
+			height: clamp(560px, calc(100dvh - 240px), 820px);
+		}
+	}
+
+	.cz__canvas {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		cursor: grab;
+	}
+
+	.cz__canvas[data-dragging] {
+		cursor: grabbing;
+	}
+
+	:global(.no-webgl) .cz__canvas {
+		display: none;
+	}
+
+	.cz__fallback {
+		position: absolute;
+		inset: 0;
+	}
+
+	/* The plain render and its colour tint share one box, so the mask lines up with the garment. */
+	.cz__poster {
+		position: absolute;
+		inset: 64px 64px 132px;
+	}
+
+	.cz__poster :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+	}
+
+	.cz__tint {
+		position: absolute;
+		inset: 0;
+		background: var(--tint, transparent);
+		mix-blend-mode: multiply;
+		-webkit-mask: var(--mask) center / contain no-repeat;
+		mask: var(--mask) center / contain no-repeat;
+	}
+
+	.cz__fallback-note {
+		position: absolute;
+		left: var(--s-3);
+		right: var(--s-3);
+		bottom: 64px;
+		display: flex;
+		gap: var(--s-2);
+		padding: var(--s-3);
+		background: var(--white);
+		border: var(--border);
+		border-radius: var(--r-1);
+		font-size: 0.9rem;
+	}
+
+	.cz__loading {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-content: center;
+		justify-items: center;
+		gap: var(--s-3);
+		font-weight: 700;
+		transition: opacity var(--dur-3) var(--ease-out);
+	}
+
+	.cz__loading.is-done {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.cz__spinner {
+		width: 44px;
+		height: 44px;
+		border: 4px solid var(--ink);
+		border-right-color: var(--orange);
+		border-radius: 50%;
+		animation: spin 0.9s linear infinite;
+	}
+
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	.cz__toolbar {
+		position: absolute;
+		display: flex;
+		gap: var(--s-2);
+		z-index: 2;
+	}
+
+	.cz__toolbar--views {
+		top: var(--s-3);
+		left: var(--s-3);
+		padding: 4px;
+		background: var(--paper);
+		border: var(--border);
+		border-radius: var(--r-pill);
+		gap: 2px;
+	}
+
+	.cz__toolbar--zoom {
+		top: var(--s-3);
+		right: var(--s-3);
+		flex-direction: column;
+	}
+
+	.cz__sep {
+		height: 2px;
+		background: var(--ink);
+		margin-block: 2px;
+	}
+
+	.cz__tool {
+		min-height: 40px;
+		min-width: 56px;
+		padding: 0 var(--s-3);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: transparent;
+		font-family: var(--font-display);
+		font-size: 0.78rem;
+		font-weight: 700;
+		transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2);
+	}
+
+	.cz__tool:hover {
+		background: var(--paper-3);
+	}
+
+	.cz__tool[aria-pressed="true"] {
+		background: var(--ink);
+		color: var(--paper);
+	}
+
+	.cz__hint,
+	.cz__label {
+		position: absolute;
+		bottom: var(--s-3);
+		z-index: 2;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding: 0.3rem 0.7rem;
+		border: 2px solid var(--ink);
+		border-radius: var(--r-pill);
+		background: var(--paper);
+		font-size: 0.82rem;
+		font-weight: 650;
+	}
+
+	.cz__hint {
+		left: var(--s-3);
+		transition: opacity var(--dur-3);
+	}
+
+	.cz__hint.is-gone {
+		opacity: 0;
+	}
+
+	:global(.no-webgl) .cz__hint {
+		display: none;
+	}
+
+	@media (max-width: 559px) {
+		.cz__poster {
+			inset: 60px 60px 112px;
+		}
+
+		.cz__fallback-note {
+			bottom: 56px;
+			font-size: 0.82rem;
+			padding: var(--s-2);
+		}
+	}
+
+	.cz__label {
+		right: var(--s-3);
+		font-family: var(--font-display);
+		font-weight: 700;
+		font-size: 0.75rem;
+		background: var(--orange);
+	}
+
+	@media (max-width: 559px) {
+		.cz__hint {
+			display: none;
+		}
+
+		.cz__label {
+			left: var(--s-3);
+			right: auto;
+		}
+	}
+
+	/* ---------- panel ---------- */
+
+	.cz__panel {
+		border: var(--border);
+		border-radius: var(--r-3);
+		background: var(--white);
+		box-shadow: var(--shadow-2);
+		display: grid;
+		min-width: 0;
+	}
+
+	.cz__tabs {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		border-bottom: var(--border);
+	}
+
+	.cz__tabs button {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 2px;
+		min-height: 64px;
+		padding: var(--s-2);
+		border: 0;
+		border-right: var(--border);
+		background: var(--paper);
+		font-family: var(--font-display);
+		font-weight: 700;
+		font-size: 0.82rem;
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+
+	.cz__tabs button:first-child {
+		border-top-left-radius: calc(var(--r-3) - 2px);
+	}
+
+	.cz__tabs button:last-child {
+		border-right: 0;
+		border-top-right-radius: calc(var(--r-3) - 2px);
+	}
+
+	.cz__tabs button span {
+		display: grid;
+		place-items: center;
+		width: 24px;
+		height: 24px;
+		border: 2px solid var(--ink);
+		border-radius: 50%;
+		font-size: 0.7rem;
+	}
+
+	.cz__tabs button:hover {
+		background: var(--paper-2);
+	}
+
+	.cz__tabs button[aria-selected="true"] {
+		background: var(--white);
+		box-shadow: inset 0 -5px 0 var(--orange);
+	}
+
+	.cz__tabs button[aria-selected="true"] span {
+		background: var(--ink);
+		color: var(--paper);
+	}
+
+	.cz__panels {
+		padding: var(--s-5);
+	}
+
+	@media (min-width: 1100px) {
+		.cz__panels {
+			padding: var(--s-5) var(--s-6);
+		}
+	}
+
+	.cz__tabpanel {
+		display: grid;
+		gap: var(--s-5);
+		animation: panel-in var(--dur-3) var(--ease-out);
+	}
+
+	.cz__tabpanel[hidden] {
+		display: none;
+	}
+
+	.cz__tabpanel:focus-visible {
+		outline-offset: 8px;
+	}
+
+	@keyframes panel-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
+
+	.cz__group {
+		border: 0;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+
+	.cz__group legend {
+		padding: 0;
+		margin-bottom: var(--s-3);
+		font-family: var(--font-display);
+		font-weight: 700;
+		font-size: 0.95rem;
+		display: flex;
+		gap: var(--s-2);
+		align-items: baseline;
+	}
+
+	.cz__legend-value {
+		font-family: var(--font-body);
+		font-weight: 600;
+		color: var(--muted);
+		font-size: 0.9rem;
+	}
+
+	.cz__note {
+		color: var(--muted);
+		font-size: 0.92rem;
+	}
+
+	.cz__garments {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: var(--s-3);
+	}
+
+	.cz__garment {
+		position: relative;
+		display: grid;
+		gap: 4px;
+		align-content: start;
+		padding: var(--s-4);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--paper);
+		cursor: pointer;
+		transition:
+			transform var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-1) var(--ease-out),
+			background-color var(--dur-2);
+	}
+
+	.cz__garment:hover {
+		transform: translate(-2px, -2px);
+		box-shadow: var(--shadow-1);
+	}
+
+	.cz__garment:has(input:checked) {
+		background: var(--orange);
+		box-shadow: var(--shadow-1);
+	}
+
+	.cz__garment:has(input:focus-visible),
+	.cz__method:has(input:focus-visible),
+	.cz__swatch:has(input:focus-visible) .cz__chip,
+	.cz__ink:has(input:focus-visible) span {
+		outline: 3px solid var(--orange);
+		outline-offset: 3px;
+	}
+
+	.cz__garment:has(input:checked):has(input:focus-visible) {
+		outline-color: var(--ink);
+	}
+
+	.cz__garment input,
+	.cz__method input,
+	.cz__swatch input,
+	.cz__ink input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.cz__garment strong {
+		font-family: var(--font-display);
+		font-size: 0.95rem;
+		margin-top: var(--s-2);
+	}
+
+	.cz__garment span {
+		font-size: 0.84rem;
+		line-height: 1.35;
+		color: var(--ink-2);
+	}
+
+	.cz__garment em {
+		font-style: normal;
+		font-size: 0.82rem;
+		margin-top: var(--s-1);
+	}
+
+	.cz__weights,
+	.cz__zones,
+	.cz__fonts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.cz__swatches {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: var(--s-3) var(--s-2);
+	}
+
+	.cz__swatch {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		gap: var(--s-2);
+		cursor: pointer;
+		text-align: center;
+	}
+
+	.cz__chip {
+		width: 100%;
+		max-width: 64px;
+		aspect-ratio: 1;
+		border: var(--border);
+		border-radius: 50%;
+		background: var(--swatch);
+		transition:
+			transform var(--dur-2) var(--ease-snap),
+			box-shadow var(--dur-1);
+	}
+
+	.cz__chip.is-heather {
+		background-image: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.25) 0 1px, transparent 1px 3px);
+	}
+
+	.cz__swatch:hover .cz__chip {
+		transform: scale(1.06);
+	}
+
+	.cz__swatch:has(input:checked) .cz__chip {
+		box-shadow:
+			0 0 0 3px var(--white),
+			0 0 0 6px var(--ink);
+		transform: scale(1.04);
+	}
+
+	.cz__swatch-name {
+		font-size: 0.74rem;
+		font-weight: 650;
+		line-height: 1.2;
+	}
+
+	.cz__zone-count:not(:empty) {
+		display: inline-grid;
+		place-items: center;
+		min-width: 22px;
+		height: 22px;
+		border-radius: 11px;
+		background: var(--orange);
+		color: var(--ink);
+		font-size: 0.72rem;
+		font-weight: 800;
+	}
+
+	.cz__add {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-2);
+	}
+
+	.cz__add .btn {
+		padding-inline: var(--s-2);
+	}
+
+	.cz__upload {
+		position: relative;
+		cursor: pointer;
+	}
+
+	.cz__upload input {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		width: 100%;
+		cursor: pointer;
+	}
+
+	.cz__upload:has(input:focus-visible) {
+		outline: 3px solid var(--orange);
+		outline-offset: 3px;
+	}
+
+	.cz__gallery ul {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-2);
+		list-style: none;
+		margin-top: var(--s-3);
+	}
+
+	.cz__graphic {
+		width: 100%;
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-2);
+		border: var(--border);
+		border-radius: var(--r-1);
+		background: var(--paper);
+		font-size: 0.78rem;
+		font-weight: 700;
+		transition:
+			transform var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-1) var(--ease-out);
+	}
+
+	.cz__graphic:hover {
+		transform: translate(-2px, -2px);
+		box-shadow: var(--shadow-1);
+	}
+
+	.cz__graphic:active {
+		transform: translate(1px, 1px);
+		box-shadow: none;
+	}
+
+	.cz__graphic-art {
+		display: grid;
+		place-items: center;
+		aspect-ratio: 1;
+		padding: var(--s-2);
+		background: var(--white);
+		border-radius: 4px;
+	}
+
+	.cz__graphic-art :global(svg) {
+		width: 100%;
+		height: 100%;
+	}
+
+	.cz__map-wrap {
+		display: grid;
+		gap: var(--s-2);
+		justify-items: center;
+	}
+
+	.cz__map {
+		position: relative;
+		width: min(100%, var(--map-w, 280px));
+		aspect-ratio: var(--map-ratio, 28 / 34);
+		max-height: 360px;
+		background-color: var(--garment, #1a1a1a);
+		background-image: linear-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.07) 1px, transparent 1px);
+		background-size: 10% 10%;
+		border: var(--border);
+		border-radius: var(--r-1);
+		touch-action: none;
+		cursor: crosshair;
+		user-select: none;
+	}
+
+	.cz__map-canvas {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.cz__map-frame {
+		position: absolute;
+		inset: 6px;
+		border: 2px dashed rgb(255 79 31 / 0.85);
+		border-radius: 3px;
+		pointer-events: none;
+	}
+
+	.cz__map-empty {
+		position: absolute;
+		inset: 0;
+		display: grid;
+		place-content: center;
+		justify-items: center;
+		gap: var(--s-2);
+		padding: var(--s-5);
+		text-align: center;
+		font-size: 0.88rem;
+		font-weight: 600;
+		color: var(--map-ink, var(--paper));
+		pointer-events: none;
+	}
+
+	.cz__map-empty[hidden] {
+		display: none;
+	}
+
+	.cz__map-caption {
+		font-size: 0.85rem;
+		color: var(--muted);
+		font-weight: 600;
+	}
+
+	.cz__select {
+		position: absolute;
+		left: 0;
+		top: 0;
+		pointer-events: none;
+	}
+
+	.cz__select-box {
+		position: absolute;
+		inset: 0;
+		border: 2px solid var(--orange);
+		background: rgb(255 79 31 / 0.08);
+		color: transparent;
+		font-size: 0;
+		pointer-events: none;
+		cursor: move;
+		box-shadow: 0 0 0 1px var(--ink);
+	}
+
+	.cz__select-box:focus-visible {
+		outline: 3px solid var(--paper);
+		outline-offset: 2px;
+	}
+
+	.cz__rotate,
+	.cz__resize {
+		position: absolute;
+		display: grid;
+		place-items: center;
+		pointer-events: auto;
+		border: 2px solid var(--ink);
+		background: var(--orange);
+		touch-action: none;
+	}
+
+	.cz__rotate {
+		left: 50%;
+		top: -38px;
+		width: 30px;
+		height: 30px;
+		margin-left: -15px;
+		border-radius: 50%;
+		cursor: grab;
+	}
+
+	.cz__rotate::after {
+		content: "";
+		position: absolute;
+		top: 100%;
+		left: 50%;
+		width: 2px;
+		height: 8px;
+		background: var(--orange);
+	}
+
+	.cz__resize {
+		right: -9px;
+		bottom: -9px;
+		width: 18px;
+		height: 18px;
+		cursor: nwse-resize;
+		border-radius: 3px;
+	}
+
+	.cz__layers {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.cz__layers:empty {
+		display: none;
+	}
+
+	.cz__controls {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-4);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--paper);
+	}
+
+	.cz__controls[hidden],
+	.cz__text-controls[hidden] {
+		display: none;
+	}
+
+	.cz__text-controls {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.cz__group--inline legend {
+		font-family: var(--font-body);
+		font-size: 0.95rem;
+	}
+
+	.field output {
+		font-weight: 600;
+		color: var(--muted);
+		margin-left: var(--s-2);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.cz__inks {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.cz__ink {
+		position: relative;
+		cursor: pointer;
+	}
+
+	.cz__ink span {
+		display: block;
+		width: 44px;
+		height: 44px;
+		border: var(--border);
+		border-radius: var(--r-1);
+		background: var(--swatch);
+		transition: transform var(--dur-2) var(--ease-snap);
+	}
+
+	.cz__ink:has(input:checked) span {
+		box-shadow:
+			0 0 0 3px var(--paper),
+			0 0 0 5px var(--ink);
+	}
+
+	.cz__ink:hover span {
+		transform: scale(1.06);
+	}
+
+	.cz__rotate-row {
+		display: grid;
+		grid-template-columns: 1fr auto auto;
+		gap: var(--s-2);
+		align-items: center;
+	}
+
+	.cz__control-actions {
+		display: flex;
+		gap: var(--s-2);
+		justify-content: space-between;
+	}
+
+	.cz__methods {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.cz__method {
+		position: relative;
+		display: grid;
+		gap: 4px;
+		padding: var(--s-4);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--paper);
+		cursor: pointer;
+		transition: background-color var(--dur-2), box-shadow var(--dur-1);
+	}
+
+	.cz__method:has(input:checked) {
+		background: var(--orange-soft);
+		box-shadow: var(--shadow-1);
+	}
+
+	.cz__method strong {
+		font-family: var(--font-display);
+		font-size: 0.95rem;
+	}
+
+	.cz__method span {
+		font-size: 0.9rem;
+	}
+
+	.cz__method em {
+		font-style: normal;
+		font-size: 0.84rem;
+		font-weight: 700;
+	}
+
+	.cz__sizes {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.cz__size {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-2) 0;
+		border-bottom: 2px solid var(--paper-2);
+	}
+
+	.cz__size label {
+		font-family: var(--font-display);
+		font-weight: 700;
+		display: flex;
+		gap: var(--s-2);
+		align-items: baseline;
+	}
+
+	.cz__size small {
+		font-family: var(--font-body);
+		font-weight: 600;
+		color: var(--muted);
+		font-size: 0.8rem;
+	}
+
+	.cz__stepper {
+		display: grid;
+		grid-template-columns: 44px 72px 44px;
+		gap: var(--s-2);
+	}
+
+	.cz__stepper .input {
+		min-height: 44px;
+		padding: 0.4rem;
+		text-align: center;
+		font-weight: 700;
+		-moz-appearance: textfield;
+	}
+
+	.cz__stepper .input::-webkit-inner-spin-button {
+		appearance: none;
+	}
+
+	.cz__size-link {
+		font-weight: 700;
+		font-size: 0.92rem;
+		justify-self: start;
+		padding-block: var(--s-2);
+	}
+
+	.cz__tiers {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.cz__tiers ol {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		border: var(--border);
+		border-radius: var(--r-1);
+		overflow: hidden;
+	}
+
+	.cz__tiers li {
+		display: grid;
+		gap: 2px;
+		padding: var(--s-2);
+		border-right: 2px solid var(--ink);
+		font-size: 0.78rem;
+		font-weight: 600;
+		transition: background-color var(--dur-2);
+	}
+
+	.cz__tiers li:last-child {
+		border-right: 0;
+	}
+
+	.cz__tiers li strong {
+		font-size: 0.88rem;
+	}
+
+	.cz__tiers li em {
+		font-style: normal;
+		color: var(--muted);
+	}
+
+	.cz__tiers li.is-active {
+		background: var(--ink);
+		color: var(--paper);
+	}
+
+	.cz__tiers li.is-active em {
+		color: var(--orange);
+	}
+
+	.cz__meter {
+		height: 10px;
+		border: 2px solid var(--ink);
+		border-radius: var(--r-pill);
+		overflow: hidden;
+		background: var(--paper);
+	}
+
+	.cz__meter span {
+		display: block;
+		height: 100%;
+		width: 0;
+		background: var(--orange);
+		transition: width var(--dur-3) var(--ease-out);
+	}
+
+	/* ---------- summary ---------- */
+
+	.cz__summary {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-4) var(--s-5);
+		border-top: var(--border);
+		background: var(--paper);
+		border-radius: 0 0 calc(var(--r-3) - 2px) calc(var(--r-3) - 2px);
+	}
+
+	.cz__price {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: var(--s-2);
+	}
+
+	.cz__total {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-2);
+	}
+
+	.cz__total .price {
+		font-size: var(--step-2);
+	}
+
+	.cz__total .price.is-pulsing {
+		animation: pulse var(--dur-3) var(--ease-snap);
+	}
+
+	@keyframes pulse {
+		40% {
+			color: var(--orange-ink);
+			transform: scale(1.04);
+		}
+	}
+
+	.cz__per {
+		font-size: 0.86rem;
+		color: var(--muted);
+		font-weight: 600;
+	}
+
+	.cz__tier-badge {
+		font-size: 0.78rem;
+		font-weight: 800;
+		font-family: var(--font-display);
+		padding: 0.2rem 0.6rem;
+		border: 2px solid var(--ink);
+		border-radius: var(--r-pill);
+		background: var(--white);
+	}
+
+	.cz__warning {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		align-items: center;
+		padding: var(--s-3);
+		border: 2px solid var(--danger);
+		border-radius: var(--r-1);
+		background: var(--danger-soft);
+		color: var(--danger);
+		font-weight: 650;
+		font-size: 0.9rem;
+	}
+
+	.cz__warning button {
+		background: none;
+		border: 0;
+		color: var(--ink);
+		font-weight: 800;
+		text-decoration: underline;
+		min-height: 44px;
+	}
+
+	.cz__actions {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: var(--s-3);
+		align-items: center;
+	}
+
+	.cz__secondary {
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.cz__secondary .icon-btn {
+		position: relative;
+	}
+
+	.cz__saved-count {
+		position: absolute;
+		top: -8px;
+		right: -8px;
+		min-width: 20px;
+		height: 20px;
+		display: grid;
+		place-items: center;
+		border-radius: 10px;
+		border: 2px solid var(--ink);
+		background: var(--orange);
+		font-size: 0.68rem;
+		font-weight: 800;
+	}
+
+	@media (max-width: 1099px) {
+		.cz__summary {
+			position: sticky;
+			bottom: 0;
+			z-index: 20;
+			border: var(--border);
+			border-radius: var(--r-2) var(--r-2) calc(var(--r-3) - 2px) calc(var(--r-3) - 2px);
+			margin: 0 -2px -2px;
+			box-shadow: 0 -6px 0 rgb(13 13 13 / 0.08);
+		}
+	}
+
+	/* Laptop: the panel is an app column as tall as the stage; steps scroll inside, the price stays put. */
+	@media (min-width: 1100px) {
+		.cz__panel {
+			position: sticky;
+			top: 96px;
+			height: clamp(560px, calc(100dvh - 240px), 820px);
+			grid-template-rows: auto minmax(0, 1fr) auto;
+			overflow: hidden;
+		}
+
+		.cz__panels {
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			scrollbar-width: thin;
+			scrollbar-color: var(--ink) transparent;
+		}
+	}
+
+	@media (max-width: 559px) {
+		.cz__summary {
+			padding: var(--s-3) var(--s-4) max(var(--s-3), env(safe-area-inset-bottom));
+			gap: var(--s-2);
+			border-radius: var(--r-2) var(--r-2) 0 0;
+		}
+
+		.cz__tier-badge {
+			display: none;
+		}
+
+		.cz__total .price {
+			font-size: var(--step-1);
+		}
+
+		.cz__buy {
+			min-height: 48px;
+			padding-inline: var(--s-3);
+			font-size: 0.88rem;
+		}
+	}
+
+	.cz__next {
+		margin-top: var(--s-2);
+	}
+
+	.cz__reset {
+		justify-self: center;
+	}
+
+	/* ---------- info sections ---------- */
+
+	.cz__steps {
+		list-style: none;
+		display: grid;
+		gap: var(--s-4);
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+	}
+
+	.cz__steps li {
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		padding: var(--s-5);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--white);
+	}
+
+	.cz__step-num {
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: var(--step-3);
+		color: var(--orange-ink);
+		line-height: 1;
+	}
+
+	.cz__steps h3 {
+		font-size: var(--step-1);
+	}
+
+	.cz__tables {
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	@media (min-width: 900px) {
+		.cz__tables {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.cz__table-wrap {
+		display: grid;
+		gap: var(--s-6);
+		align-content: start;
+	}
+
+	.cz__info table {
+		width: 100%;
+		border-collapse: collapse;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.cz__info caption {
+		text-align: left;
+		font-family: var(--font-display);
+		font-weight: 700;
+		padding-bottom: var(--s-3);
+		color: var(--orange);
+	}
+
+	.cz__info th,
+	.cz__info td {
+		padding: var(--s-3) var(--s-2);
+		border-bottom: 2px solid rgb(242 241 236 / 0.2);
+		text-align: left;
+	}
+
+	.cz__info thead th {
+		font-size: 0.82rem;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		color: #cfcdc6;
+	}
+
+	.cz__faq {
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	@media (min-width: 1100px) {
+		.cz__faq {
+			grid-template-columns: 1fr 1.6fr;
+		}
+	}
+
+	.cz__designs {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.cz__designs-empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		padding: var(--s-7) var(--s-4);
+		text-align: center;
+		border: 2px dashed var(--ink);
+		border-radius: var(--r-2);
+	}
+
+	.cz__designs-empty[hidden] {
+		display: none;
+	}
+</style>
+
+<style is:global>
+	.cz-design {
+		display: grid;
+		grid-template-columns: 84px 1fr;
+		gap: var(--s-3);
+		align-items: center;
+		padding: var(--s-3);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--white);
+	}
+
+	.cz-design img {
+		width: 84px;
+		height: 84px;
+		object-fit: cover;
+		border: 2px solid var(--ink);
+		border-radius: var(--r-1);
+		background: var(--paper-2);
+	}
+
+	.cz-design h3 {
+		font-size: 1rem;
+	}
+
+	.cz-design p {
+		font-size: 0.86rem;
+		color: var(--muted);
+	}
+
+	.cz-design__actions {
+		grid-column: 1 / -1;
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	@media (min-width: 560px) {
+		.cz-design {
+			grid-template-columns: 84px 1fr auto;
+		}
+
+		.cz-design__actions {
+			grid-column: auto;
+		}
+	}
+
+	.cz-layer {
+		display: inline-flex;
+		align-items: center;
+		border: var(--border);
+		border-radius: var(--r-pill);
+		background: var(--paper);
+		overflow: hidden;
+	}
+
+	.cz-layer button {
+		min-height: 44px;
+		border: 0;
+		background: none;
+		font-weight: 650;
+		font-size: 0.86rem;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.cz-layer__pick {
+		padding: 0 var(--s-2) 0 var(--s-3);
+		max-width: 180px;
+	}
+
+	.cz-layer__pick span {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.cz-layer__remove {
+		width: 40px;
+		justify-content: center;
+		border-left: 2px solid var(--ink) !important;
+	}
+
+	.cz-layer.is-selected {
+		background: var(--ink);
+		color: var(--paper);
+	}
+
+	.cz-layer.is-selected button {
+		color: var(--paper);
+	}
+
+	.cz-layer.is-selected .cz-layer__remove {
+		border-left-color: var(--paper) !important;
+	}
+</style>

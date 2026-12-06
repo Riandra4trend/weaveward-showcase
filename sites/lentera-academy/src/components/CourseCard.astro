@@ -1,0 +1,326 @@
+---
+import { href } from "@showcase/seo";
+import { cohortPlace, FORMAT_LABEL, nextOpenCohort, upcomingCohorts } from "../data/courses";
+import { SITE } from "../data/site";
+import { trackById } from "../data/tracks";
+import type { Course } from "../data/types";
+import { TRACK_ICON } from "../lib/icons";
+import { basePrice, dayDate, fromMonthly, isEarlyBird, rupiah } from "../lib/pricing";
+import Icon from "./Icon.astro";
+import Photo from "./Photo.astro";
+
+interface Props {
+	course: Course;
+	headingLevel?: 2 | 3;
+	/** Adds the data attributes the catalogue filters read. */
+	filterable?: boolean;
+	compare?: boolean;
+	eager?: boolean;
+}
+
+const { course, headingLevel = 3, filterable = false, compare = true, eager = false } = Astro.props;
+const Heading = `h${headingLevel}` as "h2" | "h3";
+const track = trackById(course.track);
+const price = basePrice(course, SITE.today);
+const early = isEarlyBird(course, SITE.today);
+const monthly = fromMonthly(course, SITE.today);
+const upcoming = upcomingCohorts(course);
+const next = nextOpenCohort(course);
+const openCount = upcoming.filter((cohort) => cohort.seatsLeft > 0).length;
+const schedules = [...new Set(upcoming.map((cohort) => cohort.schedule))].join(" ");
+const cities = [...new Set(upcoming.flatMap((cohort) => (cohort.city ? [cohort.city] : [])))].join(" ");
+const search = [course.title, course.summary, track.label, track.role, ...course.tools].join(" ").toLowerCase();
+const fewSeats = next && next.seatsLeft <= 5;
+---
+
+<article
+	class="course-card card card--hover"
+	data-course={filterable ? course.slug : undefined}
+	data-track={filterable ? course.track : undefined}
+	data-level={filterable ? course.level : undefined}
+	data-format={filterable ? course.format : undefined}
+	data-weeks={filterable ? course.weeks : undefined}
+	data-price={filterable ? price : undefined}
+	data-schedules={filterable ? schedules : undefined}
+	data-cities={filterable ? cities : undefined}
+	data-start={filterable ? (next?.start ?? "9999") : undefined}
+	data-rating={filterable ? course.rating : undefined}
+	data-search={filterable ? search : undefined}
+	style={`--tint: ${track.tint}; --tint-ink: ${track.ink}`}
+>
+	<div class="course-card__media">
+		<Photo
+			src={course.photo}
+			alt=""
+			ratio="16/10"
+			position={course.photoPosition}
+			sizes="(min-width: 80rem) 24rem, (min-width: 48rem) 45vw, 92vw"
+			widths={[360, 560, 800]}
+			eager={eager}
+		/>
+		<span class="course-card__track">
+			<Icon name={TRACK_ICON[course.track]} size={16} />
+			{track.label}
+		</span>
+		{early && <span class="course-card__early badge badge--sun">Early bird</span>}
+	</div>
+	<div class="course-card__body">
+		<p class="course-card__meta">
+			<span>{FORMAT_LABEL[course.format]}</span>
+			<span aria-hidden="true">·</span>
+			<span>{course.level}</span>
+			<span aria-hidden="true">·</span>
+			<span>{course.weeks} weeks</span>
+		</p>
+		<Heading class="course-card__title">
+			<a class="stretched" href={href(`/courses/${course.slug}/`)}>{course.title}</a>
+		</Heading>
+		<p class="course-card__summary">{course.summary}</p>
+		<p class:list={["course-card__next", { "is-urgent": fewSeats }]}>
+			<Icon name={course.format === "live" ? "calendar" : "play"} size={18} />
+			{
+				course.format === "self-paced" ? (
+					<span>Start any time, {course.selfPaced?.accessMonths ?? 12} months access</span>
+				) : next ? (
+					<span class="course-card__when">
+						<span>Starts {dayDate(next.start)}, {cohortPlace(next).toLowerCase()}</span>
+						<strong>
+							{next.seatsLeft} {next.seatsLeft === 1 ? "seat" : "seats"} left{openCount > 1 ? `, ${openCount - 1} more ${openCount > 2 ? "dates" : "date"}` : ""}
+						</strong>
+					</span>
+				) : (
+					<span>Next cohorts fully booked</span>
+				)
+			}
+		</p>
+		<div class="course-card__foot">
+			<div class="course-card__price">
+				<span class="stars">
+					<Icon name="star" size={16} filled />
+					{course.rating.toFixed(1)}
+					<span class="muted">({course.reviewCount})</span>
+				</span>
+				<p>
+					<strong>{rupiah(price)}</strong>
+					{early && <s class="muted">{rupiah(course.price)}</s>}
+				</p>
+				{monthly && <p class="course-card__monthly">or from {rupiah(monthly)}/month</p>}
+			</div>
+			{
+				compare && (
+					<button class="course-card__compare" type="button" aria-pressed="false" data-compare-toggle={course.slug} data-compare-title={course.title}>
+						<Icon name="columns" size={16} />
+						<span data-compare-label>Compare</span>
+						<span class="visually-hidden"> {course.title}</span>
+					</button>
+				)
+			}
+		</div>
+	</div>
+</article>
+
+<style>
+	.course-card {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		height: 100%;
+	}
+
+	.course-card__media {
+		position: relative;
+	}
+
+	.course-card__media :global(.photo) {
+		border-radius: 0;
+	}
+
+	.course-card__media :global(img) {
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+
+	.course-card:hover .course-card__media :global(img) {
+		transform: scale(1.04);
+	}
+
+	.course-card__track {
+		position: absolute;
+		top: var(--s-3);
+		left: var(--s-3);
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		padding: 0.375rem 0.75rem;
+		border-radius: var(--r-pill);
+		background: var(--tint);
+		color: var(--tint-ink);
+		font-size: var(--step--2);
+		font-weight: 700;
+		box-shadow: var(--e-1);
+	}
+
+	.course-card__early {
+		position: absolute;
+		top: var(--s-3);
+		right: var(--s-3);
+		box-shadow: var(--e-1);
+	}
+
+	.course-card__body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		gap: var(--s-3);
+		padding: var(--s-5);
+	}
+
+	.course-card__meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		font-size: var(--step--2);
+		font-weight: 600;
+		color: var(--ink-muted);
+	}
+
+	.course-card__title {
+		font-size: var(--step-2);
+		line-height: 1.2;
+	}
+
+	.course-card__title a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.course-card__title a:focus-visible {
+		outline: none;
+	}
+
+	.course-card:has(.course-card__title a:focus-visible) {
+		outline: 3px solid var(--indigo-500);
+		outline-offset: 3px;
+	}
+
+	.course-card:hover .course-card__title {
+		color: var(--indigo-700);
+	}
+
+	.course-card__summary {
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+		display: -webkit-box;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+
+	.course-card__next {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--lavender);
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.course-card__next :global(.icon) {
+		flex: none;
+		margin-top: 0.15rem;
+		color: var(--indigo-700);
+	}
+
+	.course-card__when {
+		display: grid;
+	}
+
+	.course-card__when strong {
+		font-weight: 600;
+		color: var(--ink);
+	}
+
+	.course-card__next.is-urgent {
+		background: var(--coral-100);
+	}
+
+	.course-card__next.is-urgent strong {
+		color: var(--coral-ink);
+	}
+
+	.course-card__foot {
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: var(--s-3);
+		margin-top: auto;
+		padding-top: var(--s-3);
+		border-top: 1px dashed var(--line-strong);
+	}
+
+	.course-card__price {
+		display: grid;
+		gap: 0.125rem;
+	}
+
+	.course-card__price p {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 var(--s-2);
+		align-items: baseline;
+	}
+
+	.course-card__price strong {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		font-weight: 700;
+		letter-spacing: -0.02em;
+	}
+
+	.course-card__price s {
+		font-size: var(--step--1);
+	}
+
+	.course-card__monthly {
+		font-size: var(--step--2);
+		color: var(--ink-muted);
+	}
+
+	.course-card__compare {
+		position: relative;
+		z-index: 1;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		min-height: 2.75rem;
+		padding: 0 var(--s-3);
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--r-pill);
+		background: var(--white);
+		color: var(--indigo-700);
+		font-size: var(--step--2);
+		font-weight: 600;
+		flex: none;
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			border-color var(--dur-1) var(--ease-out),
+			color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+
+	.course-card__compare:hover {
+		border-color: var(--indigo-700);
+	}
+
+	.course-card__compare:active {
+		transform: scale(0.95);
+	}
+
+	.course-card__compare[aria-pressed="true"] {
+		background: var(--indigo-700);
+		border-color: var(--indigo-700);
+		color: var(--white);
+	}
+</style>

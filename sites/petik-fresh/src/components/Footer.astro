@@ -1,0 +1,205 @@
+---
+import { DEMO_NOTICE, formatRupiah, href } from "@showcase/seo";
+import { CATEGORIES } from "../data/categories";
+import { POLICIES, SITE } from "../data/site";
+import { AREAS } from "../lib/delivery";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+const year = 2026;
+---
+
+<footer class="footer">
+	<div class="wrap">
+		<div class="promise">
+			<div class="promise-item"><Icon name="clock" size={22} /><p><strong>Same-day slots</strong>2-hour windows from 07:00 to 21:00</p></div>
+			<div class="promise-item"><Icon name="shield" size={22} /><p><strong>Freshness guarantee</strong>Refund for damaged items within 24 hours</p></div>
+			<div class="promise-item"><Icon name="scooter" size={22} /><p><strong>Free delivery</strong>On orders over {formatRupiah(POLICIES.freeDeliveryFrom)}</p></div>
+			<div class="promise-item"><Icon name="leaf" size={22} /><p><strong>From the growers</strong>Lembang, Malang and Dieng</p></div>
+		</div>
+		<div class="footer-grid">
+			<div class="footer-brand">
+				<Logo tone="light" />
+				<p>{SITE.description}</p>
+				<address>
+					<span><Icon name="pin" size={16} />{SITE.address.streetAddress}, {SITE.address.addressLocality} {SITE.address.postalCode}</span>
+					<span><Icon name="clock" size={16} />Dark store and customer care: {SITE.hours.label}</span>
+					<a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}><Icon name="phone" size={16} />{SITE.telephone}</a>
+					<a href={`mailto:${SITE.email}`}><Icon name="mail" size={16} />{SITE.email}</a>
+				</address>
+			</div>
+			<nav aria-labelledby="footer-shop">
+				<h2 id="footer-shop">Shop</h2>
+				<ul>
+					{CATEGORIES.map((category) => <li><a href={href(`/c/${category.key}/`)}>{category.name}</a></li>)}
+				</ul>
+			</nav>
+			<nav aria-labelledby="footer-help">
+				<h2 id="footer-help">Help</h2>
+				<ul>
+					<li><a href={href("/delivery/")}>Delivery areas and fees</a></li>
+					<li><a href={href("/faq/")}>FAQ</a></li>
+					<li><a href={href("/recipes/")}>Recipes</a></li>
+					<li><a href={href("/search/")}>Search products</a></li>
+					<li><a href={href("/account/orders/")}>Your orders</a></li>
+					<li><a href={href("/cart/")}>Cart</a></li>
+				</ul>
+			</nav>
+			<div>
+				<h2>We deliver to</h2>
+				<ul class="areas">
+					{AREAS.map((area) => <li>{area.name}</li>)}
+				</ul>
+				<h2 class="pay-title">Pay with</h2>
+				<ul class="pay">
+					<li>QRIS</li>
+					<li>BCA VA</li>
+					<li>Mandiri VA</li>
+					<li>GoPay</li>
+					<li>OVO</li>
+					<li>DANA</li>
+					<li>Cash on delivery</li>
+				</ul>
+			</div>
+		</div>
+		<div class="footer-base">
+			<p class="demo">{DEMO_NOTICE}</p>
+			<p>© {year} {SITE.name}. Photos from Pexels. Designed and built by Weaveward.</p>
+		</div>
+	</div>
+</footer>
+
+<style>
+	.footer {
+		margin-top: var(--section);
+		padding-block: var(--s-12) var(--s-8);
+		background: var(--green-900);
+		color: rgb(255 255 255 / 0.86);
+		font-size: var(--step--1);
+	}
+	.promise {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: var(--s-4);
+		padding-bottom: var(--s-10);
+		border-bottom: 1px solid rgb(255 255 255 / 0.14);
+	}
+	.promise-item {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+	}
+	.promise-item :global(.icon) {
+		flex: none;
+		color: var(--sun-400);
+	}
+	.promise-item strong {
+		display: block;
+		color: #fff;
+		font-size: var(--step-0);
+	}
+	.footer-grid {
+		display: grid;
+		grid-template-columns: 1.6fr 1fr 1fr 1fr;
+		gap: var(--s-10) var(--s-8);
+		padding-block: var(--s-10);
+	}
+	.footer-brand {
+		display: grid;
+		align-content: start;
+		gap: var(--s-4);
+		max-width: 46ch;
+	}
+	address {
+		display: grid;
+		gap: 4px;
+		font-style: normal;
+	}
+	address span,
+	address a {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 32px;
+		color: inherit;
+	}
+	address :global(.icon) {
+		flex: none;
+		color: var(--sun-400);
+	}
+	.footer h2 {
+		margin-bottom: var(--s-3);
+		color: #fff;
+		font-size: var(--step-0);
+		letter-spacing: 0;
+	}
+	.footer ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	nav a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 36px;
+		color: inherit;
+		text-decoration: none;
+	}
+	.footer a:hover {
+		color: #fff;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.footer :focus-visible {
+		outline-color: var(--sun-400);
+	}
+	.areas li {
+		padding-block: 4px;
+	}
+	.pay-title {
+		margin-top: var(--s-5);
+	}
+	.pay {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+	.pay li {
+		padding: 4px 10px;
+		border: 1px solid rgb(255 255 255 / 0.24);
+		border-radius: var(--r-xs);
+		color: #fff;
+		font-size: 0.8125rem;
+		font-weight: 700;
+	}
+	.footer-base {
+		display: grid;
+		gap: var(--s-2);
+		padding-top: var(--s-6);
+		border-top: 1px solid rgb(255 255 255 / 0.14);
+	}
+	.demo {
+		color: var(--sun-200);
+	}
+	@media (max-width: 1024px) {
+		.promise {
+			grid-template-columns: repeat(2, 1fr);
+		}
+		.footer-grid {
+			grid-template-columns: 1fr 1fr 1fr;
+		}
+		.footer-brand {
+			grid-column: 1 / -1;
+			max-width: 60ch;
+		}
+	}
+	@media (max-width: 640px) {
+		.promise,
+		.footer-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.footer-grid {
+			gap: var(--s-8);
+		}
+	}
+</style>

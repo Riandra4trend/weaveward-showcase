@@ -1,0 +1,491 @@
+---
+import { breadcrumbNode, webPageNode } from "@showcase/seo";
+import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import modelCredits from "../data/model-credits.json";
+import photoCredits from "../data/photo-credits.json";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const path = "/credits/";
+const title = "Credits and Licences";
+const description = "Where every photo, font, library and 3D garment on the Threadform site comes from, with the Pexels and SIL Open Font licences that cover them.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Credits", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+
+const photoModules = import.meta.glob<{ default: ImageMetadata }>("../assets/photos/*.jpg", { eager: true });
+const photosByName = new Map(Object.entries(photoModules).map(([file, module]) => [file.split("/").pop() ?? file, module.default]));
+
+/** What each photo shows, so the thumbnails carry useful alt text. */
+const ALT: Record<string, string> = {
+	"community-crew.jpg": "Three volunteers in matching plain white tees against a white wall",
+	"crew-street.jpg": "Two friends in plain charcoal and black tees laughing on stone city steps",
+	"dtg-printer.jpg": "A navy shirt on the platen of a direct to garment printer with a full colour photo print",
+	"fabric-closeup.jpg": "Close-up of white cotton jersey on a shoulder and sleeve",
+	"folded-tees.jpg": "Shelves of folded printed tees stacked in neat rows, in black and white",
+	"founder.jpg": "A man in a black tee sketching with a pencil at a wooden workbench",
+	"heat-press.jpg": "A white tee on the pallet of a manual screen press with a small red print",
+	"hero-tee.jpg": "A young man in a grey tee and ripped jeans in front of a graffiti wall",
+	"hoodie-street.jpg": "A person in a white hoodie and khaki trousers standing on a wide city pavement",
+	"model-black-hoodie.jpg": "A man in a plain black hoodie standing against a white studio backdrop",
+	"model-black-tee.jpg": "A young man with curly hair in a plain black boxy tee against a light grey backdrop",
+	"model-boxy.jpg": "Full-length man in an oversized charcoal tee, shorts and a cap on a white background",
+	"model-color-tee.jpg": "A woman sitting on a studio floor in a plain orange tee and jeans",
+	"model-grey-hoodie.jpg": "A bearded man in a plain heather grey hoodie in front of an urban backdrop",
+	"model-longsleeve.jpg": "Close portrait of a person in a plain grey long sleeve crew neck",
+	"model-white-tee.jpg": "A man in a plain white tee looking back over his shoulder inside a weathered concrete building",
+	"packing-parcel.jpg": "Hands folding a sage tee into a mailer bag",
+	"screen-print-ink.jpg": "Hands pulling a wooden squeegee across a blue screen with a gold pattern",
+	"screen-print-pull.jpg": "A printer pulling ink through a screen onto an olive shirt on a manual press",
+	"sewing-detail.jpg": "A sewing machine foot stitching the hem of a mint green cotton garment",
+	"studio-workshop.jpg": "A busy tailoring workshop with an industrial sewing machine, thread spools and paperwork",
+	"tees-rack.jpg": "A rail of black tees on hangers in a photo studio",
+};
+
+const photos = photoCredits.map((credit) => {
+	const name = credit.file.split("/").pop() ?? credit.file;
+	return { ...credit, name, image: photosByName.get(name), alt: ALT[name] ?? `Stock photo ${name.replace(".jpg", "").replaceAll("-", " ")}` };
+});
+
+const fonts = [
+	{ name: "Unbounded", role: "Display headings, prices and buttons", sample: "Spin it", className: "font--display" },
+	{ name: "Inter", role: "Body copy, forms and tables", sample: "Printed in Bandung", className: "font--body" },
+	{ name: "Pirata One", role: "The Pirata Gothic face in the configurator text tool and the Braga print", sample: "Cihapit", className: "font--gothic" },
+];
+
+const libraries = [
+	{ name: "Astro", use: "Static site generation, image optimisation to AVIF and WebP", licence: "MIT", url: "https://astro.build/", icon: "layers" },
+	{ name: "three.js", use: "The procedural 3D garments, lighting and print decals", licence: "MIT", url: "https://threejs.org/", icon: "cube" },
+	{ name: "GSAP", use: "Scroll-driven motion on the home page story", licence: "GSAP Standard License, free for all uses", url: "https://gsap.com/", icon: "move" },
+] as const;
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<section class="page-hero halftone">
+			<div class="wrap page-hero__inner">
+				<Breadcrumbs crumbs={crumbs} />
+				<div class="cr-head">
+					<h1>Credits and licences</h1>
+					<div class="stack">
+						<p class="lead">Every photo, typeface, library and 3D model on this site, where it came from and the licence it is used under.</p>
+						<ul class="cr-jump" aria-label="On this page">
+							<li><a class="chip" href="#models">3D garments</a></li>
+							<li><a class="chip" href="#photos">Photos ({photos.length})</a></li>
+							<li><a class="chip" href="#fonts">Fonts</a></li>
+							<li><a class="chip" href="#libraries">Libraries</a></li>
+						</ul>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section section--ink" id="models" aria-labelledby="models-title">
+			<div class="wrap cr-models">
+				<div class="stack">
+					<p class="eyebrow">3D garments</p>
+					<h2 id="models-title">Built in code, not downloaded</h2>
+					<p class="lead">{modelCredits.models.length === 0 ? "No third-party 3D model is used anywhere on this site." : `${modelCredits.models.length} third-party models are used.`} The tees, long sleeve and hoodie are generated procedurally in three.js every time a page loads.</p>
+				</div>
+				<div class="cr-models__body">
+					<p class="cr-models__note"><Icon name="cube" size={28} /> <span>{modelCredits.note}</span></p>
+					<h3>Sources we checked first</h3>
+					<ul class="cr-checked">
+						{
+							modelCredits.checked.map((source) => (
+								<li>
+									<a href={source.url} rel="noopener" target="_blank">
+										{source.name} <Icon name="arrow-up-right" size={18} />
+										<span class="visually-hidden"> (opens in a new tab)</span>
+									</a>
+									<p>{source.result}</p>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<section class="section" id="photos" aria-labelledby="photos-title">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="eyebrow">Photography</p>
+						<h2 id="photos-title">{photos.length} photos from Pexels</h2>
+					</div>
+					<p class="lead">
+						Lifestyle and workshop photos are stock images used under the <a href="https://www.pexels.com/license/" rel="noopener" target="_blank">Pexels licence<span class="visually-hidden"> (opens in a new tab)</span></a>: free to use, no attribution required, credited here anyway. The people in them stand in for the fictional Threadform team and customers.
+					</p>
+				</div>
+				<ul class="cr-photos">
+					{
+						photos.map((photo) => (
+							<li class="cr-photo">
+								<div class="cr-photo__thumb halftone">
+									{photo.image && <Image src={photo.image} alt={photo.alt} widths={[240, 400]} sizes="(min-width: 1200px) 200px, (min-width: 700px) 30vw, 45vw" loading="lazy" />}
+								</div>
+								<div class="cr-photo__meta">
+									<p class="cr-photo__name">{photo.name}</p>
+									<p class="cr-photo__id">
+										{photo.source} <span class="tabular">#{photo.id}</span>
+									</p>
+									<a class="cr-photo__link" href={photo.page} rel="noopener" target="_blank">
+										View on Pexels <Icon name="arrow-up-right" size={16} />
+										<span class="visually-hidden">, photo {photo.id} (opens in a new tab)</span>
+									</a>
+								</div>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section section--tight cr-fonts-wrap halftone" id="fonts" aria-labelledby="fonts-title">
+			<div class="wrap">
+				<div class="section-head">
+					<p class="eyebrow">Typefaces</p>
+					<h2 id="fonts-title">Three fonts, all open source</h2>
+					<p class="lead">Licensed under the SIL Open Font License 1.1 and self-hosted through Fontsource packages, so no font request leaves this site.</p>
+				</div>
+				<ul class="cr-fonts">
+					{
+						fonts.map((font) => (
+							<li class="cr-font card">
+								<p class:list={["cr-font__sample", font.className]} aria-hidden="true">{font.sample}</p>
+								<h3>{font.name}</h3>
+								<p class="muted">{font.role}</p>
+								<p class="cr-font__lic"><span class="badge">SIL OFL 1.1</span> <span class="badge">Fontsource</span></p>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section" id="libraries" aria-labelledby="libraries-title">
+			<div class="wrap">
+				<div class="section-head">
+					<p class="eyebrow">Code</p>
+					<h2 id="libraries-title">Libraries</h2>
+				</div>
+				<ul class="cr-libs">
+					{
+						libraries.map((library) => (
+							<li class="cr-lib">
+								<span class="cr-lib__icon"><Icon name={library.icon} size={28} /></span>
+								<div>
+									<h3>{library.name}</h3>
+									<p>{library.use}</p>
+									<p class="muted">Licence: {library.licence}</p>
+								</div>
+								<a class="btn btn--sm" href={library.url} rel="noopener" target="_blank">
+									Website <Icon name="arrow-up-right" size={16} />
+									<span class="visually-hidden"> of {library.name} (opens in a new tab)</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+				<p class="cr-foot muted"><Icon name="info" size={18} /> Threadform, its people, products and prices are fictional. Text labels stand in for payment, bank and courier logos on purpose.</p>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.cr-head {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 960px) {
+		.cr-head {
+			grid-template-columns: 1.1fr 1fr;
+			align-items: end;
+			gap: var(--s-7);
+		}
+	}
+
+	.cr-jump {
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.cr-jump a {
+		text-decoration: none;
+	}
+
+	/* ---------- models ---------- */
+
+	.cr-models {
+		display: grid;
+		gap: var(--s-7);
+	}
+
+	@media (min-width: 960px) {
+		.cr-models {
+			grid-template-columns: 1fr 1.2fr;
+		}
+	}
+
+	.cr-models__body {
+		display: grid;
+		gap: var(--s-5);
+		align-content: start;
+	}
+
+	.cr-models__note {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		border: 2px solid var(--paper);
+		border-radius: var(--r-2);
+		box-shadow: 6px 6px 0 var(--orange);
+		line-height: 1.65;
+	}
+
+	.cr-models__note :global(svg) {
+		color: var(--orange);
+	}
+
+	.cr-models h3 {
+		font-size: var(--step-1);
+		text-transform: uppercase;
+	}
+
+	.cr-checked {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.cr-checked li {
+		padding: var(--s-4) 0;
+		border-top: 2px solid rgb(242 241 236 / 0.3);
+	}
+
+	.cr-checked a {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 44px;
+		font-weight: 700;
+		font-size: var(--step-1);
+	}
+
+	.cr-checked p {
+		color: #cfcdc6;
+	}
+
+	/* ---------- photos ---------- */
+
+	.cr-photos {
+		list-style: none;
+		display: grid;
+		gap: var(--s-4);
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	@media (min-width: 700px) {
+		.cr-photos {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 1200px) {
+		.cr-photos {
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+		}
+	}
+
+	.cr-photo {
+		display: grid;
+		grid-template-rows: auto 1fr;
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--white);
+		overflow: hidden;
+		transition:
+			transform var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-1) var(--ease-out);
+	}
+
+	.cr-photo:hover {
+		transform: translate(-2px, -2px);
+		box-shadow: var(--shadow-2);
+	}
+
+	.cr-photo__thumb {
+		border-bottom: var(--border);
+		background-color: var(--paper-2);
+	}
+
+	.cr-photo__thumb img {
+		width: 100%;
+		aspect-ratio: 1;
+		object-fit: cover;
+	}
+
+	.cr-photo__meta {
+		display: grid;
+		gap: var(--s-1);
+		align-content: start;
+		padding: var(--s-3);
+		min-width: 0;
+	}
+
+	.cr-photo__name {
+		font-family: var(--font-display);
+		font-size: 0.8rem;
+		font-weight: 700;
+		overflow-wrap: anywhere;
+	}
+
+	.cr-photo__id {
+		font-size: 0.88rem;
+		color: var(--muted);
+	}
+
+	.cr-photo__link {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-height: 44px;
+		font-weight: 700;
+		font-size: 0.9rem;
+	}
+
+	/* ---------- fonts ---------- */
+
+	.cr-fonts-wrap {
+		border-block: var(--border);
+		background-color: var(--paper-2);
+	}
+
+	.cr-fonts {
+		list-style: none;
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 760px) {
+		.cr-fonts {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+
+	.cr-font {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-5);
+		align-content: start;
+	}
+
+	.cr-font__sample {
+		font-size: var(--step-4);
+		line-height: 1;
+		padding-bottom: var(--s-4);
+		margin-bottom: var(--s-2);
+		border-bottom: var(--border);
+		overflow-wrap: anywhere;
+	}
+
+	.font--display {
+		font-family: var(--font-display);
+		font-weight: 800;
+		letter-spacing: -0.05em;
+		text-transform: uppercase;
+	}
+
+	.font--body {
+		font-family: var(--font-body);
+		font-weight: 700;
+		letter-spacing: -0.03em;
+	}
+
+	.font--gothic {
+		font-family: var(--font-gothic);
+		color: var(--orange-ink);
+	}
+
+	.cr-font__lic {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: var(--s-2);
+	}
+
+	/* ---------- libraries ---------- */
+
+	.cr-libs {
+		list-style: none;
+		border-top: var(--border);
+	}
+
+	.cr-lib {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-4);
+		align-items: center;
+		padding-block: var(--s-5);
+		border-bottom: var(--border);
+	}
+
+	.cr-lib > div {
+		display: grid;
+		gap: var(--s-1);
+	}
+
+	.cr-lib .btn {
+		grid-column: 2;
+		justify-self: start;
+		min-height: 44px;
+	}
+
+	@media (min-width: 760px) {
+		.cr-lib {
+			grid-template-columns: auto 1fr auto;
+		}
+
+		.cr-lib .btn {
+			grid-column: auto;
+		}
+	}
+
+	.cr-lib__icon {
+		display: grid;
+		place-items: center;
+		width: 64px;
+		height: 64px;
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--orange);
+		box-shadow: var(--shadow-1);
+	}
+
+	.cr-lib h3 {
+		font-size: var(--step-3);
+	}
+
+	.cr-foot {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+		margin-top: var(--s-6);
+		max-width: 70ch;
+	}
+
+	.cr-foot :global(svg) {
+		flex: none;
+		margin-top: 0.2em;
+	}
+</style>

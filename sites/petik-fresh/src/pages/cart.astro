@@ -1,0 +1,856 @@
+---
+import { formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import ProductCard from "../components/ProductCard.astro";
+import { PRODUCTS } from "../data/products";
+import { POLICIES } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const path = "/cart/";
+const title = "Your cart";
+const description = `Review your groceries, set substitution preferences, choose bags and apply a promo code. Minimum order ${formatRupiah(POLICIES.minimumOrder)}, free delivery over ${formatRupiah(POLICIES.freeDeliveryFrom)}.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Cart", path },
+];
+const topUps = ["telur-ayam-negeri", "tempe-murni", "tahu-putih", "bawang-merah", "susu-segar-cikole", "pisang-cavendish"].map((slug) => PRODUCTS.find((product) => product.slug === slug)!);
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={[webPageNode({ path, name: `${title} | Petik Fresh`, description, hasBreadcrumb: true })]} noindex>
+	<main id="main" class="wrap cart-page" data-cart-page>
+		<Breadcrumbs crumbs={crumbs} />
+		<div class="cart-head">
+			<h1>Your cart <span class="cart-items" data-items></span></h1>
+			<button type="button" class="area-line" data-area-open aria-haspopup="dialog">
+				<Icon name="pin" size={18} /><span>Delivering to <strong data-area-name>your area</strong></span><span class="area-change">Change</span>
+			</button>
+		</div>
+
+		<div class="cart-loading" data-loading aria-hidden="true">
+			<div class="skeleton" style="height:96px"></div>
+			<div class="skeleton" style="height:96px"></div>
+			<div class="skeleton" style="height:96px"></div>
+		</div>
+
+		<section class="cart-empty" data-empty hidden aria-labelledby="empty-title">
+			<svg class="empty-basket" viewBox="0 0 200 160" aria-hidden="true">
+				<ellipse cx="100" cy="148" rx="70" ry="8" fill="#13201a" opacity=".07"></ellipse>
+				<path d="M36 64h128l-12 70a10 10 0 0 1-10 8H58a10 10 0 0 1-10-8Z" fill="#D6EEDD"></path>
+				<path d="M36 64h128l-2 12H38Z" fill="#B3DFC0"></path>
+				<path d="m70 64 22-40M130 64l-22-40" stroke="#1A7A43" stroke-width="7" stroke-linecap="round"></path>
+				<path d="M74 88v32M100 88v32M126 88v32" stroke="#1A7A43" stroke-width="6" stroke-linecap="round" opacity=".5"></path>
+				<circle cx="150" cy="40" r="14" fill="#FFC83D"></circle>
+				<path d="M60 40c4-10 14-16 24-14-2 10-12 16-24 14Z" fill="#1F8A4C"></path>
+			</svg>
+			<h2 id="empty-title">Your cart is empty</h2>
+			<p>Start with this week's harvest, or add a whole recipe in one tap.</p>
+			<div class="empty-actions">
+				<a class="btn" href={href("/c/vegetables/")}>Shop vegetables</a>
+				<a class="btn btn-ghost" href={href("/recipes/")}>Browse recipes</a>
+			</div>
+		</section>
+
+		<div class="cart-grid" data-filled hidden>
+			<div class="cart-main">
+				<div class="progress-card" data-progress>
+					<div class="progress-row">
+						<p data-progress-text></p>
+						<strong data-progress-amount></strong>
+					</div>
+					<div class="bar" role="progressbar" aria-label="Progress to free delivery" aria-valuemin="0" aria-valuemax={POLICIES.freeDeliveryFrom} data-bar>
+						<span class="bar-fill" data-bar-fill></span>
+						<span class="bar-mark" style={`left:${(POLICIES.minimumOrder / POLICIES.freeDeliveryFrom) * 100}%`}><span>Min {formatRupiah(POLICIES.minimumOrder)}</span></span>
+					</div>
+				</div>
+
+				<div class="lines-head">
+					<h2>Items</h2>
+					<p class="unit">Set what we do if something runs out. <a href={href("/faq/#orders")}>How substitutions work</a></p>
+				</div>
+				<ul class="lines" data-lines aria-live="polite"></ul>
+
+				<section class="topups" aria-labelledby="topup-title">
+					<h2 id="topup-title">Often added</h2>
+					<div class="rail topup-rail" role="list">
+						{topUps.map((product) => <div role="listitem"><ProductCard product={product} /></div>)}
+					</div>
+				</section>
+			</div>
+
+			<aside class="summary panel" aria-labelledby="summary-title">
+				<h2 id="summary-title">Order summary</h2>
+				<form class="promo" data-promo novalidate>
+					<label for="promo-code" class="field-label">Promo code</label>
+					<div class="promo-row">
+						<input id="promo-code" class="input" name="promo" autocomplete="off" placeholder="e.g. SEGAR15" aria-describedby="promo-msg" />
+						<button type="submit" class="btn btn-ghost">Apply</button>
+					</div>
+					<p class="promo-msg" id="promo-msg" data-promo-msg aria-live="polite"></p>
+				</form>
+				<fieldset class="bags">
+					<legend class="field-label">Packing</legend>
+					<label class="bag-opt">
+						<input type="radio" name="bags" value="crates" checked />
+						<span><strong>Returnable crates</strong><span>The rider takes them back. Free</span></span>
+					</label>
+					<label class="bag-opt">
+						<input type="radio" name="bags" value="paper" />
+						<span><strong>Paper bags to keep</strong><span>{formatRupiah(POLICIES.bagFee)} per order</span></span>
+					</label>
+				</fieldset>
+				<dl class="totals">
+					<div><dt>Subtotal</dt><dd data-subtotal></dd></div>
+					<div data-discount-row hidden><dt>Promo <span data-promo-code></span></dt><dd class="saving" data-discount></dd></div>
+					<div><dt>Delivery <span class="unit" data-fee-note></span></dt><dd data-delivery></dd></div>
+					<div data-bag-row hidden><dt>Paper bags</dt><dd data-bag></dd></div>
+					<div class="total"><dt>Total</dt><dd data-total></dd></div>
+				</dl>
+				<p class="weighed-note" data-weighed-note hidden><Icon name="scale" size={16} />Includes weighed items. The final total follows the actual weight, within 10 percent.</p>
+				<div class="notice notice-tomato min-note" data-min-note hidden>
+					<Icon name="alert" size={18} />
+					<p data-min-text></p>
+				</div>
+				<a class="btn btn-lg btn-block" href={href("/checkout/")} data-checkout>Choose a delivery slot<Icon name="arrowRight" size={18} /></a>
+				<p class="pay-note"><Icon name="shield" size={16} />QRIS, virtual account, e-wallet or cash on delivery</p>
+			</aside>
+		</div>
+
+		<div class="mobile-bar" data-mobile-bar hidden>
+			<div><span>Total</span><strong data-mobile-total></strong></div>
+			<a class="btn" href={href("/checkout/")} data-mobile-checkout>Checkout<Icon name="arrowRight" size={18} /></a>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.cart-page {
+		padding-top: var(--s-3);
+	}
+	.cart-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		margin: var(--s-2) 0 var(--s-6);
+	}
+	.cart-items {
+		color: var(--ink-3);
+		font-weight: 600;
+		font-size: var(--step-1);
+		letter-spacing: 0;
+	}
+	.area-line {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 44px;
+		padding: 0 6px 0 14px;
+		border: 1.5px solid var(--line);
+		border-radius: var(--r-pill);
+		background: #fff;
+		font-size: var(--step--1);
+		transition: border-color var(--dur-1) var(--ease-out);
+	}
+	.area-line:hover {
+		border-color: var(--line-strong);
+	}
+	.area-line :global(.icon) {
+		color: var(--green-600);
+	}
+	.area-change {
+		padding: 6px 12px;
+		border-radius: var(--r-pill);
+		background: var(--surface);
+		font-weight: 700;
+	}
+	.cart-loading {
+		display: grid;
+		gap: var(--s-3);
+		max-width: 760px;
+	}
+	.cart-empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		max-width: 560px;
+		margin: var(--s-8) auto;
+		text-align: center;
+	}
+	.empty-basket {
+		width: 200px;
+		height: 160px;
+	}
+	.cart-empty p {
+		color: var(--ink-2);
+	}
+	.empty-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-2);
+		margin-top: var(--s-2);
+	}
+	.cart-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 380px;
+		gap: var(--s-8);
+		align-items: start;
+	}
+	.cart-main {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--s-5);
+		min-width: 0;
+	}
+	.progress-card {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-4) var(--s-5) var(--s-6);
+		border-radius: var(--r-lg);
+		background: var(--green-50);
+	}
+	.progress-card.is-below {
+		background: var(--sun-100);
+	}
+	.progress-row {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+		font-weight: 600;
+	}
+	.progress-row :global(svg) {
+		display: inline-block;
+		margin-right: 4px;
+		vertical-align: -3px;
+		color: var(--green-700);
+	}
+	.bar {
+		position: relative;
+		height: 10px;
+		border-radius: var(--r-pill);
+		background: #fff;
+	}
+	.bar-fill {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 0;
+		border-radius: inherit;
+		background: var(--green-600);
+		transition: width var(--dur-4) var(--ease-out);
+	}
+	.is-below .bar-fill {
+		background: var(--sun-400);
+	}
+	.bar-mark {
+		position: absolute;
+		top: -4px;
+		width: 2px;
+		height: 18px;
+		background: var(--ink-3);
+	}
+	.bar-mark span {
+		position: absolute;
+		top: 20px;
+		left: 50%;
+		transform: translateX(-50%);
+		white-space: nowrap;
+		color: var(--ink-3);
+		font-size: 0.75rem;
+		font-weight: 700;
+	}
+	.lines-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--s-2);
+	}
+	.lines-head h2 {
+		font-size: var(--step-2);
+	}
+	.lines-head a {
+		color: var(--green-700);
+		font-weight: 700;
+	}
+	.lines {
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--line);
+	}
+	.lines :global(.line) {
+		display: grid;
+		grid-template-columns: 88px minmax(0, 1fr) auto;
+		grid-template-areas:
+			"thumb info price"
+			"thumb controls controls";
+		gap: var(--s-2) var(--s-4);
+		padding: var(--s-4) 0;
+		border-bottom: 1px solid var(--line);
+		animation: line-in var(--dur-3) var(--ease-out);
+	}
+	.lines :global(.line.is-leaving) {
+		opacity: 0;
+		transform: translateX(-16px);
+		transition:
+			opacity var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+	@keyframes line-in {
+		from {
+			opacity: 0;
+			transform: translateY(6px);
+		}
+	}
+	.lines :global(.line-thumb) {
+		grid-area: thumb;
+		display: grid;
+		place-items: center;
+		width: 88px;
+		height: 88px;
+		overflow: hidden;
+		border-radius: var(--r-md);
+		background: var(--tile);
+	}
+	.lines :global(.line-thumb img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.lines :global(.line-thumb .art) {
+		width: 100%;
+		height: 100%;
+		padding: 8px;
+	}
+	.lines :global(.line-info) {
+		grid-area: info;
+		display: grid;
+		gap: 2px;
+		min-width: 0;
+		line-height: 1.3;
+	}
+	.lines :global(.line-info a) {
+		justify-self: start;
+		padding-block: 2px;
+		font-weight: 700;
+		text-decoration: none;
+	}
+	.lines :global(.line-info a:hover) {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+	.lines :global(.line-meta) {
+		color: var(--ink-3);
+		font-size: var(--step--1);
+	}
+	.lines :global(.line-weighed) {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		color: var(--green-700);
+		font-size: 0.8125rem;
+		font-weight: 700;
+	}
+	.lines :global(.line-price) {
+		grid-area: price;
+		display: grid;
+		justify-items: end;
+		align-content: start;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+	}
+	.lines :global(.line-price span) {
+		color: var(--ink-3);
+		font-size: 0.8125rem;
+		font-weight: 500;
+	}
+	.lines :global(.line-controls) {
+		grid-area: controls;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+	}
+	.lines :global(.line-controls .stepper) {
+		height: 40px;
+	}
+	.lines :global(.line-controls .stepper button) {
+		width: 40px;
+		height: 40px;
+	}
+	.lines :global(.sub-select) {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-width: 0;
+	}
+	.lines :global(.sub-select .icon) {
+		flex: none;
+		color: var(--ink-3);
+	}
+	.lines :global(.sub-select select) {
+		min-height: 40px;
+		padding-block: 6px;
+		font-size: var(--step--1);
+		font-weight: 600;
+		max-width: 230px;
+	}
+	.lines :global(.remove) {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 40px;
+		margin-left: auto;
+		padding: 0 12px;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: transparent;
+		color: var(--tomato-600);
+		font-weight: 700;
+		font-size: var(--step--1);
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+	.lines :global(.remove:hover) {
+		background: var(--tomato-50);
+	}
+	.topups h2 {
+		margin-bottom: var(--s-3);
+		font-size: var(--step-2);
+	}
+	.topup-rail {
+		--rail-col: 212px;
+		margin-inline: 0;
+		padding-inline: 0;
+	}
+	.topup-rail > div {
+		display: flex;
+	}
+	.topup-rail > div > :global(*) {
+		flex: 1;
+	}
+	.summary {
+		position: sticky;
+		top: 150px;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.summary h2 {
+		font-size: var(--step-2);
+	}
+	.promo {
+		display: grid;
+		gap: 6px;
+	}
+	.promo-row {
+		display: flex;
+		gap: var(--s-2);
+	}
+	.promo-row .input {
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+	.promo-row .input::placeholder {
+		text-transform: none;
+		letter-spacing: 0;
+	}
+	.promo-msg {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 1.4em;
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+	.promo-msg.is-ok {
+		color: var(--green-700);
+	}
+	.promo-msg.is-error {
+		color: var(--tomato-600);
+	}
+	.bags {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.bags legend {
+		margin-bottom: var(--s-2);
+		padding: 0;
+	}
+	.bag-opt {
+		position: relative;
+		cursor: pointer;
+	}
+	.bag-opt input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		pointer-events: none;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+	}
+	.bag-opt > span {
+		display: grid;
+		padding: 10px 14px;
+		border: 1.5px solid var(--line);
+		border-radius: var(--r-md);
+		line-height: 1.35;
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			background-color var(--dur-1) var(--ease-out);
+	}
+	.bag-opt > span span {
+		color: var(--ink-3);
+		font-size: var(--step--1);
+	}
+	.bag-opt:hover > span {
+		border-color: var(--line-strong);
+	}
+	.bag-opt input:checked + span {
+		border-color: var(--green-600);
+		background: var(--green-50);
+		box-shadow: inset 0 0 0 1px var(--green-600);
+	}
+	.bag-opt input:focus-visible + span {
+		outline: 3px solid var(--focus);
+		outline-offset: 2px;
+	}
+	.totals {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+	}
+	.totals div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+	.totals dt {
+		color: var(--ink-2);
+	}
+	.totals dd {
+		margin: 0;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.totals .saving {
+		color: var(--green-700);
+	}
+	.totals .total {
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--line);
+		font-size: var(--step-1);
+	}
+	.totals .total dt {
+		color: var(--ink);
+		font-weight: 800;
+	}
+	.totals .total dd {
+		font-weight: 900;
+	}
+	.weighed-note,
+	.pay-note {
+		display: flex;
+		gap: 8px;
+		color: var(--ink-3);
+		font-size: var(--step--1);
+	}
+	.weighed-note :global(.icon),
+	.pay-note :global(.icon) {
+		flex: none;
+		margin-top: 2px;
+	}
+	.mobile-bar {
+		display: none;
+	}
+
+	@media (max-width: 1024px) {
+		.cart-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.summary {
+			position: static;
+		}
+	}
+
+	@media (max-width: 760px) {
+		.lines :global(.line) {
+			grid-template-columns: 72px minmax(0, 1fr) auto;
+			column-gap: var(--s-3);
+		}
+		.lines :global(.line-thumb) {
+			width: 72px;
+			height: 72px;
+		}
+		.lines :global(.line-controls) {
+			grid-column: 1 / -1;
+		}
+		.lines :global(.sub-select) {
+			order: 3;
+			flex-basis: 100%;
+		}
+		.lines :global(.sub-select select) {
+			max-width: none;
+			flex: 1;
+		}
+		.topup-rail {
+			--rail-col: 176px;
+		}
+		.mobile-bar:not([hidden]) {
+			position: fixed;
+			z-index: 55;
+			left: 0;
+			right: 0;
+			bottom: var(--tabbar-h);
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: var(--s-3);
+			padding: 10px var(--gutter);
+			background: #fff;
+			border-top: 1px solid var(--line);
+			box-shadow: 0 -10px 24px -18px rgb(19 32 26 / 0.45);
+		}
+		.mobile-bar div {
+			display: grid;
+			line-height: 1.2;
+		}
+		.mobile-bar span {
+			color: var(--ink-3);
+			font-size: var(--step--1);
+		}
+		.mobile-bar strong {
+			font-size: var(--step-1);
+			font-variant-numeric: tabular-nums;
+		}
+		.mobile-bar .btn {
+			flex: 1;
+			max-width: 220px;
+		}
+		.cart-page {
+			padding-bottom: 80px;
+		}
+	}
+</style>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import { POLICIES } from "../data/site";
+	import { iconSvg } from "../lib/icons";
+	import { computeTotals, promoValid } from "../lib/pricing";
+	import {
+		cartCount,
+		cartSubtotal,
+		readArea,
+		readCart,
+		readSettings,
+		removeLine,
+		restoreLine,
+		setQty,
+		setSub,
+		SUB_LABELS,
+		writeSettings,
+		MAX_QTY,
+		type CartLine,
+		type SubPref,
+	} from "../scripts/store";
+	import { escapeHtml, showToast, thumbHtml } from "../scripts/ui";
+
+	const page = document.querySelector<HTMLElement>("[data-cart-page]")!;
+	const $ = <T extends HTMLElement = HTMLElement>(selector: string) => page.querySelector<T>(selector)!;
+	const list = $<HTMLUListElement>("[data-lines]");
+	const promoForm = $<HTMLFormElement>("form[data-promo]");
+	const promoInput = promoForm.querySelector<HTMLInputElement>("input")!;
+	const promoMsg = $("[data-promo-msg]");
+
+	function lineHtml(line: CartLine) {
+		const options = (Object.keys(SUB_LABELS) as SubPref[])
+			.map((key) => `<option value="${key}"${line.sub === key ? " selected" : ""}>${SUB_LABELS[key]}</option>`)
+			.join("");
+		return `<li class="line" data-id="${escapeHtml(line.id)}">
+			<a class="line-thumb" href="${escapeHtml(line.href)}" tabindex="-1" aria-hidden="true">${thumbHtml(line, 88)}</a>
+			<div class="line-info">
+				<a href="${escapeHtml(line.href)}">${escapeHtml(line.name)}</a>
+				<span class="line-meta">${escapeHtml(line.size)} · ${formatRupiah(line.price)} each</span>
+				${line.weighed ? `<span class="line-weighed">${iconSvg("scale", 14)}Weighed, charged at actual weight</span>` : ""}
+			</div>
+			<p class="line-price">${formatRupiah(line.price * line.qty)}${line.qty > 1 ? `<span>${line.qty} × ${formatRupiah(line.price)}</span>` : ""}</p>
+			<div class="line-controls">
+				<div class="stepper stepper-light" role="group" aria-label="Quantity of ${escapeHtml(line.name)}">
+					<button type="button" data-step="-1" aria-label="${line.qty === 1 ? "Remove" : "Decrease"} ${escapeHtml(line.name)}">${iconSvg(line.qty === 1 ? "trash" : "minus", 16)}</button>
+					<span class="qty">${line.qty}</span>
+					<button type="button" data-step="1" aria-label="Increase ${escapeHtml(line.name)}"${line.qty >= MAX_QTY ? " disabled" : ""}>${iconSvg("plus", 16)}</button>
+				</div>
+				<label class="sub-select">${iconSvg("swap", 16)}<span class="sr-only">If ${escapeHtml(line.name)} runs out</span><select class="select" data-sub>${options}</select></label>
+				<button type="button" class="remove" data-remove>${iconSvg("trash", 16)}Remove</button>
+			</div>
+		</li>`;
+	}
+
+	function render() {
+		const lines = readCart();
+		const settings = readSettings();
+		const { area } = readArea();
+		$("[data-loading]").hidden = true;
+		const empty = lines.length === 0;
+		$("[data-empty]").hidden = !empty;
+		$("[data-filled]").hidden = empty;
+		$("[data-mobile-bar]").hidden = empty;
+		const count = cartCount(lines);
+		$("[data-items]").textContent = count ? `(${count} item${count === 1 ? "" : "s"})` : "";
+		if (empty) return;
+
+		const existing = new Map(Array.from(list.children).map((child) => [(child as HTMLElement).dataset.id, child as HTMLElement]));
+		const focused = document.activeElement?.closest<HTMLElement>(".line");
+		const active = document.activeElement as HTMLElement | null;
+		const what = active?.dataset.step ?? (active?.hasAttribute("data-sub") ? "sub" : "");
+		const focusKey = focused ? `${focused.dataset.id}|${what}` : null;
+		const html = lines.map(lineHtml).join("");
+		if (Array.from(existing.keys()).join() !== lines.map((line) => line.id).join() || !list.children.length) list.innerHTML = html;
+		else {
+			lines.forEach((line) => {
+				const node = existing.get(line.id)!;
+				const fresh = document.createElement("template");
+				fresh.innerHTML = lineHtml(line).trim();
+				const next = fresh.content.firstElementChild as HTMLElement;
+				next.style.animation = "none";
+				node.replaceWith(next);
+			});
+		}
+		if (focusKey) {
+			const [id, what] = focusKey.split("|");
+			const row = list.querySelector<HTMLElement>(`.line[data-id="${CSS.escape(id!)}"]`);
+			const target = what === "sub" ? row?.querySelector<HTMLElement>("[data-sub]") : row?.querySelector<HTMLElement>(`[data-step="${what}"]`);
+			target?.focus();
+		}
+
+		const subtotal = cartSubtotal(lines);
+		const totals = computeTotals({ subtotal, deliveryFee: area.fee, bags: settings.bags, promo: settings.promo });
+		$("[data-subtotal]").textContent = formatRupiah(totals.subtotal);
+		$("[data-discount-row]").hidden = !totals.promoApplied;
+		$("[data-discount]").textContent = `−${formatRupiah(totals.discount)}`;
+		$("[data-promo-code]").textContent = settings.promo ?? "";
+		$("[data-delivery]").textContent = totals.delivery ? formatRupiah(totals.delivery) : "Free";
+		$("[data-fee-note]").textContent = `(${area.name})`;
+		$("[data-bag-row]").hidden = !settings.bags;
+		$("[data-bag]").textContent = formatRupiah(totals.bagFee);
+		$("[data-total]").textContent = formatRupiah(totals.total);
+		$("[data-mobile-total]").textContent = formatRupiah(totals.total);
+		$("[data-weighed-note]").hidden = !lines.some((line) => line.weighed);
+
+		const progress = $("[data-progress]");
+		progress.classList.toggle("is-below", totals.belowMinimum);
+		$("[data-progress-text]").innerHTML = totals.belowMinimum
+			? `Add <strong>${formatRupiah(totals.toMinimum)}</strong> more to reach the ${formatRupiah(POLICIES.minimumOrder)} minimum`
+			: totals.toFreeDelivery
+				? `<strong>${formatRupiah(totals.toFreeDelivery)}</strong> away from free delivery`
+				: `${iconSvg("check", 16)} You have free delivery`;
+		$("[data-progress-amount]").textContent = `${formatRupiah(subtotal)} / ${formatRupiah(POLICIES.freeDeliveryFrom)}`;
+		const bar = $("[data-bar]");
+		bar.setAttribute("aria-valuenow", String(Math.min(subtotal, POLICIES.freeDeliveryFrom)));
+		bar.setAttribute("aria-valuetext", `${formatRupiah(subtotal)} of ${formatRupiah(POLICIES.freeDeliveryFrom)}`);
+		$("[data-bar-fill]").style.width = `${Math.min(100, (subtotal / POLICIES.freeDeliveryFrom) * 100)}%`;
+
+		const minNote = $("[data-min-note]");
+		minNote.hidden = !totals.belowMinimum;
+		$("[data-min-text]").innerHTML = `<strong>Minimum order is ${formatRupiah(POLICIES.minimumOrder)}.</strong> Add ${formatRupiah(totals.toMinimum)} more to check out.`;
+		for (const link of page.querySelectorAll<HTMLAnchorElement>("[data-checkout], [data-mobile-checkout]")) {
+			link.setAttribute("aria-disabled", String(totals.belowMinimum));
+			link.classList.toggle("is-blocked", totals.belowMinimum);
+		}
+
+		page.querySelectorAll<HTMLInputElement>("input[name='bags']").forEach((input) => (input.checked = input.value === (settings.bags ? "paper" : "crates")));
+		if (settings.promo && document.activeElement !== promoInput) {
+			promoInput.value = settings.promo;
+			promoMsg.className = "promo-msg is-ok";
+			promoMsg.innerHTML = `${iconSvg("check", 16)}${POLICIES.promo.percent}% off, up to ${formatRupiah(POLICIES.promo.cap)}. You save ${formatRupiah(totals.discount)}`;
+		}
+	}
+
+	list.addEventListener("click", (event) => {
+		const target = event.target as Element;
+		const row = target.closest<HTMLElement>(".line");
+		if (!row) return;
+		const id = row.dataset.id!;
+		const step = target.closest<HTMLButtonElement>("[data-step]");
+		const line = readCart().find((candidate) => candidate.id === id);
+		if (!line) return;
+		if (step) {
+			const next = line.qty + Number(step.dataset.step);
+			if (next <= 0) remove(row, id);
+			else setQty(id, next);
+		} else if (target.closest("[data-remove]")) remove(row, id);
+	});
+
+	function remove(row: HTMLElement, id: string) {
+		row.classList.add("is-leaving");
+		setTimeout(() => {
+			const { removed, index } = removeLine(id);
+			if (!removed) return;
+			showToast({ title: "Removed from cart", text: `${removed.name}, ${removed.size}`, tone: "info", actionLabel: "Undo", onAction: () => restoreLine(removed, index) });
+			(list.querySelector<HTMLElement>(".line [data-step]") ?? $("[data-checkout]")).focus();
+		}, 180);
+	}
+
+	list.addEventListener("change", (event) => {
+		const select = (event.target as Element).closest<HTMLSelectElement>("[data-sub]");
+		if (!select) return;
+		const id = select.closest<HTMLElement>(".line")!.dataset.id!;
+		setSub(id, select.value as SubPref);
+		showToast({ title: "Preference saved", text: SUB_LABELS[select.value as SubPref], tone: "info" });
+	});
+
+	promoForm.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const code = promoInput.value.trim().toUpperCase();
+		const settings = readSettings();
+		if (!code) {
+			promoMsg.className = "promo-msg is-error";
+			promoMsg.innerHTML = `${iconSvg("alert", 16)}Enter a promo code first`;
+			promoInput.focus();
+			return;
+		}
+		if (!promoValid(code)) {
+			promoMsg.className = "promo-msg is-error";
+			promoMsg.innerHTML = `${iconSvg("alert", 16)}${escapeHtml(code)} is not a valid code. Try ${POLICIES.promo.code}`;
+			promoInput.setAttribute("aria-invalid", "true");
+			writeSettings({ ...settings, promo: null });
+			return;
+		}
+		promoInput.removeAttribute("aria-invalid");
+		writeSettings({ ...settings, promo: code });
+		showToast({ title: `${code} applied`, text: `${POLICIES.promo.percent}% off your groceries` });
+	});
+
+	page.addEventListener("change", (event) => {
+		const input = event.target as HTMLInputElement;
+		if (input.name !== "bags") return;
+		writeSettings({ ...readSettings(), bags: input.value === "paper" });
+	});
+
+	page.addEventListener("click", (event) => {
+		const link = (event.target as Element).closest<HTMLAnchorElement>("[data-checkout], [data-mobile-checkout]");
+		if (link?.getAttribute("aria-disabled") === "true") {
+			event.preventDefault();
+			const { toMinimum } = computeTotals({ subtotal: cartSubtotal(readCart()), deliveryFee: 0, bags: false });
+			showToast({ title: "Below the minimum order", text: `Add ${formatRupiah(toMinimum)} more to check out`, tone: "error" });
+			$("[data-min-note]").scrollIntoView({ behavior: "smooth", block: "center" });
+		}
+	});
+
+	document.addEventListener("cart:change", render);
+	document.addEventListener("cart:settings", render);
+	document.addEventListener("area:change", render);
+	render();
+</script>

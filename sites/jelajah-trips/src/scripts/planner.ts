@@ -268,10 +268,10 @@ document.querySelector("[data-sample]")?.addEventListener("click", () => {
 	writeJson(KEYS.saved, Array.from(new Set([...savedSlugs(), ...SAMPLE])));
 	const start = suggestedStart();
 	save({ start, party: plan.party, items: autoArrange(start, savedSlugs(), trips, plan.party) });
-	/* move Ijen right after Bromo so the planner can show what a travel warning looks like */
-	const bromo = plan.items.find((item) => item.slug === "bromo-sunrise-jeep");
-	if (bromo) {
-		save({ ...plan, items: plan.items.map((item) => (item.slug === "ijen-blue-fire-hike" ? { ...item, day: bromo.day + 1 } : item)) });
+	/* squeeze the Ubud class into the afternoon after Ijen, so the sample shows what a travel-time warning looks like */
+	const ijen = plan.items.find((item) => item.slug === "ijen-blue-fire-hike");
+	if (ijen) {
+		save({ ...plan, items: plan.items.map((item) => (item.slug === "ubud-market-cooking-class" ? { ...item, day: ijen.day, slot: "14:00" } : item)) });
 	}
 	toast("Sample Java week loaded");
 });

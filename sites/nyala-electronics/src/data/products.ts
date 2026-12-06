@@ -447,7 +447,7 @@ export const PRODUCTS: Product[] = [
 		kind: "Gaming headset",
 		tagline: "Lag-free 2.4 GHz with a mic you can pull off",
 		description:
-			"Arena pairs a 2.4 GHz dongle for lag-free PC and console play with Bluetooth for your phone, and mixes both so you can take a WhatsApp call mid-match. The detachable boom mic is tuned for voice chat, and the cyan rim light can be switched off to save battery.",
+			"Arena pairs a 2.4 GHz dongle for lag-free PC and console play with Bluetooth for your phone, and mixes both so you can take a phone call mid-match. The detachable boom mic is tuned for voice chat, and the cyan rim light can be switched off to save battery.",
 		sku: "NY-ARN-25",
 		price: 1_099_000,
 		rating: 4.5,
@@ -848,7 +848,7 @@ export const PRODUCTS: Product[] = [
 		kind: "Fitness band",
 		tagline: "Two weeks of tracking on a 19 g band",
 		description:
-			"Kilat Band 5 is a slim fitness band with a 1.1-inch AMOLED, heart rate and SpO2 tracking, and a 14-day battery. It counts steps, laps and badminton sessions, buzzes for WhatsApp messages and wakes you with a silent alarm.",
+			"Kilat Band 5 is a slim fitness band with a 1.1-inch AMOLED, heart rate and SpO2 tracking, and a 14-day battery. It counts steps, laps and badminton sessions, buzzes for chat messages and wakes you with a silent alarm.",
 		sku: "KL-BD5-26",
 		price: 549_000,
 		rating: 4.4,

@@ -98,7 +98,7 @@ export function CardHeader({ title, description, action, className, id }: { titl
 /** The page title row: one h1 per screen, description, primary actions. */
 export function PageHeader({ title, description, actions, eyebrow, className }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode; className?: string }) {
 	return (
-		<div className={clsx("flex flex-col gap-3 md:flex-row md:items-end md:justify-between md:gap-6", className)}>
+		<div className={clsx("flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-6", className)}>
 			<div className="min-w-0">
 				{eyebrow ? <div className="mb-1.5 text-xs font-medium text-subtle">{eyebrow}</div> : null}
 				<h1 className="text-title font-semibold text-fg">{title}</h1>

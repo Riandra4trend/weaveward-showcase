@@ -1,0 +1,674 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Lantern from "../../components/Lantern.astro";
+import Photo from "../../components/Photo.astro";
+import { MENTORS } from "../../data/mentors";
+import { TRACKS, trackById } from "../../data/tracks";
+import type { TrackId } from "../../data/types";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { TRACK_ICON } from "../../lib/icons";
+import { personNode, photoUrl } from "../../lib/schema";
+
+const path = "/mentors/";
+const title = "Mentors who work in the field they teach";
+const description =
+	"Meet the 8 Lentera Academy mentors: analysts, designers, marketers, engineers and product managers who do the job by day and teach part-time in the evenings.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Mentors", path },
+];
+
+/** The playful shape behind each portrait, one colour and outline per track. */
+const SHAPE: Record<TrackId, { color: string; d: string }> = {
+	data: { color: "#34D399", d: "M100 8c40 0 84 22 88 70 4 46-30 96-82 104-50 8-96-26-98-80C6 52 50 8 100 8Z" },
+	design: { color: "#F97362", d: "M100 6l26 46 52 6-36 40 10 52-52-24-52 24 10-52-36-40 52-6Z" },
+	marketing: { color: "#FACC15", d: "M24 20h152a16 16 0 0 1 16 16v128a16 16 0 0 1-16 16H24A16 16 0 0 1 8 164V36a16 16 0 0 1 16-16Z" },
+	engineering: { color: "#A5A1E8", d: "M100 4l86 50v92l-86 50-86-50V54Z" },
+	product: { color: "#D9D6FB", d: "M100 4c22 0 30 22 50 30s38 6 44 30-14 36-14 58 14 38-4 54-38 6-60 16-34 22-58 8-14-36-30-50-40-20-36-46 30-30 40-52 46-48 68-48Z" },
+};
+
+const images = await Promise.all(MENTORS.map((mentor) => photoUrl(mentor.photo, 800)));
+const ogImage = await photoUrl("mentor-coach");
+
+const totalLearners = MENTORS.reduce((sum, mentor) => sum + mentor.learnersMentored, 0);
+const averageYears = MENTORS.reduce((sum, mentor) => sum + mentor.years, 0) / MENTORS.length;
+const averageRating = MENTORS.reduce((sum, mentor) => sum + mentor.rating, 0) / MENTORS.length;
+const tracksWithMentors = TRACKS.filter((track) => MENTORS.some((mentor) => mentor.track === track.id));
+
+const stats = [
+	{ value: String(MENTORS.length), label: `mentors across ${tracksWithMentors.length} tracks`, tone: "var(--sun)" },
+	{ value: averageYears.toFixed(0), label: "years in the field, on average", tone: "var(--mint)" },
+	{ value: totalLearners.toLocaleString("id-ID"), label: "learners mentored so far", tone: "var(--coral)" },
+];
+
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, image: ogImage, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		MENTORS.map((mentor, index) => ({ name: mentor.name, path: `/mentors/${mentor.slug}/`, image: images[index] })),
+		"Lentera Academy mentors",
+	),
+	...MENTORS.map((mentor, index) => personNode(mentor.slug, images[index])),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={ogImage} imageAlt="A Lentera mentor coaching a learner at a laptop">
+	<main id="main">
+		<section class="page-hero mentors-hero">
+			<svg class="mentors-hero__rays" viewBox="0 0 800 600" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+				<path d="M700 0 300 600h200L700 0Z" fill="#FACC15" opacity="0.12"></path>
+				<path d="M700 0 620 600h160L700 0Z" fill="#FACC15" opacity="0.16"></path>
+			</svg>
+			<div class="container page-hero__inner mentors-hero__grid">
+				<div class="mentors-hero__copy">
+					<Breadcrumbs crumbs={crumbs} />
+					<p class="eyebrow">Our mentors</p>
+					<h1>Learn from people who do the job every day</h1>
+					<p class="lead">
+						Every Lentera mentor works full-time in the field they teach and mentors with us part-time, in the evenings and on Saturdays. We choose them for how clearly
+						they explain their work, not for job titles: each one teaches a trial class and has a project review checked by our learning team before their first cohort.
+					</p>
+					<ul role="list" class="stats">
+						{
+							stats.map((stat) => (
+								<li class="stat" style={`--tone: ${stat.tone}`}>
+									<strong>{stat.value}</strong>
+									<span>{stat.label}</span>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+				<div class="mentors-hero__art">
+					<div class="mentors-hero__blob" aria-hidden="true"></div>
+					<Photo
+						src="mentor-coach"
+						alt="A mentor pointing at a learner's laptop screen during a one-to-one review"
+						ratio="4/5"
+						sizes="(min-width: 64rem) 26rem, (min-width: 48rem) 40vw, 80vw"
+						widths={[360, 560, 820]}
+						class="mentors-hero__photo"
+						eager
+					/>
+					<p class="float float--a"><Icon name="briefcase" size={18} /> Works in the field</p>
+					<p class="float float--b"><Icon name="star" size={18} filled /> {averageRating.toFixed(1)} average rating</p>
+					<Lantern class="mentors-hero__lantern" />
+				</div>
+			</div>
+		</section>
+
+		<section class="section" aria-labelledby="list-title">
+			<div class="container">
+				<div class="section-head section-head--split">
+					<div class="section-head__copy">
+						<p class="eyebrow">{MENTORS.length} mentors</p>
+						<h2 id="list-title">Find your mentor by track</h2>
+					</div>
+					<p class="muted">Each mentor leads live classes, reviews your projects and holds a weekly office hour for enrolled learners. Open a profile to see their courses.</p>
+				</div>
+
+				<div class="filter" role="group" aria-label="Filter mentors by track" data-mentor-filter hidden>
+					<button class="chip" type="button" aria-pressed="true" data-track-filter="all">
+						All <span class="filter__count">{MENTORS.length}</span>
+					</button>
+					{
+						tracksWithMentors.map((track) => (
+							<button class="chip" type="button" aria-pressed="false" data-track-filter={track.id}>
+								<Icon name={TRACK_ICON[track.id]} size={16} />
+								{track.label}
+								<span class="filter__count">{MENTORS.filter((mentor) => mentor.track === track.id).length}</span>
+							</button>
+						))
+					}
+				</div>
+				<p class="visually-hidden" aria-live="polite" data-mentor-status></p>
+
+				<ul role="list" class="mentor-grid">
+					{
+						MENTORS.map((mentor) => {
+							const track = trackById(mentor.track);
+							const shape = SHAPE[mentor.track];
+							return (
+								<li data-track={mentor.track}>
+									<article class="mentor-card card card--hover" style={`--tint: ${track.tint}; --tint-ink: ${track.ink}`}>
+										<div class="mentor-card__visual">
+											<svg class="mentor-card__shape" viewBox="0 0 200 200" aria-hidden="true">
+												<path d={shape.d} fill={shape.color} />
+											</svg>
+											<Photo
+												src={mentor.photo}
+												alt={`Portrait of ${mentor.name}`}
+												ratio="1/1"
+												position={mentor.photoPosition}
+												sizes="(min-width: 80rem) 12rem, (min-width: 48rem) 14rem, 60vw"
+												widths={[240, 360, 480]}
+												class="mentor-card__photo"
+											/>
+											<span class="mentor-card__track">
+												<Icon name={TRACK_ICON[mentor.track]} size={16} />
+												{track.label}
+											</span>
+										</div>
+										<div class="mentor-card__body">
+											<h3 class="mentor-card__name">
+												<a class="stretched" href={href(`/mentors/${mentor.slug}/`)}>
+													{mentor.name}
+												</a>
+											</h3>
+											<p class="mentor-card__title">{mentor.title}</p>
+											<p class="mentor-card__job">{mentor.dayJob}</p>
+											<ul role="list" class="mentor-card__facts">
+												<li>
+													<Icon name="pin" size={16} />
+													{mentor.city}
+												</li>
+												<li>
+													<Icon name="briefcase" size={16} />
+													{mentor.years} years in the field
+												</li>
+												<li>
+													<Icon name="users" size={16} />
+													{mentor.learnersMentored} learners mentored
+												</li>
+											</ul>
+											<ul role="list" class="tags" aria-label={`${mentor.name}'s expertise`}>
+												{mentor.expertise.map((item) => (
+													<li>{item}</li>
+												))}
+											</ul>
+											<div class="mentor-card__foot">
+												<span class="stars">
+													<Icon name="star" size={16} filled />
+													{mentor.rating.toFixed(1)}
+													<span class="muted">learner rating</span>
+												</span>
+												<span class="mentor-card__more" aria-hidden="true">
+													Profile <Icon name="arrow-right" size={16} />
+												</span>
+											</div>
+										</div>
+									</article>
+								</li>
+							);
+						})
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section section--tint" aria-labelledby="next-title">
+			<div class="container next">
+				<div class="next__copy">
+					<p class="eyebrow">Learn with them</p>
+					<h2 id="next-title">Pick a course and your mentor comes with it</h2>
+					<p class="lead">Mentors are assigned by course, so the course page tells you exactly who teaches each cohort. Learning paths bundle three courses at a combined price.</p>
+				</div>
+				<div class="next__actions">
+					<a class="btn btn--lg" href={href("/courses/")}>
+						Browse courses <Icon name="arrow-right" size={18} class="icon--arrow" />
+					</a>
+					<a class="btn btn--ghost btn--lg" href={href("/paths/")}>See learning paths</a>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	const filter = document.querySelector<HTMLElement>("[data-mentor-filter]");
+	const status = document.querySelector<HTMLElement>("[data-mentor-status]");
+	const items = Array.from(document.querySelectorAll<HTMLElement>(".mentor-grid > li[data-track]"));
+
+	if (filter) {
+		filter.hidden = false;
+		const buttons = Array.from(filter.querySelectorAll<HTMLButtonElement>("[data-track-filter]"));
+		buttons.forEach((button) =>
+			button.addEventListener("click", () => {
+				const value = button.dataset.trackFilter ?? "all";
+				buttons.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+				let shown = 0;
+				items.forEach((item) => {
+					const show = value === "all" || item.dataset.track === value;
+					item.hidden = !show;
+					if (show) shown += 1;
+				});
+				if (status) status.textContent = `Showing ${shown} ${shown === 1 ? "mentor" : "mentors"}`;
+			}),
+		);
+	}
+</script>
+
+<style>
+	.mentors-hero {
+		padding-bottom: clamp(3rem, 2rem + 4vw, 5.5rem);
+	}
+
+	.mentors-hero__rays {
+		position: absolute;
+		top: 0;
+		right: 0;
+		width: min(60rem, 100%);
+		height: 100%;
+	}
+
+	.mentors-hero__grid {
+		gap: var(--s-7);
+		align-items: center;
+	}
+
+	.mentors-hero__copy {
+		display: grid;
+		gap: var(--s-4);
+		min-width: 0;
+	}
+
+	.mentors-hero h1 {
+		max-width: 16ch;
+	}
+
+	.stats {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-3);
+		margin-top: var(--s-3);
+	}
+
+	.stat {
+		display: grid;
+		align-content: start;
+		gap: var(--s-1);
+		padding: var(--s-4);
+		border-radius: var(--r-lg);
+		background: var(--white);
+		box-shadow: var(--e-1);
+		border-top: 5px solid var(--tone);
+	}
+
+	.stat strong {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		font-weight: 700;
+		line-height: 1;
+		letter-spacing: -0.03em;
+	}
+
+	.stat span {
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+		line-height: 1.35;
+	}
+
+	.mentors-hero__art {
+		position: relative;
+		width: min(100%, 24rem);
+		margin-inline: auto;
+		padding: var(--s-5) var(--s-5) var(--s-6);
+	}
+
+	.mentors-hero__blob {
+		position: absolute;
+		inset: 0 0 var(--s-4) var(--s-6);
+		border-radius: 46% 54% 40% 60% / 55% 40% 60% 45%;
+		background: var(--sun);
+	}
+
+	:global(.mentors-hero__photo) {
+		position: relative;
+		border-radius: 12rem 12rem var(--r-xl) var(--r-xl);
+		box-shadow: var(--e-3);
+	}
+
+	.float {
+		position: absolute;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding: var(--s-2) var(--s-4);
+		border-radius: var(--r-pill);
+		background: var(--white);
+		box-shadow: var(--e-2);
+		font-size: var(--step--1);
+		font-weight: 600;
+		white-space: nowrap;
+	}
+
+	.float :global(.icon) {
+		color: var(--indigo-700);
+	}
+
+	.float--a {
+		top: 18%;
+		left: -0.5rem;
+	}
+
+	.float--b {
+		bottom: 1.25rem;
+		right: -0.5rem;
+	}
+
+	.float--b :global(.icon) {
+		color: #e0a800;
+	}
+
+	:global(.mentors-hero__lantern) {
+		position: absolute;
+		top: -0.5rem;
+		right: 0;
+		width: 4.5rem;
+		filter: drop-shadow(0 10px 14px rgb(55 48 163 / 0.3));
+	}
+
+	@media (max-width: 29.99rem) {
+		.stats {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.stat {
+			grid-template-columns: 5.5rem minmax(0, 1fr);
+			align-items: center;
+			border-top: 0;
+			border-left: 5px solid var(--tone);
+		}
+	}
+
+	@media (min-width: 48rem) {
+		.mentors-hero__grid {
+			grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+		}
+
+		.mentors-hero__art {
+			margin-top: var(--s-7);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.mentors-hero__grid {
+			grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+			gap: var(--s-8);
+		}
+
+		.mentors-hero__art {
+			width: min(100%, 26rem);
+		}
+	}
+
+	/* Filter */
+	.section-head__copy {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.filter {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-bottom: var(--s-6);
+	}
+
+	.filter[hidden] {
+		display: none;
+	}
+
+	.filter__count {
+		display: inline-grid;
+		place-items: center;
+		min-width: 1.5rem;
+		height: 1.5rem;
+		padding: 0 0.375rem;
+		border-radius: var(--r-pill);
+		background: var(--lavender-200);
+		color: var(--violet-ink);
+		font-size: var(--step--2);
+		font-weight: 700;
+	}
+
+	.chip[aria-pressed="true"] .filter__count {
+		background: rgb(255 255 255 / 0.2);
+		color: var(--white);
+	}
+
+	/* Cards */
+	.mentor-grid {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.mentor-grid > li[hidden] {
+		display: none;
+	}
+
+	.mentor-card {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		overflow: hidden;
+	}
+
+	.mentor-card__visual {
+		position: relative;
+		display: grid;
+		place-items: center;
+		padding: var(--s-6) var(--s-5) 0;
+		background: var(--tint);
+		overflow: hidden;
+	}
+
+	.mentor-card__shape {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 15rem;
+		height: 15rem;
+		transform: translate(-50%, -42%) rotate(-8deg);
+		transition: transform var(--dur-3) var(--ease-spring);
+	}
+
+	.mentor-card:hover .mentor-card__shape {
+		transform: translate(-50%, -44%) rotate(6deg) scale(1.05);
+	}
+
+	:global(.mentor-card__photo) {
+		position: relative;
+		width: min(100%, 12rem);
+		border-radius: 50% 50% var(--r-lg) var(--r-lg);
+		border: 5px solid var(--white);
+		border-bottom: 0;
+		box-shadow: var(--e-2);
+	}
+
+	:global(.mentor-card__photo) :global(img) {
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+
+	.mentor-card:hover :global(.mentor-card__photo) :global(img) {
+		transform: scale(1.05);
+	}
+
+	.mentor-card__track {
+		position: absolute;
+		top: var(--s-3);
+		left: var(--s-3);
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		padding: 0.375rem 0.75rem;
+		border-radius: var(--r-pill);
+		background: var(--white);
+		color: var(--tint-ink);
+		font-size: var(--step--2);
+		font-weight: 700;
+		box-shadow: var(--e-1);
+	}
+
+	.mentor-card__body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		gap: var(--s-2);
+		padding: var(--s-5);
+	}
+
+	.mentor-card__name {
+		font-size: var(--step-2);
+	}
+
+	.mentor-card__name a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.mentor-card__name a:focus-visible {
+		outline: none;
+	}
+
+	.mentor-card:has(.mentor-card__name a:focus-visible) {
+		outline: 3px solid var(--indigo-500);
+		outline-offset: 3px;
+	}
+
+	.mentor-card:hover .mentor-card__name {
+		color: var(--indigo-700);
+	}
+
+	.mentor-card__title {
+		font-weight: 600;
+		color: var(--indigo-700);
+		font-size: var(--step--1);
+	}
+
+	.mentor-card__job {
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.mentor-card__facts {
+		display: grid;
+		gap: var(--s-1);
+		margin-top: var(--s-2);
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.mentor-card__facts li {
+		display: flex;
+		gap: var(--s-2);
+		align-items: center;
+	}
+
+	.mentor-card__facts :global(.icon) {
+		flex: none;
+		color: var(--tint-ink);
+	}
+
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: var(--s-2);
+	}
+
+	.tags li {
+		padding: 0.25rem 0.625rem;
+		border-radius: var(--r-pill);
+		background: var(--lavender);
+		color: var(--ink-soft);
+		font-size: var(--step--2);
+		font-weight: 600;
+	}
+
+	.mentor-card__foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		margin-top: auto;
+		padding-top: var(--s-4);
+		border-top: 1px dashed var(--line-strong);
+	}
+
+	.mentor-card__body .tags {
+		margin-bottom: var(--s-3);
+	}
+
+	.mentor-card__more {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		font-family: var(--font-display);
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--indigo-700);
+	}
+
+	.mentor-card__more :global(.icon) {
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+
+	.mentor-card:hover .mentor-card__more :global(.icon) {
+		transform: translateX(3px);
+	}
+
+	.mentor-card:active {
+		transform: translateY(-1px) scale(0.99);
+	}
+
+	@media (min-width: 48rem) {
+		.mentor-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.mentor-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 80rem) {
+		.mentor-grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+
+		.mentor-card__body {
+			padding: var(--s-5) var(--s-4);
+		}
+	}
+
+	/* Next step */
+	.next {
+		display: grid;
+		gap: var(--s-6);
+		align-items: end;
+	}
+
+	.next__copy {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.next__copy h2 {
+		font-size: var(--step-3);
+		max-width: 22ch;
+	}
+
+	.next__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	@media (max-width: 29.99rem) {
+		.next__actions .btn {
+			width: 100%;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.next {
+			grid-template-columns: minmax(0, 1.5fr) auto;
+		}
+	}
+</style>

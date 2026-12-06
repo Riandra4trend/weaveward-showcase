@@ -1,0 +1,281 @@
+---
+import Icon from "./Icon.astro";
+
+export interface AccordionItem {
+	id: string;
+	title: string;
+	/** A small label before the title, such as "Week 3". */
+	kicker?: string;
+	body?: string;
+	list?: string[];
+	/** A highlighted project line at the end of the panel. */
+	project?: string;
+	open?: boolean;
+}
+
+interface Props {
+	items: AccordionItem[];
+	headingLevel?: 2 | 3;
+	class?: string;
+	/** "faq" is a light list; "syllabus" shows numbered weeks. */
+	variant?: "faq" | "syllabus";
+}
+
+const { items, headingLevel = 3, class: className, variant = "faq" } = Astro.props;
+const Heading = `h${headingLevel}` as "h2" | "h3";
+---
+
+<div class:list={["accordion", `accordion--${variant}`, className]} data-accordion>
+	{
+		items.map((item) => (
+			<div class="accordion__item" id={item.id}>
+				<Heading class="accordion__heading">
+					<button
+						class="accordion__trigger"
+						type="button"
+						aria-expanded={item.open ? "true" : "false"}
+						aria-controls={`${item.id}-panel`}
+						data-accordion-trigger
+					>
+						{item.kicker && <span class="accordion__kicker">{item.kicker}</span>}
+						<span class="accordion__title">{item.title}</span>
+						{item.project && (
+							<span class="accordion__flag badge badge--sun">
+								<Icon name="flag" size={14} />
+								Project
+							</span>
+						)}
+						<span class="accordion__toggle">
+							<Icon name="plus" size={18} />
+						</span>
+					</button>
+				</Heading>
+				<div class:list={["accordion__panel", { "is-open": item.open }]} id={`${item.id}-panel`} role="region" aria-label={item.title} inert={!item.open}>
+					<div>
+						<div class="accordion__content">
+							{item.body && <p>{item.body}</p>}
+							{item.list && (
+								<ul role="list" class="accordion__list">
+									{item.list.map((entry) => (
+										<li>
+											<Icon name="play" size={18} />
+											<span>{entry}</span>
+										</li>
+									))}
+								</ul>
+							)}
+							{item.project && (
+								<p class="accordion__project">
+									<Icon name="flag" size={18} />
+									<span>
+										<strong>Project:</strong> {item.project}
+									</span>
+								</p>
+							)}
+						</div>
+					</div>
+				</div>
+			</div>
+		))
+	}
+</div>
+
+<script>
+	if (!document.documentElement.dataset.accordionWired) {
+		document.documentElement.dataset.accordionWired = "true";
+		const setOpen = (trigger: HTMLButtonElement, open: boolean) => {
+			const panel = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
+			trigger.setAttribute("aria-expanded", String(open));
+			panel?.classList.toggle("is-open", open);
+			panel?.toggleAttribute("inert", !open);
+		};
+		document.addEventListener("click", (event) => {
+			const trigger = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-accordion-trigger]");
+			if (trigger) setOpen(trigger, trigger.getAttribute("aria-expanded") !== "true");
+			const all = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-accordion-all]");
+			if (all) {
+				const root = document.getElementById(all.getAttribute("aria-controls") ?? "");
+				const open = all.getAttribute("aria-pressed") !== "true";
+				root?.querySelectorAll<HTMLButtonElement>("[data-accordion-trigger]").forEach((item) => setOpen(item, open));
+				all.setAttribute("aria-pressed", String(open));
+				all.querySelector("span")!.textContent = open ? "Collapse all weeks" : "Expand all weeks";
+			}
+		});
+		/* A deep link such as /faq/#payment-2 expands the matching item. */
+		const openFromHash = () => {
+			if (!location.hash) return;
+			const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+			const trigger = target?.querySelector<HTMLButtonElement>(":scope > .accordion__heading [data-accordion-trigger]");
+			if (trigger) setOpen(trigger, true);
+		};
+		openFromHash();
+		window.addEventListener("hashchange", openFromHash);
+	}
+</script>
+
+<style>
+	.accordion {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.accordion__item {
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		background: var(--white);
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out);
+	}
+
+	.accordion__item:has([aria-expanded="true"]) {
+		border-color: var(--lavender-300);
+		box-shadow: var(--e-2);
+	}
+
+	.accordion__heading {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		font-weight: 600;
+		letter-spacing: -0.01em;
+		line-height: 1.35;
+	}
+
+	.accordion__trigger {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		width: 100%;
+		min-height: 3.75rem;
+		padding: var(--s-4) var(--s-4) var(--s-4) var(--s-5);
+		border: 0;
+		border-radius: var(--r-lg);
+		background: transparent;
+		text-align: left;
+		color: var(--ink);
+	}
+
+	.accordion__trigger:hover .accordion__title {
+		color: var(--indigo-700);
+	}
+
+	.accordion__title {
+		flex: 1;
+		transition: color var(--dur-1) var(--ease-out);
+	}
+
+	.accordion__kicker {
+		flex: none;
+		min-width: 4.75rem;
+		font-size: var(--step--2);
+		font-weight: 600;
+		color: var(--indigo-700);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+
+	.accordion__flag {
+		display: none;
+	}
+
+	@media (min-width: 40rem) {
+		.accordion__flag {
+			display: inline-flex;
+		}
+	}
+
+	.accordion__toggle {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 2.25rem;
+		height: 2.25rem;
+		border-radius: 50%;
+		background: var(--lavender);
+		color: var(--indigo-700);
+		transition:
+			transform var(--dur-2) var(--ease-out),
+			background-color var(--dur-2) var(--ease-out),
+			color var(--dur-2) var(--ease-out);
+	}
+
+	[aria-expanded="true"] .accordion__toggle {
+		transform: rotate(45deg);
+		background: var(--indigo-700);
+		color: var(--white);
+	}
+
+	.accordion__panel {
+		display: grid;
+		grid-template-rows: 0fr;
+		transition: grid-template-rows var(--dur-3) var(--ease-out);
+	}
+
+	.accordion__panel.is-open {
+		grid-template-rows: 1fr;
+	}
+
+	.accordion__panel > div {
+		overflow: hidden;
+	}
+
+	.accordion__content {
+		display: grid;
+		gap: var(--s-4);
+		padding: 0 var(--s-5) var(--s-5);
+		color: var(--ink-soft);
+	}
+
+	.accordion--syllabus .accordion__content {
+		padding-left: clamp(1.25rem, 0.4rem + 3vw, 7rem);
+	}
+
+	@media (max-width: 39.99rem) {
+		.accordion--syllabus .accordion__trigger {
+			flex-wrap: wrap;
+			row-gap: 0;
+		}
+
+		.accordion--syllabus .accordion__kicker {
+			flex-basis: 100%;
+			order: -1;
+		}
+
+		.accordion--syllabus .accordion__content {
+			padding-left: var(--s-5);
+		}
+	}
+
+	.accordion__list {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.accordion__list li {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+	}
+
+	.accordion__list :global(.icon) {
+		flex: none;
+		margin-top: 0.2rem;
+		color: var(--indigo-300);
+	}
+
+	.accordion__project {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sun-100);
+		color: var(--ink);
+	}
+
+	.accordion__project :global(.icon) {
+		flex: none;
+		margin-top: 0.2rem;
+		color: var(--sun-ink);
+	}
+</style>

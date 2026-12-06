@@ -1,0 +1,526 @@
+---
+import { getImage, Picture } from "astro:assets";
+import { href, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import { FACILITIES, INTERIOR_GALLERY } from "../data/content";
+import { PODIUM } from "../data/units";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { photo } from "../lib/photos";
+import { RESIDENCE_ID, residenceNode } from "../lib/schema";
+
+const path = "/facilities/";
+const title = "Facilities: Pool, Gym, Garden and Lounge";
+const description =
+	"A 25 m lap pool, children's pool, gym and studio, library lounge with co-working, a 1,400 m2 sky garden and 24 hour concierge on the level 4 deck at Arunika.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Facilities", path },
+];
+
+const gallery = [
+	...FACILITIES.filter((facility) => facility.photo).map((facility) => ({ photo: facility.photo!, alt: facility.photoAlt!, caption: `${facility.name}, ${facility.level.toLowerCase()}` })),
+	...INTERIOR_GALLERY,
+];
+const large = await Promise.all(gallery.map((item) => getImage({ src: photo(item.photo), width: 1800, format: "webp" })));
+const lightbox = gallery.map((item, index) => ({ src: large[index].src, alt: item.alt, caption: item.caption }));
+
+const jsonLd = [
+	webPageNode({ path, name: title, description, hasBreadcrumb: true, mainEntity: RESIDENCE_ID }),
+	residenceNode(),
+	{
+		"@type": "ImageGallery",
+		"@id": nodeId(path, "gallery"),
+		name: "Arunika Residences facilities and interiors",
+		associatedMedia: gallery.map((item, index) => ({ "@type": "ImageObject", contentUrl: large[index].src, caption: item.caption, description: item.alt })),
+	},
+];
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={jsonLd}>
+	<main id="main">
+		<header class="page-head">
+			<div class="container page-head-grid">
+				<div>
+					<Breadcrumbs crumbs={crumbs} />
+					<h1>A whole floor given to the residents</h1>
+					<p class="lede">
+						Level 4 is the facilities deck: a 25 m lap pool, a children's pool, the gym and studio, a library lounge and a 1,400 m² garden. Facilities are for residents and their guests; there are no outside memberships.
+					</p>
+				</div>
+				<ol class="podium">
+					{
+						[...PODIUM].reverse().map((level) => (
+							<li>
+								<span class="podium-lvl num">L {level.level}</span>
+								<span>{level.use}</span>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</header>
+
+		<section class="container gallery-section" aria-labelledby="gallery-title">
+			<div class="gallery-head">
+				<h2 id="gallery-title">Gallery</h2>
+				<p class="muted">Select a photograph to view it full screen. Photographs show the intended mood; finished areas follow the approved drawings.</p>
+			</div>
+			<ul class="gallery" role="list">
+				{
+					gallery.map((item, index) => (
+						<li class:list={["g-item", `g-${index}`]}>
+							<button class="g-btn media" type="button" data-open={index} aria-label={`View larger: ${item.caption}`}>
+								<Picture src={photo(item.photo)} alt={item.alt} widths={[400, 640, 960]} sizes="(max-width: 743px) 100vw, (max-width: 1099px) 50vw, 33vw" formats={["avif", "webp"]} />
+								<span class="g-cap">
+									<span>{item.caption}</span>
+									<Icon name="expand" size={18} />
+								</span>
+							</button>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="section facility-list-section" aria-labelledby="list-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow">Every facility</p>
+						<h2 id="list-title">What is included in the service charge</h2>
+					</div>
+					<p>The service charge (IPL) is estimated at Rp 24.000 per m² per month and covers every facility below, plus security, cleaning and the shuttle.</p>
+				</div>
+				<ul class="facility-grid">
+					{
+						FACILITIES.map((facility) => (
+							<li class="facility reveal">
+								<span class="facility-icon">
+									<Icon name={facility.icon} size={24} />
+								</span>
+								<p class="label">{facility.level}</p>
+								<h3>{facility.name}</h3>
+								<p>{facility.body}</p>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section hours on-night" aria-labelledby="hours-title">
+			<div class="container hours-grid">
+				<div>
+					<p class="eyebrow">Opening hours</p>
+					<h2 id="hours-title">The deck keeps residents' hours</h2>
+				</div>
+				<dl class="hours-list">
+					<div><dt>Lap pool and children's pool</dt><dd class="num">06:00 to 21:00</dd></div>
+					<div><dt>Gym and studio</dt><dd class="num">05:00 to 23:00</dd></div>
+					<div><dt>Library lounge and co-working</dt><dd class="num">24 hours, card access</dd></div>
+					<div><dt>Sky garden and jogging track</dt><dd class="num">05:00 to 22:00</dd></div>
+					<div><dt>Concierge and security</dt><dd class="num">24 hours</dd></div>
+				</dl>
+			</div>
+		</section>
+
+		<section class="section cta-band" aria-labelledby="cta-title">
+			<div class="container cta-inner">
+				<h2 id="cta-title">Walk the show suite and the deck model</h2>
+				<a class="btn btn-brass" href={href("/visit/")}>Book a gallery visit <Icon name="arrowRight" size={18} /></a>
+			</div>
+		</section>
+	</main>
+
+	<dialog class="lightbox" aria-label="Photo viewer" data-lightbox>
+		<figure class="lb-figure">
+			<img class="lb-img" alt="" data-lb-img />
+			<figcaption class="lb-cap">
+				<span class="num" data-lb-count></span>
+				<span data-lb-caption></span>
+			</figcaption>
+		</figure>
+		<button class="lb-btn lb-close" type="button" aria-label="Close photo viewer" data-lb-close><Icon name="close" size={24} /></button>
+		<button class="lb-btn lb-prev" type="button" aria-label="Previous photo" data-lb-prev><Icon name="arrowLeft" size={24} /></button>
+		<button class="lb-btn lb-next" type="button" aria-label="Next photo" data-lb-next><Icon name="arrowRight" size={24} /></button>
+	</dialog>
+</BaseLayout>
+
+<script type="application/json" id="lightbox-data" set:html={JSON.stringify(lightbox)} />
+
+<script>
+	interface Slide {
+		src: string;
+		alt: string;
+		caption: string;
+	}
+	const slides: Slide[] = JSON.parse(document.getElementById("lightbox-data")?.textContent ?? "[]");
+	const dialog = document.querySelector<HTMLDialogElement>("[data-lightbox]")!;
+	const img = dialog.querySelector<HTMLImageElement>("[data-lb-img]")!;
+	const caption = dialog.querySelector<HTMLElement>("[data-lb-caption]")!;
+	const count = dialog.querySelector<HTMLElement>("[data-lb-count]")!;
+	let index = 0;
+	let trigger: HTMLElement | null = null;
+
+	const show = (next: number) => {
+		index = (next + slides.length) % slides.length;
+		const slide = slides[index];
+		img.classList.add("is-loading");
+		img.onload = () => img.classList.remove("is-loading");
+		img.src = slide.src;
+		img.alt = slide.alt;
+		caption.textContent = slide.caption;
+		count.textContent = `${String(index + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+		[slides[index + 1], slides[index - 1]].forEach((neighbour) => {
+			if (neighbour) new Image().src = neighbour.src;
+		});
+	};
+
+	document.querySelectorAll<HTMLButtonElement>("[data-open]").forEach((button) =>
+		button.addEventListener("click", () => {
+			trigger = button;
+			show(Number(button.dataset.open));
+			dialog.showModal();
+			document.body.classList.add("has-modal");
+		}),
+	);
+	dialog.querySelector("[data-lb-close]")?.addEventListener("click", () => dialog.close());
+	dialog.querySelector("[data-lb-prev]")?.addEventListener("click", () => show(index - 1));
+	dialog.querySelector("[data-lb-next]")?.addEventListener("click", () => show(index + 1));
+	dialog.addEventListener("keydown", (event) => {
+		if (event.key === "ArrowRight") show(index + 1);
+		if (event.key === "ArrowLeft") show(index - 1);
+	});
+	dialog.addEventListener("click", (event) => {
+		if (event.target === dialog) dialog.close();
+	});
+	let startX = 0;
+	dialog.addEventListener("pointerdown", (event) => (startX = event.clientX));
+	dialog.addEventListener("pointerup", (event) => {
+		const delta = event.clientX - startX;
+		if (event.pointerType !== "mouse" && Math.abs(delta) > 50) show(index + (delta < 0 ? 1 : -1));
+	});
+	dialog.addEventListener("close", () => {
+		document.body.classList.remove("has-modal");
+		trigger?.focus();
+	});
+</script>
+
+<style>
+	.podium {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--night);
+	}
+	.podium li {
+		display: grid;
+		grid-template-columns: 5.5rem minmax(0, 1fr);
+		gap: var(--space-3);
+		padding-block: var(--space-3);
+		border-bottom: 1px solid var(--line);
+		font-size: var(--step--1);
+	}
+	.podium-lvl {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		color: var(--brass-ink);
+	}
+	.gallery-section {
+		padding-block: var(--space-7) var(--section);
+	}
+	.gallery-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--space-3) var(--space-6);
+		margin-bottom: var(--space-5);
+	}
+	.gallery-head h2 {
+		font-size: var(--step-3);
+	}
+	.gallery-head p {
+		max-width: 60ch;
+		font-size: var(--step--1);
+	}
+	.gallery {
+		display: grid;
+		gap: var(--space-3);
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		grid-template-columns: 1fr;
+		grid-auto-rows: 240px;
+		grid-auto-flow: dense;
+	}
+	@media (min-width: 744px) {
+		.gallery {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			grid-auto-rows: 260px;
+		}
+		.g-0,
+		.g-6 {
+			grid-column: span 2;
+			grid-row: span 2;
+		}
+		.g-7 {
+			grid-column: span 2;
+		}
+	}
+	@media (min-width: 1100px) {
+		.gallery {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			grid-auto-rows: 250px;
+		}
+		.g-0 {
+			grid-column: span 2;
+			grid-row: span 2;
+		}
+		.g-3,
+		.g-4,
+		.g-5,
+		.g-6 {
+			grid-row: span 2;
+			grid-column: span 1;
+		}
+		.g-7,
+		.g-8 {
+			grid-column: span 2;
+		}
+	}
+	.g-item {
+		min-height: 0;
+	}
+	.g-btn {
+		display: block;
+		width: 100%;
+		height: 100%;
+		padding: 0;
+		border: 0;
+		cursor: zoom-in;
+	}
+	.g-btn :global(img) {
+		transition: transform 1200ms var(--ease-soft);
+	}
+	.g-btn:hover :global(img) {
+		transform: scale(1.04);
+	}
+	.g-cap {
+		position: absolute;
+		inset: auto 0 0 0;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-3);
+		padding: var(--space-6) var(--space-4) var(--space-3);
+		background: linear-gradient(transparent, rgb(14 26 43 / 0.82));
+		color: var(--on-night);
+		font-size: var(--step--1);
+		text-align: left;
+	}
+	.g-cap :global(svg) {
+		flex: none;
+		opacity: 0;
+		transform: scale(0.8);
+		transition:
+			opacity var(--dur-3) var(--ease-soft),
+			transform var(--dur-3) var(--ease-soft);
+	}
+	.g-btn:hover .g-cap :global(svg),
+	.g-btn:focus-visible .g-cap :global(svg) {
+		opacity: 1;
+		transform: none;
+	}
+	@media (hover: none) {
+		.g-cap :global(svg) {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	.facility-list-section {
+		background: var(--paper);
+		border-block: 1px solid var(--line);
+	}
+	.facility-grid {
+		display: grid;
+		gap: 0;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--night);
+	}
+	@media (min-width: 744px) {
+		.facility-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1100px) {
+		.facility-grid {
+			grid-template-columns: repeat(5, minmax(0, 1fr));
+		}
+	}
+	.facility {
+		display: grid;
+		align-content: start;
+		gap: var(--space-2);
+		padding: var(--space-5) var(--space-4) var(--space-6) 0;
+		border-bottom: 1px solid var(--line);
+	}
+	.facility-icon {
+		display: grid;
+		place-items: center;
+		width: 52px;
+		height: 52px;
+		margin-bottom: var(--space-3);
+		border: 1px solid var(--brass);
+		color: var(--brass-ink);
+	}
+	.facility p:last-child {
+		color: var(--slate);
+		font-size: var(--step--1);
+	}
+	.hours-grid {
+		display: grid;
+		gap: var(--space-6);
+	}
+	@media (min-width: 900px) {
+		.hours-grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+			gap: var(--space-9);
+			align-items: start;
+		}
+	}
+	.hours-list {
+		margin: 0;
+		border-top: 1px solid var(--line-night);
+	}
+	.hours-list > div {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--space-2) var(--space-5);
+		padding-block: var(--space-4);
+		border-bottom: 1px solid var(--line-night);
+	}
+	.hours-list dd {
+		margin: 0;
+		color: var(--brass-light);
+		font-weight: 600;
+	}
+	.cta-inner {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--space-5);
+	}
+	.cta-inner h2 {
+		max-width: 18ch;
+	}
+
+	.lightbox {
+		width: 100vw;
+		max-width: 100vw;
+		height: 100dvh;
+		max-height: 100dvh;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: rgb(8 14 24 / 0.97);
+		color: var(--on-night);
+		opacity: 0;
+		transition:
+			opacity var(--dur-3) var(--ease-out),
+			overlay var(--dur-3) allow-discrete,
+			display var(--dur-3) allow-discrete;
+	}
+	.lightbox[open] {
+		opacity: 1;
+	}
+	@starting-style {
+		.lightbox[open] {
+			opacity: 0;
+		}
+	}
+	.lightbox::backdrop {
+		background: transparent;
+	}
+	.lb-figure {
+		display: grid;
+		grid-template-rows: minmax(0, 1fr) auto;
+		gap: var(--space-3);
+		height: 100%;
+		margin: 0;
+		padding: var(--space-8) var(--space-4) var(--space-5);
+	}
+	@media (min-width: 900px) {
+		.lb-figure {
+			padding: var(--space-7) var(--space-10) var(--space-5);
+		}
+	}
+	.lb-img {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		transition: opacity var(--dur-3) var(--ease-soft);
+	}
+	.lb-img.is-loading {
+		opacity: 0.3;
+	}
+	.lb-cap {
+		display: flex;
+		gap: var(--space-4);
+		justify-content: center;
+		font-size: var(--step--1);
+		color: var(--mist);
+	}
+	.lb-cap .num {
+		color: var(--brass-light);
+	}
+	.lb-btn {
+		position: absolute;
+		display: grid;
+		place-items: center;
+		width: 52px;
+		height: 52px;
+		border: 1px solid var(--line-night);
+		background: rgb(14 26 43 / 0.6);
+		color: var(--on-night);
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			border-color var(--dur-2) var(--ease-out);
+	}
+	.lb-btn:hover {
+		background: var(--night-3);
+		border-color: var(--brass-light);
+	}
+	.lb-btn:focus-visible {
+		outline-color: var(--brass-light);
+	}
+	.lb-close {
+		top: var(--space-4);
+		right: var(--space-4);
+	}
+	.lb-prev,
+	.lb-next {
+		top: 50%;
+		transform: translateY(-50%);
+	}
+	.lb-prev {
+		left: var(--space-4);
+	}
+	.lb-next {
+		right: var(--space-4);
+	}
+	@media (max-width: 899px) {
+		.lb-prev,
+		.lb-next {
+			top: auto;
+			bottom: var(--space-4);
+			transform: none;
+		}
+	}
+</style>

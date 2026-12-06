@@ -1,0 +1,629 @@
+---
+import { DEMO_NOTICE, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/checkout/confirmation/";
+const title = "Order confirmed";
+const description = "Your Petik Fresh demo order with a live delivery tracker. This is a concept store: nothing was ordered, charged or delivered.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Checkout", path: "/checkout/" },
+	{ name: "Confirmation", path },
+];
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={[webPageNode({ path, name: `${title} | Petik Fresh`, description, hasBreadcrumb: true })]} noindex>
+	<main id="main" class="wrap confirm" data-confirm>
+		<Breadcrumbs crumbs={crumbs} />
+
+		<div class="missing" data-missing hidden>
+			<div class="missing-icon" aria-hidden="true"><Icon name="receipt" size={32} /></div>
+			<h2 data-missing-title>No recent order on this device</h2>
+			<p>Orders placed in this demo are saved in this browser only. Place one from your cart to see the tracker.</p>
+			<div class="missing-actions">
+				<a class="btn" href={href("/cart/")}>Go to cart</a>
+				<a class="btn btn-ghost" href={href("/account/orders/")}>Order history</a>
+			</div>
+		</div>
+
+		<div data-found hidden>
+			<header class="confirm-head">
+				<div class="tick" aria-hidden="true">
+					<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"></circle><path d="m15 27 7 7 15-16"></path></svg>
+				</div>
+				<div>
+					<p class="eyebrow">Order <span data-number></span></p>
+					<h1>Thanks, <span data-name></span>. Your groceries are booked.</h1>
+					<p class="lede" data-lede></p>
+				</div>
+			</header>
+
+			<div class="demo-banner" role="note">
+				<Icon name="info" size={22} />
+				<p><strong>Nothing was ordered or paid.</strong> {DEMO_NOTICE} The tracker below runs on the clock to show how a real order would move.</p>
+			</div>
+
+			<div class="confirm-grid">
+				<div class="main-col">
+				<section class="tracker panel" aria-labelledby="track-title">
+					<div class="tracker-head">
+						<div>
+							<h2 id="track-title">Track your order</h2>
+							<p class="status" data-status aria-live="polite"></p>
+						</div>
+						<button type="button" class="btn btn-ghost btn-sm" data-play><Icon name="play" size={16} /><span data-play-label>Play the journey</span></button>
+					</div>
+					<div class="route" aria-hidden="true">
+						<svg viewBox="0 0 600 150" class="route-map">
+							<rect x="0" y="0" width="600" height="150" rx="20" fill="#EDF7F0"></rect>
+							<path d="M0 104h600M0 40h600M150 0v150M420 0v150" stroke="#fff" stroke-width="14"></path>
+							<path d="M240 0c-10 50 20 90 0 150" stroke="#D6EEDD" stroke-width="26" fill="none"></path>
+							<circle cx="520" cy="38" r="22" fill="#D6EEDD"></circle>
+							<path id="route-path" d="M70 104H150V40H420V104H530" fill="none" stroke="#1F8A4C" stroke-width="5" stroke-dasharray="2 12" stroke-linecap="round"></path>
+							<path class="route-done" data-route-done d="M70 104H150V40H420V104H530" fill="none" stroke="#1F8A4C" stroke-width="5" stroke-linecap="round" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1"></path>
+							<g transform="translate(46 80)"><rect width="48" height="40" rx="8" fill="#1A7A43"></rect><path d="M10 14h28M10 22h20" stroke="#fff" stroke-width="3" stroke-linecap="round"></path></g>
+							<text x="70" y="140" text-anchor="middle" font-size="13" font-weight="700" fill="#3c4a42">Cilandak</text>
+							<g transform="translate(512 80)"><path d="M0 18 18 4l18 14v22H0Z" fill="#E5483D"></path><rect x="13" y="26" width="10" height="14" fill="#fff"></rect></g>
+							<text x="530" y="140" text-anchor="middle" font-size="13" font-weight="700" fill="#3c4a42" data-route-home>Home</text>
+							<g data-rider><circle r="17" fill="#FFC83D" stroke="#fff" stroke-width="3"></circle><path d="M-8 4h6l3-8h5M2-4l3 8M-9 5a3 3 0 1 0 0 .1M9 5a3 3 0 1 0 0 .1" stroke="#13201a" stroke-width="2" fill="none" stroke-linecap="round"></path></g>
+						</svg>
+					</div>
+					<div class="bar" aria-hidden="true"><span data-bar></span></div>
+					<ol class="timeline" data-timeline></ol>
+					<p class="unit tracker-note">Riders call 10 minutes before arriving. Customer care: {SITE.telephone}</p>
+				</section>
+				<section class="panel" aria-labelledby="items-title">
+						<h2 id="items-title">Items <span class="unit" data-count></span></h2>
+						<ul class="items" data-items></ul>
+						<dl class="totals" data-totals></dl>
+					</section>
+				</div>
+
+				<aside class="details">
+					<section class="panel" aria-labelledby="pay-title">
+						<h2 id="pay-title">Payment</h2>
+						<div data-payment></div>
+					</section>
+					<section class="panel" aria-labelledby="deliver-title">
+						<h2 id="deliver-title">Delivery</h2>
+						<dl class="spec" data-delivery></dl>
+					</section>
+					<div class="next-actions">
+						<a class="btn btn-block" href={href("/")}>Keep shopping</a>
+						<a class="btn btn-ghost btn-block" href={href("/account/orders/")}>All orders</a>
+					</div>
+				</aside>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.confirm {
+		padding-top: var(--s-3);
+	}
+	.missing {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		max-width: 560px;
+		margin: var(--s-8) auto;
+		text-align: center;
+	}
+	.missing h2 {
+		font-size: var(--step-3);
+	}
+	.missing p {
+		color: var(--ink-2);
+	}
+	.missing-icon {
+		display: grid;
+		place-items: center;
+		width: 72px;
+		height: 72px;
+		border-radius: 50%;
+		background: var(--sun-100);
+		color: var(--green-700);
+	}
+	.missing-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-2);
+	}
+	.confirm-head {
+		display: flex;
+		align-items: center;
+		gap: var(--s-5);
+		margin: var(--s-4) 0 var(--s-5);
+	}
+	.confirm-head h1 {
+		font-size: var(--step-4);
+		max-width: 22ch;
+	}
+	.lede {
+		margin-top: var(--s-2);
+		color: var(--ink-2);
+		font-size: var(--step-1);
+	}
+	.tick {
+		width: 88px;
+		height: 88px;
+		flex: none;
+	}
+	.tick svg {
+		width: 100%;
+		height: 100%;
+	}
+	.tick circle {
+		fill: var(--green-600);
+		transform-origin: center;
+		animation: tick-pop var(--dur-4) var(--ease-spring) both;
+	}
+	.tick path {
+		fill: none;
+		stroke: #fff;
+		stroke-width: 4.5;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-dasharray: 40;
+		stroke-dashoffset: 40;
+		animation: tick-draw var(--dur-4) var(--ease-out) 200ms forwards;
+	}
+	@keyframes tick-pop {
+		from {
+			transform: scale(0.4);
+			opacity: 0;
+		}
+	}
+	@keyframes tick-draw {
+		to {
+			stroke-dashoffset: 0;
+		}
+	}
+	.demo-banner {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		margin-bottom: var(--s-6);
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-md);
+		background: var(--sun-100);
+		border: 1.5px solid var(--sun-400);
+	}
+	.demo-banner :global(.icon) {
+		flex: none;
+		color: var(--ink);
+	}
+	.confirm-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+		gap: var(--s-6);
+		align-items: start;
+	}
+	.main-col {
+		display: grid;
+		gap: var(--s-4);
+	}
+	.main-col > .panel:not(.tracker) {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-5);
+	}
+	.main-col h2 {
+		font-size: var(--step-1);
+	}
+	.tracker {
+		display: grid;
+		gap: var(--s-5);
+	}
+	.tracker-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+	.tracker-head h2 {
+		font-size: var(--step-2);
+	}
+	.status {
+		margin-top: 4px;
+		color: var(--green-700);
+		font-weight: 800;
+		font-size: var(--step-1);
+	}
+	.route-map {
+		width: 100%;
+		height: auto;
+		border-radius: var(--r-lg);
+	}
+	.route-done {
+		transition: stroke-dashoffset var(--dur-3) linear;
+	}
+	.bar {
+		height: 8px;
+		border-radius: var(--r-pill);
+		background: var(--surface-2);
+		overflow: hidden;
+	}
+	.bar span {
+		display: block;
+		height: 100%;
+		width: 0;
+		border-radius: inherit;
+		background: var(--green-600);
+		transition: width var(--dur-3) linear;
+	}
+	.timeline {
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.timeline :global(li) {
+		position: relative;
+		display: grid;
+		grid-template-columns: 40px 1fr;
+		gap: var(--s-4);
+		padding-bottom: var(--s-5);
+	}
+	.timeline :global(li:last-child) {
+		padding-bottom: 0;
+	}
+	.timeline :global(li::before) {
+		content: "";
+		position: absolute;
+		left: 19px;
+		top: 40px;
+		bottom: 0;
+		width: 2px;
+		background: var(--line);
+	}
+	.timeline :global(li.is-done::before) {
+		background: var(--green-600);
+	}
+	.timeline :global(li:last-child::before) {
+		display: none;
+	}
+	.timeline :global(.dot) {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 50%;
+		background: var(--surface);
+		color: var(--ink-3);
+		box-shadow: inset 0 0 0 2px var(--line);
+		transition:
+			background-color var(--dur-3) var(--ease-out),
+			color var(--dur-3) var(--ease-out);
+	}
+	.timeline :global(li.is-done .dot) {
+		background: var(--green-600);
+		color: #fff;
+		box-shadow: none;
+	}
+	.timeline :global(li.is-current:not(.is-done) .dot) {
+		background: var(--sun-400);
+		color: var(--ink);
+		box-shadow: 0 0 0 6px rgb(255 200 61 / 0.35);
+		animation: pulse 1.6s var(--ease-in-out) infinite;
+	}
+	@keyframes pulse {
+		50% {
+			box-shadow: 0 0 0 10px rgb(255 200 61 / 0.15);
+		}
+	}
+	.timeline :global(strong) {
+		display: block;
+		padding-top: 8px;
+	}
+	.timeline :global(span.when) {
+		color: var(--ink-3);
+		font-size: var(--step--1);
+	}
+	.timeline :global(li:not(.is-done):not(.is-current) strong) {
+		color: var(--ink-3);
+	}
+	.details {
+		position: sticky;
+		top: 150px;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.details .panel {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-5);
+	}
+	.details h2 {
+		font-size: var(--step-1);
+	}
+	.details :global(.pay-box) {
+		display: flex;
+		gap: var(--s-4);
+		align-items: center;
+	}
+	.details :global(.pay-box p) {
+		color: var(--ink-2);
+		font-size: var(--step--1);
+	}
+	.details :global(.pay-box strong) {
+		color: var(--ink);
+	}
+	.details :global(.qr) {
+		width: 96px;
+		height: 96px;
+		flex: none;
+		padding: 6px;
+		border: 1px solid var(--line);
+		border-radius: var(--r-sm);
+		background: #fff;
+	}
+	.details :global(.va) {
+		display: block;
+		margin: 4px 0;
+		font-size: var(--step-1);
+		font-weight: 800;
+		letter-spacing: 0.06em;
+		font-variant-numeric: tabular-nums;
+	}
+	.details :global(.sample) {
+		display: inline-block;
+		padding: 2px 8px;
+		border-radius: var(--r-pill);
+		background: var(--surface);
+		color: var(--ink-2);
+		font-size: 0.75rem;
+		font-weight: 800;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+	.spec {
+		display: grid;
+		grid-template-columns: max-content 1fr;
+		gap: 6px 16px;
+		margin: 0;
+		font-size: var(--step--1);
+	}
+	.spec :global(dt) {
+		color: var(--ink-3);
+	}
+	.spec :global(dd) {
+		margin: 0;
+		font-weight: 600;
+	}
+	.items {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.items :global(li) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		font-size: var(--step--1);
+		line-height: 1.3;
+	}
+	.items :global(.thumb) {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		flex: none;
+		overflow: hidden;
+		border-radius: 10px;
+		background: var(--tile);
+	}
+	.items :global(.thumb img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.items :global(.thumb .art) {
+		padding: 4px;
+	}
+	.items :global(.text) {
+		display: grid;
+		flex: 1;
+		min-width: 0;
+	}
+	.items :global(.text span) {
+		color: var(--ink-3);
+	}
+	.items :global(.price) {
+		font-weight: 700;
+	}
+	.totals {
+		display: grid;
+		gap: 6px;
+		margin: 0;
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--line);
+	}
+	.totals :global(div) {
+		display: flex;
+		justify-content: space-between;
+	}
+	.totals :global(dt) {
+		color: var(--ink-2);
+	}
+	.totals :global(dd) {
+		margin: 0;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+	.totals :global(.total) {
+		padding-top: 6px;
+		border-top: 1px solid var(--line);
+		font-size: var(--step-1);
+	}
+	.totals :global(.total dd) {
+		font-weight: 900;
+	}
+	.next-actions {
+		display: grid;
+		gap: var(--s-2);
+	}
+	@media (max-width: 1024px) {
+		.confirm-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.details {
+			position: static;
+		}
+	}
+	@media (max-width: 760px) {
+		.confirm-head {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: var(--s-3);
+		}
+		.tick {
+			width: 64px;
+			height: 64px;
+		}
+		.lede {
+			font-size: var(--step-0);
+		}
+	}
+</style>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import { iconSvg, type IconName } from "../../lib/icons";
+	import { journeyBounds, track } from "../../lib/tracker";
+	import { readOrders, SUB_LABELS, type Order } from "../../scripts/store";
+	import { escapeHtml, thumbHtml } from "../../scripts/ui";
+
+	const root = document.querySelector<HTMLElement>("[data-confirm]")!;
+	const $ = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+	const STAGE_ICONS: IconName[] = ["receipt", "box", "scooter", "home"];
+	const routePath = root.querySelector<SVGPathElement>("#route-path")!;
+	let order: Order | undefined;
+	let simulated: number | null = null;
+	let playing = 0;
+
+	const qrSvg = (seed: string) => {
+		let hash = 7;
+		for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+		const cells: string[] = [];
+		for (let y = 0; y < 21; y += 1) {
+			for (let x = 0; x < 21; x += 1) {
+				const finder = (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13);
+				if (finder) continue;
+				hash = (hash * 1103515245 + 12345) >>> 0;
+				if (hash % 100 < 46) cells.push(`<rect x="${x}" y="${y}" width="1" height="1"/>`);
+			}
+		}
+		const finder = (x: number, y: number) => `<rect x="${x}" y="${y}" width="7" height="7"/><rect x="${x + 1}" y="${y + 1}" width="5" height="5" fill="#fff"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3"/>`;
+		return `<svg class="qr" viewBox="0 0 21 21" role="img" aria-label="Sample QRIS code, not payable"><g fill="#13201a">${cells.join("")}${finder(0, 0)}${finder(14, 0)}${finder(0, 14)}</g></svg>`;
+	};
+
+	function paymentHtml(current: Order) {
+		const total = formatRupiah(current.total);
+		switch (current.paymentDetail) {
+			case "qris":
+				return `<div class="pay-box">${qrSvg(current.number)}<p><span class="sample">Sample</span><br /><strong>QRIS, ${total}</strong><br />A real order would show a payable QRIS code here, valid for 15 minutes. This one cannot be paid.</p></div>`;
+			case "va":
+				return `<p><span class="sample">Sample</span></p><p><strong>${escapeHtml(current.payment)}</strong></p><span class="va">8808 0${current.phone.replace(/\D/g, "").slice(-10)}</span><p class="unit">Transfer ${total} before your packing starts. This number is not a real account.</p>`;
+			case "ewallet":
+				return `<p><strong>${escapeHtml(current.payment)}, ${total}</strong></p><p class="unit">A real order would send a payment request to ${escapeHtml(current.payment)} on ${escapeHtml(current.phone)}. Nothing was sent.</p>`;
+			default:
+				return `<p><strong>Cash on delivery, ${total}</strong></p><p class="unit">Have the exact amount ready if you can; riders carry change up to Rp 100.000. Weighed items may move the total by up to 10 percent.</p>`;
+		}
+	}
+
+	function renderStatic(current: Order) {
+		$("[data-number]").textContent = current.number;
+		$("[data-name]").textContent = current.name.split(" ")[0] ?? current.name;
+		$("[data-lede]").textContent = `Arriving ${current.slot.dateLabel}, ${current.slot.label}, at ${current.district}, ${current.area}.`;
+		$("[data-route-home]").textContent = current.district.split(" (")[0]!;
+		$("[data-payment]").innerHTML = paymentHtml(current);
+		$("[data-delivery]").innerHTML = `
+			<dt>Window</dt><dd>${escapeHtml(current.slot.dateLabel)}, ${escapeHtml(current.slot.label)}</dd>
+			<dt>Address</dt><dd>${escapeHtml(current.address)}, ${escapeHtml(current.district)}, ${escapeHtml(current.area)}</dd>
+			<dt>Contact</dt><dd>${escapeHtml(current.name)}, ${escapeHtml(current.phone)}</dd>
+			${current.notes ? `<dt>Driver notes</dt><dd>${escapeHtml(current.notes)}</dd>` : ""}`;
+		const count = current.lines.reduce((sum, line) => sum + line.qty, 0);
+		$("[data-count]").textContent = `(${count})`;
+		$("[data-items]").innerHTML = current.lines
+			.map(
+				(line) =>
+					`<li><span class="thumb">${thumbHtml(line, 44)}</span><span class="text"><strong>${line.qty} × ${escapeHtml(line.name)}</strong><span>${escapeHtml(line.size)} · ${escapeHtml(SUB_LABELS[line.sub] ?? "")}</span></span><span class="price">${formatRupiah(line.price * line.qty)}</span></li>`,
+			)
+			.join("");
+		$("[data-totals]").innerHTML = `
+			<div><dt>Groceries</dt><dd>${formatRupiah(current.subtotal)}</dd></div>
+			${current.discount ? `<div><dt>Promo ${escapeHtml(current.promo ?? "")}</dt><dd>−${formatRupiah(current.discount)}</dd></div>` : ""}
+			<div><dt>Delivery</dt><dd>${current.delivery ? formatRupiah(current.delivery) : "Free"}</dd></div>
+			${current.bagFee ? `<div><dt>Paper bags</dt><dd>${formatRupiah(current.bagFee)}</dd></div>` : ""}
+			<div class="total"><dt>Total</dt><dd>${formatRupiah(current.total)}</dd></div>`;
+	}
+
+	function renderTracker() {
+		if (!order) return;
+		const now = simulated ?? Date.now();
+		const tracking = track(order, now);
+		$("[data-status]").textContent = tracking.headline;
+		$("[data-bar]").style.width = `${tracking.progress * 100}%`;
+		$("[data-timeline]").innerHTML = tracking.stages
+			.map(
+				(stage, index) =>
+					`<li class="${stage.done ? "is-done" : ""}${stage.current ? " is-current" : ""}"><span class="dot">${iconSvg(stage.done ? "check" : STAGE_ICONS[index]!, 20)}</span><span><strong>${stage.label}</strong><span class="when">${escapeHtml(stage.detail)}</span></span></li>`,
+			)
+			.join("");
+		const length = routePath.getTotalLength();
+		const point = routePath.getPointAtLength(length * tracking.ride);
+		root.querySelector<SVGGElement>("[data-rider]")!.setAttribute("transform", `translate(${point.x} ${point.y})`);
+		root.querySelector<SVGPathElement>("[data-route-done]")!.style.strokeDashoffset = String(1 - tracking.ride);
+	}
+
+	function load() {
+		const orders = readOrders();
+		const wanted = new URLSearchParams(location.search).get("order");
+		order = (wanted ? orders.find((candidate) => candidate.number === wanted) : undefined) ?? orders[0];
+		$("[data-missing]").hidden = Boolean(order);
+		$("[data-found]").hidden = !order;
+		if (wanted && !orders.some((candidate) => candidate.number === wanted)) $("[data-missing-title]").textContent = `Order ${wanted} is not on this device`;
+		if (!order) return;
+		renderStatic(order);
+		renderTracker();
+	}
+
+	const playButton = $<HTMLButtonElement>("[data-play]");
+	playButton.addEventListener("click", () => {
+		if (!order) return;
+		if (playing) {
+			cancelAnimationFrame(playing);
+			playing = 0;
+			simulated = null;
+			$("[data-play-label]").textContent = "Play the journey";
+			renderTracker();
+			return;
+		}
+		const { from, to } = journeyBounds(order);
+		const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const duration = reduce ? 1 : 9000;
+		const started = performance.now();
+		$("[data-play-label]").textContent = "Back to live time";
+		const step = (time: number) => {
+			const t = Math.min(1, (time - started) / duration);
+			simulated = from + (to - from) * t;
+			renderTracker();
+			if (t < 1) playing = requestAnimationFrame(step);
+			else playing = 0;
+		};
+		playing = requestAnimationFrame(step);
+	});
+
+	document.addEventListener("orders:change", load);
+	setInterval(() => simulated === null && renderTracker(), 30_000);
+	load();
+</script>

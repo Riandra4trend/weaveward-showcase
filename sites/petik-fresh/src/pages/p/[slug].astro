@@ -1,0 +1,873 @@
+---
+import { href, itemListNode, nodeId, productNode, webPageNode } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductArt from "../../components/ProductArt.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { categoryByKey, type CategoryKey } from "../../data/categories";
+import { type Product, PRODUCTS, WEIGHT_OPTIONS } from "../../data/products";
+import { RECIPES } from "../../data/recipes";
+import { POLICIES } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { lineSeed, photo } from "../../lib/photos";
+import { optionPrice, optionWas, rupiah, sizeLabel, unitPrice, weightLabel } from "../../lib/pricing";
+
+export function getStaticPaths() {
+	return PRODUCTS.map((product) => ({ params: { slug: product.slug }, props: { product } }));
+}
+
+interface Props {
+	product: Product;
+}
+
+const FRESHNESS: Record<CategoryKey, string> = {
+	vegetables: "Cut or picked within 36 hours of your slot",
+	fruit: "Ripeness checked by hand on the morning of delivery",
+	"herbs-spices": "Packed fresh each morning",
+	"meat-poultry": "Cut on the morning of delivery, never frozen",
+	seafood: "Landed at dawn and packed on ice the same morning",
+	"eggs-dairy-soy": "Made or graded within 48 hours of delivery",
+	bakery: "Baked overnight and packed after 05:00",
+	pantry: "Long shelf life, at least 3 months left on delivery",
+	household: "Packed separately from food",
+};
+
+const { product } = Astro.props;
+const category = categoryByKey[product.category];
+const path = `/p/${product.slug}/`;
+const weighed = product.sellBy === "weight";
+const defaultGrams = weighed ? (product.defaultGrams ?? 500) : undefined;
+const price = optionPrice(product, defaultGrams);
+const was = optionWas(product, defaultGrams);
+const seeds = weighed ? await Promise.all(WEIGHT_OPTIONS.map((grams) => lineSeed(product, grams))) : [await lineSeed(product)];
+const defaultSeed = seeds.find((seed) => seed.grams === defaultGrams) ?? seeds[0]!;
+const image = product.photo ? photo(product.photo) : undefined;
+const recipes = RECIPES.filter((recipe) => recipe.ingredients.some((ingredient) => ingredient.product === product.slug));
+const similar = PRODUCTS.filter((candidate) => candidate.slug !== product.slug && candidate.category === product.category)
+	.sort((a, b) => Number(b.sub === product.sub) - Number(a.sub === product.sub) || b.rank - a.rank)
+	.slice(0, 5);
+const size = sizeLabel(product, defaultGrams);
+const nameLine = product.local && product.local !== product.name ? `${product.name} (${product.local})` : product.name;
+
+const title = `${nameLine}, ${size}`.length <= 50 ? `${nameLine}, ${size}` : product.name;
+const description = `${product.name}${product.local ? ` (${product.local})` : ""} from ${product.originDetail.split(",").slice(-2).join(",").trim()}. ${rupiah(price)} for ${size}, ${unitPrice(product)}. ${product.blurb}.`
+	.replace(/\s+/g, " ")
+	.slice(0, 160)
+	.replace(/\s+\S*$/, "");
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: category.name, path: `/c/${category.key}/` },
+	{ name: product.name, path },
+];
+
+const unitSpec = weighed
+	? {
+			"@type": "UnitPriceSpecification",
+			price: product.price,
+			priceCurrency: "IDR",
+			unitCode: "KGM",
+			unitText: "kg",
+			referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "KGM" },
+		}
+	: product.pack?.grams
+		? {
+				"@type": "UnitPriceSpecification",
+				price: Math.round((product.price / product.pack.grams) * (product.pack.grams >= 1000 ? 1000 : 100)),
+				priceCurrency: "IDR",
+				unitCode: product.pack.grams >= 1000 ? "KGM" : "GRM",
+				referenceQuantity: { "@type": "QuantitativeValue", value: product.pack.grams >= 1000 ? 1 : 100, unitCode: product.pack.grams >= 1000 ? "KGM" : "GRM" },
+			}
+		: product.pack?.ml
+			? {
+					"@type": "UnitPriceSpecification",
+					price: Math.round((product.price / product.pack.ml) * (product.pack.ml >= 1000 ? 1000 : 100)),
+					priceCurrency: "IDR",
+					unitCode: product.pack.ml >= 1000 ? "LTR" : "MLT",
+					referenceQuantity: { "@type": "QuantitativeValue", value: product.pack.ml >= 1000 ? 1 : 100, unitCode: product.pack.ml >= 1000 ? "LTR" : "MLT" },
+				}
+			: undefined;
+
+const optionSpecs = weighed
+	? WEIGHT_OPTIONS.map((grams) => ({
+			"@type": "UnitPriceSpecification",
+			name: weightLabel(grams),
+			price: optionPrice(product, grams),
+			priceCurrency: "IDR",
+			eligibleQuantity: { "@type": "QuantitativeValue", value: grams, unitCode: "GRM" },
+		}))
+	: [];
+
+const jsonLd = [
+	webPageNode({ type: "ItemPage", path, name: `${product.name} | Petik Fresh`, description, image: image?.src, mainEntity: nodeId(path, "product"), hasBreadcrumb: true }),
+	productNode({
+		path,
+		name: product.name,
+		description: `${product.blurb}. ${product.storage}`,
+		images: image ? [image.src] : ["/favicon.svg"],
+		sku: `PTK-${product.slug.toUpperCase()}`,
+		brand: product.brand,
+		category: `${category.name} > ${product.sub}`,
+		price,
+		priceValidUntil: "2027-12-31",
+		extra: {
+			alternateName: product.local,
+			countryOfOrigin: { "@type": "Country", name: "Indonesia" },
+			size,
+			weight: weighed ? { "@type": "QuantitativeValue", value: defaultGrams, unitCode: "GRM" } : product.pack?.grams ? { "@type": "QuantitativeValue", value: product.pack.grams, unitCode: "GRM" } : undefined,
+			additionalProperty: [
+				{ "@type": "PropertyValue", name: "Origin", value: product.originDetail },
+				{ "@type": "PropertyValue", name: "Keeps", value: product.keeps },
+				{ "@type": "PropertyValue", name: "Storage", value: product.storage },
+				...(product.organic ? [{ "@type": "PropertyValue", name: "Organic", value: "Grown without synthetic pesticides (grower's own standard, not certified)" }] : []),
+			],
+		},
+		offerExtra: {
+			priceSpecification: [unitSpec, ...optionSpecs].filter(Boolean),
+			eligibleQuantity: weighed ? { "@type": "QuantitativeValue", value: defaultGrams, unitCode: "GRM" } : undefined,
+			availableDeliveryMethod: "https://schema.org/DeliveryModeOwnFleet",
+			areaServed: "Jabodetabek",
+		},
+	}),
+	itemListNode(path, similar.map((candidate) => ({ name: candidate.name, path: `/p/${candidate.slug}/` })), `Similar to ${product.name}`),
+];
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={jsonLd} type="product" image={image?.src} imageAlt={product.photoAlt}>
+	<main id="main" class="pdp-main">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+		</div>
+		<div class="wrap pdp" data-pdp data-lines={JSON.stringify(seeds)} data-default={defaultSeed.id}>
+			<div class="pdp-media">
+				<div class="pdp-photo tile">
+					{
+						image ? (
+							<Picture src={image} alt={product.photoAlt ?? product.name} formats={["avif", "webp"]} widths={[400, 640, 900, 1200]} sizes="(min-width: 1024px) 600px, 92vw" loading="eager" fetchpriority="high" />
+						) : (
+							<ProductArt art={product.art} label={`Illustration of ${product.name}`} />
+						)
+					}
+					<div class="pdp-badges">
+						{was && <span class="badge badge-promo">{Math.round((1 - price / was) * 100)}% off this week</span>}
+						{product.organic && <span class="badge badge-organic">Organic</span>}
+						{product.seasonal && <span class="badge badge-season">In season</span>}
+					</div>
+				</div>
+				<ul class="fresh-strip">
+					<li><Icon name="sprout" size={20} /><span><strong>Freshness</strong>{FRESHNESS[product.category]}</span></li>
+					<li><Icon name="clock" size={20} /><span><strong>Keeps</strong>{product.keeps}</span></li>
+					<li><Icon name="shield" size={20} /><span><strong>Guarantee</strong>Refund within 24 hours if damaged</span></li>
+				</ul>
+			</div>
+
+			<div class="pdp-info">
+				<p class="pdp-origin"><Icon name="pin" size={16} />{product.originDetail}</p>
+				<h1>{product.name}</h1>
+				{product.local && product.local !== product.name && <p class="pdp-local" lang="id">{product.local}</p>}
+				<p class="pdp-blurb">{product.blurb}.</p>
+
+				<div class="price-box">
+					<p class="pdp-price">
+						<span class="price" data-price>{rupiah(price)}</span>
+						{was && <span class="price-was" data-was><span class="sr-only">was </span>{rupiah(was)}</span>}
+						<span class="pdp-size" data-size>for {size}</span>
+					</p>
+					<p class="unit pdp-unit">{unitPrice(product)}{weighed ? ", charged at the actual weight" : ""}</p>
+				</div>
+
+				<form class="buy" data-buy>
+					{
+						weighed && (
+							<fieldset class="weights">
+								<legend>Weight</legend>
+								<div class="weight-row">
+									{seeds.map((seed) => (
+										<label class="weight">
+											<input type="radio" name="weight" value={seed.id} checked={seed.id === defaultSeed.id} />
+											<span>
+												<strong>{seed.size}</strong>
+												<span>{rupiah(seed.price)}</span>
+											</span>
+										</label>
+									))}
+								</div>
+								<p class="notice notice-sun weigh-note">
+									<Icon name="scale" size={18} />
+									<span>
+										<strong>Weighed items are adjusted to the actual weight.</strong> We pick as close to your choice as we can; you pay for what is on the scale, within 10 percent, and any difference is refunded or charged when your order is packed.
+									</span>
+								</p>
+							</fieldset>
+						)
+					}
+					<fieldset class="subs-pref">
+						<legend>If it runs out while we pack</legend>
+						<div class="sub-row">
+							<label class="sub-opt">
+								<input type="radio" name="sub" value="similar" checked />
+								<span><Icon name="swap" size={18} /><strong>Allow similar</strong><span>Same or lower price</span></span>
+							</label>
+							<label class="sub-opt">
+								<input type="radio" name="sub" value="contact" />
+								<span><Icon name="chat" size={18} /><strong>Contact me</strong><span>WhatsApp before swapping</span></span>
+							</label>
+							<label class="sub-opt">
+								<input type="radio" name="sub" value="none" />
+								<span><Icon name="ban" size={18} /><strong>Do not substitute</strong><span>Leave it out, refund it</span></span>
+							</label>
+						</div>
+					</fieldset>
+					<div class="buy-row" data-buy-row>
+						<div class="stepper stepper-light" role="group" aria-label="Quantity">
+							<button type="button" data-qty="-1" aria-label="Decrease quantity"><Icon name="minus" size={18} /></button>
+							<output class="qty" data-qty-value aria-live="polite">1</output>
+							<button type="button" data-qty="1" aria-label="Increase quantity"><Icon name="plus" size={18} /></button>
+						</div>
+						<button type="submit" class="btn btn-lg buy-btn" data-add>
+							<Icon name="basket" size={20} /><span data-add-label>Add to cart · {rupiah(price)}</span>
+						</button>
+					</div>
+					<p class="in-cart" data-in-cart hidden></p>
+				</form>
+
+				<div class="facts">
+					<details open>
+						<summary>Storage tips<Icon name="chevronDown" size={18} /></summary>
+						<p>{product.storage}</p>
+					</details>
+					{
+						product.nutrition && (
+							<details open>
+								<summary>Nutrition per 100 g<Icon name="chevronDown" size={18} /></summary>
+								<table class="nutrition">
+									<caption class="sr-only">Typical values per 100 g of {product.name}</caption>
+									<tbody>
+										<tr><th scope="row">Energy</th><td>{product.nutrition.kcal} kcal</td></tr>
+										<tr><th scope="row">Protein</th><td>{product.nutrition.protein} g</td></tr>
+										<tr><th scope="row">Carbohydrate</th><td>{product.nutrition.carbs} g</td></tr>
+										<tr><th scope="row">Fat</th><td>{product.nutrition.fat} g</td></tr>
+										{product.nutrition.fibre !== undefined && <tr><th scope="row">Fibre</th><td>{product.nutrition.fibre} g</td></tr>}
+									</tbody>
+								</table>
+								<p class="unit">Typical values for the raw product. Natural produce varies.</p>
+							</details>
+						)
+					}
+					<details>
+						<summary>Product details<Icon name="chevronDown" size={18} /></summary>
+						<dl class="spec">
+							<dt>Brand or grower</dt><dd>{product.brand}</dd>
+							<dt>Origin</dt><dd>{product.originDetail}</dd>
+							<dt>Aisle</dt><dd><a href={href(`/c/${category.key}/`)}>{category.name}</a>, {product.sub}</dd>
+							<dt>Sold</dt><dd>{weighed ? `By weight, ${rupiah(product.price)} per kg` : product.pack?.label}</dd>
+							<dt>Product code</dt><dd>PTK-{product.slug.toUpperCase()}</dd>
+						</dl>
+					</details>
+					<details>
+						<summary>Delivery and substitutions<Icon name="chevronDown" size={18} /></summary>
+						<p>{POLICIES.substitution} Delivery is free over {rupiah(POLICIES.freeDeliveryFrom)}; see <a href={href("/delivery/")}>delivery areas and fees</a>.</p>
+					</details>
+				</div>
+
+				{
+					recipes.length > 0 && (
+						<div class="used-in">
+							<h2>Cook it in</h2>
+							<ul>
+								{recipes.map((recipe) => (
+									<li>
+										<a class="chip" href={href(`/recipes/${recipe.slug}/`)}>
+											<Icon name="flame" size={16} />
+											{recipe.name}
+										</a>
+									</li>
+								))}
+							</ul>
+						</div>
+					)
+				}
+			</div>
+		</div>
+
+		<div class="sticky-buy" data-sticky aria-hidden="true">
+			<div class="sticky-info">
+				<strong data-sticky-price>{rupiah(price)}</strong>
+				<span data-sticky-size>{size}</span>
+			</div>
+			<button type="button" class="btn sticky-btn" data-sticky-add tabindex="-1"><Icon name="basket" size={18} />Add to cart</button>
+		</div>
+
+		<section class="wrap similar" aria-labelledby="similar-title">
+			<div class="section-head">
+				<div>
+					<h2 id="similar-title">Similar products</h2>
+					<p>More from {category.name.toLowerCase()}, starting with {product.sub.toLowerCase()}.</p>
+				</div>
+				<a class="link-arrow" href={href(`/c/${category.key}/`)}>All {category.name.toLowerCase()}<Icon name="arrowRight" size={18} /></a>
+			</div>
+			<div class="similar-grid">
+				{similar.map((candidate) => <ProductCard product={candidate} />)}
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.pdp-main > .wrap:first-child {
+		padding-top: var(--s-3);
+	}
+	.pdp {
+		display: grid;
+		grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+		gap: clamp(24px, 4vw, 64px);
+		align-items: start;
+		margin-top: var(--s-3);
+	}
+	.pdp-media {
+		position: sticky;
+		top: 150px;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.pdp-photo {
+		aspect-ratio: 1;
+		border-radius: var(--r-xl);
+	}
+	.pdp-photo :global(.art) {
+		padding: 16%;
+	}
+	.pdp-badges {
+		position: absolute;
+		top: 16px;
+		left: 16px;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+	}
+	.pdp-badges .badge {
+		padding: 6px 12px;
+		font-size: var(--step--1);
+	}
+	.fresh-strip {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.fresh-strip li {
+		display: flex;
+		gap: 10px;
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--green-50);
+		font-size: var(--step--1);
+		line-height: 1.35;
+		color: var(--ink-2);
+	}
+	.fresh-strip :global(.icon) {
+		flex: none;
+		color: var(--green-600);
+	}
+	.fresh-strip strong {
+		display: block;
+		color: var(--ink);
+	}
+	.pdp-info {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--s-4);
+	}
+	.pdp-origin {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--green-700);
+		font-weight: 700;
+		font-size: var(--step--1);
+	}
+	.pdp-info h1 {
+		font-size: var(--step-3);
+		margin-top: calc(-1 * var(--s-2));
+	}
+	.pdp-local {
+		margin-top: calc(-1 * var(--s-3));
+		color: var(--ink-3);
+		font-size: var(--step-1);
+		font-style: italic;
+	}
+	.pdp-blurb {
+		max-width: 56ch;
+		color: var(--ink-2);
+	}
+	.price-box {
+		display: grid;
+		gap: 2px;
+		padding: var(--s-3) 0;
+		border-block: 1px solid var(--line);
+	}
+	.pdp-price {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 4px 10px;
+	}
+	.pdp-price .price {
+		font-size: var(--step-3);
+		line-height: 1;
+	}
+	.pdp-price .price-was {
+		font-size: var(--step-1);
+	}
+	.pdp-size {
+		color: var(--ink-2);
+		font-weight: 600;
+	}
+	.pdp-unit {
+		font-size: var(--step-0);
+	}
+	.buy {
+		display: grid;
+		gap: var(--s-4);
+	}
+	.buy fieldset {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.buy legend {
+		margin-bottom: var(--s-2);
+		padding: 0;
+		font-weight: 800;
+	}
+	.weight-row {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-2);
+	}
+	.weight,
+	.sub-opt {
+		position: relative;
+		cursor: pointer;
+	}
+	.weight input,
+	.sub-opt input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		pointer-events: none;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+	}
+	.weight > span {
+		display: grid;
+		justify-items: center;
+		gap: 2px;
+		padding: 12px 8px;
+		border: 1.5px solid var(--line);
+		border-radius: var(--r-md);
+		text-align: center;
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			background-color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+	.weight > span strong {
+		font-size: var(--step-1);
+	}
+	.weight > span span {
+		color: var(--ink-3);
+		font-size: var(--step--1);
+		font-variant-numeric: tabular-nums;
+	}
+	.weight:hover > span,
+	.sub-opt:hover > span {
+		border-color: var(--line-strong);
+	}
+	.weight:active > span,
+	.sub-opt:active > span {
+		transform: scale(0.98);
+	}
+	.weight input:checked + span,
+	.sub-opt input:checked + span {
+		border-color: var(--green-600);
+		background: var(--green-50);
+		box-shadow: inset 0 0 0 1px var(--green-600);
+	}
+	.weight input:focus-visible + span,
+	.sub-opt input:focus-visible + span {
+		outline: 3px solid var(--focus);
+		outline-offset: 2px;
+	}
+	.weigh-note {
+		margin: 0;
+	}
+	.sub-row {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-2);
+	}
+	.sub-opt > span {
+		display: grid;
+		gap: 2px;
+		height: 100%;
+		padding: 12px;
+		border: 1.5px solid var(--line);
+		border-radius: var(--r-md);
+		line-height: 1.3;
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			background-color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+	.sub-opt > span :global(.icon) {
+		margin-bottom: 4px;
+		color: var(--green-700);
+	}
+	.sub-opt > span span {
+		color: var(--ink-3);
+		font-size: 0.8125rem;
+	}
+	.sub-opt strong {
+		font-size: var(--step--1);
+	}
+	.buy-row {
+		display: flex;
+		gap: var(--s-3);
+	}
+	.buy-row .stepper {
+		height: 56px;
+	}
+	.buy-row .stepper button {
+		width: 52px;
+		height: 56px;
+	}
+	.buy-btn {
+		flex: 1;
+		min-width: 0;
+		white-space: normal;
+		text-align: center;
+	}
+	.buy-btn.is-added {
+		--btn-bg: var(--green-700);
+	}
+	.in-cart {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: calc(-1 * var(--s-2));
+		color: var(--green-700);
+		font-weight: 700;
+		font-size: var(--step--1);
+	}
+	.in-cart a {
+		color: inherit;
+	}
+	.facts {
+		border-top: 1px solid var(--line);
+	}
+	.facts details {
+		border-bottom: 1px solid var(--line);
+	}
+	.facts summary {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 56px;
+		font-weight: 800;
+		cursor: pointer;
+		list-style: none;
+	}
+	.facts summary::-webkit-details-marker {
+		display: none;
+	}
+	.facts summary :global(.icon) {
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+	.facts details[open] summary :global(.icon) {
+		transform: rotate(180deg);
+	}
+	.facts details > :not(summary) {
+		margin-bottom: var(--s-4);
+		color: var(--ink-2);
+	}
+	.facts a {
+		color: var(--green-700);
+		font-weight: 700;
+	}
+	.nutrition {
+		width: 100%;
+		max-width: 420px;
+		border-collapse: collapse;
+		font-variant-numeric: tabular-nums;
+	}
+	.nutrition th,
+	.nutrition td {
+		padding: 8px 0;
+		border-bottom: 1px solid var(--line);
+		text-align: left;
+		font-weight: 500;
+	}
+	.nutrition td {
+		text-align: right;
+		font-weight: 700;
+		color: var(--ink);
+	}
+	.spec {
+		display: grid;
+		grid-template-columns: max-content 1fr;
+		gap: 8px 24px;
+		margin: 0;
+	}
+	.spec dt {
+		color: var(--ink-3);
+	}
+	.spec dd {
+		margin: 0;
+		color: var(--ink);
+		font-weight: 600;
+	}
+	.used-in h2 {
+		margin-bottom: var(--s-2);
+		font-size: var(--step-1);
+	}
+	.used-in ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.used-in .chip {
+		min-height: 44px;
+	}
+	.similar {
+		margin-top: var(--section);
+	}
+	.similar-grid {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: var(--s-4);
+	}
+	.sticky-buy {
+		display: none;
+	}
+
+	@media (max-width: 1180px) {
+		.similar-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.similar-grid > :global(:nth-child(n + 4)) {
+			display: none;
+		}
+		.sub-row {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.sub-opt > span {
+			grid-template-columns: auto auto 1fr;
+			align-items: center;
+			column-gap: 10px;
+		}
+		.sub-opt > span :global(.icon) {
+			margin: 0;
+		}
+		.sub-opt > span span {
+			justify-self: end;
+			text-align: right;
+		}
+	}
+
+	@media (max-width: 900px) {
+		.pdp {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.pdp-media {
+			position: static;
+		}
+		.pdp-photo {
+			aspect-ratio: 4 / 3;
+		}
+		.sticky-buy {
+			position: fixed;
+			z-index: 55;
+			left: 0;
+			right: 0;
+			bottom: var(--tabbar-h);
+			display: flex;
+			align-items: center;
+			gap: var(--s-3);
+			padding: 10px var(--gutter);
+			background: #fff;
+			border-top: 1px solid var(--line);
+			box-shadow: 0 -10px 24px -18px rgb(19 32 26 / 0.45);
+			transform: translateY(120%);
+			transition: transform var(--dur-3) var(--ease-out);
+		}
+		.sticky-buy.is-visible {
+			transform: none;
+		}
+		.sticky-info {
+			display: grid;
+			line-height: 1.2;
+		}
+		.sticky-info strong {
+			font-size: var(--step-1);
+			font-variant-numeric: tabular-nums;
+		}
+		.sticky-info span {
+			color: var(--ink-3);
+			font-size: var(--step--1);
+		}
+		.sticky-btn {
+			flex: 1;
+			max-width: 360px;
+			margin-left: auto;
+		}
+	}
+
+	@media (max-width: 760px) {
+		.pdp-photo {
+			aspect-ratio: 1;
+		}
+		.fresh-strip {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.pdp-price .price {
+			font-size: var(--step-3);
+		}
+		.buy-btn {
+			padding-inline: 16px;
+			font-size: var(--step-0);
+		}
+		.sub-opt > span {
+			grid-template-columns: auto 1fr;
+		}
+		.sub-opt > span span {
+			grid-column: 2;
+			justify-self: start;
+			text-align: left;
+		}
+		.similar-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-3);
+		}
+		.similar-grid > :global(:nth-child(n + 4)) {
+			display: flex;
+		}
+		.similar-grid > :global(:nth-child(n + 5)) {
+			display: none;
+		}
+	}
+</style>
+
+<script>
+	import { href } from "@showcase/seo";
+	import { rupiah } from "../../lib/pricing";
+	import { addLine, lineQty, MAX_QTY, readCart, type SubPref } from "../../scripts/store";
+	import type { LineSeed } from "../../lib/photos";
+	import { addedToast, bumpCart } from "../../scripts/ui";
+
+	const root = document.querySelector<HTMLElement>("[data-pdp]")!;
+	const seeds = JSON.parse(root.dataset.lines ?? "[]") as LineSeed[];
+	const form = root.querySelector<HTMLFormElement>("[data-buy]")!;
+	const qtyOut = form.querySelector<HTMLOutputElement>("[data-qty-value]")!;
+	const addLabel = form.querySelector<HTMLElement>("[data-add-label]")!;
+	const addButton = form.querySelector<HTMLButtonElement>("[data-add]")!;
+	const inCart = form.querySelector<HTMLElement>("[data-in-cart]")!;
+	const priceNode = root.querySelector<HTMLElement>("[data-price]")!;
+	const wasNode = root.querySelector<HTMLElement>("[data-was]");
+	const sizeNode = root.querySelector<HTMLElement>("[data-size]")!;
+	const sticky = document.querySelector<HTMLElement>("[data-sticky]")!;
+	const stickyPrice = sticky.querySelector<HTMLElement>("[data-sticky-price]")!;
+	const stickySize = sticky.querySelector<HTMLElement>("[data-sticky-size]")!;
+	const wasRatio = wasNode ? Number(wasNode.textContent!.replace(/\D/g, "")) / Number(priceNode.textContent!.replace(/\D/g, "")) : 0;
+	let qty = 1;
+
+	const current = () => {
+		const id = (new FormData(form).get("weight") as string | null) ?? root.dataset.default;
+		return seeds.find((seed) => seed.id === id) ?? seeds[0]!;
+	};
+
+	function render() {
+		const seed = current();
+		priceNode.textContent = rupiah(seed.price);
+		if (wasNode) wasNode.innerHTML = `<span class="sr-only">was </span>${rupiah(Math.round((seed.price * wasRatio) / 100) * 100)}`;
+		sizeNode.textContent = `for ${seed.size}`;
+		qtyOut.textContent = String(qty);
+		addLabel.textContent = `Add to cart · ${rupiah(seed.price * qty)}`;
+		stickyPrice.textContent = rupiah(seed.price * qty);
+		stickySize.textContent = qty > 1 ? `${qty} × ${seed.size}` : seed.size;
+		const lines = readCart().filter((line) => line.slug === seed.slug);
+		if (lines.length) {
+			inCart.hidden = false;
+			inCart.innerHTML = `In your cart: ${lines.map((line) => `${line.qty} × ${line.size}`).join(", ")}. <a href="${href("/cart/")}">View cart</a>`;
+		} else inCart.hidden = true;
+	}
+
+	form.addEventListener("click", (event) => {
+		const button = (event.target as Element).closest<HTMLButtonElement>("[data-qty]");
+		if (!button) return;
+		qty = Math.max(1, Math.min(MAX_QTY - lineQty(current().id), qty + Number(button.dataset.qty)));
+		if (qty < 1) qty = 1;
+		render();
+	});
+	form.addEventListener("change", render);
+
+	function add() {
+		const seed = current();
+		const sub = new FormData(form).get("sub") as SubPref;
+		addLine({ ...seed, qty, sub });
+		bumpCart();
+		addedToast(seed.name, qty > 1 ? `${qty} × ${seed.size}` : seed.size);
+		addButton.classList.add("is-added");
+		addLabel.textContent = "Added";
+		setTimeout(() => {
+			addButton.classList.remove("is-added");
+			qty = 1;
+			render();
+		}, 1200);
+	}
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		add();
+	});
+	sticky.querySelector("[data-sticky-add]")!.addEventListener("click", add);
+
+	/* Sticky add bar once the main button has scrolled above the viewport on touch layouts. */
+	const buyRow = form.querySelector<HTMLElement>("[data-buy-row]")!;
+	const stickyButton = sticky.querySelector<HTMLButtonElement>("[data-sticky-add]")!;
+	let queued = false;
+	function syncSticky() {
+		queued = false;
+		const show = buyRow.getBoundingClientRect().bottom < 0;
+		if (show === sticky.classList.contains("is-visible")) return;
+		sticky.classList.toggle("is-visible", show);
+		sticky.setAttribute("aria-hidden", String(!show));
+		stickyButton.tabIndex = show ? 0 : -1;
+		document.documentElement.style.setProperty("--toast-offset", show && matchMedia("(max-width: 900px)").matches ? "68px" : "0px");
+	}
+	addEventListener(
+		"scroll",
+		() => {
+			if (!queued) {
+				queued = true;
+				requestAnimationFrame(syncSticky);
+			}
+		},
+		{ passive: true },
+	);
+	syncSticky();
+
+	document.addEventListener("cart:change", render);
+	render();
+</script>

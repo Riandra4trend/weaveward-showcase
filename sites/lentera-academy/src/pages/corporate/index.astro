@@ -1,0 +1,1639 @@
+---
+import { absoluteUrl, breadcrumbNode, DEMO_NOTICE, href, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Character from "../../components/Character.astro";
+import Icon from "../../components/Icon.astro";
+import Lantern from "../../components/Lantern.astro";
+import Photo from "../../components/Photo.astro";
+import { CORPORATE } from "../../data/content";
+import { requireCourse } from "../../data/courses";
+import { SITE } from "../../data/site";
+import { TRACKS } from "../../data/tracks";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { type IconName, TRACK_ICON } from "../../lib/icons";
+import { rupiah } from "../../lib/pricing";
+import { photoUrl } from "../../lib/schema";
+
+const path = "/corporate/";
+const title = "Corporate training for teams";
+const description =
+	"Train your team with private cohorts from Rp 4.500.000 per learner, reserved seats at 10% off or one-day workshops. Invoices with NPWP and 30-day terms.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "For teams", path },
+];
+
+const PRIVATE_PRICE = 4_500_000;
+const PRIVATE_MIN = 10;
+const SEATS_DISCOUNT = 10;
+const SEATS_MIN = 3;
+const WORKSHOP_PRICE = 18_000_000;
+const WORKSHOP_MAX = 30;
+const PAYMENT_DAYS = 30;
+
+const example = requireCourse("data-analytics-fundamentals");
+const exampleSeat = Math.round((example.price * (100 - SEATS_DISCOUNT)) / 100);
+
+const FORMAT_ICON: Record<string, IconName> = { private: "building", seats: "users", workshop: "target" };
+const FORMAT_TONE: Record<string, string> = { private: "sun", seats: "mint", workshop: "coral" };
+
+const pricing = [
+	{
+		id: "private",
+		title: "Private cohort",
+		price: `From ${rupiah(PRIVATE_PRICE)}`,
+		unit: "per learner",
+		rule: `Minimum ${PRIVATE_MIN} learners`,
+		points: ["Full live course for your team only", "Online, or at your office in Jakarta or Yogyakarta", "Schedule set around your calendar"],
+	},
+	{
+		id: "seats",
+		title: "Reserved seats",
+		price: `${SEATS_DISCOUNT}% off`,
+		unit: "the public cohort price, per learner",
+		rule: `From ${SEATS_MIN} learners`,
+		points: [
+			`For example ${example.title}: ${rupiah(exampleSeat)} instead of ${rupiah(example.price)}`,
+			"Seats in any open weekday or weekend cohort",
+			"Monthly progress report for managers",
+		],
+	},
+	{
+		id: "workshop",
+		title: "One-day workshop",
+		price: `From ${rupiah(WORKSHOP_PRICE)}`,
+		unit: "per workshop",
+		rule: `Up to ${WORKSHOP_MAX} people`,
+		points: ["One full day on a single topic", "Built around your own data or product", "Online or on site"],
+	},
+];
+
+const MONTHS = [
+	{ value: "2027-01", label: "January 2027" },
+	{ value: "2027-02", label: "February 2027" },
+	{ value: "2027-03", label: "March 2027" },
+	{ value: "2027-04", label: "April 2027" },
+	{ value: "2027-05", label: "May 2027" },
+	{ value: "2027-06", label: "June 2027" },
+];
+
+const image = await photoUrl("team-laptop");
+
+const jsonLd = [
+	webPageNode({ path, name: title, description, image, mainEntity: nodeId(path, "service"), hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	{
+		"@type": "Service",
+		"@id": nodeId(path, "service"),
+		name: "Corporate training",
+		serviceType: "Corporate training in data, design, marketing, web development and product management",
+		description:
+			"Private cohorts, reserved seats in public cohorts and one-day workshops for company teams, with monthly progress reports and invoices on 30-day payment terms.",
+		url: absoluteUrl(path),
+		image: absoluteUrl(image),
+		provider: { "@id": nodeId("/", "organization") },
+		areaServed: { "@type": "Country", name: "Indonesia" },
+		audience: { "@type": "BusinessAudience", name: "Companies training teams of 3 or more people" },
+		availableChannel: {
+			"@type": "ServiceChannel",
+			serviceUrl: absoluteUrl(path),
+			serviceEmail: SITE.corporateEmail,
+			servicePhone: SITE.telephone,
+		},
+		offers: [
+			{
+				"@type": "Offer",
+				name: "Private cohort",
+				description: `A live course for one company's team, from ${rupiah(PRIVATE_PRICE)} per learner with a minimum of ${PRIVATE_MIN} learners.`,
+				priceCurrency: "IDR",
+				priceSpecification: {
+					"@type": "UnitPriceSpecification",
+					minPrice: String(PRIVATE_PRICE),
+					priceCurrency: "IDR",
+					unitText: "per learner",
+					eligibleQuantity: { "@type": "QuantitativeValue", minValue: PRIVATE_MIN, unitText: "learners" },
+				},
+				seller: { "@id": nodeId("/", "organization") },
+			},
+			{
+				"@type": "Offer",
+				name: "Reserved seats",
+				description: `Seats in public cohorts at the public cohort price minus ${SEATS_DISCOUNT}% per learner, from ${SEATS_MIN} learners.`,
+				priceCurrency: "IDR",
+				priceSpecification: {
+					"@type": "UnitPriceSpecification",
+					description: `Public cohort price minus ${SEATS_DISCOUNT}% per learner, for example ${rupiah(exampleSeat)} for ${example.title}`,
+					price: String(exampleSeat),
+					priceCurrency: "IDR",
+					unitText: "per learner",
+					eligibleQuantity: { "@type": "QuantitativeValue", minValue: SEATS_MIN, unitText: "learners" },
+				},
+				seller: { "@id": nodeId("/", "organization") },
+			},
+			{
+				"@type": "Offer",
+				name: "One-day workshop",
+				description: `A one-day workshop on one topic for up to ${WORKSHOP_MAX} people, from ${rupiah(WORKSHOP_PRICE)}.`,
+				priceCurrency: "IDR",
+				priceSpecification: {
+					"@type": "PriceSpecification",
+					minPrice: String(WORKSHOP_PRICE),
+					priceCurrency: "IDR",
+					eligibleQuantity: { "@type": "QuantitativeValue", maxValue: WORKSHOP_MAX, unitText: "people" },
+				},
+				seller: { "@id": nodeId("/", "organization") },
+			},
+		],
+	},
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={image} imageAlt="A team working together around a laptop">
+	<main id="main">
+		<section class="corp-hero">
+			<svg class="corp-hero__rays" viewBox="0 0 800 600" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+				<path d="M700 0 300 600h200L700 0Z" fill="#FACC15" opacity="0.12"></path>
+				<path d="M700 0 620 600h160L700 0Z" fill="#FACC15" opacity="0.16"></path>
+				<circle cx="80" cy="520" r="9" fill="#F97362"></circle>
+			</svg>
+			<div class="container corp-hero__grid">
+				<div class="corp-hero__copy">
+					<Breadcrumbs crumbs={crumbs} />
+					<p class="eyebrow">For teams</p>
+					<h1>Train your team with mentors who do the work</h1>
+					<p class="lead">
+						Private cohorts, reserved seats in our public cohorts or a one-day workshop in data, design, marketing, web development or product. You get one
+						fixed price agreed up front, a monthly progress report for managers and one invoice.
+					</p>
+					<ul role="list" class="corp-hero__facts">
+						<li>
+							<Icon name="wallet" size={20} />
+							<span><strong>From {rupiah(PRIVATE_PRICE)}</strong> per learner for a private cohort</span>
+						</li>
+						<li>
+							<Icon name="users" size={20} />
+							<span><strong>From {SEATS_MIN} learners</strong> with reserved seats at {SEATS_DISCOUNT}% off</span>
+						</li>
+						<li>
+							<Icon name="briefcase" size={20} />
+							<span><strong>Invoices with NPWP details</strong> on {PAYMENT_DAYS}-day payment terms</span>
+						</li>
+					</ul>
+					<div class="corp-hero__actions">
+						<a class="btn btn--sun btn--lg" href="#enquiry">Send an enquiry <Icon name="arrow-right" size={18} class="icon--arrow" /></a>
+						<a class="btn btn--ghost btn--lg" href="#pricing">See pricing</a>
+					</div>
+				</div>
+				<div class="corp-hero__media">
+					<Photo
+						src="team-laptop"
+						alt="A team gathered around a laptop, discussing work together"
+						ratio="4/5"
+						sizes="(min-width: 64rem) 34rem, (min-width: 48rem) 60vw, 92vw"
+						widths={[480, 720, 1080]}
+						eager
+					/>
+					<div class="corp-hero__badge card">
+						<Lantern class="corp-hero__lantern" />
+						<p><strong>Progress reports</strong><span class="muted">for team leads, every month</span></p>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section" aria-labelledby="formats-title">
+			<div class="container">
+				<div class="section-head">
+					<p class="eyebrow">Three ways to train</p>
+					<h2 id="formats-title">Pick the format that fits your team</h2>
+					<p class="muted">Every format is taught live by Lentera mentors, with graded projects set in your industry where it helps.</p>
+				</div>
+				<ul role="list" class="formats">
+					{
+						CORPORATE.formats.map((format) => (
+							<li class:list={["format card card--hover", `format--${FORMAT_TONE[format.id]}`]} data-reveal>
+								<span class="format__icon">
+									<Icon name={FORMAT_ICON[format.id] ?? "users"} size={26} />
+								</span>
+								<h3>{format.title}</h3>
+								<p class="muted">{format.text}</p>
+								<span class="badge badge--indigo format__detail">{format.detail}</span>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section section--tint" aria-labelledby="topics-title">
+			<div class="container">
+				<div class="section-head section-head--split">
+					<div>
+						<p class="eyebrow">Topics</p>
+						<h2 id="topics-title">Five tracks, shaped around your goals</h2>
+					</div>
+					<p class="muted">Choose one track or mix lessons across them. Mentors adapt examples and projects to your own data, product or market.</p>
+				</div>
+				<ul role="list" class="topics">
+					{
+						TRACKS.map((track) => (
+							<li class="topic card card--hover" style={`--tint: ${track.tint}; --tint-ink: ${track.ink}`}>
+								<span class="topic__icon">
+									<Icon name={TRACK_ICON[track.id]} size={24} />
+								</span>
+								<h3>{track.label}</h3>
+								<p class="topic__role">{track.role}</p>
+								<p class="muted">{track.blurb}</p>
+								<a class="link-arrow topic__link" href={`${href("/courses/")}?track=${track.id}`}>
+									{track.label} courses <Icon name="arrow-right" size={18} />
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section" aria-labelledby="process-title">
+			<div class="container">
+				<div class="section-head">
+					<p class="eyebrow">How it works</p>
+					<h2 id="process-title">From first call to final review in four steps</h2>
+				</div>
+				<ol role="list" class="steps">
+					{
+						CORPORATE.steps.map((step, index) => (
+							<li class="step" data-reveal>
+								<span class="step__num" aria-hidden="true">
+									{index + 1}
+								</span>
+								<p class="step__label">Step {index + 1}</p>
+								<p class="step__text">{step}</p>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="section section--tint" id="pricing" aria-labelledby="pricing-title">
+			<div class="container">
+				<div class="section-head section-head--split">
+					<div>
+						<p class="eyebrow">Indicative pricing</p>
+						<h2 id="pricing-title">Prices stated plainly, fixed before you start</h2>
+					</div>
+					<p class="muted">
+						Your proposal confirms one fixed price for the format, schedule and mentors you choose. Every option is invoiced to your company with your NPWP details on
+						{PAYMENT_DAYS}-day payment terms.
+					</p>
+				</div>
+				<ul role="list" class="prices">
+					{
+						pricing.map((plan) => (
+							<li class:list={["price card", { "price--featured": plan.id === "private" }]}>
+								<div class="price__head">
+									<span class="price__icon">
+										<Icon name={FORMAT_ICON[plan.id] ?? "users"} size={22} />
+									</span>
+									<h3>{plan.title}</h3>
+									{plan.id === "private" && <span class="badge badge--sun">Most chosen</span>}
+								</div>
+								<p class="price__amount">
+									<strong>{plan.price}</strong>
+									<span>{plan.unit}</span>
+								</p>
+								<p class="price__rule">
+									<Icon name="users" size={18} /> {plan.rule}
+								</p>
+								<ul role="list" class="price__points">
+									{plan.points.map((point) => (
+										<li>
+											<Icon name="check" size={18} />
+											<span>{point}</span>
+										</li>
+									))}
+								</ul>
+							</li>
+						))
+					}
+				</ul>
+				<p class="prices__note">
+					<Icon name="info" size={18} />
+					<span>These figures are fictional, like every price on this demo site. They show how a real academy would publish indicative team pricing.</span>
+				</p>
+			</div>
+		</section>
+
+		<section class="section" id="enquiry" aria-labelledby="enquiry-title">
+			<div class="container enquiry">
+				<div class="enquiry__intro">
+					<p class="eyebrow">Enquiry</p>
+					<h2 id="enquiry-title">Tell us about your team</h2>
+					<p class="muted">
+						Share a few details and the next step is a 30-minute call to understand your goals. Fields marked required must be filled in; the message is optional.
+					</p>
+					<div class="enquiry__art" aria-hidden="true">
+						<Character variant="idea" class="enquiry__character" />
+					</div>
+					<ul role="list" class="enquiry__lines">
+						<li>
+							<span class="enquiry__icon"><Icon name="mail" size={20} /></span>
+							<span>
+								<span class="enquiry__label">Team training email</span>
+								<a href={`mailto:${SITE.corporateEmail}`}>{SITE.corporateEmail}</a>
+							</span>
+						</li>
+						<li>
+							<span class="enquiry__icon"><Icon name="phone" size={20} /></span>
+							<span>
+								<span class="enquiry__label">Phone</span>
+								<a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a>
+							</span>
+						</li>
+					</ul>
+				</div>
+
+				<div class="enquiry__panel card">
+					<form class="enquiry-form" novalidate data-enquiry-form>
+						<div class="error-summary" role="alert" tabindex="-1" aria-labelledby="error-summary-title" data-error-summary hidden>
+							<p class="error-summary__title" id="error-summary-title">
+								<Icon name="alert" size={20} />
+								<span data-error-summary-title>Please check the form</span>
+							</p>
+							<ul role="list" class="error-summary__list" data-error-summary-list></ul>
+						</div>
+
+						<div class="form-grid">
+							<div class="field" data-field="company">
+								<label for="ce-company">Company name <span class="req">(required)</span></label>
+								<input class="input" id="ce-company" name="company" type="text" autocomplete="organization" required aria-describedby="ce-company-error" />
+								<p class="error-text" id="ce-company-error" data-error></p>
+							</div>
+
+							<div class="field" data-field="name">
+								<label for="ce-name">Your name <span class="req">(required)</span></label>
+								<input class="input" id="ce-name" name="name" type="text" autocomplete="name" required aria-describedby="ce-name-error" />
+								<p class="error-text" id="ce-name-error" data-error></p>
+							</div>
+
+							<div class="field" data-field="email">
+								<label for="ce-email">Work email <span class="req">(required)</span></label>
+								<input
+									class="input"
+									id="ce-email"
+									name="email"
+									type="email"
+									inputmode="email"
+									autocomplete="email"
+									required
+									aria-describedby="ce-email-hint ce-email-error"
+								/>
+								<p class="hint" id="ce-email-hint">Your company address, for example nama@perusahaan.co.id</p>
+								<p class="error-text" id="ce-email-error" data-error></p>
+							</div>
+
+							<div class="field" data-field="phone">
+								<label for="ce-phone">Phone or WhatsApp <span class="req">(required)</span></label>
+								<div class="phone">
+									<span class="phone__prefix" aria-hidden="true">+62</span>
+									<input
+										class="input phone__input"
+										id="ce-phone"
+										name="phone"
+										type="tel"
+										inputmode="tel"
+										autocomplete="tel-national"
+										required
+										aria-describedby="ce-phone-hint ce-phone-error"
+									/>
+								</div>
+								<p class="hint" id="ce-phone-hint">Indonesian number, for example 812 3456 7890</p>
+								<p class="error-text" id="ce-phone-error" data-error></p>
+							</div>
+
+							<div class="field" data-field="size">
+								<label for="ce-size">Team size <span class="req">(required)</span></label>
+								<select class="select" id="ce-size" name="size" required aria-describedby="ce-size-error">
+									<option value="">Choose a team size</option>
+									{CORPORATE.teamSizes.map((size) => <option value={size}>{size}</option>)}
+								</select>
+								<p class="error-text" id="ce-size-error" data-error></p>
+							</div>
+
+							<div class="field" data-field="month">
+								<label for="ce-month">Preferred start <span class="req">(required)</span></label>
+								<select class="select" id="ce-month" name="month" required aria-describedby="ce-month-error">
+									<option value="">Choose a month</option>
+									{MONTHS.map((month) => <option value={month.value}>{month.label}</option>)}
+									<option value="undecided">Not decided yet</option>
+								</select>
+								<p class="error-text" id="ce-month-error" data-error></p>
+							</div>
+
+							<fieldset class="field field--full" data-field="topics" aria-describedby="ce-topics-hint ce-topics-error">
+								<legend>Topics <span class="req">(choose at least one)</span></legend>
+								<p class="hint" id="ce-topics-hint">Pick every topic your team is interested in</p>
+								<div class="topic-choices">
+									{
+										CORPORATE.topics.map((topic, index) => (
+											<label class="chip topic-choice">
+												<input type="checkbox" name="topics" value={topic} />
+												<Icon name={TRACK_ICON[TRACKS[index].id]} size={18} />
+												<span>{topic}</span>
+												<Icon name="check" size={16} class="topic-choice__tick" />
+											</label>
+										))
+									}
+								</div>
+								<p class="error-text" id="ce-topics-error" data-error></p>
+							</fieldset>
+
+							<fieldset class="field field--full" data-field="format" aria-describedby="ce-format-error">
+								<legend>Preferred format <span class="req">(required)</span></legend>
+								<div class="format-choices">
+									{
+										CORPORATE.formats.map((format) => (
+											<label class="option">
+												<input type="radio" name="format" value={format.title} />
+												<span class="option__text">
+													<strong>{format.title}</strong>
+													<span class="muted">{format.detail}</span>
+												</span>
+											</label>
+										))
+									}
+									<label class="option">
+										<input type="radio" name="format" value="Not sure yet" />
+										<span class="option__text">
+											<strong>Not sure yet</strong>
+											<span class="muted">We will suggest one</span>
+										</span>
+									</label>
+								</div>
+								<p class="error-text" id="ce-format-error" data-error></p>
+							</fieldset>
+
+							<div class="field field--full" data-field="message">
+								<label for="ce-message">Message <span class="opt">(optional)</span></label>
+								<textarea
+									class="textarea"
+									id="ce-message"
+									name="message"
+									rows="4"
+									maxlength="1000"
+									aria-describedby="ce-message-hint ce-message-error"
+									placeholder="What should your team be able to do after the training?"></textarea>
+								<p class="hint" id="ce-message-hint"><span data-message-count>0</span> of 1000 characters</p>
+								<p class="error-text" id="ce-message-error" data-error></p>
+							</div>
+						</div>
+
+						<div class="enquiry-form__foot">
+							<button class="btn btn--sun btn--lg enquiry-form__submit" type="submit" data-submit>
+								<span class="spinner" aria-hidden="true"></span>
+								<span data-submit-label>Send enquiry</span>
+								<Icon name="arrow-right" size={18} class="icon--arrow" />
+							</button>
+							<p class="enquiry-form__note muted">
+								<Icon name="lock" size={16} /> Demo form: nothing you type leaves your browser.
+							</p>
+						</div>
+					</form>
+
+					<div class="success" tabindex="-1" aria-labelledby="success-title" data-success hidden>
+						<div class="success__art" aria-hidden="true">
+							<Character variant="flag" class="success__character" />
+						</div>
+						<p class="badge badge--mint success__badge"><Icon name="check-circle" size={16} /> Enquiry checked</p>
+						<h3 class="success__title" id="success-title">Your enquiry is ready, but nothing was sent</h3>
+						<p class="success__ref">
+							Reference <strong data-success-ref>CT-0000</strong>
+						</p>
+						<dl class="success__summary">
+							<div><dt>Company</dt><dd data-success-company></dd></div>
+							<div><dt>Team size</dt><dd data-success-size></dd></div>
+							<div><dt>Topics</dt><dd data-success-topics></dd></div>
+							<div><dt>Format</dt><dd data-success-format></dd></div>
+							<div><dt>Start</dt><dd data-success-month></dd></div>
+						</dl>
+						<p class="success__notice">
+							<Icon name="info" size={18} />
+							<span>{DEMO_NOTICE} This enquiry was not sent or stored anywhere, and no one will contact you.</span>
+						</p>
+						<button class="btn btn--ghost" type="button" data-reset>
+							<Icon name="refresh" size={18} /> Send another enquiry
+						</button>
+					</div>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import { toast } from "../../lib/ui";
+
+	const form = document.querySelector<HTMLFormElement>("[data-enquiry-form]");
+	const success = document.querySelector<HTMLElement>("[data-success]");
+
+	if (form && success) {
+		const summary = form.querySelector<HTMLElement>("[data-error-summary]")!;
+		const summaryTitle = form.querySelector<HTMLElement>("[data-error-summary-title]")!;
+		const summaryList = form.querySelector<HTMLElement>("[data-error-summary-list]")!;
+		const submit = form.querySelector<HTMLButtonElement>("[data-submit]")!;
+		const submitLabel = form.querySelector<HTMLElement>("[data-submit-label]")!;
+		const message = form.querySelector<HTMLTextAreaElement>("#ce-message")!;
+		const messageCount = form.querySelector<HTMLElement>("[data-message-count]")!;
+		let attempted = false;
+
+		const text = (name: string) => ((form.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement | null)?.value ?? "").trim();
+		const checked = (name: string) => Array.from(form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]:checked`)).map((input) => input.value);
+		const phoneDigits = () => text("phone").replace(/\D/g, "").replace(/^(62|0)/, "");
+		const selectedLabel = (name: string) => {
+			const select = form.elements.namedItem(name) as HTMLSelectElement;
+			return select.selectedOptions[0]?.textContent?.trim() ?? "";
+		};
+
+		/* Field order matches the form, so the summary reads top to bottom. */
+		const rules: { name: string; label: string; target: string; check: () => string }[] = [
+			{ name: "company", label: "Company name", target: "ce-company", check: () => (text("company").length >= 2 ? "" : "Enter your company name.") },
+			{ name: "name", label: "Your name", target: "ce-name", check: () => (text("name").length >= 2 ? "" : "Enter your full name.") },
+			{
+				name: "email",
+				label: "Work email",
+				target: "ce-email",
+				check: () => {
+					const value = text("email");
+					if (!value) return "Enter your work email address.";
+					return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) ? "" : "Enter an email address like nama@perusahaan.co.id.";
+				},
+			},
+			{
+				name: "phone",
+				label: "Phone or WhatsApp",
+				target: "ce-phone",
+				check: () => {
+					if (!text("phone")) return "Enter a phone or WhatsApp number.";
+					const digits = phoneDigits();
+					return digits.length >= 8 && digits.length <= 13 ? "" : "Enter an Indonesian number of 8 to 13 digits after +62.";
+				},
+			},
+			{ name: "size", label: "Team size", target: "ce-size", check: () => (text("size") ? "" : "Choose how many people you plan to train.") },
+			{ name: "month", label: "Preferred start", target: "ce-month", check: () => (text("month") ? "" : "Choose a start month, or Not decided yet.") },
+			{
+				name: "topics",
+				label: "Topics",
+				target: "ce-topics-first",
+				check: () => (checked("topics").length ? "" : "Choose at least one topic."),
+			},
+			{ name: "format", label: "Preferred format", target: "ce-format-first", check: () => (checked("format").length ? "" : "Choose a format, or Not sure yet.") },
+		];
+
+		/* Give the first checkbox and radio ids so the summary links can move focus to them. */
+		form.querySelector<HTMLInputElement>('input[name="topics"]')!.id = "ce-topics-first";
+		form.querySelector<HTMLInputElement>('input[name="format"]')!.id = "ce-format-first";
+
+		const setError = (name: string, error: string) => {
+			const field = form.querySelector<HTMLElement>(`[data-field="${name}"]`);
+			if (!field) return;
+			field.classList.toggle("is-invalid", Boolean(error));
+			const slot = field.querySelector<HTMLElement>("[data-error]");
+			if (slot) slot.textContent = error;
+			field.querySelectorAll<HTMLElement>("input, select, textarea").forEach((control) => {
+				if (error) control.setAttribute("aria-invalid", "true");
+				else control.removeAttribute("aria-invalid");
+			});
+		};
+
+		const validate = () => {
+			const errors = rules.map((rule) => ({ ...rule, error: rule.check() }));
+			errors.forEach((entry) => setError(entry.name, entry.error));
+			return errors.filter((entry) => entry.error);
+		};
+
+		const renderSummary = (errors: ReturnType<typeof validate>) => {
+			summaryList.replaceChildren(
+				...errors.map((entry) => {
+					const item = document.createElement("li");
+					const link = document.createElement("a");
+					link.href = `#${entry.target}`;
+					link.textContent = `${entry.label}: ${entry.error}`;
+					link.addEventListener("click", (event) => {
+						event.preventDefault();
+						const target = document.getElementById(entry.target);
+						target?.scrollIntoView({ block: "center" });
+						target?.focus({ preventScroll: true });
+					});
+					item.append(link);
+					return item;
+				}),
+			);
+			summaryTitle.textContent = errors.length === 1 ? "There is 1 problem with your enquiry" : `There are ${errors.length} problems with your enquiry`;
+			summary.hidden = errors.length === 0;
+		};
+
+		/* After the first attempt, errors update as people fix them. */
+		const revalidate = (event: Event) => {
+			if (!attempted) {
+				const target = event.target as HTMLElement;
+				const name = target.getAttribute("name");
+				const rule = rules.find((candidate) => candidate.name === name);
+				if (event.type === "focusout" && rule && text(rule.name)) setError(rule.name, rule.check());
+				return;
+			}
+			const errors = validate();
+			renderSummary(errors);
+		};
+		form.addEventListener("input", revalidate);
+		form.addEventListener("change", revalidate);
+		form.addEventListener("focusout", revalidate);
+
+		message.addEventListener("input", () => {
+			messageCount.textContent = String(message.value.length);
+		});
+
+		const reference = () => {
+			const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+			const bytes = crypto.getRandomValues(new Uint8Array(4));
+			return `CT-${Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("")}`;
+		};
+
+		const fill = (key: string, value: string) => {
+			const node = success.querySelector<HTMLElement>(`[data-success-${key}]`);
+			if (node) node.textContent = value;
+		};
+
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			attempted = true;
+			const errors = validate();
+			renderSummary(errors);
+			if (errors.length) {
+				summary.focus();
+				return;
+			}
+			submit.disabled = true;
+			submit.classList.add("is-loading");
+			submit.setAttribute("aria-busy", "true");
+			submitLabel.textContent = "Checking your enquiry";
+			window.setTimeout(() => {
+				fill("ref", reference());
+				fill("company", text("company"));
+				fill("size", text("size"));
+				fill("topics", checked("topics").join(", "));
+				fill("format", checked("format")[0] ?? "");
+				fill("month", selectedLabel("month"));
+				form.hidden = true;
+				success.hidden = false;
+				success.focus();
+				submit.disabled = false;
+				submit.classList.remove("is-loading");
+				submit.removeAttribute("aria-busy");
+				submitLabel.textContent = "Send enquiry";
+			}, 900);
+		});
+
+		success.querySelector("[data-reset]")?.addEventListener("click", () => {
+			form.reset();
+			attempted = false;
+			rules.forEach((rule) => setError(rule.name, ""));
+			renderSummary([]);
+			messageCount.textContent = "0";
+			success.hidden = true;
+			form.hidden = false;
+			form.querySelector<HTMLInputElement>("#ce-company")?.focus();
+			toast("Form cleared. Nothing was stored.", { tone: "info" });
+		});
+	}
+</script>
+
+<style>
+	/* Hero */
+	.corp-hero {
+		position: relative;
+		overflow: hidden;
+		padding-block: var(--s-4) clamp(3rem, 2rem + 4vw, 5.5rem);
+		background: var(--lavender);
+	}
+
+	.corp-hero__rays {
+		position: absolute;
+		inset: 0 0 auto auto;
+		width: min(70vw, 50rem);
+		height: 100%;
+		pointer-events: none;
+	}
+
+	.corp-hero__grid {
+		position: relative;
+		display: grid;
+		gap: var(--s-7);
+		align-items: center;
+	}
+
+	.corp-hero__copy {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.corp-hero h1 {
+		font-size: var(--step-5);
+		line-height: 1.08;
+		max-width: 16ch;
+	}
+
+	.corp-hero__facts {
+		display: grid;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+
+	.corp-hero__facts li {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		color: var(--ink-soft);
+	}
+
+	.corp-hero__facts :global(.icon) {
+		flex: none;
+		margin-top: 0.2rem;
+		color: var(--indigo-700);
+	}
+
+	.corp-hero__facts strong {
+		color: var(--ink);
+	}
+
+	.corp-hero__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		margin-top: var(--s-3);
+	}
+
+	.corp-hero__media {
+		position: relative;
+		max-width: 34rem;
+		width: 100%;
+		justify-self: center;
+	}
+
+	.corp-hero__media :global(.photo) {
+		border-radius: var(--r-xl);
+		box-shadow: var(--e-3);
+	}
+
+	.corp-hero__badge {
+		position: absolute;
+		left: var(--s-4);
+		bottom: var(--s-4);
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-3) var(--s-4) var(--s-3) var(--s-3);
+		border-radius: var(--r-lg);
+	}
+
+	.corp-hero__badge :global(.corp-hero__lantern) {
+		width: 2.5rem;
+		height: auto;
+		flex: none;
+	}
+
+	.corp-hero__badge p {
+		display: grid;
+		font-size: var(--step--1);
+		line-height: 1.35;
+	}
+
+	@media (max-width: 29.99rem) {
+		.corp-hero__actions .btn {
+			width: 100%;
+		}
+	}
+
+	@media (min-width: 48rem) and (max-width: 63.99rem) {
+		.corp-hero__media :global(.photo) {
+			aspect-ratio: 16 / 10 !important;
+		}
+
+		.corp-hero__media {
+			max-width: none;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.corp-hero__grid {
+			grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+			gap: var(--s-8);
+		}
+
+		.corp-hero__media {
+			margin-top: var(--s-6);
+		}
+
+		.corp-hero__badge {
+			left: calc(-1 * var(--s-6));
+			bottom: var(--s-7);
+		}
+	}
+
+	/* Formats */
+	.formats {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 48rem) {
+		.formats {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--s-4);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.formats {
+			gap: var(--s-5);
+		}
+	}
+
+	.format {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+		padding: var(--s-5);
+	}
+
+	.format__icon {
+		display: grid;
+		place-items: center;
+		width: 3.5rem;
+		height: 3.5rem;
+		margin-bottom: var(--s-2);
+		border-radius: var(--r-md);
+		background: var(--tone-bg);
+		color: var(--tone-ink);
+	}
+
+	.format--sun {
+		--tone-bg: var(--sun-100);
+		--tone-ink: var(--sun-ink);
+	}
+
+	.format--mint {
+		--tone-bg: var(--mint-100);
+		--tone-ink: var(--mint-ink);
+	}
+
+	.format--coral {
+		--tone-bg: var(--coral-100);
+		--tone-ink: var(--coral-ink);
+	}
+
+	.format h3 {
+		font-size: var(--step-2);
+	}
+
+	.format__detail {
+		align-self: flex-start;
+		margin-top: auto;
+	}
+
+	/* Topics */
+	.topics {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	@media (min-width: 40rem) {
+		.topics {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.topic:last-child {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (min-width: 80rem) {
+		.topics {
+			grid-template-columns: repeat(5, minmax(0, 1fr));
+		}
+
+		.topic:last-child {
+			grid-column: auto;
+		}
+	}
+
+	.topic {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-2);
+		padding: var(--s-5);
+	}
+
+	.topic__icon {
+		display: grid;
+		place-items: center;
+		width: 3rem;
+		height: 3rem;
+		margin-bottom: var(--s-2);
+		border-radius: 50%;
+		background: var(--tint);
+		color: var(--tint-ink);
+	}
+
+	.topic h3 {
+		font-size: var(--step-1);
+	}
+
+	.topic__role {
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--tint-ink);
+	}
+
+	.topic__link {
+		margin-top: auto;
+		min-height: 2.75rem;
+	}
+
+	/* Steps */
+	.steps {
+		position: relative;
+		display: grid;
+		gap: var(--s-5);
+		counter-reset: step;
+	}
+
+	.step {
+		position: relative;
+		display: grid;
+		grid-template-columns: 3.5rem minmax(0, 1fr);
+		column-gap: var(--s-4);
+		align-items: start;
+	}
+
+	.step__num {
+		grid-row: span 2;
+		display: grid;
+		place-items: center;
+		width: 3.5rem;
+		height: 3.5rem;
+		border-radius: 50%;
+		background: var(--indigo-700);
+		color: var(--white);
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-weight: 700;
+		box-shadow: 0 0 0 6px var(--lavender-200);
+	}
+
+	.step:nth-child(2) .step__num {
+		background: var(--sun);
+		color: var(--ink);
+		box-shadow: 0 0 0 6px var(--sun-100);
+	}
+
+	.step:nth-child(3) .step__num {
+		background: var(--coral);
+		color: var(--ink);
+		box-shadow: 0 0 0 6px var(--coral-100);
+	}
+
+	.step:nth-child(4) .step__num {
+		background: var(--mint);
+		color: var(--ink);
+		box-shadow: 0 0 0 6px var(--mint-100);
+	}
+
+	.step__label {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--ink-muted);
+	}
+
+	.step__text {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		font-weight: 600;
+		line-height: 1.4;
+		color: var(--ink);
+	}
+
+	/* A dashed line joins the steps on mobile */
+	.step:not(:last-child)::after {
+		content: "";
+		position: absolute;
+		left: 1.75rem;
+		top: 4.25rem;
+		bottom: calc(-1 * var(--s-5) + 0.5rem);
+		border-left: 2px dashed var(--line-strong);
+	}
+
+	@media (min-width: 48rem) {
+		.steps {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-6) var(--s-5);
+		}
+
+		.step:not(:last-child)::after {
+			display: none;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.steps {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+
+		.step {
+			grid-template-columns: 1fr;
+			row-gap: var(--s-2);
+		}
+
+		.step__num {
+			grid-row: auto;
+			margin-bottom: var(--s-3);
+		}
+
+		.step:not(:last-child)::after {
+			display: block;
+			left: 4.75rem;
+			right: calc(-1 * var(--s-5) + 0.5rem);
+			top: 1.75rem;
+			bottom: auto;
+			border-left: 0;
+			border-top: 2px dashed var(--line-strong);
+		}
+	}
+
+	/* Pricing */
+	.prices {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 48rem) {
+		.prices {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.price:last-child {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.prices {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+
+		.price:last-child {
+			grid-column: auto;
+		}
+	}
+
+	.price {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+		padding: var(--s-5);
+	}
+
+	.price--featured {
+		border: 2px solid var(--indigo-700);
+		box-shadow: var(--e-2);
+	}
+
+	.price__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3);
+	}
+
+	.price__head h3 {
+		font-size: var(--step-1);
+	}
+
+	.price__head .badge {
+		margin-left: auto;
+	}
+
+	.price__icon {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		background: var(--indigo-100);
+		color: var(--indigo-700);
+	}
+
+	.price__amount {
+		display: grid;
+		gap: var(--s-1);
+	}
+
+	.price__amount strong {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		line-height: 1.15;
+		letter-spacing: -0.02em;
+		color: var(--indigo-700);
+	}
+
+	.price__amount span {
+		color: var(--ink-muted);
+		font-size: var(--step--1);
+	}
+
+	.price__rule {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		align-self: flex-start;
+		padding: var(--s-1) var(--s-3);
+		border-radius: var(--r-pill);
+		background: var(--sun-100);
+		color: var(--sun-ink);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	.price__points {
+		display: grid;
+		gap: var(--s-2);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+	}
+
+	.price__points li {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+		color: var(--ink-soft);
+	}
+
+	.price__points :global(.icon) {
+		flex: none;
+		margin-top: 0.25rem;
+		color: var(--mint-ink);
+	}
+
+	.prices__note {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+		margin-top: var(--s-5);
+		color: var(--ink-muted);
+		font-size: var(--step--1);
+	}
+
+	.prices__note :global(.icon) {
+		flex: none;
+		margin-top: 0.15rem;
+	}
+
+	/* Enquiry */
+	.enquiry {
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	.enquiry__intro {
+		display: grid;
+		align-content: start;
+		gap: var(--s-4);
+	}
+
+	.enquiry__art {
+		display: none;
+	}
+
+	.enquiry__lines {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.enquiry__lines li {
+		display: flex;
+		gap: var(--s-3);
+		align-items: center;
+	}
+
+	.enquiry__lines li > span:last-child {
+		display: grid;
+		min-width: 0;
+	}
+
+	.enquiry__lines a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		color: var(--indigo-700);
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+
+	.enquiry__lines a:hover {
+		text-decoration: none;
+	}
+
+	.enquiry__label {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--ink-muted);
+	}
+
+	.enquiry__icon {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		background: var(--sun-100);
+		color: var(--sun-ink);
+	}
+
+	@media (min-width: 48rem) and (max-width: 63.99rem) {
+		.enquiry__lines {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.enquiry {
+			grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr);
+			gap: var(--s-8);
+			align-items: start;
+		}
+
+		.enquiry__intro {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-5));
+		}
+
+		.enquiry__art {
+			display: block;
+			width: 11rem;
+		}
+
+		.enquiry__art :global(.enquiry__character) {
+			width: 100%;
+			height: auto;
+		}
+	}
+
+	.enquiry__panel {
+		padding: clamp(1.25rem, 0.8rem + 2vw, 2.5rem);
+		border-color: var(--lavender-300);
+		box-shadow: var(--e-2);
+	}
+
+	.form-grid {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 40rem) {
+		.form-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.field--full {
+			grid-column: 1 / -1;
+		}
+	}
+
+	fieldset.field {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	fieldset.field legend {
+		padding: 0;
+		margin-bottom: var(--s-2);
+	}
+
+	.req,
+	.opt {
+		font-weight: 500;
+		color: var(--ink-muted);
+	}
+
+	.phone {
+		display: flex;
+		align-items: stretch;
+	}
+
+	.phone__prefix {
+		display: grid;
+		place-items: center;
+		padding: 0 var(--s-3);
+		border: 1.5px solid var(--line-strong);
+		border-right: 0;
+		border-radius: var(--r-md) 0 0 var(--r-md);
+		background: var(--lavender);
+		color: var(--ink-soft);
+		font-weight: 600;
+	}
+
+	.phone__input {
+		border-radius: 0 var(--r-md) var(--r-md) 0;
+	}
+
+	.topic-choices {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.topic-choice {
+		position: relative;
+	}
+
+	.topic-choice :global(.topic-choice__tick) {
+		display: none;
+	}
+
+	.topic-choice:has(input:checked) :global(.topic-choice__tick) {
+		display: block;
+	}
+
+	.field.is-invalid .topic-choice {
+		border-color: var(--error);
+	}
+
+	.format-choices {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	@media (min-width: 40rem) {
+		.format-choices {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	.option {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		min-height: 2.75rem;
+		padding: var(--s-3) var(--s-4);
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--r-md);
+		background: var(--white);
+		cursor: pointer;
+		transition:
+			border-color var(--dur-1) var(--ease-out),
+			background-color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+
+	.option:hover {
+		border-color: var(--indigo-700);
+	}
+
+	.option:active {
+		transform: scale(0.98);
+	}
+
+	.option:has(input:checked) {
+		border-color: var(--indigo-700);
+		background: var(--indigo-100);
+	}
+
+	.option:has(input:focus-visible) {
+		outline: 3px solid var(--indigo-500);
+		outline-offset: 2px;
+	}
+
+	.field.is-invalid .option {
+		border-color: var(--error);
+	}
+
+	.option input {
+		width: 1.5rem;
+		height: 1.5rem;
+		margin: 0;
+		flex: none;
+		accent-color: var(--indigo-700);
+	}
+
+	.option input:focus-visible {
+		outline: none;
+	}
+
+	.option__text {
+		display: grid;
+		line-height: 1.35;
+	}
+
+	.option__text .muted {
+		font-size: var(--step--1);
+	}
+
+	.error-summary {
+		display: grid;
+		gap: var(--s-2);
+		margin-bottom: var(--s-5);
+		padding: var(--s-4) var(--s-5);
+		border: 2px solid var(--error);
+		border-radius: var(--r-md);
+		background: var(--error-100);
+	}
+
+	.error-summary[hidden] {
+		display: none;
+	}
+
+	.error-summary:focus-visible {
+		outline: 3px solid var(--indigo-500);
+		outline-offset: 2px;
+	}
+
+	.error-summary__title {
+		display: flex;
+		gap: var(--s-2);
+		align-items: center;
+		font-family: var(--font-display);
+		font-weight: 700;
+		color: var(--error);
+	}
+
+	.error-summary__list {
+		display: grid;
+		gap: var(--s-1);
+	}
+
+	.error-summary__list :global(a) {
+		display: inline-flex;
+		min-height: 2.75rem;
+		align-items: center;
+		color: var(--error);
+		font-weight: 500;
+	}
+
+	.error-summary__list :global(a:hover) {
+		text-decoration: none;
+	}
+
+	.enquiry-form__foot {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3) var(--s-5);
+		margin-top: var(--s-6);
+	}
+
+	.enquiry-form__note {
+		display: inline-flex;
+		gap: var(--s-2);
+		align-items: center;
+		font-size: var(--step--1);
+	}
+
+	@media (max-width: 39.99rem) {
+		.enquiry-form__submit {
+			width: 100%;
+		}
+	}
+
+	.spinner {
+		display: none;
+		width: 1.125rem;
+		height: 1.125rem;
+		border: 2.5px solid currentColor;
+		border-right-color: transparent;
+		border-radius: 50%;
+		animation: spin 0.7s linear infinite;
+	}
+
+	.enquiry-form__submit.is-loading .spinner {
+		display: inline-block;
+	}
+
+	.enquiry-form__submit.is-loading :global(.icon--arrow) {
+		display: none;
+	}
+
+	.enquiry-form__submit.is-loading {
+		cursor: progress;
+	}
+
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+
+	/* Success */
+	.success {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		padding-block: var(--s-4);
+		text-align: center;
+	}
+
+	.success[hidden] {
+		display: none;
+	}
+
+	.success:focus {
+		outline: none;
+	}
+
+	.success__art {
+		width: 8.5rem;
+		padding: var(--s-3);
+		border-radius: 50%;
+		background: var(--mint-100);
+	}
+
+	.success__art :global(.success__character) {
+		width: 100%;
+		height: auto;
+	}
+
+	.success__title {
+		font-size: var(--step-3);
+		max-width: 22ch;
+	}
+
+	.success__ref {
+		padding: var(--s-2) var(--s-4);
+		border-radius: var(--r-pill);
+		background: var(--sun-100);
+		color: var(--sun-ink);
+		font-weight: 600;
+	}
+
+	.success__ref strong {
+		color: var(--ink);
+		font-family: var(--font-display);
+		letter-spacing: 0.04em;
+	}
+
+	.success__summary {
+		display: grid;
+		width: 100%;
+		max-width: 30rem;
+		text-align: left;
+		border: 1px solid var(--line);
+		border-radius: var(--r-md);
+	}
+
+	.success__summary div {
+		display: grid;
+		grid-template-columns: 7rem minmax(0, 1fr);
+		gap: var(--s-3);
+		padding: var(--s-3) var(--s-4);
+	}
+
+	.success__summary div + div {
+		border-top: 1px solid var(--line);
+	}
+
+	.success__summary dt {
+		color: var(--ink-muted);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	.success__summary dd {
+		color: var(--ink);
+		overflow-wrap: anywhere;
+	}
+
+	.success__notice {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+		max-width: 34rem;
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--lavender);
+		color: var(--ink-soft);
+		font-size: var(--step--1);
+		text-align: left;
+	}
+
+	.success__notice :global(.icon) {
+		flex: none;
+		margin-top: 0.15rem;
+		color: var(--indigo-700);
+	}
+</style>

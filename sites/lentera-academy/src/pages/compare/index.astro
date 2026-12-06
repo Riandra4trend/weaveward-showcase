@@ -1,0 +1,581 @@
+---
+import { breadcrumbNode, href, serializeJsonLd, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Character from "../../components/Character.astro";
+import Icon from "../../components/Icon.astro";
+import { COURSES } from "../../data/courses";
+import { TRACKS } from "../../data/tracks";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { clientCatalog } from "../../lib/catalog";
+
+const title = "Compare courses side by side";
+const description = "Compare up to three Lentera Academy courses on price, instalments, format, schedule, length, level, projects, tools and ratings before you enrol.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Courses", path: "/courses/" },
+	{ name: "Compare", path: "/compare/" },
+];
+const jsonLd = [webPageNode({ path: "/compare/", name: title, description, hasBreadcrumb: true }), breadcrumbNode("/compare/", crumbs)];
+const suggestions = [
+	{ label: "Data: SQL vs analytics vs Python", slugs: ["sql-for-business", "data-analytics-fundamentals", "python-data-analysis"] },
+	{ label: "Design: Figma vs bootcamp vs research", slugs: ["figma-essentials", "ui-ux-design-bootcamp", "ux-research-in-practice"] },
+	{ label: "Code: JavaScript vs React vs full stack", slugs: ["javascript-foundations", "react-frontend", "full-stack-web-development"] },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<section class="page-hero">
+			<div class="container page-hero__inner compare-hero">
+				<Breadcrumbs crumbs={crumbs} />
+				<div class="compare-hero__grid">
+					<div class="compare-hero__copy">
+						<h1>Compare courses side by side</h1>
+						<p class="lead">Pick up to three courses. Prices, instalments and the next start dates update from the same data as each course page.</p>
+					</div>
+					<Character variant="idea" class="compare-hero__char" />
+				</div>
+				<ul role="list" class="suggest">
+					{
+						suggestions.map((item) => (
+							<li>
+								<button class="chip" type="button" data-suggest={item.slugs.join(",")}>
+									<Icon name="sparkle" size={16} />
+									{item.label}
+								</button>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section compare" aria-labelledby="compare-title">
+			<div class="container">
+				<h2 id="compare-title" class="visually-hidden">Comparison</h2>
+				<div class="pickers">
+					{
+						[0, 1, 2].map((slot) => (
+							<div class="picker field">
+								<label for={`slot-${slot}`}>Course {slot + 1}</label>
+								<select id={`slot-${slot}`} class="select" data-slot={slot}>
+									<option value="">{slot === 2 ? "Add a third course (optional)" : "Choose a course"}</option>
+									{TRACKS.map((track) => (
+										<optgroup label={track.label}>
+											{COURSES.filter((course) => course.track === track.id).map((course) => (
+												<option value={course.slug}>{course.title}</option>
+											))}
+										</optgroup>
+									))}
+								</select>
+							</div>
+						))
+					}
+				</div>
+
+				<div class="compare-empty card" data-compare-empty>
+					<svg viewBox="0 0 220 120" aria-hidden="true" class="compare-empty__art">
+						<rect x="10" y="20" width="60" height="80" rx="12" fill="#E0E7FF"></rect>
+						<rect x="80" y="10" width="60" height="100" rx="12" fill="#FEF6C7" stroke="#FACC15" stroke-width="4" stroke-dasharray="8 6"></rect>
+						<rect x="150" y="20" width="60" height="80" rx="12" fill="#D5F7EA"></rect>
+						<path d="M110 48v24M98 60h24" stroke="#3730A3" stroke-width="5" stroke-linecap="round"></path>
+					</svg>
+					<p class="compare-empty__title">Choose at least two courses to compare</p>
+					<p class="muted">Use the menus above, a suggestion, or the Compare button on any course card.</p>
+					<a class="btn btn--ghost" href={href("/courses/")}>Browse the catalogue</a>
+				</div>
+
+				<p class="compare__swipe muted" data-compare-swipe hidden>
+					<Icon name="arrow-right" size={16} /> Swipe the table sideways to see every course
+				</p>
+				<div class="table-wrap" data-compare-table hidden>
+					<table class="ctable">
+						<caption class="visually-hidden">Course comparison</caption>
+						<thead data-thead></thead>
+						<tbody data-tbody></tbody>
+					</table>
+				</div>
+				<p class="compare__note muted" data-compare-note hidden>
+					<Icon name="info" size={16} /> Prices shown are what you pay if you enrol today, including any early-bird price. The 6-month plan includes a 4% service fee.
+				</p>
+			</div>
+		</section>
+	</main>
+	<script type="application/json" id="lentera-catalog" set:html={serializeJsonLd(clientCatalog())} />
+</BaseLayout>
+
+<script>
+	import { href } from "@showcase/seo";
+	import { readCompare, writeCompare } from "../../lib/compare";
+	import { readCatalog } from "../../lib/learner";
+	import { dayDate, quotePlans, rupiah, scheduleText } from "../../lib/pricing";
+	import { toast } from "../../lib/ui";
+
+	const catalog = readCatalog();
+	const selects = Array.from(document.querySelectorAll<HTMLSelectElement>("[data-slot]"));
+	const table = document.querySelector<HTMLElement>("[data-compare-table]")!;
+	const empty = document.querySelector<HTMLElement>("[data-compare-empty]")!;
+	const note = document.querySelector<HTMLElement>("[data-compare-note]")!;
+	const swipe = document.querySelector<HTMLElement>("[data-compare-swipe]")!;
+	const thead = document.querySelector<HTMLElement>("[data-thead]")!;
+	const tbody = document.querySelector<HTMLElement>("[data-tbody]")!;
+
+	const esc = (value: string) => value.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]!);
+	const stars = (rating: number) => `<span class="stars-inline" aria-label="${rating} out of 5"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1.1 5.8L12 16.8l-5.3 2.8 1.1-5.8-4.3-4.1 5.9-.8z"/></svg>${rating.toFixed(1)}</span>`;
+
+	type Row = { label: string; cell: (slug: string) => string; best?: (slugs: string[]) => string | undefined };
+
+	const courseOf = (slug: string) => catalog.courses.find((course) => course.slug === slug)!;
+	const nextOpen = (slug: string) => courseOf(slug).cohorts.find((cohort) => cohort.seatsLeft > 0);
+	const lowest = (slugs: string[], value: (slug: string) => number) => slugs.reduce((a, b) => (value(b) < value(a) ? b : a));
+	const highest = (slugs: string[], value: (slug: string) => number) => slugs.reduce((a, b) => (value(b) > value(a) ? b : a));
+
+	const rows: Row[] = [
+		{
+			label: "Price today",
+			cell: (slug) => {
+				const c = courseOf(slug);
+				return `<strong class="big">${rupiah(c.price)}</strong>${c.price < c.listPrice ? `<span class="muted"><s>${rupiah(c.listPrice)}</s> early bird until ${dayDate(c.earlyBirdUntil!)}</span>` : ""}`;
+			},
+			best: (slugs) => lowest(slugs, (slug) => courseOf(slug).price),
+		},
+		{
+			label: "3 months, 0%",
+			cell: (slug) => {
+				const plan = quotePlans(courseOf(slug).price)[1];
+				return plan.available ? `${rupiah(plan.monthly)}<span class="muted"> a month: ${scheduleText(plan)}</span>` : `<span class="muted">${esc(plan.note)}</span>`;
+			},
+		},
+		{
+			label: "6 months",
+			cell: (slug) => {
+				const plan = quotePlans(courseOf(slug).price)[2];
+				return plan.available ? `${rupiah(plan.monthly)}<span class="muted"> a month: ${scheduleText(plan)}, total ${rupiah(plan.total)}</span>` : `<span class="muted">${esc(plan.note)}</span>`;
+			},
+		},
+		{ label: "Promo LENTERA20", cell: (slug) => (courseOf(slug).format === "self-paced" ? `<span class="yes">20% off, ${rupiah(Math.round(courseOf(slug).price * 0.8))}</span>` : `<span class="muted">Not valid on live cohorts</span>`) },
+		{ label: "Format", cell: (slug) => (courseOf(slug).format === "live" ? "Live cohort" : "Self-paced") },
+		{ label: "Track and level", cell: (slug) => `${esc(courseOf(slug).trackLabel)} · ${esc(courseOf(slug).level)}` },
+		{
+			label: "Length",
+			cell: (slug) => `${courseOf(slug).weeks} weeks<span class="muted">about ${courseOf(slug).hoursPerWeek} hours a week, ${courseOf(slug).weeks * courseOf(slug).hoursPerWeek} hours total</span>`,
+			best: (slugs) => lowest(slugs, (slug) => courseOf(slug).weeks),
+		},
+		{
+			label: "Next start",
+			cell: (slug) => {
+				const c = courseOf(slug);
+				if (c.format === "self-paced") return "Start today";
+				const next = nextOpen(slug);
+				return next ? `${esc(next.label)}<span class="muted">${esc(next.time)} · ${next.seatsLeft} seats left</span>` : "Next cohorts fully booked";
+			},
+		},
+		{
+			label: "Schedules",
+			cell: (slug) => {
+				const c = courseOf(slug);
+				if (c.format === "self-paced") return "Any time, plus a monthly live Q&A";
+				const kinds = [...new Set(c.cohorts.map((cohort) => (cohort.schedule === "weekends" ? "Saturdays" : "Weekday evenings")))];
+				const cities = [...new Set(c.cohorts.filter((cohort) => cohort.mode === "hybrid").map((cohort) => cohort.place.replace("Hybrid, ", "")))];
+				return `${kinds.join(" or ")}${cities.length ? `<span class="muted">Hybrid in ${cities.join(" and ")}</span>` : `<span class="muted">Online only</span>`}`;
+			},
+		},
+		{ label: "Graded projects", cell: (slug) => `${courseOf(slug).projects}`, best: (slugs) => highest(slugs, (slug) => courseOf(slug).projects) },
+		{ label: "Tools", cell: (slug) => `<span class="tags">${courseOf(slug).tools.map((tool) => `<span>${esc(tool)}</span>`).join("")}</span>` },
+		{ label: "Mentors", cell: (slug) => courseOf(slug).mentors.map(esc).join(", ") },
+		{
+			label: "Rating",
+			cell: (slug) => `${stars(courseOf(slug).rating)}<span class="muted">${courseOf(slug).reviewCount} reviews · ${courseOf(slug).learners.toLocaleString("id-ID")} learners</span>`,
+			best: (slugs) => highest(slugs, (slug) => courseOf(slug).rating),
+		},
+		{ label: "Career support", cell: (slug) => (courseOf(slug).format === "live" ? "CV review, 2 mock interviews, portfolio feedback" : "Project feedback; career sessions available as an add-on") },
+	];
+
+	const selected = () => selects.map((select) => select.value).filter(Boolean);
+
+	const render = () => {
+		const slugs = [...new Set(selected())];
+		const ready = slugs.length >= 2;
+		empty.hidden = ready;
+		table.hidden = !ready;
+		note.hidden = !ready;
+		swipe.hidden = !ready;
+		table.style.setProperty("--cols", String(slugs.length));
+		if (!ready) return;
+		thead.innerHTML = `<tr><td class="ctable__corner"><span class="muted">${slugs.length} courses</span></td>${slugs
+			.map((slug) => {
+				const c = courseOf(slug);
+				return `<th scope="col"><div class="ctable__head"><span class="badge track-${c.track}">${esc(c.trackLabel)}</span><a href="${href(`/courses/${c.slug}/`)}">${esc(c.title)}</a><button type="button" class="ctable__remove" data-remove="${c.slug}" aria-label="Remove ${esc(c.title)} from comparison"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></th>`;
+			})
+			.join("")}</tr>`;
+		tbody.innerHTML =
+			rows
+				.map((row) => {
+					const best = row.best?.(slugs);
+					return `<tr><th scope="row">${row.label}</th>${slugs.map((slug) => `<td class="${best === slug ? "is-best" : ""}">${best === slug ? '<span class="best-tag">Best</span>' : ""}${row.cell(slug)}</td>`).join("")}</tr>`;
+				})
+				.join("") +
+			`<tr class="ctable__cta"><th scope="row"><span class="visually-hidden">Enrol</span></th>${slugs
+				.map((slug) => {
+					const c = courseOf(slug);
+					const next = nextOpen(slug);
+					const link = `${href("/enroll/")}?course=${c.slug}${next ? `&cohort=${next.id}` : ""}`;
+					return `<td><a class="btn btn--block" href="${link}">Enrol<span class="visually-hidden"> in ${esc(c.title)}</span></a></td>`;
+				})
+				.join("")}</tr>`;
+	};
+
+	const sync = (slugs: string[]) => {
+		selects.forEach((select, index) => (select.value = slugs[index] ?? ""));
+		render();
+	};
+
+	selects.forEach((select) =>
+		select.addEventListener("change", () => {
+			const slugs = selected();
+			if (new Set(slugs).size !== slugs.length) {
+				toast("That course is already in the comparison.", { tone: "info" });
+				select.value = "";
+			}
+			writeCompare(selected());
+			render();
+		}),
+	);
+
+	document.addEventListener("click", (event) => {
+		const target = event.target as HTMLElement;
+		const remove = target.closest<HTMLButtonElement>("[data-remove]");
+		if (remove) {
+			const slugs = selected().filter((slug) => slug !== remove.dataset.remove);
+			writeCompare(slugs);
+			sync(slugs);
+			toast("Removed from comparison");
+		}
+		const suggest = target.closest<HTMLButtonElement>("[data-suggest]");
+		if (suggest) {
+			const slugs = (suggest.dataset.suggest ?? "").split(",");
+			writeCompare(slugs);
+			sync(slugs);
+			document.querySelector(".compare")?.scrollIntoView({ block: "start" });
+		}
+	});
+
+	/* Start from ?courses=a,b,c, otherwise from the list saved by the Compare buttons. */
+	const fromUrl = (new URLSearchParams(location.search).get("courses") ?? "").split(",").filter((slug) => catalog.courses.some((course) => course.slug === slug));
+	const start = (fromUrl.length ? fromUrl : readCompare()).slice(0, 3);
+	if (fromUrl.length) writeCompare(start);
+	sync(start);
+</script>
+
+<style>
+	.compare-hero__grid {
+		display: grid;
+		gap: var(--s-4);
+		align-items: end;
+	}
+
+	.compare-hero__copy {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	:global(.compare-hero__char) {
+		display: none;
+		width: 8.5rem;
+	}
+
+	@media (min-width: 48rem) {
+		.compare-hero__grid {
+			grid-template-columns: 1fr auto;
+		}
+
+		:global(.compare-hero__char) {
+			display: block;
+		}
+	}
+
+	.suggest {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: var(--s-2);
+	}
+
+	.suggest .chip :global(.icon) {
+		color: var(--sun-ink);
+	}
+
+	.compare {
+		padding-top: var(--s-6);
+	}
+
+	.pickers {
+		display: grid;
+		gap: var(--s-4);
+		margin-bottom: var(--s-6);
+	}
+
+	@media (min-width: 48rem) {
+		.pickers {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.compare-empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		padding: var(--s-8) var(--s-5);
+		text-align: center;
+		border-style: dashed;
+		border-width: 2px;
+		border-color: var(--line-strong);
+		border-radius: var(--r-xl);
+		box-shadow: none;
+	}
+
+	.compare-empty[hidden],
+	.table-wrap[hidden],
+	.compare__note[hidden] {
+		display: none;
+	}
+
+	.compare-empty__art {
+		width: 13rem;
+	}
+
+	.compare-empty__title {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-weight: 600;
+	}
+
+	.table-wrap {
+		position: relative;
+		overflow-x: auto;
+		border: 1px solid var(--line);
+		border-radius: var(--r-xl);
+		box-shadow: var(--e-2);
+		background: var(--white);
+	}
+
+	.ctable {
+		width: 100%;
+		min-width: calc(8.5rem + var(--cols, 2) * 13rem);
+		border-collapse: separate;
+		border-spacing: 0;
+		font-size: var(--step--1);
+	}
+
+	.ctable :global(th),
+	.ctable :global(td) {
+		padding: var(--s-4);
+		text-align: left;
+		vertical-align: top;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.ctable :global(tbody th) {
+		position: sticky;
+		left: 0;
+		z-index: 1;
+		width: 9rem;
+		background: var(--lavender);
+		font-weight: 600;
+		color: var(--ink);
+	}
+
+	.ctable :global(thead th),
+	.ctable :global(.ctable__corner) {
+		position: sticky;
+		top: 0;
+		background: var(--white);
+		border-bottom: 2px solid var(--line-strong);
+	}
+
+	.ctable :global(.ctable__corner) {
+		left: 0;
+		z-index: 2;
+		background: var(--lavender);
+		vertical-align: bottom;
+	}
+
+	.ctable :global(.ctable__head) {
+		position: relative;
+		display: grid;
+		gap: var(--s-2);
+		justify-items: start;
+		padding-right: 2.5rem;
+	}
+
+	.ctable :global(.ctable__head a) {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		font-weight: 600;
+		line-height: 1.25;
+		color: var(--ink);
+		text-decoration: none;
+	}
+
+	.ctable :global(.ctable__head a:hover) {
+		color: var(--indigo-700);
+		text-decoration: underline;
+	}
+
+	.ctable :global(.ctable__remove) {
+		position: absolute;
+		top: -0.25rem;
+		right: -0.25rem;
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border: 0;
+		border-radius: 50%;
+		background: var(--lavender);
+		color: var(--ink-soft);
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			color var(--dur-1) var(--ease-out);
+	}
+
+	.ctable :global(.ctable__remove:hover) {
+		background: var(--coral-100);
+		color: var(--coral-ink);
+	}
+
+	.ctable :global(td) {
+		color: var(--ink-soft);
+	}
+
+	.ctable :global(td .muted) {
+		display: block;
+		margin-top: 0.125rem;
+		font-size: var(--step--2);
+	}
+
+	.ctable :global(td .big) {
+		display: block;
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		color: var(--ink);
+	}
+
+	.ctable :global(td.is-best) {
+		background: var(--mint-100);
+	}
+
+	.ctable :global(.best-tag) {
+		display: table;
+		margin-bottom: var(--s-1);
+		padding: 0.125rem 0.5rem;
+		border-radius: var(--r-pill);
+		background: var(--mint-ink);
+		color: var(--white);
+		font-size: 0.75rem;
+		font-weight: 700;
+	}
+
+	.ctable :global(.yes) {
+		color: var(--mint-ink);
+		font-weight: 600;
+	}
+
+	.ctable :global(.tags) {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.375rem;
+	}
+
+	.ctable :global(.tags span) {
+		padding: 0.125rem 0.5rem;
+		border-radius: var(--r-sm);
+		background: var(--lavender);
+		font-size: var(--step--2);
+		font-weight: 600;
+		color: var(--indigo-700);
+	}
+
+	.ctable :global(.stars-inline) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		font-weight: 700;
+		color: var(--ink);
+	}
+
+	.ctable :global(.stars-inline svg) {
+		color: #e0a800;
+	}
+
+	.ctable :global(.ctable__cta td),
+	.ctable :global(.ctable__cta th) {
+		border-bottom: 0;
+	}
+
+	.ctable :global(.track-data) {
+		background: var(--mint-100);
+		color: var(--mint-ink);
+	}
+
+	.ctable :global(.track-design) {
+		background: var(--coral-100);
+		color: var(--coral-ink);
+	}
+
+	.ctable :global(.track-marketing) {
+		background: var(--sun-100);
+		color: var(--sun-ink);
+	}
+
+	.ctable :global(.track-engineering) {
+		background: var(--indigo-100);
+		color: var(--indigo-700);
+	}
+
+	.ctable :global(.track-product) {
+		background: var(--lavender-200);
+		color: var(--violet-ink);
+	}
+
+	.compare__swipe {
+		display: flex;
+		gap: var(--s-2);
+		align-items: center;
+		margin-bottom: var(--s-3);
+		font-size: var(--step--1);
+	}
+
+	.compare__swipe[hidden] {
+		display: none;
+	}
+
+	@media (min-width: 48rem) {
+		.compare__swipe {
+			display: none;
+		}
+	}
+
+	.compare__note {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+		margin-top: var(--s-4);
+		font-size: var(--step--1);
+	}
+
+	.compare__note :global(.icon) {
+		flex: none;
+		margin-top: 0.2rem;
+	}
+
+	@media (max-width: 47.99rem) {
+		.ctable :global(tbody th) {
+			width: 7rem;
+		}
+
+		.ctable {
+			min-width: calc(7rem + var(--cols, 2) * 11.5rem);
+		}
+	}
+</style>

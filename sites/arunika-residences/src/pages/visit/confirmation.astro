@@ -1,0 +1,433 @@
+---
+import { DEMO_NOTICE, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/visit/confirmation/";
+const title = "Appointment Confirmed";
+const description = "Confirmation of your Arunika Residences gallery visit or video call, with the date, time, address and a calendar file to save it.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Book a visit", path: "/visit/" },
+	{ name: "Confirmation", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true })];
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={jsonLd} noindex>
+	<main id="main">
+		<section class="confirm container">
+			<Breadcrumbs crumbs={crumbs} />
+
+			<div class="confirm-loading" data-loading aria-hidden="true">
+				<div class="skeleton sk-title"></div>
+				<div class="skeleton sk-line"></div>
+				<div class="skeleton sk-card"></div>
+			</div>
+
+			<div class="confirm-empty" data-empty hidden>
+				<svg width="80" height="80" viewBox="0 0 80 80" aria-hidden="true">
+					<rect x="12" y="16" width="56" height="52" fill="none" stroke="currentColor" stroke-width="1.5"></rect>
+					<path d="M12 30h56M26 10v12M54 10v12" stroke="currentColor" stroke-width="1.5"></path>
+					<path d="M32 46h16" stroke="currentColor" stroke-width="1.5"></path>
+				</svg>
+				<div class="title-slot" data-empty-slot></div>
+				<p class="lede">This page shows an appointment right after you book one in this browser tab. Book a gallery visit or a video call and the details appear here.</p>
+				<a class="btn btn-brass" href={href("/visit/")}>Book a visit <Icon name="arrowRight" size={18} /></a>
+			</div>
+
+			<article class="confirm-card" data-card hidden>
+				<header class="confirm-head">
+					<span class="confirm-mark"><Icon name="check" size={30} /></span>
+					<div>
+						<p class="label">Reference <span class="num" data-ref></span></p>
+						<div class="title-slot" data-card-slot><h1 data-title>Your appointment</h1></div>
+						<p class="lede" data-lede></p>
+					</div>
+				</header>
+
+				<div class="demo-banner" role="note">
+					<Icon name="info" size={20} />
+					<p><strong>Demo booking.</strong> {DEMO_NOTICE} No appointment was made, no advisor will call and no unit has been held.</p>
+				</div>
+
+				<div class="confirm-grid">
+					<dl class="confirm-list">
+						<div><dt><Icon name="calendar" size={18} /> Date</dt><dd data-date></dd></div>
+						<div><dt><Icon name="clock" size={18} /> Time</dt><dd class="num" data-time></dd></div>
+						<div><dt><Icon name="pin" size={18} /> Where</dt><dd data-where></dd></div>
+						<div data-guests-row><dt><Icon name="building" size={18} /> Visitors</dt><dd data-guests></dd></div>
+						<div data-unit-row hidden><dt><Icon name="key" size={18} /> Unit</dt><dd data-unit></dd></div>
+						<div><dt><Icon name="phone" size={18} /> Contact</dt><dd data-contact></dd></div>
+					</dl>
+					<div class="confirm-side">
+						<div class="ticket on-night">
+							<p class="label">Save the date</p>
+							<p class="ticket-day num" data-ticket-day></p>
+							<p class="ticket-mo" data-ticket-mo></p>
+							<p class="ticket-time num" data-ticket-time></p>
+						</div>
+						<button class="btn btn-block" type="button" data-ics>
+							<Icon name="download" size={18} />
+							Add to calendar (.ics)
+						</button>
+					</div>
+				</div>
+
+				<section class="next" aria-labelledby="next-title">
+					<h2 id="next-title">What happens next</h2>
+					<ol class="next-list" data-next></ol>
+				</section>
+
+				<div class="confirm-actions">
+					<a class="btn btn-ghost" href={href("/availability/")}>Browse the unit finder</a>
+					<a class="btn btn-ghost" href={href("/calculator/")}>Prepare a KPR simulation</a>
+					<button class="text-link" type="button" data-cancel>Cancel this appointment</button>
+				</div>
+			</article>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import { SITE } from "../../data/site";
+	import { TYPE_BY_CODE, UNITS } from "../../data/units";
+	import { BOOKING_KEY, type Booking, VISIT_MODES } from "../../data/visit";
+	import { showToast } from "../../scripts/toast";
+
+	const loading = document.querySelector<HTMLElement>("[data-loading]")!;
+	const empty = document.querySelector<HTMLElement>("[data-empty]")!;
+	const card = document.querySelector<HTMLElement>("[data-card]")!;
+	const q = (key: string) => card.querySelector<HTMLElement>(`[data-${key}]`)!;
+	/* One h1 for the page, moved between the empty state and the confirmation card. */
+	const title = document.querySelector<HTMLHeadingElement>("[data-title]")!;
+
+	const showEmpty = () => {
+		title.textContent = "No appointment to show";
+		empty.querySelector("[data-empty-slot]")!.append(title);
+		loading.hidden = true;
+		card.hidden = true;
+		empty.hidden = false;
+	};
+
+	let ics = "";
+	let reference = "";
+
+	const render = () => {
+		let booking: Booking | null = null;
+		try {
+			booking = JSON.parse(sessionStorage.getItem(BOOKING_KEY) ?? "null");
+		} catch {
+			booking = null;
+		}
+		if (!booking || !booking.date || !booking.time) {
+			showEmpty();
+			return;
+		}
+		const b = booking;
+		const day = new Date(`${b.date}T00:00:00`);
+		const mode = VISIT_MODES.find((item) => item.key === b.mode)!;
+		const isGallery = b.mode === "gallery";
+		const minutes = isGallery ? 60 : 30;
+		const [hour, minute] = b.time.split(":").map(Number);
+		const endTotal = hour * 60 + minute + minutes;
+		const end = `${String(Math.floor(endTotal / 60)).padStart(2, "0")}:${String(endTotal % 60).padStart(2, "0")}`;
+		const firstName = b.name.split(/\s+/)[0];
+		const unit = UNITS.find((item) => item.id === b.unit);
+		const where = isGallery ? `${SITE.galleryName}, ${SITE.address.streetAddress}, ${SITE.address.addressLocality}` : "Video call; the Google Meet link and a WhatsApp number would be sent the day before";
+
+		q("ref").textContent = b.reference;
+		card.querySelector("[data-card-slot]")!.append(title);
+		title.textContent = isGallery ? `See you at the gallery, ${firstName}` : `Your video call is set, ${firstName}`;
+		q("lede").textContent = `${mode.name}, ${mode.length}, with an Arunika sales advisor.`;
+		q("date").textContent = day.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+		q("time").textContent = `${b.time} to ${end} WIB`;
+		q("where").textContent = where;
+		q("guests").textContent = `${b.guests} ${b.guests === 1 ? "person" : "people"}`;
+		q("guests-row").hidden = !isGallery;
+		if (unit) {
+			const type = TYPE_BY_CODE[unit.type];
+			q("unit-row").hidden = false;
+			q("unit").textContent = `${b.waitlist ? "Waiting list for " : ""}${unit.label}, ${type.name} ${type.label}, ${formatRupiah(unit.price)}`;
+		}
+		q("contact").textContent = `${b.name}, ${b.phone}, ${b.email}`;
+		q("ticket-day").textContent = String(day.getDate());
+		q("ticket-mo").textContent = `${day.toLocaleDateString("en-GB", { weekday: "long" })}, ${day.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}`;
+		q("ticket-time").textContent = `${b.time} WIB`;
+		const steps = isGallery
+			? [
+					"An advisor would send a WhatsApp confirmation within 2 working hours",
+					"Free visitor parking is in front of the gallery; ask the guard for the Arunika show suite",
+					unit ? `Unit ${unit.label} would be shown on the tower model and in the finishes room` : "The advisor prepares the price list for the levels you are interested in",
+					"Bring your KTP if you would like to place a booking fee on the day",
+				]
+			: [
+					"An advisor would send the video call link by email and WhatsApp the day before",
+					"The call starts with the floor plans, then a live camera walk through the show suite",
+					unit ? `Unit ${unit.label} would be walked through on the plan and in the unit finder` : "You can ask for any level to be opened in the unit finder during the call",
+					"A recap with prices and a KPR simulation would follow by email",
+				];
+		q("next").innerHTML = steps.map((step) => `<li>${step}</li>`).join("");
+
+		const stamp = (iso: string, hm: string) => `${iso.replace(/-/g, "")}T${hm.replace(":", "")}00`;
+		const escape = (text: string) => text.replace(/[\\,;]/g, (match) => `\\${match}`).replace(/\n/g, "\\n");
+		ics = [
+			"BEGIN:VCALENDAR",
+			"VERSION:2.0",
+			"PRODID:-//Arunika Residences//Visit booking demo//EN",
+			"CALSCALE:GREGORIAN",
+			"METHOD:PUBLISH",
+			"BEGIN:VEVENT",
+			`UID:${b.reference}@arunika.example`,
+			`DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "")}`,
+			`DTSTART;TZID=Asia/Jakarta:${stamp(b.date, b.time)}`,
+			`DTEND;TZID=Asia/Jakarta:${stamp(b.date, end)}`,
+			`SUMMARY:${escape(`Arunika Residences ${isGallery ? "gallery visit" : "video call"} (demo)`)}`,
+			`LOCATION:${escape(where)}`,
+			`DESCRIPTION:${escape(`Reference ${b.reference}. Demo booking from a Weaveward concept site: nothing was booked.`)}`,
+			"END:VEVENT",
+			"END:VCALENDAR",
+		].join("\r\n");
+		reference = b.reference;
+
+		loading.hidden = true;
+		empty.hidden = true;
+		card.hidden = false;
+	};
+
+	q("ics").addEventListener("click", () => {
+		if (!ics) return;
+		const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+		const link = document.createElement("a");
+		link.href = url;
+		link.download = `arunika-${reference.toLowerCase()}.ics`;
+		document.body.append(link);
+		link.click();
+		link.remove();
+		setTimeout(() => URL.revokeObjectURL(url), 1000);
+		showToast({ title: "Calendar file downloaded", body: "Open it to add the appointment to your calendar." });
+	});
+	q("cancel").addEventListener("click", () => {
+		sessionStorage.removeItem(BOOKING_KEY);
+		showToast({ title: "Appointment cancelled", body: "Nothing was booked, so there is nothing else to do." });
+		showEmpty();
+		empty.querySelector<HTMLAnchorElement>("a")?.focus();
+	});
+
+	document.addEventListener("booking:change", render);
+	render();
+</script>
+
+<style>
+	.confirm {
+		padding-top: calc(var(--header-h) + var(--space-6));
+		padding-bottom: var(--section);
+		max-width: 1080px;
+	}
+	.confirm-loading {
+		display: grid;
+		gap: var(--space-4);
+		margin-top: var(--space-6);
+	}
+	.confirm-loading[hidden] {
+		display: none;
+	}
+	.sk-title {
+		height: 56px;
+		width: 60%;
+	}
+	.sk-line {
+		height: 20px;
+		width: 80%;
+	}
+	.sk-card {
+		height: 280px;
+	}
+	.confirm-empty {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-5);
+		margin-top: var(--space-7);
+		padding: var(--space-8) var(--space-6);
+		border: 1px dashed var(--line-strong);
+		color: var(--slate);
+	}
+	.confirm-empty[hidden],
+	.confirm-card[hidden] {
+		display: none;
+	}
+	.confirm-empty h1 {
+		color: var(--night);
+		font-size: var(--step-4);
+	}
+	.confirm-card {
+		display: grid;
+		gap: var(--space-6);
+		margin-top: var(--space-6);
+		animation: rise 700ms var(--ease-out) both;
+	}
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(16px);
+		}
+	}
+	.confirm-head {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: var(--space-5);
+		align-items: start;
+	}
+	.confirm-mark {
+		display: grid;
+		place-items: center;
+		width: 64px;
+		height: 64px;
+		border-radius: 50%;
+		background: var(--avail);
+		color: #fff;
+		animation: pop 600ms var(--ease-out) 200ms both;
+	}
+	@keyframes pop {
+		from {
+			transform: scale(0.6);
+			opacity: 0;
+		}
+	}
+	.confirm-head h1 {
+		margin-top: var(--space-2);
+		font-size: var(--step-4);
+	}
+	.confirm-head .lede {
+		margin-top: var(--space-3);
+	}
+	@media (max-width: 600px) {
+		.confirm-head {
+			grid-template-columns: 1fr;
+		}
+	}
+	.demo-banner {
+		display: flex;
+		gap: var(--space-3);
+		padding: var(--space-4) var(--space-5);
+		border: 1px solid var(--brass);
+		background: var(--brass-soft);
+		font-size: var(--step--1);
+	}
+	.demo-banner :global(svg) {
+		flex: none;
+		margin-top: 2px;
+		color: var(--brass-ink);
+	}
+	.confirm-grid {
+		display: grid;
+		gap: var(--space-6);
+	}
+	@media (min-width: 900px) {
+		.confirm-grid {
+			grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+			align-items: start;
+		}
+	}
+	.confirm-list {
+		margin: 0;
+		border-top: 1px solid var(--night);
+	}
+	.confirm-list > div {
+		display: grid;
+		gap: var(--space-1);
+		padding-block: var(--space-4);
+		border-bottom: 1px solid var(--line);
+	}
+	@media (min-width: 600px) {
+		.confirm-list > div {
+			grid-template-columns: 10rem minmax(0, 1fr);
+			gap: var(--space-4);
+		}
+	}
+	.confirm-list > div[hidden] {
+		display: none;
+	}
+	.confirm-list dt {
+		display: flex;
+		align-items: center;
+		gap: var(--space-2);
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--slate);
+	}
+	.confirm-list dt :global(svg) {
+		color: var(--brass-ink);
+	}
+	.confirm-list dd {
+		margin: 0;
+		font-weight: 500;
+	}
+	.confirm-side {
+		display: grid;
+		gap: var(--space-3);
+	}
+	.ticket {
+		position: relative;
+		display: grid;
+		gap: var(--space-1);
+		padding: var(--space-6);
+		border-bottom: 1px dashed var(--brass);
+	}
+	.ticket-day {
+		font-family: var(--font-display);
+		font-size: var(--step-6);
+		line-height: 0.9;
+		color: var(--brass-light);
+	}
+	.ticket-mo {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+	}
+	.ticket-time {
+		font-weight: 600;
+		color: var(--mist);
+	}
+	.next h2 {
+		font-size: var(--step-3);
+		margin-bottom: var(--space-4);
+	}
+	.next-list {
+		display: grid;
+		gap: var(--space-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		counter-reset: step;
+	}
+	.next-list :global(li) {
+		position: relative;
+		padding-left: var(--space-7);
+		counter-increment: step;
+	}
+	.next-list :global(li)::before {
+		content: counter(step, decimal-leading-zero);
+		position: absolute;
+		left: 0;
+		font-family: var(--font-display);
+		color: var(--brass-ink);
+		font-variant-numeric: tabular-nums;
+	}
+	.confirm-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-3) var(--space-4);
+		padding-top: var(--space-5);
+		border-top: 1px solid var(--line);
+	}
+	.confirm-actions button.text-link {
+		border: 0;
+		background-color: transparent;
+		padding: 0;
+	}
+</style>

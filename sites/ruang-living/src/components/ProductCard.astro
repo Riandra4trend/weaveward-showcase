@@ -81,18 +81,42 @@ const defaultVariant = product.variants?.[0]?.name;
 				product.model && (
 					<span class="badge pcard__3d">
 						<Icon name="cube" />
-						3D and AR
+						3D<span class="pcard__ar"> and AR</span>
 					</span>
 				)
 			}
 			{product.badge && <span class="badge badge--clay">{product.badge}</span>}
 		</div>
 		{product.model && <span class="pcard__ring" aria-hidden="true" />}
+		{
+			product.variants && (
+				<span class="pcard__swatches" role="img" aria-label={`${product.variants.length} colours`}>
+					{product.variants.slice(0, 5).map((variant) => (
+						<span style={`background:${variant.swatch}`} />
+					))}
+				</span>
+			)
+		}
+		<button
+			class="pcard__add"
+			type="button"
+			data-quick-add
+			data-slug={product.slug}
+			data-name={product.name}
+			data-image={thumb}
+			data-variant={defaultVariant}
+			data-cart-url={href("/cart/")}
+			aria-label={`Add ${product.name} to bag`}
+		>
+			<Icon name="plus" class="pcard__add-plus" />
+			<Icon name="check" class="pcard__add-check" />
+			<span data-label class="visually-hidden">Add</span>
+		</button>
 	</div>
 	<div class="pcard__body">
 		<div class="pcard__meta">
 			<span>{categoryLabel(product.category)}</span>
-			<span class="pcard__rating" aria-label={`Rated ${product.rating} out of 5 from ${product.ratingCount} reviews`}>
+			<span class="pcard__rating" role="img" aria-label={`Rated ${product.rating} out of 5 from ${product.ratingCount} reviews`}>
 				<Icon name="star" />
 				{product.rating.toFixed(1)}
 			</span>
@@ -101,33 +125,7 @@ const defaultVariant = product.variants?.[0]?.name;
 			<a href={url}>{product.name}</a>
 		</Heading>
 		<p class="pcard__material">{material}</p>
-		<div class="pcard__foot">
-			<p class="pcard__price">{formatRupiah(product.price)}</p>
-			{
-				product.variants && (
-					<span class="pcard__swatches" aria-label={`${product.variants.length} colours`}>
-						{product.variants.slice(0, 5).map((variant) => (
-							<span style={`background:${variant.swatch}`} />
-						))}
-					</span>
-				)
-			}
-			<button
-				class="pcard__add"
-				type="button"
-				data-quick-add
-				data-slug={product.slug}
-				data-name={product.name}
-				data-image={thumb}
-				data-variant={defaultVariant}
-				data-cart-url={href("/cart/")}
-				aria-label={`Add ${product.name} to bag`}
-			>
-				<Icon name="plus" class="pcard__add-plus" />
-				<Icon name="check" class="pcard__add-check" />
-				<span data-label class="visually-hidden">Add</span>
-			</button>
-		</div>
+		<p class="pcard__price">{formatRupiah(product.price)}</p>
 	</div>
 </article>
 
@@ -148,6 +146,9 @@ const defaultVariant = product.variants?.[0]?.name;
 			radial-gradient(120% 70% at 50% 0%, #faf8f4 0%, transparent 70%),
 			linear-gradient(180deg, var(--paper-2) 0%, #e6dfd3 100%);
 		isolation: isolate;
+		/* Above the card's full-size link, but clicks fall through to it except on the add button. */
+		z-index: 2;
+		pointer-events: none;
 		transition:
 			box-shadow var(--dur-3) var(--ease-out),
 			transform var(--dur-3) var(--ease-out);
@@ -188,12 +189,15 @@ const defaultVariant = product.variants?.[0]?.name;
 		transition: transform var(--dur-3) var(--ease-out);
 	}
 
+	/* Photographed pieces sit on the same stage as the 3D renders, framed like a print. */
 	.pcard__photo {
 		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
+		inset: 7% 7% 12%;
+		width: 86%;
+		height: 81%;
 		object-fit: cover;
+		border-radius: var(--r-md);
+		box-shadow: 0 18px 30px -18px rgb(35 33 32 / 0.45);
 		transition: transform 700ms var(--ease-out);
 	}
 
@@ -215,6 +219,22 @@ const defaultVariant = product.variants?.[0]?.name;
 	.pcard__3d {
 		background: rgb(251 249 245 / 0.92);
 		box-shadow: var(--shadow-1);
+	}
+
+	@media (max-width: 560px) {
+		.pcard__ar {
+			display: none;
+		}
+
+		.pcard__tags {
+			top: var(--space-2);
+			left: var(--space-2);
+		}
+
+		.pcard__tags .badge {
+			font-size: 0.75rem;
+			padding: 3px 8px;
+		}
 	}
 
 	.pcard__ring {
@@ -306,29 +326,28 @@ const defaultVariant = product.variants?.[0]?.name;
 		color: var(--ink-2);
 	}
 
-	.pcard__foot {
-		display: flex;
-		align-items: center;
-		gap: var(--space-3);
-		margin-top: var(--space-2);
-	}
-
 	.pcard__price {
+		margin-top: var(--space-2);
 		font-weight: 600;
 		font-size: 1.0625rem;
 		font-variant-numeric: tabular-nums;
 	}
 
 	.pcard__swatches {
+		position: absolute;
+		left: var(--space-3);
+		bottom: var(--space-3);
 		display: inline-flex;
-		margin-right: auto;
+		padding: 5px 7px;
+		border-radius: var(--r-pill);
+		background: rgb(251 249 245 / 0.85);
 	}
 
 	.pcard__swatches span {
 		width: 14px;
 		height: 14px;
-		margin-left: -4px;
-		border: 2px solid var(--paper);
+		margin-left: -3px;
+		border: 2px solid var(--linen);
 		border-radius: 50%;
 	}
 
@@ -336,13 +355,11 @@ const defaultVariant = product.variants?.[0]?.name;
 		margin-left: 0;
 	}
 
-	.pcard__price + .pcard__add {
-		margin-left: auto;
-	}
-
 	.pcard__add {
-		position: relative;
-		z-index: 2;
+		position: absolute;
+		right: var(--space-3);
+		bottom: var(--space-3);
+		pointer-events: auto;
 		display: grid;
 		place-items: center;
 		width: 44px;

@@ -1,0 +1,1232 @@
+---
+import { breadcrumbNode, DEMO_NOTICE, href, serializeJsonLd, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Lantern from "../../components/Lantern.astro";
+import { COURSES } from "../../data/courses";
+import { PAYMENT_METHODS, POLICY } from "../../data/site";
+import { TRACKS } from "../../data/tracks";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { clientCatalog } from "../../lib/catalog";
+
+const title = "Enrol in a course";
+const description = "Choose your cohort, add your details, pick full payment or 3 or 6 month instalments and confirm your Lentera Academy enrolment.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Courses", path: "/courses/" },
+	{ name: "Enrol", path: "/enroll/" },
+];
+const jsonLd = [webPageNode({ type: "CheckoutPage", path: "/enroll/", name: title, description, hasBreadcrumb: true }), breadcrumbNode("/enroll/", crumbs)];
+const steps = ["Course", "Your details", "Payment"];
+const roles = ["Student or fresh graduate", "Working full time", "Working part time or freelance", "Changing careers", "Business owner"];
+const cities = ["Jakarta", "Bandung", "Bekasi", "Bogor", "Depok", "Denpasar", "Makassar", "Malang", "Medan", "Semarang", "Surabaya", "Tangerang", "Yogyakarta", "Other city"];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<main id="main" class="enrol">
+		<div class="enrol__top">
+			<div class="container">
+				<Breadcrumbs crumbs={crumbs} />
+				<div class="enrol__intro">
+					<h1>Reserve your place</h1>
+					<p class="lead">Three short steps. Nothing is charged in this demo; the last screen says so plainly.</p>
+				</div>
+				<ol class="stepper" role="list" data-stepper>
+					{
+						steps.map((step, index) => (
+							<li class:list={["stepper__item", { "is-current": index === 0 }]} data-step-indicator={index} aria-current={index === 0 ? "step" : undefined}>
+								<span class="stepper__num">
+									<span class="stepper__digit">{index + 1}</span>
+									<Icon name="check" size={16} />
+								</span>
+								<span class="stepper__label">{step}</span>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</div>
+
+		<div class="container enrol__grid">
+			<form class="enrol-form" novalidate data-enrol-form>
+				<p class="form-alert" role="alert" data-form-alert hidden></p>
+
+				<section class="step card" data-step="0" aria-labelledby="step-0-title">
+					<header class="step__head">
+						<span class="step__badge">Step 1 of 3</span>
+						<h2 id="step-0-title" tabindex="-1">Choose a course and cohort</h2>
+					</header>
+					<div class="field" data-field="course">
+						<label for="course">Course</label>
+						<select id="course" name="course" class="select" required aria-describedby="course-error">
+							<option value="">Choose a course</option>
+							{
+								TRACKS.map((track) => (
+									<optgroup label={track.label}>
+										{COURSES.filter((course) => course.track === track.id).map((course) => (
+											<option value={course.slug}>{course.title}</option>
+										))}
+									</optgroup>
+								))
+							}
+						</select>
+						<p class="error-text" id="course-error" data-error></p>
+					</div>
+
+					<div class="course-peek" data-course-peek hidden>
+						<span class="course-peek__icon" aria-hidden="true"><Icon name="book" size={22} /></span>
+						<div>
+							<p class="course-peek__title" data-peek-title></p>
+							<p class="muted" data-peek-meta></p>
+						</div>
+					</div>
+
+					<fieldset class="field cohort-field" data-field="cohort" data-cohort-field hidden aria-describedby="cohort-error">
+						<legend>Cohort</legend>
+						<p class="hint">Times are in WIB. Hybrid cohorts meet at the studio on Saturdays.</p>
+						<div class="cohort-list" data-cohort-list></div>
+						<p class="error-text" id="cohort-error" data-error></p>
+					</fieldset>
+
+					<div class="selfpaced-note" data-selfpaced hidden>
+						<Icon name="play" size={22} />
+						<div>
+							<p><strong>Self-paced: start the day you enrol</strong></p>
+							<p class="muted" data-selfpaced-text></p>
+						</div>
+					</div>
+
+					<div class="step__nav">
+						<a class="btn btn--ghost" href={href("/courses/")}>Back to courses</a>
+						<button class="btn" type="button" data-next>Continue <Icon name="arrow-right" size={18} class="icon--arrow" /></button>
+					</div>
+				</section>
+
+				<section class="step card" data-step="1" aria-labelledby="step-1-title" hidden>
+					<header class="step__head">
+						<span class="step__badge">Step 2 of 3</span>
+						<h2 id="step-1-title" tabindex="-1">Tell us about you</h2>
+					</header>
+					<div class="field-grid">
+						<div class="field" data-field="name">
+							<label for="name">Full name</label>
+							<input id="name" name="name" class="input" autocomplete="name" required minlength="3" aria-describedby="name-error" />
+							<p class="error-text" id="name-error" data-error></p>
+						</div>
+						<div class="field" data-field="email">
+							<label for="email">Email</label>
+							<input id="email" name="email" type="email" class="input" autocomplete="email" required aria-describedby="email-hint email-error" />
+							<p class="hint" id="email-hint">Class links and your receipt go here</p>
+							<p class="error-text" id="email-error" data-error></p>
+						</div>
+						<div class="field" data-field="phone">
+							<label for="phone">WhatsApp number</label>
+							<div class="phone">
+								<span class="phone__prefix" aria-hidden="true">+62</span>
+								<input id="phone" name="phone" type="tel" inputmode="tel" class="input" autocomplete="tel-national" required placeholder="812 3456 7890" aria-describedby="phone-hint phone-error" />
+							</div>
+							<p class="hint" id="phone-hint">Indonesian mobile number, for cohort reminders</p>
+							<p class="error-text" id="phone-error" data-error></p>
+						</div>
+						<div class="field" data-field="city">
+							<label for="city">City</label>
+							<select id="city" name="city" class="select" required aria-describedby="city-error">
+								<option value="">Choose your city</option>
+								{cities.map((city) => <option>{city}</option>)}
+							</select>
+							<p class="error-text" id="city-error" data-error></p>
+						</div>
+						<div class="field field--wide" data-field="role">
+							<label for="role">Where are you now?</label>
+							<select id="role" name="role" class="select" required aria-describedby="role-error">
+								<option value="">Choose one</option>
+								{roles.map((role) => <option>{role}</option>)}
+							</select>
+							<p class="error-text" id="role-error" data-error></p>
+						</div>
+						<div class="field field--wide" data-field="goal">
+							<label for="goal">What do you want from this course? <span class="muted">(optional)</span></label>
+							<textarea id="goal" name="goal" class="textarea" rows="3" maxlength="400" aria-describedby="goal-hint"></textarea>
+							<p class="hint" id="goal-hint">Your mentor reads this before the first class</p>
+						</div>
+					</div>
+					<div class="step__nav">
+						<button class="btn btn--ghost" type="button" data-prev><Icon name="arrow-left" size={18} /> Back</button>
+						<button class="btn" type="button" data-next>Continue <Icon name="arrow-right" size={18} class="icon--arrow" /></button>
+					</div>
+				</section>
+
+				<section class="step card" data-step="2" aria-labelledby="step-2-title" hidden>
+					<header class="step__head">
+						<span class="step__badge">Step 3 of 3</span>
+						<h2 id="step-2-title" tabindex="-1">Payment plan</h2>
+					</header>
+					<fieldset class="field" data-field="plan">
+						<legend>How would you like to pay?</legend>
+						<div class="plan-list" data-plan-list></div>
+					</fieldset>
+
+					<div class="field promo" data-field="promo">
+						<label for="promo">Promo code</label>
+						<div class="promo__row">
+							<input id="promo" name="promo" class="input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="For example LENTERA20" aria-describedby="promo-message" />
+							<button class="btn btn--ghost" type="button" data-promo-apply>Apply</button>
+						</div>
+						<p class="promo__message" id="promo-message" aria-live="polite" data-promo-message></p>
+					</div>
+
+					<fieldset class="field" data-field="method" aria-describedby="method-error">
+						<legend>Payment method</legend>
+						<div class="methods">
+							{
+								PAYMENT_METHODS.map((method, index) => (
+									<label class="method">
+										<input type="radio" name="method" value={method} checked={index === 0} />
+										<span>{method}</span>
+									</label>
+								))
+							}
+						</div>
+						<p class="error-text" id="method-error" data-error></p>
+					</fieldset>
+
+					<div class="field consent" data-field="consent">
+						<label class="check">
+							<input type="checkbox" name="consent" required aria-describedby="consent-error" />
+							<span>I understand the refund policy: a full refund within {POLICY.refundDays} days, and that this is a demo where nothing is charged.</span>
+						</label>
+						<p class="error-text" id="consent-error" data-error></p>
+					</div>
+
+					<div class="step__nav">
+						<button class="btn btn--ghost" type="button" data-prev><Icon name="arrow-left" size={18} /> Back</button>
+						<button class="btn btn--sun btn--lg" type="submit" data-submit>
+							<Icon name="lock" size={18} />
+							<span data-submit-label>Confirm enrolment</span>
+						</button>
+					</div>
+				</section>
+			</form>
+
+			<aside class="summary" aria-label="Order summary" data-summary>
+				<div class="summary__card card">
+					<div class="summary__head">
+						<Lantern class="summary__lantern" animate={false} />
+						<div>
+							<p class="summary__kicker">Your enrolment</p>
+							<p class="summary__title" data-sum-title>No course chosen yet</p>
+							<p class="summary__cohort muted" data-sum-cohort>Pick a course to see the price</p>
+						</div>
+					</div>
+					<dl class="summary__lines">
+						<div><dt>Course price</dt><dd data-sum-list>Rp 0</dd></div>
+						<div data-sum-early-row hidden><dt>Early-bird saving</dt><dd class="saving" data-sum-early></dd></div>
+						<div data-sum-promo-row hidden><dt data-sum-promo-label>Promo</dt><dd class="saving" data-sum-promo></dd></div>
+						<div data-sum-fee-row hidden><dt>Instalment service fee</dt><dd data-sum-fee></dd></div>
+					</dl>
+					<div class="summary__total">
+						<p>
+							<span data-sum-today-label>Pay today</span>
+							<strong data-sum-today>Rp 0</strong>
+						</p>
+						<p class="muted" data-sum-plan>Full payment</p>
+					</div>
+					<p class="summary__note"><Icon name="info" size={16} /> {DEMO_NOTICE}</p>
+				</div>
+			</aside>
+		</div>
+
+		<div class="enrol-bar">
+			<div>
+				<span class="enrol-bar__label" data-bar-label>Pay today</span>
+				<strong data-bar-total>Rp 0</strong>
+			</div>
+			<span class="enrol-bar__step" data-bar-step>Step 1 of 3</span>
+		</div>
+	</main>
+	<script type="application/json" id="lentera-catalog" set:html={serializeJsonLd(clientCatalog())} />
+</BaseLayout>
+
+<script>
+	import { applyPromo, dayDate, quotePlans, rupiah, scheduleText, type PlanId } from "../../lib/pricing";
+	import { makeReference, readCatalog, saveEnrolment } from "../../lib/learner";
+	import { toast } from "../../lib/ui";
+	import { href } from "@showcase/seo";
+
+	const catalog = readCatalog();
+	const form = document.querySelector<HTMLFormElement>("[data-enrol-form]")!;
+	const steps = Array.from(form.querySelectorAll<HTMLElement>("[data-step]"));
+	const indicators = Array.from(document.querySelectorAll<HTMLElement>("[data-step-indicator]"));
+	const courseSelect = form.querySelector<HTMLSelectElement>("#course")!;
+	const cohortField = form.querySelector<HTMLElement>("[data-cohort-field]")!;
+	const cohortList = form.querySelector<HTMLElement>("[data-cohort-list]")!;
+	const planList = form.querySelector<HTMLElement>("[data-plan-list]")!;
+	const promoInput = form.querySelector<HTMLInputElement>("#promo")!;
+	const promoMessage = form.querySelector<HTMLElement>("[data-promo-message]")!;
+	const alertBox = form.querySelector<HTMLElement>("[data-form-alert]")!;
+	const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+
+	let current = 0;
+	let promo: { code: string; percent: number } | null = null;
+	let wantedPlan: PlanId = "full";
+
+	const course = () => catalog.courses.find((item) => item.slug === courseSelect.value);
+	const selectedCohort = () => form.querySelector<HTMLInputElement>('input[name="cohort"]:checked')?.value;
+	const selectedPlan = () => (form.querySelector<HTMLInputElement>('input[name="plan"]:checked')?.value ?? "full") as PlanId;
+
+	/* ---------- pricing ---------- */
+	const amounts = () => {
+		const c = course();
+		if (!c) return null;
+		const discount = promo && c.format === "self-paced" ? Math.round((c.price * promo.percent) / 100) : 0;
+		const payable = c.price - discount;
+		const plans = quotePlans(payable);
+		const plan = plans.find((item) => item.id === selectedPlan() && item.available) ?? plans[0];
+		return { c, discount, payable, plans, plan };
+	};
+
+	const renderPlans = () => {
+		const a = amounts();
+		planList.replaceChildren();
+		if (!a) return;
+		const keep = form.querySelector<HTMLInputElement>('input[name="plan"]:checked')?.value ?? wantedPlan;
+		for (const plan of a.plans) {
+			const label = document.createElement("label");
+			label.className = `plan${plan.available ? "" : " is-disabled"}`;
+			label.innerHTML = `<input type="radio" name="plan" value="${plan.id}"${plan.available ? "" : " disabled"}>
+				<span class="plan__radio" aria-hidden="true"></span>
+				<span class="plan__main"><span class="plan__label"></span><span class="plan__note"></span></span>
+				<span class="plan__amount"><strong></strong><span></span></span>`;
+			label.querySelector(".plan__label")!.textContent = plan.label;
+			label.querySelector(".plan__note")!.textContent = plan.available
+				? plan.months > 1
+					? `${scheduleText(plan)}. Total ${rupiah(plan.total)}${plan.fee ? `, ${rupiah(plan.fee)} fee included` : ", 0% interest"}`
+					: "One payment, lowest total"
+				: plan.note;
+			label.querySelector(".plan__amount strong")!.textContent = rupiah(plan.monthly);
+			label.querySelector(".plan__amount span")!.textContent = plan.months > 1 ? "first payment" : "today";
+			const input = label.querySelector("input")!;
+			input.checked = plan.available && plan.id === keep;
+			planList.append(label);
+		}
+		if (!planList.querySelector("input:checked")) planList.querySelector<HTMLInputElement>("input")!.checked = true;
+	};
+
+	const renderSummary = () => {
+		const a = amounts();
+		const cohort = a?.c.cohorts.find((item) => item.id === selectedCohort());
+		$("[data-sum-title]").textContent = a ? a.c.title : "No course chosen yet";
+		$("[data-sum-cohort]").textContent = a
+			? a.c.format === "live"
+				? cohort
+					? `${cohort.label}. ${cohort.time}`
+					: "Choose a cohort"
+				: `Self-paced, ${a.c.accessMonths ?? 12} months access`
+			: "Pick a course to see the price";
+		$("[data-sum-list]").textContent = rupiah(a ? a.c.listPrice : 0);
+		const earlySaving = a ? a.c.listPrice - a.c.price : 0;
+		$("[data-sum-early-row]").hidden = earlySaving <= 0;
+		$("[data-sum-early]").textContent = `- ${rupiah(earlySaving)}`;
+		$("[data-sum-promo-row]").hidden = !a || a.discount <= 0;
+		$("[data-sum-promo-label]").textContent = promo ? `Promo ${promo.code}` : "Promo";
+		$("[data-sum-promo]").textContent = a ? `- ${rupiah(a.discount)}` : "";
+		$("[data-sum-fee-row]").hidden = !a || a.plan.fee <= 0;
+		$("[data-sum-fee]").textContent = a ? rupiah(a.plan.fee) : "";
+		const today = a ? a.plan.monthly : 0;
+		$("[data-sum-today]").textContent = rupiah(today);
+		$("[data-bar-total]").textContent = rupiah(today);
+		const planText = a && a.plan.months > 1 ? `${a.plan.months} monthly payments: ${scheduleText(a.plan)}. Total ${rupiah(a.plan.total)}` : "Full payment";
+		$("[data-sum-plan]").textContent = planText;
+	};
+
+	/* ---------- course and cohort ---------- */
+	const renderCourse = (cohortWanted?: string | null) => {
+		const c = course();
+		const peek = $("[data-course-peek]");
+		peek.hidden = !c;
+		cohortField.hidden = !c || c.format !== "live";
+		$("[data-selfpaced]").hidden = !c || c.format !== "self-paced";
+		cohortList.replaceChildren();
+		if (c) {
+			$("[data-peek-title]").textContent = c.title;
+			$("[data-peek-meta]").textContent = `${c.trackLabel} · ${c.level} · ${c.weeks} weeks · ${rupiah(c.price)}${c.earlyBirdUntil ? `, early bird until ${dayDate(c.earlyBirdUntil)}` : ""}`;
+			if (c.format === "self-paced") {
+				$("[data-selfpaced-text]").textContent = `${c.accessMonths ?? 12} months access. Next live Q&A ${dayDate(c.nextQna?.date ?? catalog.today)}. The code LENTERA20 works on this course.`;
+			}
+			const firstOpen = c.cohorts.find((item) => item.seatsLeft > 0);
+			for (const cohort of c.cohorts) {
+				const full = cohort.seatsLeft === 0;
+				const label = document.createElement("label");
+				label.className = `cohort${full ? " is-full" : ""}`;
+				label.innerHTML = `<input type="radio" name="cohort" value="${cohort.id}"${full ? " disabled" : ""}>
+					<span class="cohort__radio" aria-hidden="true"></span>
+					<span class="cohort__main"><strong></strong><span class="cohort__time"></span></span>
+					<span class="cohort__seats"></span>`;
+				label.querySelector("strong")!.textContent = cohort.label;
+				label.querySelector(".cohort__time")!.textContent = cohort.time;
+				const seats = label.querySelector<HTMLElement>(".cohort__seats")!;
+				seats.textContent = full ? "Fully booked" : `${cohort.seatsLeft} seats left`;
+				if (!full && cohort.seatsLeft <= 5) seats.classList.add("is-low");
+				const input = label.querySelector("input")!;
+				input.checked = !full && cohort.id === (cohortWanted && c.cohorts.some((x) => x.id === cohortWanted && x.seatsLeft > 0) ? cohortWanted : firstOpen?.id);
+				cohortList.append(label);
+			}
+		}
+		renderPlans();
+		renderSummary();
+	};
+
+	/* ---------- validation ---------- */
+	const setError = (name: string, message: string) => {
+		const field = form.querySelector<HTMLElement>(`[data-field="${name}"]`);
+		if (!field) return;
+		field.classList.toggle("is-invalid", Boolean(message));
+		const error = field.querySelector<HTMLElement>("[data-error]");
+		if (error) error.textContent = message;
+		field.querySelectorAll<HTMLElement>("input, select, textarea").forEach((control) => {
+			if (control.getAttribute("type") !== "radio") control.setAttribute("aria-invalid", String(Boolean(message)));
+		});
+	};
+
+	const validators: Record<number, () => Record<string, string>> = {
+		0: () => {
+			const c = course();
+			return {
+				course: c ? "" : "Choose the course you want to join.",
+				cohort: c?.format === "live" && !selectedCohort() ? "Choose a cohort with seats left." : "",
+			};
+		},
+		1: () => {
+			const value = (name: string) => (form.elements.namedItem(name) as HTMLInputElement).value.trim();
+			const phone = value("phone").replace(/[\s-]/g, "").replace(/^(\+?62|0)/, "");
+			return {
+				name: value("name").length < 3 ? "Enter your full name, at least 3 letters." : /\d/.test(value("name")) ? "Names cannot contain numbers." : "",
+				email: !value("email") ? "Enter your email address." : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value("email")) ? "" : "That email looks incomplete. Check it has an @ and a domain, like nama@email.com.",
+				phone: !phone ? "Enter your WhatsApp number." : /^8\d{8,11}$/.test(phone) ? "" : "Use an Indonesian mobile number starting with 8, for example 812 3456 7890.",
+				city: value("city") ? "" : "Choose your city.",
+				role: value("role") ? "" : "Choose the option closest to you.",
+			};
+		},
+		2: () => ({
+			method: form.querySelector('input[name="method"]:checked') ? "" : "Choose a payment method.",
+			consent: (form.elements.namedItem("consent") as HTMLInputElement).checked ? "" : "Tick the box to confirm you have read the refund policy.",
+		}),
+	};
+
+	const validateStep = (index: number) => {
+		const errors = validators[index]();
+		Object.entries(errors).forEach(([name, message]) => setError(name, message));
+		const first = Object.entries(errors).find(([, message]) => message);
+		if (first) {
+			const field = form.querySelector<HTMLElement>(`[data-field="${first[0]}"]`);
+			field?.querySelector<HTMLElement>("input:not([disabled]), select, textarea")?.focus();
+			alertBox.hidden = false;
+			const count = Object.values(errors).filter(Boolean).length;
+			alertBox.textContent = count === 1 ? "One thing needs fixing before you continue." : `${count} things need fixing before you continue.`;
+			return false;
+		}
+		alertBox.hidden = true;
+		return true;
+	};
+
+	/* Re-check a field as soon as it is corrected. */
+	form.addEventListener("input", (event) => {
+		const target = event.target as HTMLElement;
+		const field = target.closest<HTMLElement>("[data-field]");
+		if (!field?.classList.contains("is-invalid")) return;
+		const name = field.dataset.field!;
+		const errors = validators[current]();
+		if (name in errors) setError(name, errors[name]);
+	});
+	form.addEventListener("focusout", (event) => {
+		const field = (event.target as HTMLElement).closest<HTMLElement>("[data-field]");
+		const name = field?.dataset.field;
+		if (!name || current !== 1) return;
+		const control = form.elements.namedItem(name) as HTMLInputElement | null;
+		if (!control?.value) return;
+		const errors = validators[1]();
+		if (name in errors) setError(name, errors[name]);
+	});
+
+	/* ---------- steps ---------- */
+	const show = (index: number, focus = true) => {
+		current = index;
+		steps.forEach((step, i) => (step.hidden = i !== index));
+		indicators.forEach((item, i) => {
+			item.classList.toggle("is-current", i === index);
+			item.classList.toggle("is-done", i < index);
+			if (i === index) item.setAttribute("aria-current", "step");
+			else item.removeAttribute("aria-current");
+		});
+		$("[data-bar-step]").textContent = `Step ${index + 1} of 3`;
+		if (focus) {
+			const heading = steps[index].querySelector<HTMLElement>("h2");
+			heading?.focus({ preventScroll: true });
+			document.querySelector(".enrol__top")?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+		}
+	};
+
+	form.addEventListener("click", (event) => {
+		const target = event.target as HTMLElement;
+		if (target.closest("[data-next]")) {
+			if (validateStep(current)) show(current + 1);
+		}
+		if (target.closest("[data-prev]")) show(current - 1);
+	});
+
+	courseSelect.addEventListener("change", () => {
+		setError("course", "");
+		setError("cohort", "");
+		if (promo && course()?.format !== "self-paced") {
+			promoMessage.textContent = "LENTERA20 was removed: it works on self-paced courses only.";
+			promoMessage.className = "promo__message is-error";
+			promo = null;
+		}
+		renderCourse();
+		const url = new URL(location.href);
+		url.searchParams.set("course", courseSelect.value);
+		url.searchParams.delete("cohort");
+		history.replaceState(null, "", url);
+	});
+	form.addEventListener("change", (event) => {
+		const target = event.target as HTMLInputElement;
+		if (target.name === "cohort") {
+			setError("cohort", "");
+			renderSummary();
+		}
+		if (target.name === "plan") {
+			wantedPlan = target.value as PlanId;
+			renderSummary();
+		}
+	});
+
+	/* ---------- promo ---------- */
+	const applyCode = () => {
+		const c = course();
+		if (!c) return;
+		const result = applyPromo(promoInput.value, c, c.price);
+		promoMessage.textContent = result.message;
+		promoMessage.className = `promo__message ${result.ok ? "is-ok" : "is-error"}`;
+		promoInput.setAttribute("aria-invalid", String(!result.ok));
+		promo = result.ok ? { code: promoInput.value.trim().toUpperCase(), percent: result.percent } : null;
+		renderPlans();
+		renderSummary();
+		if (result.ok) toast(`${promo!.code} applied: you save ${rupiah(result.discount)}`);
+	};
+	form.querySelector("[data-promo-apply]")?.addEventListener("click", applyCode);
+	promoInput.addEventListener("keydown", (event) => {
+		if (event.key === "Enter") {
+			event.preventDefault();
+			applyCode();
+		}
+	});
+
+	/* ---------- submit ---------- */
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		for (const index of [0, 1, 2]) {
+			if (Object.values(validators[index]()).some(Boolean)) {
+				show(index, false);
+				validateStep(index);
+				return;
+			}
+		}
+		const a = amounts()!;
+		const value = (name: string) => (form.elements.namedItem(name) as HTMLInputElement).value.trim();
+		const button = form.querySelector<HTMLButtonElement>("[data-submit]")!;
+		button.disabled = true;
+		button.classList.add("is-loading");
+		$("[data-submit-label]").textContent = "Confirming";
+		saveEnrolment({
+			reference: makeReference(),
+			course: a.c.slug,
+			cohort: a.c.format === "live" ? selectedCohort() : undefined,
+			plan: a.plan.id,
+			method: (form.querySelector<HTMLInputElement>('input[name="method"]:checked')?.value ?? "QRIS"),
+			promo: promo?.code,
+			amountToday: a.plan.monthly,
+			total: a.plan.total,
+			monthly: a.plan.monthly,
+			lastMonthly: a.plan.lastMonthly,
+			name: value("name"),
+			email: value("email"),
+			phone: `+62 ${value("phone").replace(/^(\+?62|0)/, "").trim()}`,
+			city: value("city"),
+			createdAt: new Date().toISOString(),
+		});
+		window.setTimeout(() => location.assign(href("/enroll/confirmation/")), 650);
+	});
+
+	/* ---------- start from the URL: /enroll/?course=...&cohort=...&plan=3 ---------- */
+	const params = new URLSearchParams(location.search);
+	const wanted = params.get("course");
+	if (wanted && catalog.courses.some((item) => item.slug === wanted)) courseSelect.value = wanted;
+	const plan = params.get("plan");
+	if (plan === "3" || plan === "6") wantedPlan = plan;
+	renderCourse(params.get("cohort"));
+	show(0, false);
+</script>
+
+<style>
+	.enrol {
+		background: var(--lavender);
+		padding-bottom: var(--section);
+	}
+
+	.enrol__top {
+		padding-block: var(--s-4) var(--s-6);
+	}
+
+	.enrol__intro {
+		display: grid;
+		gap: var(--s-3);
+		margin-block: var(--s-3) var(--s-6);
+	}
+
+	.enrol__intro h1 {
+		font-size: var(--step-4);
+	}
+
+	/* Stepper */
+	.stepper {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-2);
+		max-width: 44rem;
+		counter-reset: step;
+	}
+
+	.stepper__item {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding-top: var(--s-3);
+		border-top: 4px solid var(--lavender-300);
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--ink-muted);
+		transition:
+			border-color var(--dur-3) var(--ease-out),
+			color var(--dur-2) var(--ease-out);
+	}
+
+	.stepper__item.is-current {
+		border-color: var(--indigo-700);
+		color: var(--ink);
+	}
+
+	.stepper__item.is-done {
+		border-color: var(--mint);
+		color: var(--ink);
+	}
+
+	.stepper__num {
+		display: grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: 50%;
+		background: var(--white);
+		box-shadow: inset 0 0 0 2px var(--lavender-300);
+		font-size: 0.8125rem;
+		flex: none;
+	}
+
+	.stepper__num :global(.icon) {
+		display: none;
+	}
+
+	.is-current .stepper__num {
+		background: var(--indigo-700);
+		color: var(--white);
+		box-shadow: none;
+	}
+
+	.is-done .stepper__num {
+		background: var(--mint);
+		color: var(--ink);
+		box-shadow: none;
+	}
+
+	.is-done .stepper__digit {
+		display: none;
+	}
+
+	.is-done .stepper__num :global(.icon) {
+		display: block;
+	}
+
+	@media (max-width: 29.99rem) {
+		.stepper__item:not(.is-current) .stepper__label {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0 0 0 0);
+		}
+	}
+
+	.enrol__grid {
+		display: grid;
+		gap: var(--s-5);
+		align-items: start;
+	}
+
+	@media (min-width: 64rem) {
+		.enrol__grid {
+			grid-template-columns: minmax(0, 1fr) 24rem;
+			gap: var(--s-7);
+		}
+
+		.summary {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-4));
+		}
+	}
+
+	.form-alert {
+		display: flex;
+		gap: var(--s-2);
+		margin-bottom: var(--s-4);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--error-100);
+		color: var(--error);
+		font-weight: 600;
+		border: 1px solid rgb(192 47 31 / 0.25);
+	}
+
+	.form-alert[hidden] {
+		display: none;
+	}
+
+	.step {
+		display: grid;
+		gap: var(--s-5);
+		padding: clamp(1.25rem, 0.8rem + 2vw, 2.25rem);
+		border-radius: var(--r-xl);
+		animation: step-in var(--dur-3) var(--ease-out);
+	}
+
+	.step[hidden] {
+		display: none;
+	}
+
+	@keyframes step-in {
+		from {
+			opacity: 0;
+			transform: translateY(10px);
+		}
+	}
+
+	.step__head {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.step__head h2 {
+		font-size: var(--step-3);
+	}
+
+	.step__head h2:focus {
+		outline: none;
+	}
+
+	.step__badge {
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--indigo-700);
+	}
+
+	.step__nav {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--s-3);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+	}
+
+	fieldset.field {
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	fieldset.field[hidden] {
+		display: none;
+	}
+
+	fieldset.field legend {
+		padding: 0;
+		margin-bottom: var(--s-2);
+	}
+
+	.course-peek,
+	.selfpaced-note {
+		display: flex;
+		gap: var(--s-4);
+		align-items: center;
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--lavender);
+	}
+
+	.course-peek[hidden],
+	.selfpaced-note[hidden] {
+		display: none;
+	}
+
+	.course-peek__icon {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: var(--r-md);
+		background: var(--indigo-700);
+		color: var(--white);
+		flex: none;
+	}
+
+	.course-peek__title {
+		font-family: var(--font-display);
+		font-weight: 600;
+	}
+
+	.course-peek .muted,
+	.selfpaced-note .muted {
+		font-size: var(--step--1);
+	}
+
+	.selfpaced-note {
+		background: var(--mint-100);
+		align-items: flex-start;
+	}
+
+	.selfpaced-note > :global(.icon) {
+		color: var(--mint-ink);
+		flex: none;
+	}
+
+	.cohort-list,
+	.plan-list {
+		display: grid;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+
+	.cohort-list :global(.cohort),
+	.plan-list :global(.plan) {
+		position: relative;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		gap: var(--s-3);
+		align-items: center;
+		padding: var(--s-4);
+		border: 2px solid var(--line);
+		border-radius: var(--r-md);
+		background: var(--white);
+		cursor: pointer;
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			background-color var(--dur-2) var(--ease-out);
+	}
+
+	.cohort-list :global(.cohort:hover),
+	.plan-list :global(.plan:hover) {
+		border-color: var(--indigo-300);
+	}
+
+	.cohort-list :global(.cohort:has(input:checked)),
+	.plan-list :global(.plan:has(input:checked)) {
+		border-color: var(--indigo-700);
+		background: var(--lavender);
+	}
+
+	.cohort-list :global(.cohort:has(input:focus-visible)),
+	.plan-list :global(.plan:has(input:focus-visible)),
+	.methods .method:has(input:focus-visible) {
+		outline: 3px solid var(--indigo-500);
+		outline-offset: 2px;
+	}
+
+	.cohort-list :global(.cohort.is-full),
+	.plan-list :global(.plan.is-disabled) {
+		cursor: not-allowed;
+		opacity: 0.6;
+	}
+
+	.cohort-list :global(input),
+	.plan-list :global(input),
+	.method input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: inherit;
+	}
+
+	.cohort-list :global(.cohort__radio),
+	.plan-list :global(.plan__radio) {
+		width: 1.375rem;
+		height: 1.375rem;
+		border: 2px solid var(--line-strong);
+		border-radius: 50%;
+		transition:
+			border-width var(--dur-2) var(--ease-spring),
+			border-color var(--dur-2) var(--ease-out);
+	}
+
+	.cohort-list :global(.cohort:has(input:checked) .cohort__radio),
+	.plan-list :global(.plan:has(input:checked) .plan__radio) {
+		border: 7px solid var(--indigo-700);
+	}
+
+	.cohort-list :global(.cohort__main),
+	.plan-list :global(.plan__main) {
+		display: grid;
+		gap: 0.125rem;
+	}
+
+	.cohort-list :global(.cohort__time),
+	.plan-list :global(.plan__note) {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.plan-list :global(.plan__label) {
+		font-weight: 600;
+	}
+
+	.cohort-list :global(.cohort__seats) {
+		font-size: var(--step--2);
+		font-weight: 600;
+		color: var(--mint-ink);
+		text-align: right;
+	}
+
+	.cohort-list :global(.cohort__seats.is-low) {
+		color: var(--coral-ink);
+	}
+
+	.plan-list :global(.plan__amount) {
+		display: grid;
+		text-align: right;
+		line-height: 1.25;
+	}
+
+	.plan-list :global(.plan__amount strong) {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+	}
+
+	.plan-list :global(.plan__amount span) {
+		font-size: var(--step--2);
+		color: var(--ink-muted);
+	}
+
+	@media (max-width: 29.99rem) {
+		.cohort-list :global(.cohort) {
+			grid-template-columns: auto minmax(0, 1fr);
+		}
+
+		.cohort-list :global(.cohort__seats) {
+			grid-column: 2;
+			text-align: left;
+		}
+	}
+
+	.field-grid {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 48rem) {
+		.field-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.field--wide {
+			grid-column: 1 / -1;
+		}
+	}
+
+	.phone {
+		display: flex;
+		align-items: stretch;
+	}
+
+	.phone__prefix {
+		display: grid;
+		place-items: center;
+		padding: 0 var(--s-3);
+		border: 1.5px solid var(--line-strong);
+		border-right: 0;
+		border-radius: var(--r-md) 0 0 var(--r-md);
+		background: var(--lavender);
+		font-weight: 600;
+		color: var(--ink-soft);
+	}
+
+	.phone .input {
+		border-radius: 0 var(--r-md) var(--r-md) 0;
+	}
+
+	.promo__row {
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.promo__row .input {
+		text-transform: uppercase;
+	}
+
+	.promo__message {
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	.promo__message:empty {
+		display: none;
+	}
+
+	.promo__message.is-ok {
+		color: var(--mint-ink);
+	}
+
+	.promo__message.is-error {
+		color: var(--error);
+	}
+
+	.methods {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 11rem), 1fr));
+		gap: var(--s-2);
+	}
+
+	.method {
+		position: relative;
+		display: flex;
+		align-items: center;
+		min-height: 3rem;
+		padding: 0 var(--s-4);
+		border: 2px solid var(--line);
+		border-radius: var(--r-md);
+		background: var(--white);
+		font-size: var(--step--1);
+		font-weight: 600;
+		cursor: pointer;
+		transition: border-color var(--dur-2) var(--ease-out);
+	}
+
+	.method:hover {
+		border-color: var(--indigo-300);
+	}
+
+	.method:has(input:checked) {
+		border-color: var(--indigo-700);
+		background: var(--lavender);
+		color: var(--indigo-700);
+	}
+
+	.check {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		font-size: var(--step--1);
+		font-weight: 500 !important;
+		color: var(--ink-soft) !important;
+		cursor: pointer;
+	}
+
+	.check input {
+		width: 1.375rem;
+		height: 1.375rem;
+		margin: 0.1rem 0 0;
+		accent-color: var(--indigo-700);
+		flex: none;
+	}
+
+	[data-submit].is-loading {
+		opacity: 0.8;
+	}
+
+	[data-submit].is-loading :global(.icon) {
+		animation: pulse 0.8s var(--ease-in-out) infinite alternate;
+	}
+
+	@keyframes pulse {
+		to {
+			opacity: 0.3;
+		}
+	}
+
+	/* Summary */
+	.summary__card {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		border-radius: var(--r-xl);
+		box-shadow: var(--e-2);
+	}
+
+	.summary__head {
+		display: flex;
+		gap: var(--s-4);
+		align-items: center;
+	}
+
+	:global(.summary__lantern) {
+		width: 3.25rem;
+		flex: none;
+	}
+
+	.summary__kicker {
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--indigo-700);
+	}
+
+	.summary__title {
+		font-family: var(--font-display);
+		font-weight: 600;
+		font-size: var(--step-1);
+		line-height: 1.25;
+	}
+
+	.summary__cohort {
+		font-size: var(--step--1);
+	}
+
+	.summary__lines {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding-block: var(--s-3);
+		border-block: 1px dashed var(--line-strong);
+		font-size: var(--step--1);
+	}
+
+	.summary__lines div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+
+	.summary__lines div[hidden] {
+		display: none;
+	}
+
+	.summary__lines dt {
+		color: var(--ink-soft);
+	}
+
+	.summary__lines dd {
+		font-weight: 600;
+	}
+
+	.saving {
+		color: var(--mint-ink);
+	}
+
+	.summary__total p:first-child {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 0 var(--s-3);
+		font-weight: 600;
+		white-space: nowrap;
+	}
+
+	.summary__total strong {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		letter-spacing: -0.03em;
+	}
+
+	.summary__total .muted {
+		font-size: var(--step--1);
+	}
+
+	.summary__note {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+		padding: var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--sun-100);
+		font-size: var(--step--2);
+		color: var(--ink-soft);
+	}
+
+	.summary__note :global(.icon) {
+		flex: none;
+		margin-top: 0.15rem;
+		color: var(--sun-ink);
+	}
+
+	@media (max-width: 63.99rem) {
+		.summary__note {
+			display: none;
+		}
+	}
+
+	/* Mobile total bar */
+	.enrol-bar {
+		position: fixed;
+		z-index: 45;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		padding: var(--s-3) var(--gutter) calc(var(--s-3) + env(safe-area-inset-bottom));
+		background: var(--night);
+		color: var(--white);
+	}
+
+	.enrol-bar > div {
+		display: grid;
+		line-height: 1.2;
+	}
+
+	.enrol-bar__label {
+		font-size: var(--step--2);
+		color: var(--night-soft);
+	}
+
+	.enrol-bar strong {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+	}
+
+	.enrol-bar__step {
+		padding: 0.25rem 0.75rem;
+		border-radius: var(--r-pill);
+		background: rgb(255 255 255 / 0.1);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	@media (min-width: 64rem) {
+		.enrol-bar {
+			display: none;
+		}
+	}
+
+	@media (max-width: 63.99rem) {
+		.enrol {
+			padding-bottom: calc(var(--section) + 4rem);
+		}
+	}
+</style>

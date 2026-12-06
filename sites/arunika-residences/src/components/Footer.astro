@@ -1,0 +1,158 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { DEVELOPER, LEGAL, SITE } from "../data/site";
+import Logo from "./Logo.astro";
+
+const columns = [
+	{
+		title: "Residences",
+		links: [
+			{ label: "Unit types and floor plans", path: "/residences/" },
+			{ label: "Unit finder", path: "/availability/" },
+			{ label: "KPR calculator", path: "/calculator/" },
+			{ label: "Facilities", path: "/facilities/" },
+		],
+	},
+	{
+		title: "The project",
+		links: [
+			{ label: "Location", path: "/location/" },
+			{ label: "Construction progress", path: "/progress/" },
+			{ label: "The developer", path: "/developer/" },
+			{ label: "Questions and answers", path: "/faq/" },
+		],
+	},
+];
+---
+
+<footer class="site-footer on-night">
+	<div class="container">
+		<div class="footer-top">
+			<div class="footer-brand">
+				<Logo />
+				<p class="footer-tag">{SITE.tagline}</p>
+				<a class="btn btn-brass" href={href("/visit/")}>Book a gallery visit</a>
+			</div>
+			{
+				columns.map((column) => (
+					<nav class="footer-col" aria-label={column.title}>
+						<h2 class="label">{column.title}</h2>
+						<ul>
+							{column.links.map((link) => (
+								<li>
+									<a href={href(link.path)}>{link.label}</a>
+								</li>
+							))}
+						</ul>
+					</nav>
+				))
+			}
+			<div class="footer-col">
+				<h2 class="label">Marketing gallery</h2>
+				<address>
+					{SITE.address.streetAddress}<br />
+					{SITE.address.addressLocality}, {SITE.address.addressRegion} {SITE.address.postalCode}
+				</address>
+				<p>
+					{SITE.hours[0].days}, {SITE.hours[0].opens} to {SITE.hours[0].closes}<br />
+					<span class="muted">{SITE.closedNote}</span>
+				</p>
+				<p>
+					<a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a><br />
+					<a href={`mailto:${SITE.salesEmail}`}>{SITE.salesEmail}</a>
+				</p>
+			</div>
+		</div>
+		<div class="footer-legal">
+			<p>
+				Developed by {DEVELOPER.name}. {LEGAL.priceNote} Floor plans, photographs and facilities are indicative and may change during construction; the PPJB is the binding document.
+			</p>
+			<p class="demo-notice">{DEMO_NOTICE}</p>
+			<p class="muted">&copy; 2026 {DEVELOPER.shortName}. Photography from Pexels, used to illustrate the mood of the finished homes.</p>
+		</div>
+	</div>
+</footer>
+
+<style>
+	.site-footer {
+		padding-block: var(--space-9) var(--space-7);
+		border-top: 1px solid var(--line-night);
+	}
+	.footer-top {
+		display: grid;
+		gap: var(--space-7);
+		padding-bottom: var(--space-7);
+		border-bottom: 1px solid var(--line-night);
+	}
+	@media (min-width: 720px) {
+		.footer-top {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	@media (min-width: 1100px) {
+		.footer-top {
+			grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+		}
+	}
+	.footer-brand {
+		display: grid;
+		gap: var(--space-5);
+		align-content: start;
+		justify-items: start;
+	}
+	.footer-tag {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1.2;
+		max-width: 22ch;
+	}
+	.footer-col {
+		display: grid;
+		gap: var(--space-4);
+		align-content: start;
+		font-size: var(--step--1);
+		line-height: 1.7;
+	}
+	.footer-col h2 {
+		margin: 0;
+		font-family: var(--font-body);
+	}
+	.footer-col ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+	}
+	.footer-col a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
+		color: var(--on-night);
+		text-decoration: none;
+		transition: color var(--dur-2) var(--ease-out);
+	}
+	.footer-col p a {
+		display: inline-block;
+		min-height: 0;
+		padding-block: 4px;
+	}
+	.footer-col a:hover {
+		color: var(--brass-light);
+	}
+	address {
+		font-style: normal;
+	}
+	.footer-legal {
+		display: grid;
+		gap: var(--space-4);
+		padding-top: var(--space-6);
+		font-size: var(--step--1);
+		color: var(--mist);
+		max-width: 92ch;
+	}
+	.demo-notice {
+		padding: var(--space-4);
+		border: 1px solid var(--line-night);
+		color: var(--on-night);
+	}
+</style>

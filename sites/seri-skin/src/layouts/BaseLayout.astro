@@ -59,9 +59,6 @@ const catalog = await buildCatalog();
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
 		<SeoHead title={fullTitle} description={description} siteName={SITE.name} jsonLd={[...siteNodes, ...jsonLd]} themeColor={SITE.themeColor} {...seo} />
-		<script is:inline>
-			if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js-motion");
-		</script>
 	</head>
 	<body class:list={{ "has-sticky-bar": stickyBar }}>
 		<a class="skip-link" href="#main">Skip to content</a>
@@ -70,24 +67,6 @@ const catalog = await buildCatalog();
 		<Footer />
 		<BagDrawer />
 		<script type="application/json" id="seri-catalog" set:html={serializeJsonLd(catalog)} />
-		<script>
-			const targets = document.querySelectorAll<HTMLElement>("[data-reveal]");
-			if (document.documentElement.classList.contains("js-motion") && "IntersectionObserver" in window) {
-				const observer = new IntersectionObserver(
-					(entries) => {
-						for (const entry of entries) {
-							if (!entry.isIntersecting) continue;
-							entry.target.classList.add("is-in");
-							observer.unobserve(entry.target);
-						}
-					},
-					{ rootMargin: "0px 0px -8% 0px" },
-				);
-				targets.forEach((target) => observer.observe(target));
-			} else {
-				targets.forEach((target) => target.classList.add("is-in"));
-			}
-		</script>
 	</body>
 </html>
 

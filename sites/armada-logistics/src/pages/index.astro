@@ -1,14 +1,1013 @@
 ---
-import { webPageNode } from "@showcase/seo";
-import BaseLayout from "../layouts/BaseLayout.astro";
+import { faqNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import { Image } from "astro:assets";
+import CtaBand from "../components/CtaBand.astro";
+import Faq from "../components/Faq.astro";
+import Icon from "../components/Icon.astro";
+import QuickQuote from "../components/QuickQuote.astro";
+import RouteNetwork from "../components/RouteNetwork.astro";
+import { HOME_FAQS } from "../data/faqs";
+import { HUBS } from "../data/hubs";
+import { INDUSTRIES } from "../data/industries";
+import { ARTICLES } from "../data/insights";
+import { CITIES, findLane, LANES } from "../data/network";
+import { photo } from "../data/photos";
+import { SERVICES } from "../data/services";
 import { SITE } from "../data/site";
+import { daysLabel } from "../lib/pricing";
+import { hubNodes } from "../lib/schema";
+import BaseLayout from "../layouts/BaseLayout.astro";
 
-const title = `${SITE.name}`;
-const description = SITE.description || "Replace this description.";
+const title = "Inter-island freight, trucking and air cargo";
+const description =
+	"Indonesian B2B freight: FCL and LCL sea lanes between six hubs, trucking along Java, air cargo and warehousing. Instant quotes with PPN and live tracking.";
+
+const sailings = LANES.reduce((total, lane) => total + lane.sailingsPerWeek, 0);
+const ownTrucks = 64 + 41;
+const facts = [
+	{ value: String(HUBS.length), unit: "hubs", label: "Jakarta, Surabaya, Makassar, Medan, Balikpapan and Jayapura" },
+	{ value: String(LANES.length), unit: "sea lanes", label: "Every hub pair, direct or with one transhipment" },
+	{ value: String(sailings), unit: "sailings a week", label: "Scheduled departures across all sea lanes" },
+	{ value: String(ownTrucks), unit: "own trucks", label: "Based in Jakarta and Surabaya, CDE to 40 ft trailer" },
+	{ value: "36,500", unit: "pallet positions", label: "Fulfilment centres in Cikarang and Surabaya" },
+	{ value: String(CITIES.length), unit: "cities quoted", label: "Pickup and delivery points in the quote tool" },
+];
+
+/** Upcoming CFS cut-offs shown on the departures board (fictional schedule). */
+const board = [
+	{ lane: ["JKT", "MKS"], cutoff: "Mon 7 Dec, 17:00", status: "Open" },
+	{ lane: ["SUB", "BPN"], cutoff: "Mon 7 Dec, 12:00", status: "Closing" },
+	{ lane: ["JKT", "MDN"], cutoff: "Tue 8 Dec, 17:00", status: "Open" },
+	{ lane: ["SUB", "MKS"], cutoff: "Wed 9 Dec, 12:00", status: "Open" },
+	{ lane: ["SUB", "DJJ"], cutoff: "Thu 10 Dec, 12:00", status: "Open" },
+	{ lane: ["JKT", "DJJ"], cutoff: "Fri 11 Dec, 17:00", status: "Open" },
+] as const;
+
+const steps = [
+	{ icon: "receipt", title: "Quote", body: "Price the lane online with every surcharge and PPN shown, or send us the cargo list." },
+	{ icon: "truck", title: "Pickup", body: "Our trucks collect from your dock on Java with a signed surat jalan and load photos." },
+	{ icon: "ship", title: "Move", body: "Cargo sails, flies or drives on the booked service, with each scan visible in tracking." },
+	{ icon: "package-check", title: "Deliver", body: "The destination hub delivers and sends proof of delivery the same day." },
+] as const;
+
+const heroImage = photo("hero-port");
+const jsonLd = [
+	webPageNode({ path: "/", name: `${SITE.name}: ${title}`, description, image: heroImage.src }),
+	itemListNode(
+		"/",
+		SERVICES.map((item) => ({ name: item.name, path: `/services/${item.slug}/` })),
+		"Armada Logistics services",
+	),
+	faqNode("/", HOME_FAQS),
+	...hubNodes(),
+];
 ---
 
-<BaseLayout title={title} description={description} jsonLd={[webPageNode({ path: "/", name: title, description })]}>
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={heroImage.src} imageAlt="Container cranes at Tanjung Priok">
 	<main id="main">
-		<h1>{SITE.name}</h1>
+		<section class="hero grid-bg">
+			<div class="wrap hero-grid">
+				<div class="hero-copy">
+					<p class="kicker">Indonesian freight network since {SITE.foundingDate}</p>
+					<h1>Freight that moves the archipelago.</h1>
+					<p class="hero-lede">
+						Sea freight between six island hubs, trucking along Java, air cargo and warehousing in Cikarang and Surabaya. Priced online, line by line, with PPN.
+					</p>
+					<ul class="hero-points">
+						<li><Icon name="check" size={18} /> Jakarta to Makassar by sea in {daysLabel(findLane("JKT", "MKS")!.seaDays)}</li>
+						<li><Icon name="check" size={18} /> Chargeable weight worked out for you</li>
+						<li><Icon name="check" size={18} /> Every scan visible in tracking</li>
+					</ul>
+				</div>
+				<div class="hero-map">
+					<div class="map-head mono" aria-hidden="true">
+						<span><i class="dot dot--sea"></i>Sea lane</span>
+						<span><i class="dot dot--air"></i>Air route</span>
+						<span><i class="dot dot--hub"></i>Hub</span>
+					</div>
+					<RouteNetwork label="Map of the Armada network: six hubs across Indonesia joined by sea lanes and air routes" class="hero-network" />
+				</div>
+				<div class="hero-widget">
+					<QuickQuote />
+				</div>
+				<div class="hero-board" aria-labelledby="board-title">
+					<div class="board-head">
+						<h2 id="board-title" class="board-title mono">Next LCL cut-offs</h2>
+						<a class="board-link" href={href("/network/")}>All lanes <Icon name="arrow-right" size={16} /></a>
+					</div>
+					<table class="board">
+						<thead>
+							<tr>
+								<th scope="col">Lane</th>
+								<th scope="col">Cut-off</th>
+								<th scope="col">Transit</th>
+								<th scope="col">Status</th>
+							</tr>
+						</thead>
+						<tbody>
+							{
+								board.map((row) => (
+									<tr>
+										<td class="mono">
+											{row.lane[0]} <span class="arrow">to</span> {row.lane[1]}
+										</td>
+										<td class="mono">{row.cutoff}</td>
+										<td class="mono">{daysLabel(findLane(row.lane[0], row.lane[1])!.seaDays)}</td>
+										<td>
+											<span class:list={["chip", row.status === "Closing" ? "chip--signal" : "chip--dark"]}>{row.status}</span>
+										</td>
+									</tr>
+								))
+							}
+						</tbody>
+					</table>
+					<p class="board-note">Cut-offs are for LCL cargo at the origin CFS, local time. FCL gate-in closes 24 hours before the vessel.</p>
+				</div>
+			</div>
+		</section>
+
+		<section class="section section--white" aria-labelledby="services-title">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="kicker">01 / Services</p>
+						<h2 id="services-title">Five services, one booking desk</h2>
+					</div>
+					<p>Sea, road and air on the same quote, with storage between moves. Pick the mode for the cargo, not for the company you happen to know.</p>
+				</div>
+				<ul class="services" role="list">
+					{
+						SERVICES.map((item, index) => (
+							<li class:list={["svc", { "svc--lead": index === 0 }]} data-reveal>
+								<a class="svc-link" href={href(`/services/${item.slug}/`)}>
+									<div class="svc-media">
+										<Image
+											src={photo(item.photo)}
+											alt={item.photoAlt}
+											widths={index === 0 ? [480, 800, 1200] : [400, 640, 800]}
+											sizes={index === 0 ? "(min-width: 1100px) 640px, 100vw" : "(min-width: 1100px) 320px, (min-width: 640px) 50vw, 100vw"}
+											loading="lazy"
+										/>
+									</div>
+									<div class="svc-body">
+										<span class="svc-code mono">
+											<Icon name={item.icon} size={18} /> {item.code}
+										</span>
+										<h3>{item.name}</h3>
+										<p>{item.tagline}</p>
+										<dl class="svc-facts">
+											{item.keyFacts.slice(0, 2).map((fact) => (
+												<div>
+													<dt>{fact.label}</dt>
+													<dd class="mono">{fact.value}</dd>
+												</div>
+											))}
+										</dl>
+										<span class="svc-more">
+											View service <Icon name="arrow-right" size={18} />
+										</span>
+									</div>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section section--navy grid-bg" aria-labelledby="network-title">
+			<div class="wrap net">
+				<div class="section-head">
+					<p class="kicker">02 / Network</p>
+					<h2 id="network-title">The network, as it stands in December 2026</h2>
+					<p>Plain facts about what we run, so you can judge whether your lane fits before you call.</p>
+				</div>
+				<dl class="facts">
+					{
+						facts.map((fact) => (
+							<div class="fact" data-reveal>
+								<dt>
+									<span class="fact-value mono">{fact.value}</span>
+									<span class="fact-unit">{fact.unit}</span>
+								</dt>
+								<dd>{fact.label}</dd>
+							</div>
+						))
+					}
+				</dl>
+				<div class="net-hubs">
+					{
+						HUBS.map((item) => (
+							<a class="net-hub" href={href(`/network/#hub-${item.code.toLowerCase()}`)}>
+								<span class="mono net-code">{item.code}</span>
+								<span class="net-city">{item.city}</span>
+								<span class="net-port">{item.port}</span>
+							</a>
+						))
+					}
+				</div>
+				<a class="btn btn--ghost-dark" href={href("/network/")}>Explore hubs and lanes <Icon name="arrow-right" size={18} /></a>
+			</div>
+		</section>
+
+		<section class="section" aria-labelledby="how-title">
+			<div class="wrap">
+				<div class="section-head">
+					<p class="kicker">03 / How it works</p>
+					<h2 id="how-title">From quote to proof of delivery in four steps</h2>
+				</div>
+				<ol class="steps">
+					{
+						steps.map((step, index) => (
+							<li class="step" data-reveal>
+								<div class="step-top">
+									<span class="step-n mono">{String(index + 1).padStart(2, "0")}</span>
+									<span class="step-icon">
+										<Icon name={step.icon} size={22} />
+									</span>
+								</div>
+								<h3>{step.title}</h3>
+								<p>{step.body}</p>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="section section--white" aria-labelledby="industries-title">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="kicker">04 / Industries</p>
+						<h2 id="industries-title">Built around how your cargo actually moves</h2>
+					</div>
+					<p>Four sectors make up most of what we carry. Each has its own rhythm, documents and risks.</p>
+				</div>
+				<ul class="inds" role="list">
+					{
+						INDUSTRIES.map((item) => (
+							<li data-reveal>
+								<a class="ind" href={href(`/industries/#${item.id}`)}>
+									<Image src={photo(item.photo)} alt={item.photoAlt} widths={[360, 560, 720]} sizes="(min-width: 1100px) 300px, (min-width: 640px) 50vw, 100vw" loading="lazy" />
+									<div class="ind-body">
+										<span class="ind-icon">
+											<Icon name={item.icon} size={20} />
+										</span>
+										<h3>{item.name}</h3>
+										<p>{item.tagline}</p>
+									</div>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section" aria-labelledby="insights-title">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="kicker">05 / Insights</p>
+						<h2 id="insights-title">Shipping guides from our operations team</h2>
+					</div>
+					<a class="link-arrow" href={href("/insights/")}>All insights <Icon name="arrow-right" size={18} /></a>
+				</div>
+				<ul class="posts" role="list">
+					{
+						ARTICLES.map((item) => (
+							<li>
+								<a class="post" href={href(`/insights/${item.slug}/`)}>
+									<span class="chip">{item.category}</span>
+									<h3>{item.title}</h3>
+									<p>{item.description}</p>
+									<span class="post-meta mono">{item.readMinutes} min read</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section section--white" aria-labelledby="faq-title">
+			<div class="wrap faq-grid">
+				<div class="section-head">
+					<p class="kicker">06 / FAQ</p>
+					<h2 id="faq-title">Questions shippers ask first</h2>
+					<p>Still unsure? Call the customer desk on <a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a>, {SITE.serviceHours}.</p>
+				</div>
+				<Faq items={HOME_FAQS} id="home-faq" />
+			</div>
+		</section>
+
+		<CtaBand />
 	</main>
 </BaseLayout>
+
+<style>
+	.hero {
+		color: var(--steel-200);
+		padding-block: var(--s-6) var(--s-7);
+		overflow: hidden;
+	}
+	.hero-grid {
+		display: grid;
+		gap: var(--s-6);
+		grid-template-areas:
+			"copy"
+			"map"
+			"widget"
+			"board";
+	}
+	.hero-copy {
+		grid-area: copy;
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+	}
+	.hero h1 {
+		color: var(--white);
+		font-size: var(--step-5);
+		font-stretch: 70%;
+		font-weight: 800;
+		line-height: 0.95;
+		letter-spacing: -0.005em;
+		max-width: 12ch;
+	}
+	.hero-lede {
+		font-size: var(--step-1);
+		line-height: 1.5;
+		max-width: 34rem;
+		color: var(--steel-200);
+	}
+	.hero-points {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+		color: var(--steel-100);
+	}
+	.hero-points li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.hero-points :global(.icon) {
+		color: var(--orange-500);
+		flex-shrink: 0;
+	}
+	.hero-map {
+		grid-area: map;
+		position: relative;
+		min-width: 0;
+	}
+	.map-head {
+		display: flex;
+		gap: var(--s-4);
+		flex-wrap: wrap;
+		font-size: var(--step--2);
+		color: var(--steel-300);
+		margin-bottom: var(--s-2);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+	.map-head span {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+	.dot {
+		display: inline-block;
+		width: 18px;
+		height: 2px;
+		background: var(--orange-500);
+	}
+	.dot--air {
+		background: repeating-linear-gradient(90deg, var(--steel-300) 0 2px, transparent 2px 6px);
+	}
+	.dot--hub {
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		border: 2px solid var(--orange-500);
+		background: var(--navy-900);
+	}
+	.hero-widget {
+		grid-area: widget;
+		min-width: 0;
+	}
+	.hero-board {
+		grid-area: board;
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		border: 1px solid rgb(169 184 199 / 0.18);
+		border-radius: var(--r-md);
+		background: rgb(7 24 42 / 0.6);
+		overflow: hidden;
+	}
+	.board-head {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		padding: var(--s-2) var(--s-4);
+		border-bottom: 1px solid rgb(169 184 199 / 0.18);
+	}
+	.board-title {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--orange-500);
+	}
+	.board-link {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-height: 2.75rem;
+		color: var(--steel-100);
+		font-size: var(--step--1);
+		text-decoration: none;
+	}
+	.board-link:hover {
+		color: var(--orange-500);
+	}
+	.board {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: var(--step--1);
+	}
+	.board th {
+		text-align: left;
+		font-family: var(--mono);
+		font-size: var(--step--2);
+		font-weight: 500;
+		color: var(--steel-300);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		padding: var(--s-2) var(--s-4);
+	}
+	.board td {
+		padding: var(--s-2) var(--s-4);
+		border-top: 1px solid rgb(169 184 199 / 0.1);
+		color: var(--white);
+		white-space: nowrap;
+	}
+	.board .arrow {
+		color: var(--orange-500);
+	}
+	.board-note {
+		margin-top: auto;
+		padding: var(--s-3) var(--s-4);
+		border-top: 1px solid rgb(169 184 199 / 0.18);
+		font-size: var(--step--1);
+		color: var(--steel-300);
+	}
+	@media (max-width: 639px) {
+		.board th:nth-child(3),
+		.board td:nth-child(3) {
+			display: none;
+		}
+		.board th,
+		.board td {
+			padding-inline: var(--s-3);
+		}
+	}
+	@media (min-width: 760px) {
+		.hero-grid {
+			align-items: start;
+		}
+		.hero-copy {
+			grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+			column-gap: var(--s-6);
+			align-items: end;
+		}
+		.hero-copy .kicker,
+		.hero-copy h1 {
+			grid-column: 1 / -1;
+		}
+		.hero-points {
+			align-self: end;
+		}
+	}
+	@media (min-width: 1180px) {
+		.hero {
+			padding-block: var(--s-7) var(--s-8);
+		}
+		.hero-grid {
+			grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+			grid-template-areas:
+				"copy map"
+				"widget board";
+			column-gap: var(--s-8);
+			row-gap: var(--s-6);
+		}
+		.hero-copy {
+			grid-template-columns: 1fr;
+		}
+		.hero-map {
+			align-self: center;
+			margin-left: -3rem;
+			margin-right: calc(var(--gutter) * -1);
+		}
+		.hero-board {
+			align-self: stretch;
+		}
+	}
+
+	.stack {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	/* services */
+	.services {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.svc-link {
+		display: grid;
+		height: 100%;
+		background: var(--white);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+		overflow: hidden;
+		color: inherit;
+		text-decoration: none;
+		transition:
+			border-color var(--d-med) var(--ease-out),
+			box-shadow var(--d-med) var(--ease-out),
+			transform var(--d-med) var(--ease-out);
+	}
+	.svc-link:hover {
+		color: inherit;
+		border-color: var(--navy-900);
+		box-shadow: var(--e-2);
+		transform: translateY(-2px);
+	}
+	.svc-link:active {
+		transform: translateY(0);
+	}
+	.svc-media {
+		aspect-ratio: 16 / 9;
+		overflow: hidden;
+		background: var(--steel-100);
+	}
+	.svc-media :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform var(--d-slow) var(--ease-out);
+	}
+	.svc-link:hover .svc-media :global(img) {
+		transform: scale(1.04);
+	}
+	.svc-body {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-5);
+		align-content: start;
+	}
+	.svc-code {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.1em;
+		color: var(--orange-700);
+	}
+	.svc-body h3 {
+		font-size: var(--step-2);
+		font-stretch: var(--condensed);
+	}
+	.svc-body p {
+		color: var(--text-2);
+	}
+	.svc-facts {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-3);
+		margin: var(--s-2) 0 0;
+		padding-top: var(--s-3);
+		border-top: 1px dashed var(--line-strong);
+	}
+	.svc-facts dt {
+		font-size: var(--step--2);
+		color: var(--muted);
+	}
+	.svc-facts dd {
+		margin: 0;
+		font-weight: 600;
+		font-size: var(--step--1);
+	}
+	.svc-more {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-top: var(--s-2);
+		font-weight: 650;
+		min-height: 2.75rem;
+	}
+	.svc-more :global(.icon) {
+		color: var(--orange-600);
+		transition: transform var(--d-med) var(--ease-out);
+	}
+	.svc-link:hover .svc-more :global(.icon) {
+		transform: translateX(4px);
+	}
+	@media (max-width: 639px) {
+		.svc:not(.svc--lead) .svc-link {
+			grid-template-columns: 7.5rem minmax(0, 1fr);
+		}
+		.svc:not(.svc--lead) .svc-media {
+			aspect-ratio: auto;
+		}
+		.svc:not(.svc--lead) .svc-body {
+			padding: var(--s-4);
+		}
+		.svc:not(.svc--lead) .svc-body p,
+		.svc:not(.svc--lead) .svc-facts {
+			display: none;
+		}
+		.svc:not(.svc--lead) .svc-more {
+			margin-top: 0;
+		}
+	}
+	@media (min-width: 640px) {
+		.services {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.svc--lead {
+			grid-column: 1 / -1;
+		}
+		.svc--lead .svc-link {
+			grid-template-columns: 1.1fr 1fr;
+		}
+		.svc--lead .svc-media {
+			aspect-ratio: auto;
+			min-height: 18rem;
+		}
+	}
+	@media (min-width: 1100px) {
+		.services {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+		.svc--lead {
+			grid-column: span 2;
+			grid-row: span 2;
+		}
+		.svc--lead .svc-link {
+			grid-template-columns: 1fr;
+			grid-template-rows: 1fr auto;
+		}
+		.svc--lead .svc-body h3 {
+			font-size: var(--step-3);
+		}
+		.svc:not(.svc--lead) .svc-media {
+			aspect-ratio: 16 / 8;
+		}
+		.svc:not(.svc--lead) .svc-body {
+			padding: var(--s-4);
+		}
+		.svc:not(.svc--lead) .svc-body p {
+			font-size: var(--step--1);
+		}
+	}
+
+	/* network facts */
+	.net {
+		display: grid;
+		gap: var(--s-6);
+		justify-items: start;
+	}
+	.net .section-head {
+		margin-bottom: 0;
+	}
+	.facts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		width: 100%;
+		margin: 0;
+		border-top: 1px solid rgb(169 184 199 / 0.2);
+		border-left: 1px solid rgb(169 184 199 / 0.2);
+	}
+	.fact {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding: var(--s-5) var(--s-4);
+		border-right: 1px solid rgb(169 184 199 / 0.2);
+		border-bottom: 1px solid rgb(169 184 199 / 0.2);
+	}
+	.fact dt {
+		display: grid;
+		gap: var(--s-1);
+	}
+	.fact-value {
+		font-size: var(--step-4);
+		font-weight: 700;
+		color: var(--white);
+		line-height: 1;
+		letter-spacing: -0.03em;
+	}
+	.fact-unit {
+		font-weight: 650;
+		color: var(--orange-500);
+		font-size: var(--step--1);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		font-family: var(--mono);
+	}
+	.fact dd {
+		margin: 0;
+		color: var(--steel-300);
+		font-size: var(--step--1);
+	}
+	.net-hubs {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-2);
+		width: 100%;
+	}
+	.net-hub {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		column-gap: var(--s-3);
+		padding: var(--s-3) var(--s-4);
+		border: 1px solid rgb(169 184 199 / 0.2);
+		border-radius: var(--r-sm);
+		text-decoration: none;
+		color: var(--white);
+		transition:
+			border-color var(--d-fast) var(--ease-out),
+			background-color var(--d-fast) var(--ease-out);
+	}
+	.net-hub:hover {
+		color: var(--white);
+		border-color: var(--orange-500);
+		background: rgb(255 106 19 / 0.08);
+	}
+	.net-code {
+		grid-row: span 2;
+		color: var(--orange-500);
+		font-weight: 700;
+		align-self: center;
+	}
+	.net-city {
+		font-weight: 650;
+	}
+	.net-port {
+		font-size: var(--step--2);
+		color: var(--steel-300);
+	}
+	@media (min-width: 760px) {
+		.facts {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.net-hubs {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1180px) {
+		.fact {
+			padding: var(--s-6) var(--s-5);
+		}
+		.net-hubs {
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+		}
+	}
+
+	/* steps */
+	.steps {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-4);
+		counter-reset: step;
+	}
+	.step {
+		position: relative;
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		padding: var(--s-5);
+		background: var(--white);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+	}
+	.step-top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+	.step-n {
+		font-size: var(--step-2);
+		font-weight: 700;
+		color: var(--steel-500);
+	}
+	.step-icon {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: var(--r-sm);
+		background: var(--navy-900);
+		color: var(--orange-500);
+	}
+	.step p {
+		color: var(--text-2);
+	}
+	@media (min-width: 640px) {
+		.steps {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1100px) {
+		.steps {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: 0;
+		}
+		.step {
+			border-radius: 0;
+			border-right-width: 0;
+		}
+		.step:first-child {
+			border-radius: var(--r-md) 0 0 var(--r-md);
+		}
+		.step:last-child {
+			border-right-width: 1px;
+			border-radius: 0 var(--r-md) var(--r-md) 0;
+		}
+		.step::after {
+			content: "";
+			position: absolute;
+			top: calc(var(--s-5) + 1.375rem);
+			right: -0.5rem;
+			width: 1rem;
+			height: 1rem;
+			background: var(--white);
+			border-top: 1px solid var(--line-strong);
+			border-right: 1px solid var(--line-strong);
+			transform: rotate(45deg);
+			z-index: 1;
+		}
+		.step:last-child::after {
+			display: none;
+		}
+	}
+
+	/* industries */
+	.inds {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.ind {
+		position: relative;
+		display: block;
+		aspect-ratio: 4 / 5;
+		border-radius: var(--r-md);
+		overflow: hidden;
+		color: var(--white);
+		text-decoration: none;
+		background: var(--navy-900);
+	}
+	.ind :global(img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform var(--d-slow) var(--ease-out);
+	}
+	.ind::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(180deg, rgb(11 31 51 / 0) 30%, rgb(11 31 51 / 0.92) 78%);
+	}
+	.ind:hover {
+		color: var(--white);
+	}
+	.ind:hover :global(img) {
+		transform: scale(1.05);
+	}
+	.ind-body {
+		position: absolute;
+		z-index: 1;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-5);
+	}
+	.ind-icon {
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: var(--r-sm);
+		background: var(--orange-500);
+		color: var(--navy-900);
+	}
+	.ind-body h3 {
+		font-size: var(--step-2);
+		font-stretch: var(--condensed);
+	}
+	.ind-body p {
+		color: var(--steel-100);
+		font-size: var(--step--1);
+	}
+	@media (max-width: 639px) {
+		.ind {
+			aspect-ratio: 16 / 11;
+		}
+	}
+	@media (min-width: 640px) {
+		.inds {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1100px) {
+		.inds {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	/* insights */
+	.posts {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.post {
+		display: grid;
+		gap: var(--s-3);
+		justify-items: start;
+		height: 100%;
+		padding: var(--s-5);
+		background: var(--white);
+		border: 1px solid var(--line-strong);
+		border-top: 3px solid var(--navy-900);
+		border-radius: var(--r-sm);
+		color: inherit;
+		text-decoration: none;
+		transition:
+			border-color var(--d-med) var(--ease-out),
+			box-shadow var(--d-med) var(--ease-out);
+	}
+	.post:hover {
+		color: inherit;
+		border-top-color: var(--orange-500);
+		box-shadow: var(--e-2);
+	}
+	.post h3 {
+		font-size: var(--step-2);
+		font-stretch: var(--condensed);
+	}
+	.post p {
+		color: var(--text-2);
+		font-size: var(--step--1);
+	}
+	.post-meta {
+		margin-top: auto;
+		font-size: var(--step--2);
+		color: var(--muted);
+	}
+	@media (min-width: 900px) {
+		.posts {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	/* faq */
+	.faq-grid {
+		display: grid;
+		gap: var(--s-5);
+	}
+	@media (min-width: 1100px) {
+		.faq-grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+			gap: var(--s-8);
+			align-items: start;
+		}
+		.faq-grid .section-head {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-6));
+		}
+	}
+</style>

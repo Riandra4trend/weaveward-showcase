@@ -1,0 +1,758 @@
+---
+import { href, itemListNode, webPageNode } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { CATEGORIES, type Category } from "../../data/categories";
+import { PRODUCTS } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import type { IconName } from "../../lib/icons";
+import { photo } from "../../lib/photos";
+import { optionPrice, rupiah } from "../../lib/pricing";
+
+export function getStaticPaths() {
+	return CATEGORIES.map((category) => ({ params: { category: category.key }, props: { category } }));
+}
+
+interface Props {
+	category: Category;
+}
+
+const { category } = Astro.props;
+const path = `/c/${category.key}/`;
+const products = PRODUCTS.filter((product) => product.category === category.key).sort((a, b) => b.rank - a.rank);
+const prices = products.map((product) => optionPrice(product));
+const brands = Array.from(new Set(products.map((product) => product.brand))).sort();
+const origins = Array.from(new Set(products.map((product) => product.origin))).sort();
+const subCounts = category.subcategories.map((sub) => ({ sub, count: products.filter((product) => product.sub === sub).length })).filter((entry) => entry.count);
+const hasOrganic = products.some((product) => product.organic);
+const hasPromo = products.some((product) => product.was);
+const PRICE_BANDS = [
+	{ value: "", label: "Any price" },
+	{ value: "0-10000", label: "Under Rp 10.000" },
+	{ value: "10000-25000", label: "Rp 10.000 to 25.000" },
+	{ value: "25000-50000", label: "Rp 25.000 to 50.000" },
+	{ value: "50000-", label: "Over Rp 50.000" },
+];
+
+const title = `${category.name}: fresh delivery in Jakarta`;
+const description = `${products.length} ${category.name.toLowerCase()} products from ${rupiah(Math.min(...prices))}. ${category.intro}`.slice(0, 158).replace(/\s+\S*$/, "") + ".";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: category.name, path },
+];
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: `${category.name} | Petik Fresh`, description, image: photo(category.photo).src, hasBreadcrumb: true }),
+	itemListNode(path, products.map((product) => ({ name: product.name, path: `/p/${product.slug}/` })), category.name),
+];
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={jsonLd} image={photo(category.photo).src} imageAlt={category.photoAlt}>
+	<main id="main">
+		<section class="cat-hero" style={`--tint:${category.tint}`}>
+			<div class="wrap">
+				<Breadcrumbs crumbs={crumbs} />
+				<div class="cat-hero-grid">
+					<div class="cat-hero-copy">
+						<div class="cat-title">
+							<span class="cat-icon"><Icon name={category.icon as IconName} size={28} /></span>
+							<h1>{category.name}</h1>
+						</div>
+						<p>{category.intro}</p>
+						<ul class="cat-facts">
+							{category.facts.map((fact) => <li><Icon name="check" size={16} />{fact}</li>)}
+						</ul>
+					</div>
+					<div class="cat-photo">
+						<Picture src={photo(category.photo)} alt={category.photoAlt} formats={["avif", "webp"]} widths={[360, 560, 800]} sizes="(min-width: 1024px) 460px, 40vw" loading="eager" fetchpriority="high" />
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<div class="wrap catalog" data-catalog>
+			<div class="subs" role="group" aria-label="Subcategories">
+				<button type="button" class="chip" data-sub="" aria-pressed="true">All <span class="count">{products.length}</span></button>
+				{subCounts.map(({ sub, count }) => <button type="button" class="chip" data-sub={sub} aria-pressed="false">{sub} <span class="count">{count}</span></button>)}
+			</div>
+
+			<div class="catalog-grid">
+				<div class="filters-scrim" data-scrim hidden></div>
+				<aside class="filters" id="filters" data-filters-panel aria-labelledby="filters-title">
+					<div class="filters-head">
+						<h2 id="filters-title">Filters</h2>
+						<button type="button" class="icon-btn filters-close" data-filters-close aria-label="Close filters"><Icon name="close" /></button>
+					</div>
+					<form class="filters-form" data-filters>
+						<fieldset>
+							<legend>Price</legend>
+							{
+								PRICE_BANDS.map((band, index) => (
+									<label class="opt">
+										<input type="radio" name="price" value={band.value} checked={index === 0} />
+										<span>{band.label}</span>
+									</label>
+								))
+							}
+						</fieldset>
+						{
+							(hasOrganic || hasPromo) && (
+								<fieldset>
+									<legend>Highlights</legend>
+									{hasOrganic && (
+										<label class="opt switch">
+											<input type="checkbox" name="organic" value="1" />
+											<span>Organic only</span>
+										</label>
+									)}
+									{hasPromo && (
+										<label class="opt switch">
+											<input type="checkbox" name="promo" value="1" />
+											<span>On promo this week</span>
+										</label>
+									)}
+								</fieldset>
+							)
+						}
+						<fieldset>
+							<legend>Origin</legend>
+							{
+								origins.map((origin) => (
+									<label class="opt">
+										<input type="checkbox" name="origin" value={origin} />
+										<span>{origin}</span>
+										<span class="opt-count">{products.filter((product) => product.origin === origin).length}</span>
+									</label>
+								))
+							}
+						</fieldset>
+						<fieldset>
+							<legend>Brand or grower</legend>
+							{
+								brands.map((brand) => (
+									<label class="opt">
+										<input type="checkbox" name="brand" value={brand} />
+										<span>{brand}</span>
+										<span class="opt-count">{products.filter((product) => product.brand === brand).length}</span>
+									</label>
+								))
+							}
+						</fieldset>
+					</form>
+					<div class="filters-foot">
+						<button type="button" class="btn btn-ghost" data-reset>Reset</button>
+						<button type="button" class="btn" data-filters-close>Show <span data-count-inline>{products.length}</span> products</button>
+					</div>
+				</aside>
+
+				<div class="results">
+					<div class="toolbar">
+						<button type="button" class="btn btn-ghost btn-sm filters-open" data-filters-open aria-controls="filters" aria-expanded="false">
+							<Icon name="filter" size={18} />Filters<span class="filter-badge" data-filter-badge hidden>0</span>
+						</button>
+						<p class="result-count" aria-live="polite"><strong data-count>{products.length}</strong> products</p>
+						<label class="sort">
+							<span>Sort</span>
+							<select class="select" name="sort" data-sort>
+								<option value="popular">Most popular</option>
+								<option value="price-asc">Price, low to high</option>
+								<option value="price-desc">Price, high to low</option>
+								<option value="unit">Unit price, lowest first</option>
+								<option value="name">Name, A to Z</option>
+							</select>
+						</label>
+					</div>
+					<div class="active-filters" data-active hidden></div>
+					<div class="grid" data-grid>
+						{products.map((product, index) => <ProductCard product={product} eager={index < 4} level="h2" />)}
+					</div>
+					<div class="empty" data-empty hidden>
+						<div class="empty-art" aria-hidden="true"><Icon name="search" size={34} /></div>
+						<h2>No products match these filters</h2>
+						<p>Try a wider price range or fewer origins. Every product in this aisle is one tap away.</p>
+						<button type="button" class="btn" data-reset>Clear all filters</button>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<section class="wrap other-aisles" aria-labelledby="other-title">
+			<h2 id="other-title">Other aisles</h2>
+			<ul>
+				{
+					CATEGORIES.filter((other) => other.key !== category.key).map((other) => (
+						<li>
+							<a class="chip" href={href(`/c/${other.key}/`)}>
+								<Icon name={other.icon as IconName} size={18} />
+								{other.name}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.cat-hero {
+		padding-block: var(--s-3) var(--s-6);
+		background: linear-gradient(180deg, var(--tint), #fff);
+	}
+	.cat-hero-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+		gap: var(--s-8);
+		align-items: center;
+		margin-top: var(--s-2);
+	}
+	.cat-hero-copy {
+		display: grid;
+		gap: var(--s-3);
+		justify-items: start;
+	}
+	.cat-hero-copy p {
+		max-width: 60ch;
+		color: var(--ink-2);
+		font-size: var(--step-1);
+	}
+	.cat-title {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+	}
+	.cat-icon {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 60px;
+		height: 60px;
+		border-radius: 50%;
+		background: #fff;
+		box-shadow: var(--shadow-1);
+	}
+	.cat-facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: var(--s-2) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.cat-facts li {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 6px 12px;
+		border-radius: var(--r-pill);
+		background: #fff;
+		font-size: var(--step--1);
+		font-weight: 700;
+		box-shadow: var(--shadow-1);
+	}
+	.cat-facts :global(.icon) {
+		color: var(--green-600);
+	}
+	.cat-photo {
+		overflow: hidden;
+		aspect-ratio: 16 / 8.5;
+		border-radius: var(--r-xl);
+		box-shadow: var(--shadow-2);
+	}
+	.cat-photo :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.catalog {
+		padding-top: var(--s-6);
+	}
+	.subs {
+		display: flex;
+		gap: var(--s-2);
+		margin-bottom: var(--s-6);
+		padding-bottom: 4px;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+	.subs::-webkit-scrollbar {
+		display: none;
+	}
+	.subs .chip {
+		min-height: 44px;
+	}
+	.catalog-grid {
+		display: grid;
+		grid-template-columns: 260px minmax(0, 1fr);
+		gap: var(--s-8);
+		align-items: start;
+	}
+	.filters {
+		position: sticky;
+		top: 150px;
+		display: grid;
+		gap: var(--s-4);
+		max-height: calc(100vh - 170px);
+		overflow: auto;
+		padding-right: 4px;
+	}
+	.filters-head h2 {
+		font-size: var(--step-1);
+	}
+	.filters-close,
+	.filters-foot,
+	.filters-open {
+		display: none;
+	}
+	.filters-form {
+		display: grid;
+		gap: var(--s-5);
+	}
+	.filters fieldset {
+		display: grid;
+		gap: 2px;
+		margin: 0;
+		padding: 0 0 var(--s-4);
+		border: 0;
+		border-bottom: 1px solid var(--line);
+	}
+	.filters legend {
+		margin-bottom: var(--s-2);
+		padding: 0;
+		font-weight: 800;
+	}
+	.opt {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		min-height: 40px;
+		padding: 0 8px;
+		margin-inline: -8px;
+		border-radius: var(--r-sm);
+		cursor: pointer;
+		font-size: var(--step--1);
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+	.opt:hover {
+		background: var(--surface);
+	}
+	.opt input {
+		width: 20px;
+		height: 20px;
+		flex: none;
+		margin: 0;
+		accent-color: var(--green-600);
+	}
+	.opt-count {
+		margin-left: auto;
+		color: var(--ink-3);
+		font-variant-numeric: tabular-nums;
+	}
+	.toolbar {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		margin-bottom: var(--s-4);
+	}
+	.result-count {
+		color: var(--ink-2);
+	}
+	.sort {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-left: auto;
+		font-weight: 700;
+		font-size: var(--step--1);
+	}
+	.sort .select {
+		width: auto;
+		min-height: 44px;
+		font-weight: 600;
+	}
+	.filter-badge {
+		display: grid;
+		place-items: center;
+		min-width: 22px;
+		height: 22px;
+		padding: 0 6px;
+		border-radius: var(--r-pill);
+		background: var(--green-600);
+		color: #fff;
+		font-size: 0.75rem;
+	}
+	.active-filters {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-bottom: var(--s-4);
+	}
+	.active-filters :global(.chip) {
+		min-height: 36px;
+		background: var(--green-50);
+		border-color: var(--green-200);
+		color: var(--green-700);
+	}
+	.active-filters :global(.chip:hover) {
+		background: var(--green-100);
+	}
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+		gap: var(--s-4);
+	}
+	.grid :global(.pcard.is-entering) {
+		animation: card-in var(--dur-3) var(--ease-out);
+	}
+	@keyframes card-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
+	.empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		padding: var(--s-12) var(--s-6);
+		border: 2px dashed var(--line-strong);
+		border-radius: var(--r-lg);
+		text-align: center;
+	}
+	.empty h2 {
+		font-size: var(--step-2);
+	}
+	.empty p {
+		max-width: 46ch;
+		color: var(--ink-2);
+	}
+	.empty-art {
+		display: grid;
+		place-items: center;
+		width: 80px;
+		height: 80px;
+		border-radius: 50%;
+		background: var(--sun-100);
+		color: var(--green-700);
+	}
+	.other-aisles {
+		margin-top: var(--section);
+	}
+	.other-aisles h2 {
+		margin-bottom: var(--s-4);
+		font-size: var(--step-2);
+	}
+	.other-aisles ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.other-aisles .chip {
+		min-height: 44px;
+	}
+
+	@media (max-width: 1024px) {
+		.cat-hero-grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 260px);
+			gap: var(--s-6);
+		}
+		.cat-photo {
+			aspect-ratio: 1;
+		}
+	}
+
+	@media (max-width: 1100px) {
+		.catalog-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.filters-open {
+			display: inline-flex;
+		}
+		.filters {
+			position: fixed;
+			z-index: 80;
+			top: auto;
+			right: 0;
+			bottom: 0;
+			left: auto;
+			width: min(420px, 100vw);
+			height: 100dvh;
+			max-height: none;
+			grid-template-rows: auto 1fr auto;
+			gap: 0;
+			padding: 0;
+			background: #fff;
+			box-shadow: var(--shadow-3);
+			transform: translateX(100%);
+			visibility: hidden;
+			transition:
+				transform var(--dur-3) var(--ease-out),
+				visibility 0s linear var(--dur-3);
+		}
+		.filters.is-open {
+			transform: none;
+			visibility: visible;
+			transition: transform var(--dur-3) var(--ease-out);
+		}
+		.filters-head {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			padding: var(--s-4) var(--s-5);
+			border-bottom: 1px solid var(--line);
+		}
+		.filters-close {
+			display: inline-grid;
+		}
+		.filters-form {
+			overflow: auto;
+			padding: var(--s-5);
+		}
+		.filters-foot {
+			display: flex;
+			gap: var(--s-2);
+			padding: var(--s-4) var(--s-5) calc(var(--s-4) + env(safe-area-inset-bottom));
+			border-top: 1px solid var(--line);
+		}
+		.filters-foot .btn {
+			flex: 1;
+		}
+		.filters-foot .btn:first-child {
+			flex: 0 0 auto;
+		}
+		.filters-scrim {
+			position: fixed;
+			inset: 0;
+			z-index: 79;
+			background: rgb(13 58 33 / 0.45);
+			animation: fade var(--dur-2) var(--ease-out);
+		}
+		@keyframes fade {
+			from {
+				opacity: 0;
+			}
+		}
+		.opt {
+			min-height: 48px;
+			font-size: var(--step-0);
+		}
+	}
+
+	@media (max-width: 760px) {
+		.cat-hero {
+			padding-bottom: var(--s-6);
+		}
+		.cat-hero-grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-5);
+		}
+		.cat-hero-copy p {
+			font-size: var(--step-0);
+		}
+		.cat-photo {
+			aspect-ratio: 16 / 8;
+			order: -1;
+		}
+		.cat-icon {
+			width: 48px;
+			height: 48px;
+		}
+		.filters {
+			width: 100vw;
+			height: 88dvh;
+			border-radius: var(--r-lg) var(--r-lg) 0 0;
+			transform: translateY(100%);
+		}
+		.toolbar {
+			flex-wrap: wrap;
+		}
+		.result-count {
+			order: 3;
+			flex-basis: 100%;
+			font-size: var(--step--1);
+		}
+		.sort span {
+			display: none;
+		}
+		.grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-3);
+		}
+	}
+</style>
+
+<script>
+	const root = document.querySelector<HTMLElement>("[data-catalog]")!;
+	const form = root.querySelector<HTMLFormElement>("[data-filters]")!;
+	const panel = root.querySelector<HTMLElement>("[data-filters-panel]")!;
+	const scrim = root.querySelector<HTMLElement>("[data-scrim]")!;
+	const grid = root.querySelector<HTMLElement>("[data-grid]")!;
+	const empty = root.querySelector<HTMLElement>("[data-empty]")!;
+	const sort = root.querySelector<HTMLSelectElement>("[data-sort]")!;
+	const activeBox = root.querySelector<HTMLElement>("[data-active]")!;
+	const badge = root.querySelector<HTMLElement>("[data-filter-badge]")!;
+	const opener = root.querySelector<HTMLButtonElement>("[data-filters-open]")!;
+	const cards = Array.from(grid.querySelectorAll<HTMLElement>("[data-card]"));
+	const subButtons = Array.from(root.querySelectorAll<HTMLButtonElement>("button[data-sub]"));
+	let sub = "";
+
+	const escape = (value: string) => value.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]!);
+
+	function state() {
+		const data = new FormData(form);
+		return {
+			price: (data.get("price") as string) ?? "",
+			organic: data.has("organic"),
+			promo: data.has("promo"),
+			origins: data.getAll("origin") as string[],
+			brands: data.getAll("brand") as string[],
+		};
+	}
+
+	function apply(updateUrl = true) {
+		const filters = state();
+		const [min, max] = filters.price ? filters.price.split("-").map((value) => (value ? Number(value) : undefined)) : [undefined, undefined];
+		let visible = 0;
+		for (const card of cards) {
+			const price = Number(card.dataset.price);
+			const show =
+				(!sub || card.dataset.sub === sub) &&
+				(min === undefined || price >= min) &&
+				(max === undefined || price < max) &&
+				(!filters.organic || card.dataset.organic === "1") &&
+				(!filters.promo || card.dataset.promo === "1") &&
+				(!filters.origins.length || filters.origins.includes(card.dataset.origin!)) &&
+				(!filters.brands.length || filters.brands.includes(card.dataset.brand!));
+			if (show && card.hidden) {
+				card.classList.remove("is-entering");
+				void card.offsetWidth;
+				card.classList.add("is-entering");
+			}
+			card.hidden = !show;
+			if (show) visible += 1;
+		}
+		const order = sort.value;
+		const sorted = [...cards].sort((a, b) => {
+			const num = (card: HTMLElement, key: string) => Number(card.dataset[key]);
+			if (order === "price-asc") return num(a, "price") - num(b, "price");
+			if (order === "price-desc") return num(b, "price") - num(a, "price");
+			if (order === "unit") return num(a, "unit") - num(b, "unit");
+			if (order === "name") return a.dataset.name!.localeCompare(b.dataset.name!);
+			return num(b, "rank") - num(a, "rank");
+		});
+		grid.append(...sorted);
+		root.querySelectorAll("[data-count], [data-count-inline]").forEach((node) => (node.textContent = String(visible)));
+		empty.hidden = visible > 0;
+		grid.hidden = visible === 0;
+
+		const chips: string[] = [];
+		const priceLabel = form.querySelector<HTMLInputElement>(`input[name="price"][value="${filters.price}"]`)?.nextElementSibling?.textContent;
+		if (filters.price && priceLabel) chips.push(`<button type="button" class="chip" data-clear="price" data-value="">${escape(priceLabel)} ×</button>`);
+		if (filters.organic) chips.push(`<button type="button" class="chip" data-clear="organic">Organic ×</button>`);
+		if (filters.promo) chips.push(`<button type="button" class="chip" data-clear="promo">On promo ×</button>`);
+		for (const origin of filters.origins) chips.push(`<button type="button" class="chip" data-clear="origin" data-value="${escape(origin)}">${escape(origin)} ×</button>`);
+		for (const brand of filters.brands) chips.push(`<button type="button" class="chip" data-clear="brand" data-value="${escape(brand)}">${escape(brand)} ×</button>`);
+		activeBox.innerHTML = chips.map((chip) => chip.replace(" ×<", ' <span aria-hidden="true">×</span><span class="sr-only">, remove filter</span><')).join("");
+		activeBox.hidden = chips.length === 0;
+		badge.hidden = chips.length === 0;
+		badge.textContent = String(chips.length);
+
+		if (updateUrl) {
+			const params = new URLSearchParams();
+			if (sub) params.set("sub", sub);
+			if (filters.price) params.set("price", filters.price);
+			if (filters.organic) params.set("organic", "1");
+			if (filters.promo) params.set("promo", "1");
+			filters.origins.forEach((origin) => params.append("origin", origin));
+			filters.brands.forEach((brand) => params.append("brand", brand));
+			if (order !== "popular") params.set("sort", order);
+			const query = params.toString();
+			history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}`);
+		}
+	}
+
+	function setSub(value: string) {
+		sub = value;
+		subButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.sub === value)));
+	}
+
+	function reset() {
+		form.reset();
+		setSub("");
+		sort.value = "popular";
+		apply();
+	}
+
+	/* Restore filters from the URL. */
+	const params = new URLSearchParams(location.search);
+	setSub(subButtons.some((button) => button.dataset.sub === params.get("sub")) ? params.get("sub")! : "");
+	const price = params.get("price");
+	if (price) form.querySelectorAll<HTMLInputElement>('input[name="price"]').forEach((input) => (input.checked = input.value === price));
+	form.querySelectorAll<HTMLInputElement>('input[type="checkbox"]').forEach((input) => {
+		input.checked = input.name === "organic" || input.name === "promo" ? params.get(input.name) === "1" : params.getAll(input.name).includes(input.value);
+	});
+	if (params.get("sort")) sort.value = params.get("sort")!;
+	apply(false);
+
+	form.addEventListener("change", () => apply());
+	sort.addEventListener("change", () => apply());
+	subButtons.forEach((button) => button.addEventListener("click", () => (setSub(button.dataset.sub ?? ""), apply())));
+	root.querySelectorAll("[data-reset]").forEach((button) => button.addEventListener("click", reset));
+	activeBox.addEventListener("click", (event) => {
+		const chip = (event.target as Element).closest<HTMLButtonElement>("[data-clear]");
+		if (!chip) return;
+		const name = chip.dataset.clear!;
+		if (name === "price") form.querySelector<HTMLInputElement>('input[name="price"][value=""]')!.checked = true;
+		else form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach((input) => {
+			if (!chip.dataset.value || input.value === chip.dataset.value) input.checked = false;
+		});
+		apply();
+		(activeBox.querySelector<HTMLElement>(".chip") ?? sort).focus();
+	});
+
+	/* Filters as a sheet on tablet and mobile, with a focus trap. */
+	const focusables = () => Array.from(panel.querySelectorAll<HTMLElement>("button, input, select, a[href]")).filter((element) => element.offsetParent !== null);
+	function openPanel() {
+		panel.classList.add("is-open");
+		panel.setAttribute("role", "dialog");
+		panel.setAttribute("aria-modal", "true");
+		scrim.hidden = false;
+		opener.setAttribute("aria-expanded", "true");
+		document.body.style.overflow = "hidden";
+		requestAnimationFrame(() => focusables()[0]?.focus());
+	}
+	function closePanel() {
+		if (!panel.classList.contains("is-open")) return;
+		panel.classList.remove("is-open");
+		panel.removeAttribute("role");
+		panel.removeAttribute("aria-modal");
+		scrim.hidden = true;
+		opener.setAttribute("aria-expanded", "false");
+		document.body.style.overflow = "";
+		opener.focus();
+	}
+	opener.addEventListener("click", openPanel);
+	scrim.addEventListener("click", closePanel);
+	panel.querySelectorAll("[data-filters-close]").forEach((button) => button.addEventListener("click", closePanel));
+	panel.addEventListener("keydown", (event) => {
+		if (!panel.classList.contains("is-open")) return;
+		if (event.key === "Escape") closePanel();
+		if (event.key !== "Tab") return;
+		const items = focusables();
+		const first = items[0];
+		const last = items[items.length - 1];
+		if (event.shiftKey && document.activeElement === first) {
+			event.preventDefault();
+			last?.focus();
+		} else if (!event.shiftKey && document.activeElement === last) {
+			event.preventDefault();
+			first?.focus();
+		}
+	});
+	matchMedia("(min-width: 1101px)").addEventListener("change", closePanel);
+</script>

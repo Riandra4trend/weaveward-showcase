@@ -1,0 +1,228 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { HUBS } from "../data/hubs";
+import { SERVICES } from "../data/services";
+import { SITE } from "../data/site";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+const company = [
+	{ label: "About Armada", path: "/about/" },
+	{ label: "Network and hubs", path: "/network/" },
+	{ label: "Industries", path: "/industries/" },
+	{ label: "Insights", path: "/insights/" },
+	{ label: "Careers", path: "/careers/" },
+	{ label: "Contact", path: "/contact/" },
+];
+const tools = [
+	{ label: "Instant quote", path: "/quote/" },
+	{ label: "Track a shipment", path: "/track/" },
+	{ label: "Volumetric weight explained", path: "/insights/volumetric-weight-explained/" },
+	{ label: "Shipping documents checklist", path: "/insights/documents-for-inter-island-shipping/" },
+];
+const year = 2026;
+---
+
+<footer class="site-footer grid-bg">
+	<div class="wrap">
+		<div class="footer-top">
+			<div class="footer-brand">
+				<Logo />
+				<p>{SITE.description}</p>
+				<a class="btn btn--signal" href={href("/quote/")}>Get an instant quote <Icon name="arrow-right" size={18} /></a>
+			</div>
+			<div class="footer-cols">
+				<div>
+					<h2 class="footer-h">Services</h2>
+					<ul>
+						{
+							SERVICES.map((item) => (
+								<li>
+									<a href={href(`/services/${item.slug}/`)}>{item.name}</a>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+				<div>
+					<h2 class="footer-h">Company</h2>
+					<ul>
+						{
+							company.map((link) => (
+								<li>
+									<a href={href(link.path)}>{link.label}</a>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+				<div>
+					<h2 class="footer-h">Tools</h2>
+					<ul>
+						{
+							tools.map((link) => (
+								<li>
+									<a href={href(link.path)}>{link.label}</a>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</div>
+		</div>
+
+		<div class="footer-hubs">
+			<h2 class="footer-h">Hub desks</h2>
+			<ul>
+				{
+					HUBS.map((item) => (
+						<li>
+							<span class="hub-code mono">{item.code}</span>
+							<span class="hub-city">{item.city}</span>
+							<a class="mono" href={`tel:${item.telephone.replace(/\s/g, "")}`}>{item.telephone}</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+
+		<div class="footer-bottom">
+			<p class="demo"><Icon name="info" size={18} /><span>{DEMO_NOTICE}</span></p>
+			<p class="legal">
+				© {year} {SITE.legalName} (fictional). Email <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. Photos from Pexels.
+			</p>
+		</div>
+	</div>
+</footer>
+
+<style>
+	.site-footer {
+		color: var(--steel-300);
+		padding-block: var(--s-8) var(--s-6);
+		font-size: var(--step--1);
+	}
+	.footer-top {
+		display: grid;
+		gap: var(--s-7);
+	}
+	.footer-brand {
+		display: grid;
+		gap: var(--s-5);
+		justify-items: start;
+		max-width: 26rem;
+	}
+	.footer-brand p {
+		line-height: 1.6;
+	}
+	.footer-cols {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-6) var(--s-5);
+	}
+	.footer-h {
+		font-family: var(--mono);
+		font-size: var(--step--2);
+		font-weight: 600;
+		font-stretch: 100%;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--orange-500);
+		margin-bottom: var(--s-3);
+	}
+	ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+	}
+	.footer-cols a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.5rem;
+		color: var(--steel-100);
+		text-decoration: none;
+	}
+	.footer-cols a:hover {
+		color: var(--orange-500);
+		text-decoration: underline;
+	}
+	.footer-hubs {
+		margin-top: var(--s-7);
+		padding-top: var(--s-6);
+		border-top: 1px solid rgb(169 184 199 / 0.16);
+	}
+	.footer-hubs ul {
+		grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr));
+		gap: var(--s-1) var(--s-5);
+	}
+	.footer-hubs li {
+		display: grid;
+		grid-template-columns: 2.75rem 1fr;
+		align-items: center;
+		column-gap: var(--s-2);
+		padding-block: var(--s-2);
+	}
+	.hub-code {
+		color: var(--orange-500);
+		font-weight: 600;
+		grid-row: span 2;
+	}
+	.hub-city {
+		color: var(--white);
+		font-weight: 600;
+	}
+	.footer-hubs a {
+		color: var(--steel-300);
+		text-decoration: none;
+		font-size: var(--step--2);
+		min-height: 1.75rem;
+		display: inline-flex;
+		align-items: center;
+	}
+	.footer-hubs a:hover {
+		color: var(--orange-500);
+	}
+	.footer-bottom {
+		margin-top: var(--s-6);
+		padding-top: var(--s-5);
+		border-top: 1px solid rgb(169 184 199 / 0.16);
+		display: grid;
+		gap: var(--s-3);
+	}
+	.demo {
+		display: flex;
+		gap: var(--s-3);
+		color: var(--steel-100);
+		max-width: 52rem;
+	}
+	.demo :global(.icon) {
+		flex-shrink: 0;
+		color: var(--orange-500);
+		margin-top: 2px;
+	}
+	.legal a {
+		display: inline-block;
+		padding-block: 2px;
+		min-height: 1.5rem;
+		color: var(--steel-100);
+	}
+	@media (min-width: 640px) {
+		.footer-cols {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1100px) {
+		.footer-hubs ul {
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+		}
+		.footer-top {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+			gap: var(--s-8);
+		}
+	}
+	@media (max-width: 899px) {
+		.site-footer {
+			padding-bottom: calc(var(--s-6) + 4.75rem + env(safe-area-inset-bottom));
+		}
+	}
+</style>

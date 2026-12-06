@@ -1,0 +1,659 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode, type Crumb } from "@showcase/seo";
+import { Image } from "astro:assets";
+import CtaBand from "../../components/CtaBand.astro";
+import Icon from "../../components/Icon.astro";
+import PageHero from "../../components/PageHero.astro";
+import { CITY_BY_ID, findLane, LANES, roadKm, TRUCK_LANES, truckDays } from "../../data/network";
+import { photo } from "../../data/photos";
+import { service, SERVICES } from "../../data/services";
+import type { ServiceSlug } from "../../data/types";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { daysLabel, MODE_BY_KEY } from "../../lib/pricing";
+import { serviceNode } from "../../lib/schema";
+
+const path = "/services/";
+const title = "Services: sea, road, air, storage and project";
+const description =
+	"Sea freight, trucking, air cargo, warehousing and project cargo across Indonesia, with transit times, charge basis and minimums compared side by side.";
+const crumbs: Crumb[] = [
+	{ name: "Home", path: "/" },
+	{ name: "Services", path },
+];
+const heroImage = photo("hero-port");
+
+/** Widest [fastest, slowest] span across a set of ranges. */
+function span(ranges: [number, number][]): [number, number] {
+	return [Math.min(...ranges.map((range) => range[0])), Math.max(...ranges.map((range) => range[1]))];
+}
+
+const seaSpan = span(LANES.map((lane) => lane.seaDays));
+const airSpan = span(LANES.map((lane) => lane.airDays));
+const truckSpan = span(
+	TRUCK_LANES.flatMap((lane): [number, number][] => {
+		const from = CITY_BY_ID[lane.from];
+		const to = CITY_BY_ID[lane.to];
+		if (!from || !to) return [];
+		const km = roadKm(from, to);
+		return [truckDays(km, "truck-ftl"), truckDays(km, "truck-ltl")];
+	}),
+);
+
+const ltl = MODE_BY_KEY["truck-ltl"];
+const air = MODE_BY_KEY["air"];
+const lcl = MODE_BY_KEY["sea-lcl"];
+const warehousing = service("warehousing-fulfilment");
+const project = service("project-cargo");
+const projectNotice = project.limits.find((item) => item.label === "Notice")?.value ?? "";
+const dispatchCutoff = warehousing.keyFacts.find((item) => item.label === "Same-day cut-off")?.value ?? "";
+
+/** Comparison rows: transit spans come from the lane data, charge rules from the quote engine. */
+const COMPARE: Record<ServiceSlug, { transit: string; basis: string; minimum: string; bestFor: string }> = {
+	"sea-freight": {
+		transit: `${daysLabel(seaSpan)} port to port`,
+		basis: "Per W/M for LCL, per container for FCL",
+		minimum: `${lcl.minimum.replace("Minimum ", "")} LCL, or one container`,
+		bestFor: "Regular volume to other islands, from a few pallets to full containers",
+	},
+	trucking: {
+		transit: `${daysLabel(truckSpan)} on our Java and Bali lanes`,
+		basis: `Per truck by distance for FTL, per kg on a ${ltl.divisor ?? 4000} divisor for LTL`,
+		minimum: `${ltl.minimum.replace("Minimum ", "")} LTL, or one truck`,
+		bestFor: "Door to door deliveries on Java and to Bali",
+	},
+	"air-cargo": {
+		transit: `${daysLabel(airSpan)} airport to airport`,
+		basis: `Per chargeable kg on a ${air.divisor ?? 6000} divisor`,
+		minimum: air.minimum.replace("Minimum ", ""),
+		bestFor: "Urgent spares, samples and high-value stock",
+	},
+	"warehousing-fulfilment": {
+		transit: `Same-day dispatch for orders in by ${dispatchCutoff}`,
+		basis: "Per pallet per month, plus per order line picked",
+		minimum: "Set in your storage proposal",
+		bestFor: "Online sellers and distributors holding stock on Java",
+	},
+	"project-cargo": {
+		transit: "Written schedule per move, after survey",
+		basis: "Fixed quote after a route and cargo survey",
+		minimum: projectNotice,
+		bestFor: "Heavy, oversized and site cargo with no crane at the far end",
+	},
+};
+
+const breakEvenLane = findLane("JKT", "MKS");
+const breakEven = breakEvenLane ? (breakEvenLane.fcl20 / breakEvenLane.lclPerWm).toFixed(1) : "11.4";
+
+const GUIDE: { when: string; detail: string; slug: ServiceSlug; mode: string }[] = [
+	{
+		when: "It has to arrive tomorrow",
+		detail: `Air cargo covers every hub lane in ${daysLabel(airSpan)}, for pieces up to ${(air.maxPiece?.weight ?? 1500).toLocaleString("en-US")} kg.`,
+		slug: "air-cargo",
+		mode: "AIR",
+	},
+	{
+		when: "A few pallets to another island",
+		detail: `Ship LCL through our CFS and pay per W/M. On Jakarta to Makassar a 20' container works out cheaper from about ${breakEven} W/M.`,
+		slug: "sea-freight",
+		mode: "SEA LCL",
+	},
+	{
+		when: "Full loads every week, island to island",
+		detail: "Book FCL slots on fixed sailings so containers stay sealed from your dock to the consignee.",
+		slug: "sea-freight",
+		mode: "SEA FCL",
+	},
+	{
+		when: "Delivery on Java or to Bali",
+		detail: `Send ${ltl.minimum.replace("Minimum ", "")} and up on shared LTL runs, or book a full truck from CDE to 40 ft trailer.`,
+		slug: "trucking",
+		mode: "TRK",
+	},
+	{
+		when: "Many small orders a day",
+		detail: `Keep stock in Cikarang or Surabaya and let us pick, pack and hand orders to couriers before ${dispatchCutoff}.`,
+		slug: "warehousing-fulfilment",
+		mode: "WHS",
+	},
+	{
+		when: "Too heavy or too big for a quote form",
+		detail: "Excavators, transformers and steel go through the project desk, with a survey before any price is fixed.",
+		slug: "project-cargo",
+		mode: "PRJ",
+	},
+];
+
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, image: heroImage.src, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		SERVICES.map((item) => ({ name: item.name, path: `/services/${item.slug}/`, image: photo(item.photo).src })),
+		"Armada Logistics services",
+	),
+	...SERVICES.map((item) => serviceNode(item, photo(item.photo).src)),
+];
+
+const pad = (index: number) => String(index + 1).padStart(2, "0");
+const PHOTO_W = 720;
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={heroImage.src}>
+	<main id="main">
+		<PageHero
+			crumbs={crumbs}
+			kicker="Services"
+			title="Five ways to move cargo across Indonesia"
+			lede="Sea, road and air between six island hubs, two fulfilment centres on Java and a project desk for the heavy work. One account, one quote, one tracking number."
+			code="SVC-INDEX"
+		>
+			<div class="hero-actions">
+				<a class="btn btn--signal" href={href("/quote/")}>Get an instant quote <Icon name="arrow-right" size={18} /></a>
+				<a class="btn btn--ghost-dark" href="#compare">Compare services</a>
+			</div>
+			<nav class="svc-index" slot="aside" aria-label="Service index">
+				<p class="svc-index-head mono"><span>Code</span><span>Service</span><span>Typical transit</span></p>
+				<ol>
+					{
+						SERVICES.map((item) => (
+							<li>
+								<a href={`#svc-${item.code.toLowerCase()}`}>
+									<span class="svc-index-code mono">{item.code}</span>
+									<span class="svc-index-name">
+										<Icon name={item.icon} size={18} />
+										{item.name}
+									</span>
+									<span class="svc-index-transit mono">{COMPARE[item.slug].transit}</span>
+								</a>
+							</li>
+						))
+					}
+				</ol>
+			</nav>
+		</PageHero>
+
+		<section class="section" aria-labelledby="svc-list-h">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<div>
+						<p class="kicker">01 / Service lines</p>
+						<h2 id="svc-list-h">Pick the mode, we run the lane</h2>
+					</div>
+					<p>Every service runs from the same six hubs with the same booking, documents and tracking, so you can switch modes lane by lane as volume changes.</p>
+				</div>
+
+				<ol class="svc-rows">
+					{
+						SERVICES.map((item, index) => {
+							const image = photo(item.photo);
+							return (
+								<li class="svc-row" id={`svc-${item.code.toLowerCase()}`} data-reveal>
+									<div class="svc-row-id">
+										<span class="svc-row-n mono">{pad(index)}</span>
+										<span class="chip chip--dark-ink">{item.code}</span>
+									</div>
+									<div class="svc-row-media">
+										<Image
+											src={image}
+											alt={item.photoAlt}
+											width={PHOTO_W}
+											height={Math.round((PHOTO_W * image.height) / image.width)}
+											sizes="(min-width: 1000px) 34vw, (min-width: 700px) 45vw, 100vw"
+											loading="lazy"
+										/>
+									</div>
+									<div class="svc-row-body">
+										<div class="svc-row-title">
+											<span class="svc-row-icon">
+												<Icon name={item.icon} size={24} />
+											</span>
+											<h3>{item.name}</h3>
+										</div>
+										<p class="svc-row-tagline">{item.tagline}</p>
+										<dl class="svc-row-facts">
+											{
+												item.keyFacts.slice(0, 2).map((fact) => (
+													<div>
+														<dt>{fact.label}</dt>
+														<dd class="mono">{fact.value}</dd>
+													</div>
+												))
+											}
+										</dl>
+										<a class="link-arrow" href={href(`/services/${item.slug}/`)}>
+											{item.name} in detail <Icon name="arrow-right" size={18} />
+										</a>
+									</div>
+								</li>
+							);
+						})
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="section section--white" id="compare" aria-labelledby="compare-h">
+			<div class="wrap">
+				<div class="section-head">
+					<p class="kicker">02 / Side by side</p>
+					<h2 id="compare-h">How the five services compare</h2>
+					<p>Transit spans are taken from every lane we run. Prices sit in the quote tool, where each lane and cargo is worked out in full.</p>
+				</div>
+				<div class="table-wrap" data-reveal>
+					<table class="data-table compare-table">
+						<caption>Transit, charge basis and minimums by service</caption>
+						<thead>
+							<tr>
+								<th scope="col">Service</th>
+								<th scope="col">Typical transit</th>
+								<th scope="col">Charge basis</th>
+								<th scope="col">Minimum</th>
+								<th scope="col">Best for</th>
+							</tr>
+						</thead>
+						<tbody>
+							{
+								SERVICES.map((item) => {
+									const row = COMPARE[item.slug];
+									return (
+										<tr>
+											<th scope="row">
+												<a href={href(`/services/${item.slug}/`)}>
+													<span class="compare-code mono">{item.code}</span>
+													{item.name}
+												</a>
+											</th>
+											<td class="num">{row.transit}</td>
+											<td>{row.basis}</td>
+											<td class="num">{row.minimum}</td>
+											<td>{row.bestFor}</td>
+										</tr>
+									);
+								})
+							}
+						</tbody>
+					</table>
+				</div>
+			</div>
+		</section>
+
+		<section class="section section--navy grid-bg" aria-labelledby="guide-h">
+			<div class="wrap guide">
+				<div class="section-head guide-head">
+					<p class="kicker">03 / Which mode</p>
+					<h2 id="guide-h">Start from the cargo, not the mode</h2>
+					<p>Six situations we see every week, and the service we would put them on. Mixed needs are normal: many customers run two or three modes on one account.</p>
+				</div>
+				<ol class="guide-list">
+					{
+						GUIDE.map((item, index) => {
+							const target = service(item.slug);
+							return (
+								<li class="guide-item" data-reveal>
+									<span class="guide-n mono">{pad(index)}</span>
+									<div class="guide-copy">
+										<h3>{item.when}</h3>
+										<p>{item.detail}</p>
+									</div>
+									<a class="guide-answer" href={href(`/services/${item.slug}/`)}>
+										<span class="guide-mode mono">{item.mode}</span>
+										<span class="guide-name">{target.name}</span>
+										<Icon name="arrow-right" size={18} />
+									</a>
+								</li>
+							);
+						})
+					}
+				</ol>
+			</div>
+		</section>
+
+		<CtaBand title="Not sure which mode fits?" body="Enter the lane and cargo in the quote tool and compare sea, road and air prices with transit times side by side." />
+	</main>
+</BaseLayout>
+
+<style>
+	.hero-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		margin-top: var(--s-3);
+	}
+
+	/* Hero service index */
+	.svc-index {
+		border: 1px solid rgb(169 184 199 / 0.22);
+		border-radius: var(--r-md);
+		background: rgb(7 24 42 / 0.72);
+		overflow: hidden;
+	}
+	.svc-index-head,
+	.svc-index a {
+		display: grid;
+		grid-template-columns: 3.25rem minmax(0, 1fr);
+		gap: var(--s-1) var(--s-4);
+		align-items: center;
+	}
+	.svc-index-head {
+		padding: var(--s-3) var(--s-5);
+		font-size: var(--step--2);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--steel-400);
+		border-bottom: 1px solid rgb(169 184 199 / 0.22);
+	}
+	.svc-index-head span:last-child {
+		display: none;
+	}
+	.svc-index ol {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+	.svc-index li + li {
+		border-top: 1px solid rgb(169 184 199 / 0.14);
+	}
+	.svc-index a {
+		min-height: 3.5rem;
+		padding: var(--s-3) var(--s-5);
+		color: var(--white);
+		text-decoration: none;
+		transition: background-color var(--d-fast) var(--ease-out);
+	}
+	.svc-index a:hover {
+		background: rgb(255 106 19 / 0.1);
+		color: var(--white);
+	}
+	.svc-index-code {
+		font-weight: 700;
+		color: var(--orange-500);
+		letter-spacing: 0.08em;
+		grid-row: span 2;
+	}
+	.svc-index-name {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-weight: 650;
+	}
+	.svc-index-name :global(.icon) {
+		color: var(--steel-300);
+	}
+	.svc-index-transit {
+		font-size: var(--step--2);
+		color: var(--steel-300);
+	}
+	@media (min-width: 600px) {
+		.svc-index-head,
+		.svc-index a {
+			grid-template-columns: 3.25rem minmax(0, 1fr) minmax(0, 1fr);
+		}
+		.svc-index-head span:last-child {
+			display: block;
+		}
+		.svc-index-code {
+			grid-row: auto;
+		}
+	}
+
+	/* Service rows */
+	.svc-rows {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 2px solid var(--navy-900);
+	}
+	.svc-row {
+		display: grid;
+		gap: var(--s-4) var(--s-6);
+		padding-block: var(--s-6);
+		border-bottom: 1px solid var(--line-strong);
+		scroll-margin-top: calc(var(--header-h) + 1rem);
+	}
+	.svc-row-id {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.svc-row-n {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.chip--dark-ink {
+		display: inline-flex;
+		padding: 0.2rem 0.55rem;
+		border-radius: var(--r-xs);
+		background: var(--navy-900);
+		color: var(--white);
+		font-family: var(--mono);
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+	}
+	.svc-row-media {
+		border-radius: var(--r-md);
+		overflow: hidden;
+		aspect-ratio: 3 / 2;
+		background: var(--steel-100);
+	}
+	.svc-row-media :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform var(--d-slow) var(--ease-out);
+	}
+	.svc-row:hover .svc-row-media :global(img) {
+		transform: scale(1.03);
+	}
+	.svc-row-body {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+		min-width: 0;
+	}
+	.svc-row-title {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+	.svc-row-icon {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		flex-shrink: 0;
+		border-radius: var(--r-sm);
+		background: var(--orange-500);
+		color: var(--navy-900);
+	}
+	.svc-row-title h3 {
+		font-size: var(--step-3);
+		font-stretch: var(--condensed);
+		line-height: 1.05;
+	}
+	.svc-row-tagline {
+		font-size: var(--step-1);
+		color: var(--text-2);
+		line-height: 1.45;
+	}
+	.svc-row-facts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		margin: 0;
+		border-top: 1px solid var(--line-strong);
+	}
+	.svc-row-facts > div {
+		display: grid;
+		gap: var(--s-1);
+		padding: var(--s-3) var(--s-4) var(--s-3) 0;
+	}
+	.svc-row-facts > div + div {
+		padding-left: var(--s-4);
+		border-left: 1px solid var(--line-strong);
+	}
+	.svc-row-facts dt {
+		font-size: var(--step--1);
+		color: var(--muted);
+		line-height: 1.35;
+	}
+	.svc-row-facts dd {
+		margin: 0;
+		font-size: var(--step-1);
+		font-weight: 650;
+		color: var(--navy-900);
+		overflow-wrap: anywhere;
+	}
+	@media (min-width: 700px) {
+		.svc-row {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+			align-items: start;
+		}
+		.svc-row-id {
+			grid-column: 1 / -1;
+		}
+	}
+	@media (min-width: 1000px) {
+		.svc-row {
+			grid-template-columns: 7rem minmax(0, 1fr) minmax(0, 1.15fr);
+			padding-block: var(--s-7);
+		}
+		.svc-row-id {
+			grid-column: auto;
+			flex-direction: column;
+			align-items: flex-start;
+		}
+		.svc-row-n {
+			font-size: var(--step-3);
+			font-weight: 700;
+			color: var(--steel-500);
+			line-height: 1;
+		}
+		.svc-row:nth-child(even) .svc-row-media {
+			order: 3;
+		}
+		.svc-row:nth-child(even) .svc-row-body {
+			order: 2;
+		}
+	}
+
+	/* Comparison table */
+	.compare-table {
+		min-width: 56rem;
+	}
+	.compare-table tbody th a {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 2.75rem;
+		font-weight: 700;
+		color: var(--navy-900);
+		text-decoration: none;
+		white-space: nowrap;
+	}
+	.compare-table tbody th a:hover {
+		color: var(--orange-700);
+	}
+	.compare-code {
+		font-size: var(--step--2);
+		padding: 0.1rem 0.4rem;
+		border-radius: var(--r-xs);
+		background: var(--steel-100);
+		color: var(--navy-800);
+	}
+	.compare-table td.num {
+		white-space: normal;
+		min-width: 11rem;
+	}
+
+	/* Which mode guide */
+	.guide {
+		display: grid;
+		gap: var(--s-6);
+	}
+	.guide-head {
+		margin-bottom: 0;
+	}
+	.guide-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 1px;
+		background: rgb(169 184 199 / 0.18);
+		border: 1px solid rgb(169 184 199 / 0.18);
+		border-radius: var(--r-md);
+		overflow: hidden;
+	}
+	.guide-item {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: var(--s-3) var(--s-4);
+		padding: var(--s-5);
+		background: var(--navy-900);
+	}
+	.guide-n {
+		font-size: var(--step--2);
+		color: var(--orange-500);
+		padding-top: 0.3rem;
+	}
+	.guide-copy {
+		display: grid;
+		gap: var(--s-2);
+	}
+	.guide-copy p {
+		color: var(--steel-300);
+	}
+	.guide-answer {
+		grid-column: 2;
+		display: inline-flex;
+		align-items: center;
+		justify-self: start;
+		gap: var(--s-3);
+		min-height: 2.75rem;
+		padding: 0 var(--s-4);
+		border: 1px solid rgb(169 184 199 / 0.3);
+		border-radius: var(--r-sm);
+		color: var(--white);
+		text-decoration: none;
+		transition:
+			border-color var(--d-fast) var(--ease-out),
+			background-color var(--d-fast) var(--ease-out);
+	}
+	.guide-answer:hover {
+		color: var(--white);
+		border-color: var(--orange-500);
+		background: rgb(255 106 19 / 0.08);
+	}
+	.guide-mode {
+		font-size: var(--step--2);
+		font-weight: 700;
+		color: var(--orange-500);
+		letter-spacing: 0.06em;
+	}
+	.guide-name {
+		font-weight: 650;
+	}
+	.guide-answer :global(.icon) {
+		color: var(--steel-300);
+		transition: transform var(--d-med) var(--ease-out);
+	}
+	.guide-answer:hover :global(.icon) {
+		transform: translateX(3px);
+	}
+	@media (min-width: 760px) {
+		.guide-list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1100px) {
+		.guide {
+			grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+			gap: var(--s-8);
+			align-items: start;
+		}
+		.guide-head {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-6));
+		}
+	}
+</style>

@@ -1,0 +1,444 @@
+---
+import { absoluteUrl, breadcrumbNode, href, itemListNode, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Character from "../../components/Character.astro";
+import Icon from "../../components/Icon.astro";
+import Lantern from "../../components/Lantern.astro";
+import Photo from "../../components/Photo.astro";
+import { ARTICLES } from "../../data/blog";
+import { requireMentor } from "../../data/mentors";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { longDate } from "../../lib/pricing";
+import { photoUrl } from "../../lib/schema";
+
+const path = "/blog/";
+const title = "Blog: career and study guides from our mentors";
+const description =
+	"Practical guides from Lentera mentors on getting into data analytics, building a UX portfolio and studying while working full time in Indonesia.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Blog", path },
+];
+
+const articles = [...ARTICLES].sort((a, b) => b.date.localeCompare(a.date));
+const [featured, ...rest] = articles;
+const authorOf = (slug: (typeof ARTICLES)[number]["author"]) => requireMentor(slug);
+const image = await photoUrl(featured.photo);
+const articlePath = (slug: string) => `/blog/${slug}/`;
+const averageMinutes = Math.round(articles.reduce((sum, article) => sum + article.readMinutes, 0) / articles.length);
+
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, image, mainEntity: nodeId(path, "blog"), hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		articles.map((article) => ({ name: article.title, path: articlePath(article.slug) })),
+		`${SITE.name} blog articles`,
+	),
+	{
+		"@type": "Blog",
+		"@id": nodeId(path, "blog"),
+		name: `${SITE.name} blog`,
+		description,
+		url: absoluteUrl(path),
+		inLanguage: "en-ID",
+		publisher: { "@id": nodeId("/", "organization") },
+		blogPost: articles.map((article) => ({ "@id": nodeId(articlePath(article.slug), "article") })),
+	},
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={image} imageAlt={featured.photoAlt}>
+	<main id="main">
+		<section class="page-hero blog-hero">
+			<svg class="blog-hero__art" viewBox="0 0 520 320" aria-hidden="true">
+				<path d="M430 0 250 320h120L430 0Z" fill="#FACC15" opacity="0.18"></path>
+				<path d="M430 0 400 320h90L430 0Z" fill="#FACC15" opacity="0.24"></path>
+				<circle cx="120" cy="250" r="56" fill="#E9E7FE"></circle>
+				<circle cx="70" cy="70" r="9" fill="#F97362"></circle>
+				<circle cx="500" cy="230" r="7" fill="#34D399"></circle>
+			</svg>
+			<div class="blog-hero__figure" aria-hidden="true">
+				<Lantern class="blog-hero__lantern" />
+				<Character variant="laptop" class="blog-hero__character" />
+			</div>
+			<div class="container page-hero__inner">
+				<Breadcrumbs crumbs={crumbs} />
+				<p class="eyebrow">The Lentera blog</p>
+				<h1>Honest advice for your next career step</h1>
+				<p class="lead">
+					Mentors who hire and work in the field write about learning tech skills in Indonesia: what to study first, how to show your work and how to keep going
+					after a long day at the office.
+				</p>
+				<ul role="list" class="blog-hero__facts">
+					<li><Icon name="book" size={18} /> {articles.length} articles</li>
+					<li><Icon name="users" size={18} /> Written by working mentors</li>
+					<li><Icon name="clock" size={18} /> About {averageMinutes} minutes each</li>
+				</ul>
+			</div>
+		</section>
+
+		<section class="section blog-list" aria-labelledby="latest-title">
+			<div class="container">
+				<h2 id="latest-title" class="visually-hidden">Latest articles</h2>
+
+				<article class="feature card card--hover" data-reveal>
+					<div class="feature__media">
+						<Photo
+							src={featured.photo}
+							alt={featured.photoAlt}
+							ratio="4/3"
+							position={featured.photoPosition}
+							sizes="(min-width: 64rem) 40rem, (min-width: 48rem) 92vw, 92vw"
+							widths={[480, 720, 1080, 1440]}
+							eager
+						/>
+						<span class="feature__flag badge badge--solid"><Icon name="sparkle" size={14} /> Latest</span>
+					</div>
+					<div class="feature__body">
+						<ul role="list" class="tags" aria-label="Tags">
+							{featured.tags.map((tag, index) => <li class:list={["badge", index === 0 ? "badge--sun" : "badge--indigo"]}>{tag}</li>)}
+						</ul>
+						<h3 class="feature__title">
+							<a class="stretched" href={href(articlePath(featured.slug))}>{featured.title}</a>
+						</h3>
+						<p class="feature__dek">{featured.dek}</p>
+						<div class="byline">
+							<Photo
+								class="byline__face"
+								src={authorOf(featured.author).photo}
+								alt=""
+								ratio="1/1"
+								position={authorOf(featured.author).photoPosition}
+								sizes="3rem"
+								widths={[96, 160]}
+							/>
+							<p>
+								<strong>{authorOf(featured.author).name}</strong>
+								<span class="muted">
+									<time datetime={featured.date}>{longDate(featured.date)}</time> · {featured.readMinutes} min read
+								</span>
+							</p>
+						</div>
+						<span class="feature__cta link-arrow" aria-hidden="true">Read the article <Icon name="arrow-right" size={18} /></span>
+					</div>
+				</article>
+
+				<ul role="list" class="post-grid">
+					{
+						rest.map((article) => {
+							const author = authorOf(article.author);
+							return (
+								<li>
+									<article class="post card card--hover" data-reveal>
+										<Photo
+											class="post__media"
+											src={article.photo}
+											alt={article.photoAlt}
+											ratio="16/10"
+											position={article.photoPosition}
+											sizes="(min-width: 64rem) 36rem, (min-width: 48rem) 46vw, 92vw"
+											widths={[400, 720, 1080]}
+										/>
+										<div class="post__body">
+											<ul role="list" class="tags" aria-label="Tags">
+												{article.tags.map((tag, index) => (
+													<li class:list={["badge", index === 0 ? "badge--coral" : "badge--indigo"]}>{tag}</li>
+												))}
+											</ul>
+											<h3 class="post__title">
+												<a class="stretched" href={href(articlePath(article.slug))}>{article.title}</a>
+											</h3>
+											<p class="post__dek">{article.dek}</p>
+											<div class="byline">
+												<Photo
+													class="byline__face"
+													src={author.photo}
+													alt=""
+													ratio="1/1"
+													position={author.photoPosition}
+													sizes="3rem"
+													widths={[96, 160]}
+												/>
+												<p>
+													<strong>{author.name}</strong>
+													<span class="muted">
+														<time datetime={article.date}>{longDate(article.date)}</time> · {article.readMinutes} min read
+													</span>
+												</p>
+											</div>
+										</div>
+									</article>
+								</li>
+							);
+						})
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section section--tint" aria-labelledby="next-title">
+			<div class="container next card">
+				<div class="next__copy">
+					<p class="eyebrow">Ready to practise</p>
+					<h2 id="next-title">Turn the reading into a portfolio project</h2>
+					<p class="muted">
+						Every live cohort is built around graded projects with written feedback from the mentors who wrote these articles.
+					</p>
+				</div>
+				<div class="next__actions">
+					<a class="btn btn--sun btn--lg" href={href("/courses/")}>Browse courses <Icon name="arrow-right" size={18} class="icon--arrow" /></a>
+					<a class="btn btn--ghost btn--lg" href={href("/mentors/")}>Meet the mentors</a>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.blog-hero__art {
+		position: absolute;
+		top: 0;
+		right: 0;
+		width: min(60vw, 32.5rem);
+		height: auto;
+		pointer-events: none;
+	}
+
+	.blog-hero h1 {
+		max-width: 16ch;
+	}
+
+	.blog-hero__facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-5);
+		margin-top: var(--s-2);
+		color: var(--ink-soft);
+		font-size: var(--step--1);
+		font-weight: 500;
+	}
+
+	.blog-hero__facts li {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.blog-hero__facts :global(.icon) {
+		color: var(--indigo-700);
+	}
+
+	/* Shared card parts */
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.byline {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		margin-top: auto;
+		padding-top: var(--s-4);
+	}
+
+	.byline :global(.byline__face) {
+		width: 3rem;
+		flex: none;
+		border-radius: 50%;
+		box-shadow: 0 0 0 3px var(--sun-100);
+	}
+
+	.byline p {
+		display: grid;
+		font-size: var(--step--1);
+		line-height: 1.4;
+	}
+
+	.byline strong {
+		color: var(--ink);
+	}
+
+	.stretched {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.stretched:hover {
+		color: var(--indigo-700);
+	}
+
+	.stretched:focus-visible {
+		outline: none;
+	}
+
+	.card:has(.stretched:focus-visible) {
+		outline: 3px solid var(--indigo-500);
+		outline-offset: 3px;
+	}
+
+	.card--hover:active {
+		transform: translateY(-1px);
+	}
+
+	/* Featured article */
+	.feature {
+		display: grid;
+		overflow: hidden;
+		margin-bottom: var(--s-6);
+	}
+
+	.feature__media {
+		position: relative;
+	}
+
+	.feature__media :global(.photo) {
+		height: 100%;
+	}
+
+	.feature__flag {
+		position: absolute;
+		top: var(--s-4);
+		left: var(--s-4);
+	}
+
+	.feature__body {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-4);
+		padding: clamp(1.25rem, 0.8rem + 2vw, 3rem);
+	}
+
+	.feature__title {
+		font-size: var(--step-3);
+		line-height: 1.2;
+	}
+
+	.feature__dek {
+		color: var(--ink-soft);
+		font-size: var(--step-1);
+		line-height: 1.55;
+	}
+
+	.feature__cta {
+		margin-top: var(--s-2);
+	}
+
+	@media (min-width: 64rem) {
+		.feature {
+			grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+		}
+
+		.feature__media :global(.photo) {
+			aspect-ratio: auto !important;
+			min-height: 26rem;
+		}
+	}
+
+	/* Other articles */
+	.post-grid {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 48rem) {
+		.post-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-6);
+		}
+	}
+
+	.post-grid > li {
+		display: flex;
+	}
+
+	.post {
+		display: flex;
+		flex-direction: column;
+		width: 100%;
+		overflow: hidden;
+	}
+
+	.post__body {
+		display: flex;
+		flex: 1;
+		flex-direction: column;
+		gap: var(--s-3);
+		padding: var(--s-5);
+	}
+
+	.post__title {
+		font-size: var(--step-2);
+		line-height: 1.25;
+	}
+
+	.post__dek {
+		color: var(--ink-soft);
+	}
+
+	/* Closing call to action */
+	.next {
+		display: grid;
+		gap: var(--s-5);
+		padding: clamp(1.5rem, 1rem + 2.4vw, 3rem);
+		border-color: var(--lavender-300);
+	}
+
+	.next__copy {
+		display: grid;
+		gap: var(--s-3);
+		max-width: 38rem;
+	}
+
+	.next__copy h2 {
+		font-size: var(--step-3);
+	}
+
+	.next__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	@media (max-width: 29.99rem) {
+		.next__actions .btn {
+			width: 100%;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.next {
+			grid-template-columns: minmax(0, 1.4fr) auto;
+			align-items: center;
+		}
+	}
+
+	.blog-hero__figure {
+		display: none;
+	}
+
+	@media (min-width: 64rem) {
+		.blog-hero__figure {
+			position: absolute;
+			right: max(var(--gutter), calc((100vw - var(--max)) / 2));
+			bottom: 0;
+			display: flex;
+			align-items: flex-end;
+			gap: var(--s-3);
+			pointer-events: none;
+		}
+
+		:global(.blog-hero__lantern) {
+			width: 8.5rem;
+			margin-bottom: 9rem;
+			filter: drop-shadow(0 18px 24px rgb(55 48 163 / 0.25));
+		}
+
+		:global(.blog-hero__character) {
+			width: 11rem;
+		}
+	}
+</style>

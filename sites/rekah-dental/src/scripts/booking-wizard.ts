@@ -387,7 +387,7 @@ function init(form: HTMLFormElement): void {
 		$("[data-review]", form).innerHTML = rows
 			.map(
 				(row) =>
-					`<div class="review-row"><span class="icon-tile">${iconSvg(row.icon, 22)}</span><div><dt>${row.label}</dt><dd>${row.value}</dd></div><button type="button" class="change" data-goto="${row.step}" aria-label="Change ${row.label.toLowerCase()}">Change</button></div>`,
+					`<div class="review-row"><span class="icon-tile">${iconSvg(row.icon, 22)}</span><dl><dt>${row.label}</dt><dd>${row.value}</dd></dl><button type="button" class="change" data-goto="${row.step}" aria-label="Change ${row.label.toLowerCase()}">Change</button></div>`,
 			)
 			.join("");
 	}

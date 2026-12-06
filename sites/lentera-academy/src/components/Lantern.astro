@@ -1,0 +1,93 @@
+---
+/** The Lentera lantern, drawn for the brand: an indigo frame, sunflower glass and a coral flame that flickers. */
+interface Props {
+	class?: string;
+	/** Adds the soft glow behind the glass. */
+	glow?: boolean;
+	/** Animates the flame and the glow when motion is allowed. */
+	animate?: boolean;
+	title?: string;
+}
+
+const { class: className, glow = true, animate = true, title } = Astro.props;
+const uid = `lantern-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<svg
+	class:list={["lantern", className, { "lantern--animate": animate }]}
+	viewBox="0 0 200 260"
+	role={title ? "img" : undefined}
+	aria-label={title}
+	aria-hidden={title ? undefined : "true"}
+	fill="none"
+>
+	<defs>
+		<radialGradient id={`${uid}-glow`} cx="0.5" cy="0.5" r="0.5">
+			<stop offset="0" stop-color="#FACC15" stop-opacity="0.75"></stop>
+			<stop offset="0.55" stop-color="#FACC15" stop-opacity="0.22"></stop>
+			<stop offset="1" stop-color="#FACC15" stop-opacity="0"></stop>
+		</radialGradient>
+		<linearGradient id={`${uid}-glass`} x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#FEF6C7"></stop>
+			<stop offset="1" stop-color="#FDE68A"></stop>
+		</linearGradient>
+	</defs>
+	{glow && <circle class="lantern__glow" cx="100" cy="132" r="100" fill={`url(#${uid}-glow)`} />}
+	<circle cx="100" cy="16" r="10" stroke="#1E1B4B" stroke-width="6"></circle>
+	<rect x="90" y="24" width="20" height="10" rx="3" fill="#1E1B4B"></rect>
+	<path d="M70 58 80 34h40l10 24Z" fill="#3730A3"></path>
+	<rect x="52" y="54" width="96" height="14" rx="7" fill="#1E1B4B"></rect>
+	<rect x="64" y="68" width="72" height="124" rx="18" fill={`url(#${uid}-glass)`} stroke="#3730A3" stroke-width="8"></rect>
+	<path d="M100 72v116" stroke="#3730A3" stroke-width="5" stroke-linecap="round" opacity="0.35"></path>
+	<g class="lantern__flame">
+		<path d="M100 98c15 20 18 40 0 58-18-18-15-38 0-58Z" fill="#F97362"></path>
+		<path d="M100 120c7 10 8 20 0 28-8-8-7-18 0-28Z" fill="#FACC15"></path>
+	</g>
+	<rect x="56" y="190" width="88" height="16" rx="8" fill="#1E1B4B"></rect>
+	<rect x="72" y="206" width="56" height="12" rx="6" fill="#3730A3"></rect>
+	<circle cx="80" cy="86" r="4" fill="#FFFFFF" opacity="0.8"></circle>
+	<path d="M76 98v24" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.6"></path>
+</svg>
+
+<style>
+	.lantern__flame {
+		transform-origin: 100px 156px;
+	}
+
+	.lantern__glow {
+		transform-origin: 100px 132px;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.lantern--animate .lantern__flame {
+			animation: flicker 2.6s var(--ease-in-out) infinite alternate;
+		}
+
+		.lantern--animate .lantern__glow {
+			animation: glow 3.2s var(--ease-in-out) infinite alternate;
+		}
+	}
+
+	@keyframes flicker {
+		0% {
+			transform: scale(1, 1) rotate(-2deg);
+		}
+		45% {
+			transform: scale(0.94, 1.06) rotate(2deg);
+		}
+		100% {
+			transform: scale(1.03, 0.97) rotate(-1deg);
+		}
+	}
+
+	@keyframes glow {
+		from {
+			transform: scale(0.94);
+			opacity: 0.85;
+		}
+		to {
+			transform: scale(1.04);
+			opacity: 1;
+		}
+	}
+</style>

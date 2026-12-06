@@ -366,12 +366,13 @@ const payments = [
 	);
 	document.querySelectorAll<HTMLButtonElement>("[data-edit]").forEach((button) => button.addEventListener("click", () => open(button.dataset.edit as Step)));
 
-	/* Live validation once a field has been touched */
-	form.addEventListener("focusout", (event) => {
+	/* Clears a field's error as soon as it is fixed. Validating on input rather than on blur keeps the
+	   layout still between pressing and releasing the Continue button, so the click always lands. */
+	form.addEventListener("input", (event) => {
 		const input = event.target as HTMLInputElement;
-		if (!input.name || input.type === "radio" || !input.value) return;
-		const step = input.closest<HTMLElement>("[data-step]")?.dataset.step as Step | undefined;
-		if (step && input.getAttribute("aria-invalid") === "true") validators[step]();
+		if (!input.name || input.type === "radio" || input.getAttribute("aria-invalid") !== "true") return;
+		const step = input.closest<HTMLElement>("section[data-step]")?.dataset.step as Step | undefined;
+		if (step) validators[step]();
 	});
 
 	/* Couriers depend on the city */

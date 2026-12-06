@@ -360,7 +360,7 @@ export function DetailSkeleton() {
 		<div className="space-y-6" role="status" aria-label="Loading">
 			<div className="flex items-start gap-4">
 				<Skeleton className="size-16 shrink-0 rounded-2xl" />
-				<div className="flex-1 space-y-2.5">
+				<div className="min-w-0 flex-1 space-y-2.5">
 					<Skeleton className="h-3 w-32" />
 					<Skeleton className="h-8 w-64 max-w-full" />
 					<Skeleton className="h-4 w-80 max-w-full" />
@@ -456,7 +456,7 @@ export function InfoRow({ icon, label, children, action }: { icon: ReactNode; la
 				{label}
 			</dt>
 			<dd className="mt-0.5 flex items-start justify-between gap-2 text-sm text-fg">
-				<span className="min-w-0 break-words">{children}</span>
+				<span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
 				{action ? <span className="-my-1.5 shrink-0">{action}</span> : null}
 			</dd>
 		</div>

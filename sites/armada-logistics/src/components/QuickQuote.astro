@@ -1,0 +1,403 @@
+---
+/**
+ * Home hero widget: an instant indicative price for a lane, mode, weight and
+ * volume that hands over to the full quote tool, plus a tracking tab.
+ */
+import { href } from "@showcase/seo";
+import { CITIES } from "../data/network";
+import { MODES } from "../lib/pricing";
+import Icon from "./Icon.astro";
+
+const islands = ["Java", "Bali", "Sumatra", "Kalimantan", "Sulawesi", "Papua"] as const;
+const grouped = islands.map((island) => ({ island, cities: CITIES.filter((city) => city.island === island) }));
+---
+
+<div class="qq" data-quick-quote>
+	<div class="qq-tabs" role="tablist" aria-label="Quote or track">
+		<button type="button" role="tab" id="qq-tab-quote" aria-controls="qq-panel-quote" aria-selected="true" class="qq-tab">
+			<Icon name="receipt" size={18} /> Instant quote
+		</button>
+		<button type="button" role="tab" id="qq-tab-track" aria-controls="qq-panel-track" aria-selected="false" tabindex="-1" class="qq-tab">
+			<Icon name="radar" size={18} /> Track shipment
+		</button>
+	</div>
+
+	<form class="qq-panel qq-quote" id="qq-panel-quote" role="tabpanel" aria-labelledby="qq-tab-quote" action={href("/quote/")} method="get" novalidate data-qq-form>
+		<div class="qq-fields">
+			<div class="field qq-from">
+				<label for="qq-from">From</label>
+				<select class="select" id="qq-from" name="from" required>
+					<option value="">Origin city</option>
+					{
+						grouped.map((group) => (
+							<optgroup label={group.island}>
+								{group.cities.map((city) => (
+									<option value={city.id} selected={city.id === "jakarta"}>
+										{city.name}
+									</option>
+								))}
+							</optgroup>
+						))
+					}
+				</select>
+			</div>
+			<button class="qq-swap" type="button" aria-label="Swap origin and destination" data-qq-swap><Icon name="arrow-right" size={18} /></button>
+			<div class="field qq-to">
+				<label for="qq-to">To</label>
+				<select class="select" id="qq-to" name="to" required>
+					<option value="">Destination city</option>
+					{
+						grouped.map((group) => (
+							<optgroup label={group.island}>
+								{group.cities.map((city) => (
+									<option value={city.id} selected={city.id === "makassar"}>
+										{city.name}
+									</option>
+								))}
+							</optgroup>
+						))
+					}
+				</select>
+			</div>
+			<div class="field qq-mode">
+				<label for="qq-mode">Mode</label>
+				<select class="select" id="qq-mode" name="mode">
+					{
+						MODES.map((mode) => (
+							<option value={mode.key} selected={mode.key === "sea-lcl"}>
+								{mode.short}
+							</option>
+						))
+					}
+				</select>
+			</div>
+			<div class="field qq-kg">
+				<label for="qq-kg">Weight (kg)</label>
+				<input class="input input--mono" id="qq-kg" name="kg" type="number" inputmode="decimal" min="1" step="any" value="1200" />
+			</div>
+			<div class="field qq-cbm">
+				<label for="qq-cbm">Volume (CBM)</label>
+				<input class="input input--mono" id="qq-cbm" name="cbm" type="number" inputmode="decimal" min="0.01" step="any" value="4.5" />
+			</div>
+		</div>
+		<div class="qq-foot">
+			<output class="qq-result" for="qq-from qq-to qq-mode qq-kg qq-cbm" aria-live="polite" data-qq-result>
+				<span class="qq-label mono">Indicative, incl. PPN</span>
+				<span class="qq-price mono">Calculating</span>
+			</output>
+			<button class="btn btn--signal qq-go" type="submit">Build full quote <Icon name="arrow-right" size={18} /></button>
+		</div>
+		<p class="error" data-qq-error aria-live="polite"></p>
+	</form>
+
+	<form class="qq-panel qq-track" id="qq-panel-track" role="tabpanel" aria-labelledby="qq-tab-track" action={href("/track/")} method="get" hidden data-qq-track>
+		<div class="field">
+			<label for="qq-number">Tracking number</label>
+			<div class="qq-track-row">
+				<input class="input input--mono" id="qq-number" name="n" placeholder="ARM-2611-4082" autocomplete="off" spellcheck="false" />
+				<button class="btn btn--signal" type="submit"><Icon name="search" size={18} /> Track</button>
+			</div>
+			<p class="hint">Try a sample: <a href={href("/track/?n=ARM-2611-4082")} class="mono">ARM-2611-4082</a> at sea or <a href={href("/track/?n=ARM-2611-7315")} class="mono">ARM-2611-7315</a> delivered.</p>
+		</div>
+	</form>
+</div>
+
+<script>
+	import { CITY_BY_ID } from "../data/network";
+	import { formatRupiah } from "@showcase/seo";
+	import { daysLabel, estimate, emptyInput, palletsFrom, type QuoteInput } from "../lib/pricing";
+	import type { ModeKey } from "../data/types";
+
+	for (const root of document.querySelectorAll<HTMLElement>("[data-quick-quote]")) {
+		const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>("[role=tab]"));
+		const select = (tab: HTMLButtonElement) => {
+			for (const other of tabs) {
+				const active = other === tab;
+				other.setAttribute("aria-selected", String(active));
+				other.tabIndex = active ? 0 : -1;
+				const panel = document.getElementById(other.getAttribute("aria-controls") ?? "");
+				if (panel) panel.hidden = !active;
+			}
+		};
+		tabs.forEach((tab, index) => {
+			tab.addEventListener("click", () => select(tab));
+			tab.addEventListener("keydown", (event) => {
+				if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+				const next = tabs[(index + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]!;
+				select(next);
+				next.focus();
+			});
+		});
+
+		const form = root.querySelector<HTMLFormElement>("[data-qq-form]")!;
+		const from = form.querySelector<HTMLSelectElement>("#qq-from")!;
+		const to = form.querySelector<HTMLSelectElement>("#qq-to")!;
+		const mode = form.querySelector<HTMLSelectElement>("#qq-mode")!;
+		const kg = form.querySelector<HTMLInputElement>("#qq-kg")!;
+		const cbm = form.querySelector<HTMLInputElement>("#qq-cbm")!;
+		const result = form.querySelector<HTMLElement>("[data-qq-result]")!;
+		const error = form.querySelector<HTMLElement>("[data-qq-error]")!;
+
+		const build = (): QuoteInput => {
+			const input = emptyInput();
+			const weight = Number(kg.value) || 0;
+			const volume = Number(cbm.value) || 0;
+			input.origin = from.value;
+			input.destination = to.value;
+			input.mode = mode.value as ModeKey;
+			input.packages = [palletsFrom(weight, volume)];
+			input.commodity = "General cargo";
+			input.containerCount = Math.max(1, Math.ceil(Math.max(weight / 21_700, volume / 33)));
+			input.containerWeight = Math.min(21_700, Math.max(1, weight / input.containerCount));
+			const truck = [
+				["cde", 2_500, 12],
+				["cdd", 4_500, 18],
+				["fuso", 8_000, 32],
+				["tronton", 15_000, 45],
+				["trailer", 25_000, 67],
+			].find(([, maxKg, maxCbm]) => weight <= Number(maxKg) && volume <= Number(maxCbm));
+			input.truck = (truck?.[0] ?? "trailer") as QuoteInput["truck"];
+			input.truckCount = truck ? 1 : Math.max(1, Math.ceil(Math.max(weight / 25_000, volume / 67)));
+			input.truckWeight = Math.max(1, weight);
+			return input;
+		};
+
+		const update = () => {
+			const price = result.querySelector<HTMLElement>(".qq-price")!;
+			const label = result.querySelector<HTMLElement>(".qq-label")!;
+			const weight = Number(kg.value);
+			const volume = Number(cbm.value);
+			let message = "";
+			if (!from.value || !to.value) message = "Choose an origin and a destination";
+			else if (!(weight > 0)) message = "Enter the total weight in kg";
+			else if (!(volume > 0)) message = "Enter the total volume in cubic metres";
+			if (message) {
+				error.textContent = "";
+				label.textContent = "Indicative price";
+				price.textContent = message;
+				result.dataset.state = "idle";
+				return;
+			}
+			const quote = estimate(build());
+			const blocking = quote.issues.find((issue) => issue.field === "mode" || issue.field === "destination" || issue.field === "packages");
+			if (!quote.routeOk || blocking) {
+				label.textContent = "Not on this lane";
+				price.textContent = blocking?.message ?? "Pick another mode";
+				result.dataset.state = "warn";
+				return;
+			}
+			label.textContent = `Indicative, incl. PPN, ${quote.transit ? daysLabel(quote.transit) : ""}`;
+			price.textContent = formatRupiah(quote.total);
+			result.dataset.state = "ok";
+			result.classList.remove("is-flash");
+			void result.offsetWidth;
+			result.classList.add("is-flash");
+		};
+
+		const syncModes = () => {
+			const origin = CITY_BY_ID[from.value];
+			const destination = CITY_BY_ID[to.value];
+			if (!origin || !destination) return;
+			const road = ["Java", "Bali"].includes(origin.island) && ["Java", "Bali"].includes(destination.island);
+			const sameHub = origin.hub === destination.hub;
+			for (const option of mode.options) {
+				const truck = option.value.startsWith("truck");
+				option.disabled = truck ? !road : sameHub;
+			}
+			if (mode.selectedOptions[0]?.disabled) {
+				const first = Array.from(mode.options).find((option) => !option.disabled);
+				if (first) mode.value = first.value;
+			}
+		};
+
+		form.querySelector("[data-qq-swap]")?.addEventListener("click", () => {
+			[from.value, to.value] = [to.value, from.value];
+			syncModes();
+			update();
+		});
+		for (const control of [from, to]) control.addEventListener("change", () => (syncModes(), update()));
+		for (const control of [mode, kg, cbm]) control.addEventListener("input", update);
+		form.addEventListener("submit", (event) => {
+			if (!from.value || !to.value || from.value === to.value) {
+				event.preventDefault();
+				error.textContent = from.value && from.value === to.value ? "Origin and destination are the same city" : "Choose an origin and a destination";
+				(from.value ? to : from).focus();
+			}
+		});
+		syncModes();
+		update();
+	}
+</script>
+
+<style>
+	.qq {
+		background: var(--white);
+		color: var(--text);
+		border-radius: var(--r-md);
+		box-shadow: var(--e-3);
+		overflow: hidden;
+	}
+	.qq-tabs {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		background: var(--steel-100);
+	}
+	.qq-tab {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: var(--s-2);
+		min-height: 3.25rem;
+		border: 0;
+		background: transparent;
+		font-weight: 650;
+		color: var(--steel-700);
+		border-top: 3px solid transparent;
+		transition:
+			background-color var(--d-fast) var(--ease-out),
+			color var(--d-fast) var(--ease-out);
+	}
+	.qq-tab:hover {
+		color: var(--navy-900);
+		background: var(--steel-50);
+	}
+	.qq-tab[aria-selected="true"] {
+		background: var(--white);
+		color: var(--navy-900);
+		border-top-color: var(--orange-500);
+	}
+	.qq-tab :global(.icon) {
+		color: var(--orange-700);
+	}
+	.qq-panel {
+		padding: var(--s-5);
+		display: grid;
+		gap: var(--s-4);
+	}
+	.qq-fields {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+		gap: var(--s-3);
+		align-items: end;
+	}
+	.qq-mode,
+	.qq-kg,
+	.qq-cbm {
+		grid-column: span 1;
+	}
+	.qq-mode {
+		grid-column: 1 / -1;
+	}
+	.qq-kg {
+		grid-column: 1 / 2;
+	}
+	.qq-cbm {
+		grid-column: 2 / 4;
+	}
+	.qq-swap {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 3rem;
+		border: 1.5px solid var(--steel-200);
+		border-radius: var(--r-sm);
+		background: var(--steel-50);
+		color: var(--navy-900);
+		transition:
+			border-color var(--d-fast) var(--ease-out),
+			transform var(--d-med) var(--ease-out);
+	}
+	.qq-swap:hover {
+		border-color: var(--navy-900);
+	}
+	.qq-swap:active {
+		transform: rotate(180deg);
+	}
+	.qq-foot {
+		display: grid;
+		gap: var(--s-3);
+	}
+	@media (max-width: 479px) {
+		.qq-fields {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		}
+		.qq-from,
+		.qq-to,
+		.qq-mode {
+			grid-column: 1 / -1;
+		}
+		.qq-swap {
+			display: none;
+		}
+		.qq-kg {
+			grid-column: 1;
+		}
+		.qq-cbm {
+			grid-column: 2;
+		}
+		.qq-panel {
+			padding: var(--s-4);
+		}
+	}
+	.qq-result {
+		display: grid;
+		gap: 2px;
+		padding: var(--s-3) var(--s-4);
+		background: var(--navy-900);
+		border-radius: var(--r-sm);
+		border-left: 4px solid var(--orange-500);
+		min-height: 4rem;
+		align-content: center;
+	}
+	.qq-label {
+		font-size: var(--step--2);
+		color: var(--steel-300);
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+	.qq-price {
+		font-size: var(--step-1);
+		font-weight: 700;
+		color: var(--white);
+		line-height: 1.3;
+	}
+	.qq-result[data-state="idle"] .qq-price,
+	.qq-result[data-state="warn"] .qq-price {
+		font-family: var(--font);
+		font-size: var(--step--1);
+		font-weight: 560;
+		color: var(--steel-100);
+	}
+	.qq-result[data-state="warn"] {
+		border-left-color: #f5b041;
+	}
+	.qq-result:global(.is-flash) .qq-price {
+		animation: flash var(--d-slow) var(--ease-out);
+	}
+	@keyframes flash {
+		from {
+			color: var(--orange-500);
+		}
+	}
+	.qq-go {
+		width: 100%;
+	}
+	.qq-track-row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: var(--s-2);
+	}
+	.qq-track .hint a {
+		color: var(--navy-600);
+		font-size: 0.95em;
+	}
+	@media (min-width: 640px) {
+		.qq-foot {
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: stretch;
+		}
+		.qq-go {
+			width: auto;
+		}
+	}
+</style>

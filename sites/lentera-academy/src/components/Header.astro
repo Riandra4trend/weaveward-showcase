@@ -1,0 +1,379 @@
+---
+import { href } from "@showcase/seo";
+import { NAV, SITE } from "../data/site";
+import { TRACKS } from "../data/tracks";
+import { TRACK_ICON } from "../lib/icons";
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+const current = Astro.url.pathname;
+const isCurrent = (path: string) => current.startsWith(href(path));
+---
+
+<header class="site-header" data-header>
+	<div class="container site-header__inner">
+		<Logo />
+		<nav class="site-nav" aria-label="Main">
+			<ul role="list">
+				{
+					NAV.map((item) => (
+						<li>
+							<a href={href(item.path)} aria-current={isCurrent(item.path) ? "page" : undefined}>
+								{item.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</nav>
+		<div class="site-header__actions">
+			<a class="site-header__learn" href={href("/learn/")}>
+				<Icon name="user" size={18} />
+				<span>My learning</span>
+			</a>
+			<a class="btn btn--sun btn--sm site-header__cta" href={href("/courses/")}>
+				Find a course
+			</a>
+			<button class="menu-button" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="site-drawer" data-drawer-open>
+				<Icon name="menu" size={22} />
+			</button>
+		</div>
+	</div>
+</header>
+
+<dialog class="drawer" id="site-drawer" aria-label="Menu" data-drawer>
+	<div class="drawer__panel">
+		<div class="drawer__head">
+			<Logo />
+			<button class="menu-button" type="button" aria-label="Close menu" data-close>
+				<Icon name="close" size={22} />
+			</button>
+		</div>
+		<nav aria-label="Menu">
+			<ul role="list" class="drawer__nav">
+				{
+					NAV.map((item) => (
+						<li>
+							<a href={href(item.path)} aria-current={isCurrent(item.path) ? "page" : undefined}>
+								<span>{item.label}</span>
+								<Icon name="chevron-right" size={20} />
+							</a>
+						</li>
+					))
+				}
+				<li>
+					<a href={href("/compare/")} aria-current={isCurrent("/compare/") ? "page" : undefined}>
+						<span>Compare courses</span>
+						<Icon name="chevron-right" size={20} />
+					</a>
+				</li>
+			</ul>
+		</nav>
+		<p class="drawer__label">Browse by track</p>
+		<ul role="list" class="drawer__tracks">
+			{
+				TRACKS.map((track) => (
+					<li>
+						<a href={`${href("/courses/")}?track=${track.id}`} style={`--tint: ${track.tint}; --ink-t: ${track.ink}`}>
+							<Icon name={TRACK_ICON[track.id]} size={18} />
+							{track.label}
+						</a>
+					</li>
+				))
+			}
+		</ul>
+		<div class="drawer__foot">
+			<a class="btn btn--sun btn--block" href={href("/courses/")}>Find a course</a>
+			<a class="btn btn--ghost btn--block" href={href("/learn/")}>
+				<Icon name="user" size={18} /> My learning
+			</a>
+			<p class="drawer__contact">
+				Questions? <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+			</p>
+		</div>
+	</div>
+</dialog>
+
+<script>
+	import { closeDialog, openDialog, wireDialog } from "../lib/ui";
+
+	const drawer = document.querySelector<HTMLDialogElement>("[data-drawer]");
+	const opener = document.querySelector<HTMLButtonElement>("[data-drawer-open]");
+	if (drawer && opener) {
+		wireDialog(drawer);
+		opener.addEventListener("click", () => openDialog(drawer, drawer.querySelector<HTMLElement>("[data-close]")));
+		window.matchMedia("(min-width: 64rem)").addEventListener("change", (event) => {
+			if (event.matches) void closeDialog(drawer);
+		});
+	}
+
+	const header = document.querySelector<HTMLElement>("[data-header]");
+	const onScroll = () => header?.classList.toggle("is-scrolled", window.scrollY > 8);
+	window.addEventListener("scroll", onScroll, { passive: true });
+	onScroll();
+</script>
+
+<style>
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 50;
+		background: rgb(255 255 255 / 0.86);
+		backdrop-filter: saturate(1.4) blur(14px);
+		-webkit-backdrop-filter: saturate(1.4) blur(14px);
+		border-bottom: 1px solid transparent;
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out);
+	}
+
+	.site-header.is-scrolled {
+		border-color: var(--line);
+		box-shadow: 0 8px 24px -18px rgb(30 27 75 / 0.4);
+	}
+
+	.site-header__inner {
+		display: flex;
+		align-items: center;
+		gap: var(--s-5);
+		height: var(--header-h);
+	}
+
+	.site-nav {
+		display: none;
+		margin-inline: auto;
+	}
+
+	.site-nav ul {
+		display: flex;
+		gap: var(--s-1);
+	}
+
+	.site-nav a {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		padding: 0 var(--s-3);
+		border-radius: var(--r-pill);
+		font-size: var(--step--1);
+		font-weight: 500;
+		color: var(--ink-soft);
+		text-decoration: none;
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			color var(--dur-1) var(--ease-out);
+	}
+
+	.site-nav a:hover {
+		background: var(--lavender);
+		color: var(--indigo-700);
+	}
+
+	.site-nav a[aria-current="page"] {
+		color: var(--indigo-700);
+		font-weight: 600;
+	}
+
+	.site-nav a[aria-current="page"]::after {
+		content: "";
+		position: absolute;
+		left: 50%;
+		bottom: 0.25rem;
+		width: 0.375rem;
+		height: 0.375rem;
+		border-radius: 50%;
+		background: var(--coral);
+		transform: translateX(-50%);
+	}
+
+	.site-header__actions {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-left: auto;
+	}
+
+	.site-header__learn {
+		display: none;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 2.75rem;
+		padding: 0 var(--s-3);
+		border-radius: var(--r-pill);
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--indigo-700);
+		text-decoration: none;
+	}
+
+	.site-header__learn:hover {
+		background: var(--lavender);
+	}
+
+	.site-header__cta {
+		display: none;
+	}
+
+	.menu-button {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border: 1.5px solid var(--line-strong);
+		border-radius: 50%;
+		background: var(--white);
+		color: var(--ink);
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			border-color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+
+	.menu-button:hover {
+		border-color: var(--indigo-700);
+		color: var(--indigo-700);
+	}
+
+	.menu-button:active {
+		transform: scale(0.94);
+	}
+
+	@media (min-width: 40rem) {
+		.site-header__cta {
+			display: inline-flex;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.site-nav,
+		.site-header__learn {
+			display: flex;
+		}
+
+		.site-header__actions {
+			margin-left: 0;
+		}
+
+		.site-header__actions .menu-button {
+			display: none;
+		}
+	}
+
+	/* Drawer */
+	.drawer {
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		max-height: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
+	}
+
+	.drawer::backdrop {
+		background: var(--scrim);
+		opacity: 0;
+		transition: opacity var(--dur-3) var(--ease-out);
+	}
+
+	.drawer.is-open::backdrop {
+		opacity: 1;
+	}
+
+	.drawer__panel {
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-5);
+		width: min(26rem, 100%);
+		height: 100%;
+		margin-left: auto;
+		padding: var(--s-4) var(--s-5) var(--s-6);
+		overflow-y: auto;
+		background: var(--white);
+		box-shadow: var(--e-3);
+		transform: translateX(100%);
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+
+	.drawer.is-open .drawer__panel {
+		transform: none;
+	}
+
+	.drawer__head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.drawer__nav {
+		display: grid;
+	}
+
+	.drawer__nav a {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 3.5rem;
+		border-bottom: 1px solid var(--line);
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-weight: 600;
+		letter-spacing: -0.02em;
+		color: var(--ink);
+		text-decoration: none;
+	}
+
+	.drawer__nav a:hover,
+	.drawer__nav a[aria-current="page"] {
+		color: var(--indigo-700);
+	}
+
+	.drawer__nav :global(.icon) {
+		color: var(--indigo-300);
+	}
+
+	.drawer__label {
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--ink-muted);
+	}
+
+	.drawer__tracks {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: calc(-1 * var(--s-3));
+	}
+
+	.drawer__tracks a {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 2.75rem;
+		padding: 0 var(--s-4);
+		border-radius: var(--r-pill);
+		background: var(--tint);
+		color: var(--ink-t);
+		font-weight: 600;
+		font-size: var(--step--1);
+		text-decoration: none;
+	}
+
+	.drawer__foot {
+		display: grid;
+		gap: var(--s-3);
+		margin-top: auto;
+	}
+
+	.drawer__contact {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+		text-align: center;
+	}
+
+	.drawer__contact a {
+		color: var(--indigo-700);
+	}
+</style>

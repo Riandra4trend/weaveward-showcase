@@ -1,0 +1,1052 @@
+---
+import { absoluteUrl, breadcrumbNode, faqNode, formatRupiah, nodeId, postalAddress, webPageNode } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import Faq from "../../components/Faq.astro";
+import Icon from "../../components/Icon.astro";
+import PageHero from "../../components/PageHero.astro";
+import { CAREER_FAQS, HIRING_STEPS, ROLES } from "../../data/careers";
+import { HUB_BY_CODE } from "../../data/hubs";
+import { photo } from "../../data/photos";
+import { SITE } from "../../data/site";
+import type { IconName } from "../../lib/icons";
+import type { Role } from "../../data/types";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/careers/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Careers", path },
+];
+const title = "Careers at Armada: open roles in our hubs";
+const description =
+	"Sample roles at Armada hubs in Jakarta, Surabaya and Makassar, with monthly salary ranges in rupiah, benefits, the hiring process and an online application.";
+
+const formatDate = (iso: string) =>
+	new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const salary = (role: Role) => `${formatRupiah(role.salary.min)} to ${formatRupiah(role.salary.max)} per month`;
+const TYPE_LABEL: Record<Role["employmentType"], string> = { FULL_TIME: "Full time", CONTRACTOR: "Contract" };
+const jobCode = (index: number) => `JOB-${String(index + 1).padStart(2, "0")}`;
+
+const BENEFITS: { icon: IconName; title: string; body: string }[] = [
+	{ icon: "wallet", title: "Salary in every advert", body: "Each role shows its monthly range in rupiah before you apply, so the first call is about the job, not guessing." },
+	{ icon: "health", title: "BPJS from day one", body: "BPJS Kesehatan and BPJS Ketenagakerjaan from your first day, and THR of one month's salary every year." },
+	{ icon: "graduation", title: "Paid training and licences", body: "Forklift operator licences, dangerous goods training and first aid, paid by Armada and done in working hours." },
+	{ icon: "hard-hat", title: "Safety you can see", body: "PPE issued on your first day, a safety briefing at the start of every shift and a 10 hour daily limit for drivers." },
+	{ icon: "route", title: "Move between hubs", body: "New openings go to our own people first, across six hubs from Medan to Jayapura." },
+	{ icon: "calendar", title: "Rosters two weeks ahead", body: "Shift rosters are published two weeks in advance, and overtime is paid per Ministry of Manpower rules." },
+];
+
+const EXPERIENCE = ["Less than 1 year", "1 to 2 years", "3 to 5 years", "6 to 10 years", "More than 10 years"];
+
+/* ---------- JSON-LD ---------- */
+const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const htmlList = (items: string[]) => `<ul>${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
+
+const jobNode = (role: Role) => {
+	const site = HUB_BY_CODE[role.hub];
+	return {
+		"@type": "JobPosting",
+		"@id": nodeId(path, `job-${role.id}`),
+		title: role.title,
+		description: [
+			`<p>${escapeHtml(role.summary)}</p>`,
+			`<p><strong>Responsibilities</strong></p>${htmlList(role.responsibilities)}`,
+			`<p><strong>Requirements</strong></p>${htmlList(role.requirements)}`,
+			`<p><strong>Benefits</strong></p>${htmlList(role.benefits)}`,
+		].join(""),
+		datePosted: role.datePosted,
+		validThrough: role.validThrough,
+		employmentType: role.employmentType,
+		industry: "Freight and logistics",
+		url: absoluteUrl(`${path}?role=${role.id}`),
+		hiringOrganization: {
+			"@type": "Organization",
+			"@id": nodeId("/", "organization"),
+			name: SITE.name,
+			sameAs: absoluteUrl("/"),
+			url: absoluteUrl("/"),
+			logo: absoluteUrl("/favicon.svg"),
+		},
+		jobLocation: {
+			"@type": "Place",
+			name: site.name,
+			address: postalAddress({
+				streetAddress: site.streetAddress,
+				addressLocality: site.locality,
+				addressRegion: site.region,
+				postalCode: site.postalCode,
+				addressCountry: "ID",
+			}),
+		},
+		baseSalary: {
+			"@type": "MonetaryAmount",
+			currency: "IDR",
+			value: { "@type": "QuantitativeValue", minValue: role.salary.min, maxValue: role.salary.max, unitText: "MONTH" },
+		},
+		directApply: true,
+		identifier: { "@type": "PropertyValue", name: SITE.name, value: role.id },
+	};
+};
+
+const heroPhoto = photo("team-jakarta");
+const jsonLd = [
+	webPageNode({ path, name: title, description, image: heroPhoto.src, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	...ROLES.map(jobNode),
+	faqNode(path, CAREER_FAQS),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={heroPhoto.src}>
+	<main id="main">
+		<PageHero
+			crumbs={crumbs}
+			kicker={`Careers / ${String(ROLES.length).padStart(2, "0")} open roles`}
+			title="Keep the archipelago's freight moving"
+			lede="Join the teams that book sailings, run fulfilment shifts and win shippers across six hubs. Every role lists its salary range, hub and closing date up front."
+			code="HR-2026"
+		>
+			<div class="hero-actions">
+				<a class="btn btn--signal" href="#roles">See open roles <Icon name="arrow-right" size={18} /></a>
+				<a class="btn btn--ghost-dark" href="#apply">Apply online</a>
+			</div>
+			<p class="hero-note">
+				<Icon name="info" size={16} />
+				<span>Armada is a fictional company and these are sample roles for a concept site.</span>
+			</p>
+			<figure class="hero-photo" slot="aside">
+				<Picture
+					src={heroPhoto}
+					alt="Colleagues in white shirts and ties smiling during a training session in a meeting room"
+					formats={["avif", "webp"]}
+					widths={[480, 800, 1200]}
+					sizes="(min-width: 1000px) 36rem, 100vw"
+					loading="eager"
+					fetchpriority="high"
+				/>
+			</figure>
+		</PageHero>
+
+		<!-- Why work here -->
+		<section class="section why" aria-labelledby="why-title">
+			<div class="wrap why-grid">
+				<div class="why-side">
+					<p class="kicker">01 / Why Armada</p>
+					<h2 id="why-title">Steady work that keeps an archipelago supplied</h2>
+					<figure class="why-photo">
+						<Picture
+							src={photo("wh-team")}
+							alt="Two warehouse staff checking an order on a tablet beside pallet racking, seen from above"
+							formats={["avif", "webp"]}
+							widths={[400, 700, 1000]}
+							sizes="(min-width: 1000px) 28rem, 100vw"
+						/>
+					</figure>
+				</div>
+				<ul class="benefit-list" role="list">
+					{
+						BENEFITS.map((item, index) => (
+							<li class="benefit" data-reveal>
+								<span class="benefit-top">
+									<span class="benefit-icon">
+										<Icon name={item.icon} size={22} />
+									</span>
+									<span class="benefit-n mono" aria-hidden="true">
+										{String(index + 1).padStart(2, "0")}
+									</span>
+								</span>
+								<h3>{item.title}</h3>
+								<p>{item.body}</p>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<!-- Open roles -->
+		<section class="section section--white" id="roles" aria-labelledby="roles-title">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="kicker">02 / Open roles</p>
+						<h2 id="roles-title">{ROLES.length} roles open now</h2>
+					</div>
+					<p>Open a role for the full responsibilities, requirements and benefits, then apply in one step. These are sample adverts on a concept site.</p>
+				</div>
+				<ul class="role-list" role="list" data-accordion>
+					{
+						ROLES.map((role, index) => {
+							const site = HUB_BY_CODE[role.hub];
+							const panelId = `role-${role.id}-details`;
+							return (
+								<li class="role" id={`role-${role.id}`}>
+									<div class="role-main">
+										<p class="role-code mono">
+											<span>{jobCode(index)}</span>
+											<span aria-hidden="true">/</span>
+											<span>{role.team}</span>
+										</p>
+										<h3>{role.title}</h3>
+										<p class="role-summary">{role.summary}</p>
+										<div class="role-actions">
+											<button type="button" class="btn btn--ghost btn--sm role-toggle" aria-expanded="false" aria-controls={panelId}>
+												<span class="when-closed">Show full details</span>
+												<span class="when-open">Hide details</span>
+												<Icon name="chevron-down" size={18} class="role-chevron" />
+											</button>
+											<button type="button" class="btn btn--signal btn--sm" data-apply={role.id}>
+												Apply for this role <Icon name="arrow-right" size={18} />
+											</button>
+										</div>
+										<div class="role-details" id={panelId} hidden>
+											<div class="role-block">
+												<h4>Responsibilities</h4>
+												<ul>
+													{role.responsibilities.map((item) => (
+														<li>{item}</li>
+													))}
+												</ul>
+											</div>
+											<div class="role-block">
+												<h4>Requirements</h4>
+												<ul>
+													{role.requirements.map((item) => (
+														<li>{item}</li>
+													))}
+												</ul>
+											</div>
+											<div class="role-block">
+												<h4>Benefits</h4>
+												<ul>
+													{role.benefits.map((item) => (
+														<li>{item}</li>
+													))}
+												</ul>
+											</div>
+										</div>
+									</div>
+									<dl class="role-facts">
+										<div class="role-fact role-fact--salary">
+											<dt>Salary</dt>
+											<dd class="mono">{salary(role)}</dd>
+										</div>
+										<div class="role-fact">
+											<dt>Hub</dt>
+											<dd>
+												{site.city} <span class="chip">{site.code}</span>
+											</dd>
+										</div>
+										<div class="role-fact">
+											<dt>Type</dt>
+											<dd>{TYPE_LABEL[role.employmentType]}</dd>
+										</div>
+										<div class="role-fact">
+											<dt>Posted</dt>
+											<dd class="mono">
+												<time datetime={role.datePosted}>{formatDate(role.datePosted)}</time>
+											</dd>
+										</div>
+										<div class="role-fact">
+											<dt>Closes</dt>
+											<dd class="mono">
+												<time datetime={role.validThrough}>{formatDate(role.validThrough)}</time>
+											</dd>
+										</div>
+									</dl>
+								</li>
+							);
+						})
+					}
+				</ul>
+			</div>
+		</section>
+
+		<!-- Hiring steps -->
+		<section class="section steps" aria-labelledby="steps-title">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<div class="stack">
+						<p class="kicker">03 / How hiring works</p>
+						<h2 id="steps-title">{HIRING_STEPS.length} steps, usually 3 to 4 weeks</h2>
+					</div>
+					<p>We reply to every applicant, and we never ask for money at any stage of the process.</p>
+				</div>
+				<ol class="step-list" role="list">
+					{
+						HIRING_STEPS.map((step, index) => (
+							<li class="step" data-reveal>
+								<span class="step-n mono">Step {String(index + 1).padStart(2, "0")}</span>
+								<h3>{step.title}</h3>
+								<p>{step.body}</p>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<!-- Application form -->
+		<section class="section section--white apply" id="apply" aria-labelledby="apply-title">
+			<div class="wrap apply-grid">
+				<div class="apply-side">
+					<p class="kicker">04 / Apply</p>
+					<h2 id="apply-title">Apply online</h2>
+					<p class="lede">One form for every role. It takes about five minutes; have your CV ready as a PDF.</p>
+					<ul class="apply-checks" role="list">
+						<li><Icon name="file" size={18} /> CV as a PDF, up to 5 MB</li>
+						<li><Icon name="clock" size={18} /> {HIRING_STEPS[0].body}</li>
+						<li><Icon name="shield" size={18} /> Your application is kept for 12 months, then deleted</li>
+					</ul>
+					<p class="apply-alt">
+						Prefer email? Send your CV to <a href={`mailto:${SITE.careersEmail}`}>{SITE.careersEmail}</a> with the role title in the subject line.
+					</p>
+				</div>
+
+				<div class="apply-main">
+					<form class="apply-form" data-form="careers" novalidate>
+						<div class="form-summary" data-form-summary role="alert" hidden></div>
+						<p class="form-intro">All fields are required.</p>
+						<div class="form-grid form-grid--2">
+							<div class="field span-2">
+								<label for="apply-role">Role</label>
+								<select class="select" id="apply-role" name="role" required data-message="Choose the role you are applying for">
+									<option value="">Choose a role</option>
+									{
+										ROLES.map((role) => (
+											<option value={role.id} data-title={role.title}>
+												{role.title}, {HUB_BY_CODE[role.hub].city}
+											</option>
+										))
+									}
+								</select>
+								<p class="error" data-error-for="role" aria-live="polite"></p>
+							</div>
+							<div class="field">
+								<label for="apply-name">Full name</label>
+								<input class="input" id="apply-name" name="name" type="text" autocomplete="name" required />
+								<p class="error" data-error-for="name" aria-live="polite"></p>
+							</div>
+							<div class="field">
+								<label for="apply-email">Email</label>
+								<input class="input" id="apply-email" name="email" type="email" autocomplete="email" inputmode="email" data-rule="email" required />
+								<p class="error" data-error-for="email" aria-live="polite"></p>
+							</div>
+							<div class="field">
+								<label for="apply-phone">Phone</label>
+								<input
+									class="input"
+									id="apply-phone"
+									name="phone"
+									type="tel"
+									autocomplete="tel"
+									inputmode="tel"
+									placeholder="0812 3456 7890"
+									data-rule="phone"
+									data-message="Enter your phone number"
+									required
+								/>
+								<p class="error" data-error-for="phone" aria-live="polite"></p>
+							</div>
+							<div class="field">
+								<label for="apply-city">Current city</label>
+								<input class="input" id="apply-city" name="city" type="text" autocomplete="address-level2" required />
+								<p class="error" data-error-for="city" aria-live="polite"></p>
+							</div>
+							<div class="field span-2">
+								<label for="apply-experience">Years of relevant experience</label>
+								<select class="select" id="apply-experience" name="experience" required data-message="Choose your years of experience">
+									<option value="">Choose a range</option>
+									{EXPERIENCE.map((range) => <option value={range}>{range}</option>)}
+								</select>
+								<p class="error" data-error-for="experience" aria-live="polite"></p>
+							</div>
+							<div class="field span-2">
+								<label for="apply-cv">CV</label>
+								<div class="file">
+									<Icon name="upload" size={20} class="file-icon" />
+									<input class="file-input" id="apply-cv" name="cv" type="file" accept=".pdf" data-max-mb="5" aria-describedby="apply-cv-hint" required />
+								</div>
+								<p class="hint" id="apply-cv-hint">PDF only, up to 5 MB</p>
+								<p class="error" data-error-for="cv" aria-live="polite"></p>
+							</div>
+							<div class="field span-2">
+								<label for="apply-note">Cover note</label>
+								<textarea
+									class="textarea"
+									id="apply-note"
+									name="note"
+									minlength="80"
+									rows="5"
+									aria-describedby="apply-note-hint"
+									data-message="Write a short cover note of at least 80 characters"
+									required></textarea>
+								<p class="hint note-hint" id="apply-note-hint">
+									<span>Why this role, and what you would bring to it</span>
+									<span class="mono" data-count>0 / 80 min</span>
+								</p>
+								<p class="error" data-error-for="note" aria-live="polite"></p>
+							</div>
+							<div class="field span-2">
+								<label class="check">
+									<input type="checkbox" name="consent" required data-message="Tick the box so we can keep your application" />
+									<span>I agree Armada may keep my application for 12 months</span>
+								</label>
+								<p class="error" data-error-for="consent" aria-live="polite"></p>
+							</div>
+						</div>
+						<button type="submit" class="btn btn--signal btn--block">Send application <Icon name="send" size={18} /></button>
+					</form>
+
+					<div class="success-panel" data-success tabindex="-1" hidden>
+						<span class="success-icon"><Icon name="circle-check" size={28} /></span>
+						<h3>Application received</h3>
+						<p>Your reference is <span class="ref" data-out="ref"></span></p>
+						<dl class="success-facts">
+							<div>
+								<dt>Role</dt>
+								<dd data-out="role"></dd>
+							</div>
+							<div>
+								<dt>Confirmation to</dt>
+								<dd class="mono" data-out="email"></dd>
+							</div>
+							<div>
+								<dt>Next step</dt>
+								<dd>{HIRING_STEPS[0].title}: {HIRING_STEPS[0].body}</dd>
+							</div>
+						</dl>
+						<p class="demo-note">
+							<Icon name="info" size={18} />
+							<span>Nothing was sent and no application was stored. Armada is a fictional company on a Weaveward concept site, so no one will read this application or reply to it.</span>
+						</p>
+						<button type="button" class="btn btn--ghost" data-reset>Submit another application</button>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<!-- FAQ -->
+		<section class="section faq-section" aria-labelledby="faq-title">
+			<div class="wrap faq-grid">
+				<div class="stack">
+					<p class="kicker">05 / Questions</p>
+					<h2 id="faq-title">Questions from applicants</h2>
+					<p class="faq-lede">Anything else? Write to <a href={`mailto:${SITE.careersEmail}`}>{SITE.careersEmail}</a>.</p>
+				</div>
+				<Faq items={CAREER_FAQS} id="careers-faq" level={3} />
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import { setupForm } from "../../scripts/forms";
+
+	const form = document.querySelector<HTMLFormElement>("form[data-form='careers']");
+	const panel = document.querySelector<HTMLElement>("[data-success]");
+	const roleSelect = form?.querySelector<HTMLSelectElement>("select[name='role']");
+	const note = form?.querySelector<HTMLTextAreaElement>("textarea[name='note']");
+	const counter = form?.querySelector<HTMLElement>("[data-count]");
+
+	if (form && panel && roleSelect) {
+		const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+		const reference = () => `CAR-${Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) => ALPHABET[byte % ALPHABET.length]).join("")}`;
+		const output = (key: string, value: string) => {
+			const target = panel.querySelector<HTMLElement>(`[data-out="${key}"]`);
+			if (target) target.textContent = value;
+		};
+		const count = () => {
+			if (note && counter) counter.textContent = `${note.value.trim().length} / 80 min`;
+		};
+		note?.addEventListener("input", count);
+
+		const hasRole = (id: string) => Array.from(roleSelect.options).some((option) => option.value === id && id !== "");
+
+		/** Back to an empty form with no errors showing. */
+		const resetForm = () => {
+			form.reset();
+			for (const slot of form.querySelectorAll<HTMLElement>("[data-error-for]")) slot.innerHTML = "";
+			for (const field of form.querySelectorAll<HTMLElement>("[aria-invalid]")) field.removeAttribute("aria-invalid");
+			for (const field of form.querySelectorAll<HTMLElement>("[aria-describedby]")) {
+				const ids = (field.getAttribute("aria-describedby") ?? "").split(" ").filter((id) => id && !id.endsWith("-error"));
+				if (ids.length) field.setAttribute("aria-describedby", ids.join(" "));
+				else field.removeAttribute("aria-describedby");
+			}
+			const summary = form.querySelector<HTMLElement>("[data-form-summary]");
+			if (summary) {
+				summary.hidden = true;
+				summary.innerHTML = "";
+			}
+			count();
+			panel.hidden = true;
+			form.hidden = false;
+		};
+
+		setupForm(form, {
+			onValid(data) {
+				const option = roleSelect.selectedOptions[0];
+				output("ref", reference());
+				output("role", option?.dataset.title ?? option?.textContent?.trim() ?? "");
+				output("email", String(data.get("email") ?? "").trim());
+				form.hidden = true;
+				panel.hidden = false;
+				panel.focus();
+			},
+		});
+
+		panel.querySelector<HTMLButtonElement>("[data-reset]")?.addEventListener("click", () => {
+			resetForm();
+			roleSelect.focus();
+		});
+
+		const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+		for (const button of document.querySelectorAll<HTMLButtonElement>("[data-apply]")) {
+			button.addEventListener("click", () => {
+				const id = button.dataset.apply ?? "";
+				if (!hasRole(id)) return;
+				if (form.hidden) resetForm();
+				roleSelect.value = id;
+				roleSelect.dispatchEvent(new Event("change"));
+				const url = new URL(window.location.href);
+				url.searchParams.set("role", id);
+				url.hash = "apply";
+				history.replaceState(null, "", url);
+				document.getElementById("apply")?.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "start" });
+				roleSelect.focus({ preventScroll: true });
+			});
+		}
+
+		const initial = new URLSearchParams(window.location.search).get("role");
+		if (initial && hasRole(initial)) roleSelect.value = initial;
+	}
+</script>
+
+<style>
+	.stack {
+		display: grid;
+		gap: var(--s-4);
+	}
+	.hero-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+	.hero-note {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-2);
+		max-width: 36rem;
+		font-size: var(--step--1);
+		color: var(--steel-300);
+	}
+	.hero-note :global(.icon) {
+		flex-shrink: 0;
+		margin-top: 3px;
+		color: var(--orange-500);
+	}
+	.hero-photo {
+		position: relative;
+		margin: 0;
+		aspect-ratio: 4 / 3;
+		border-radius: var(--r-md);
+		overflow: hidden;
+		background: var(--navy-800);
+		box-shadow: var(--e-3);
+	}
+	.hero-photo :global(img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	/* ---------- why ---------- */
+	.why-grid {
+		display: grid;
+		gap: var(--s-7);
+	}
+	.why-side {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+	}
+	.why-photo {
+		position: relative;
+		margin: var(--s-3) 0 0;
+		aspect-ratio: 3 / 2;
+		border-radius: var(--r-md);
+		overflow: hidden;
+		background: var(--navy-900);
+	}
+	.why-photo :global(img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.benefit-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		border-top: 1px solid var(--line-strong);
+	}
+	.benefit {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding: var(--s-5) 0;
+		border-bottom: 1px solid var(--line-strong);
+	}
+	.benefit-top {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		margin-bottom: var(--s-2);
+	}
+	.benefit-icon {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: var(--r-sm);
+		background: var(--navy-900);
+		color: var(--orange-500);
+	}
+	.benefit-n {
+		font-size: var(--step--2);
+		color: var(--muted);
+		font-weight: 600;
+		letter-spacing: 0.08em;
+	}
+	.benefit p {
+		color: var(--text-2);
+	}
+	@media (min-width: 640px) {
+		.benefit-list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			column-gap: var(--s-6);
+		}
+	}
+	@media (min-width: 1000px) {
+		.why-grid {
+			grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+			gap: var(--s-8);
+		}
+		.why-photo {
+			aspect-ratio: 4 / 3;
+		}
+	}
+
+	/* ---------- roles ---------- */
+	.role-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-4);
+	}
+	.role {
+		display: grid;
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+		background: var(--white);
+		overflow: hidden;
+		scroll-margin-top: calc(var(--header-h) + 1rem);
+		transition:
+			border-color var(--d-fast) var(--ease-out),
+			box-shadow var(--d-med) var(--ease-out);
+	}
+	.role:hover,
+	.role:has([aria-expanded="true"]) {
+		border-color: var(--navy-900);
+		box-shadow: var(--e-2);
+	}
+	.role-main {
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		padding: var(--s-5);
+		min-width: 0;
+	}
+	.role-code {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--orange-700);
+	}
+	.role-main h3 {
+		font-size: var(--step-2);
+		font-stretch: var(--condensed);
+	}
+	.role-summary {
+		color: var(--text-2);
+		max-width: 44rem;
+	}
+	.role-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+	.role-actions .btn {
+		min-height: 2.75rem;
+	}
+	.role-toggle[aria-expanded="true"] .when-closed,
+	.role-toggle[aria-expanded="false"] .when-open {
+		display: none;
+	}
+	.role-toggle :global(.role-chevron) {
+		transition: transform var(--d-med) var(--ease-out);
+	}
+	.role-toggle[aria-expanded="true"] :global(.role-chevron) {
+		transform: rotate(180deg);
+	}
+	.role-details {
+		display: grid;
+		gap: var(--s-5);
+		margin-top: var(--s-3);
+		padding-top: var(--s-5);
+		border-top: 1px dashed var(--line-strong);
+		animation: details-in var(--d-med) var(--ease-out);
+	}
+	@keyframes details-in {
+		from {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
+	}
+	.role-block {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+	}
+	.role-block h4 {
+		font-family: var(--mono);
+		font-stretch: 100%;
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--navy-900);
+	}
+	.role-block ul {
+		margin: 0;
+		padding-left: 1.15rem;
+		display: grid;
+		gap: var(--s-2);
+		color: var(--text-2);
+		font-size: var(--step-0);
+	}
+	.role-block li::marker {
+		color: var(--orange-600);
+	}
+	@media (min-width: 1000px) {
+		.role-block ul {
+			font-size: var(--step--1);
+		}
+	}
+	.role-facts {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		margin: 0;
+		background: var(--steel-50);
+		border-top: 1px solid var(--line);
+	}
+	.role-fact {
+		display: grid;
+		gap: 0.15rem;
+		align-content: start;
+		padding: var(--s-3) var(--s-5);
+		border-bottom: 1px solid var(--line);
+		min-width: 0;
+	}
+	.role-fact dt {
+		font-family: var(--mono);
+		font-size: var(--step--2);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: var(--muted);
+	}
+	.role-fact dd {
+		margin: 0;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+		font-weight: 600;
+		color: var(--navy-900);
+		font-size: var(--step--1);
+	}
+	.role-fact--salary {
+		grid-column: 1 / -1;
+		background: var(--navy-900);
+		border-bottom: 0;
+	}
+	.role-fact--salary dt {
+		color: var(--steel-300);
+	}
+	.role-fact--salary dd {
+		color: var(--orange-500);
+		font-size: var(--step-0);
+		font-weight: 700;
+		overflow-wrap: anywhere;
+	}
+	@media (min-width: 760px) {
+		.role-details {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+		.role-main {
+			padding: var(--s-6);
+		}
+	}
+	@media (min-width: 1000px) {
+		.role {
+			grid-template-columns: minmax(0, 1fr) 24rem;
+		}
+		.role-facts {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			align-content: start;
+			border-top: 0;
+			border-left: 1px solid var(--line);
+		}
+		.role-fact--salary {
+			padding-block: var(--s-5);
+		}
+	}
+
+	/* ---------- steps ---------- */
+	.step-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-4);
+		counter-reset: step;
+	}
+	.step {
+		position: relative;
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding: var(--s-5);
+		border-radius: var(--r-md);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+	.step::before {
+		content: "";
+		position: absolute;
+		top: 0;
+		left: var(--s-5);
+		right: var(--s-5);
+		height: 3px;
+		background: var(--steel-200);
+	}
+	.step:last-child::before {
+		background: var(--orange-500);
+	}
+	.step-n {
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--orange-700);
+	}
+	.step p {
+		color: var(--text-2);
+	}
+	@media (min-width: 640px) {
+		.step-list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (min-width: 1100px) {
+		.step-list {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	/* ---------- apply ---------- */
+	.apply-grid {
+		display: grid;
+		gap: var(--s-7);
+	}
+	.apply-side {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+	}
+	.apply-checks {
+		list-style: none;
+		margin: var(--s-2) 0 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-3);
+	}
+	.apply-checks li {
+		display: flex;
+		align-items: flex-start;
+		gap: var(--s-3);
+		color: var(--text-2);
+	}
+	.apply-checks :global(.icon) {
+		flex-shrink: 0;
+		margin-top: 3px;
+		color: var(--navy-900);
+	}
+	.apply-alt {
+		font-size: var(--step--1);
+		color: var(--muted);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+	}
+	.apply-alt a {
+		overflow-wrap: anywhere;
+	}
+	.apply-main {
+		min-width: 0;
+	}
+	.apply-form {
+		display: grid;
+		gap: var(--s-5);
+		padding: var(--s-5);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+		background: var(--steel-50);
+	}
+	.form-intro {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	.file {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 3.5rem;
+		padding: var(--s-2) var(--s-4);
+		border: 1.5px dashed var(--steel-300);
+		border-radius: var(--r-sm);
+		background: var(--white);
+		transition: border-color var(--d-fast) var(--ease-out);
+	}
+	.file:hover,
+	.file:focus-within {
+		border-color: var(--navy-900);
+	}
+	.file:has([aria-invalid="true"]) {
+		border-color: var(--red-700);
+		background: #fffafa;
+	}
+	.file :global(.file-icon) {
+		flex-shrink: 0;
+		color: var(--navy-900);
+	}
+	.file-input {
+		min-width: 0;
+		width: 100%;
+		font-size: var(--step--1);
+		color: var(--text-2);
+	}
+	.file-input::file-selector-button {
+		min-height: 2.75rem;
+		margin-right: var(--s-3);
+		padding: 0 var(--s-4);
+		border: 1.5px solid var(--navy-900);
+		border-radius: var(--r-sm);
+		background: var(--navy-900);
+		color: var(--white);
+		font: inherit;
+		font-weight: 650;
+		cursor: pointer;
+	}
+	.note-hint {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+	.note-hint .mono {
+		flex-shrink: 0;
+	}
+	.success-panel h3 {
+		font-size: var(--step-2);
+	}
+	.success-facts {
+		display: grid;
+		gap: var(--s-3);
+		width: 100%;
+		margin: 0;
+		padding: var(--s-4) 0;
+		border-block: 1px solid var(--line);
+	}
+	.success-facts div {
+		display: grid;
+		gap: 0.1rem;
+	}
+	.success-facts dt {
+		font-family: var(--mono);
+		font-size: var(--step--2);
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+		color: var(--muted);
+	}
+	.success-facts dd {
+		margin: 0;
+		font-weight: 600;
+		color: var(--navy-900);
+		overflow-wrap: anywhere;
+	}
+	.success-panel:focus {
+		outline: none;
+	}
+	.success-panel:focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: 3px;
+	}
+	@media (min-width: 640px) {
+		.apply-form {
+			padding: var(--s-6);
+		}
+		.success-facts div {
+			grid-template-columns: 10rem minmax(0, 1fr);
+			gap: var(--s-4);
+		}
+	}
+	@media (min-width: 1000px) {
+		.apply-grid {
+			grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+			gap: var(--s-8);
+		}
+		.apply-side {
+			position: sticky;
+			top: calc(var(--header-h) + 2rem);
+			align-self: start;
+		}
+	}
+
+	/* ---------- faq ---------- */
+	.faq-grid {
+		display: grid;
+		gap: var(--s-6);
+	}
+	.faq-lede {
+		color: var(--text-2);
+	}
+	.faq-lede a {
+		overflow-wrap: anywhere;
+	}
+	@media (min-width: 1000px) {
+		.faq-grid {
+			grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr);
+			gap: var(--s-8);
+		}
+	}
+</style>

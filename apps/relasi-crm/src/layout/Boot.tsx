@@ -33,7 +33,7 @@ export function Boot({ children }: { children: ReactNode }) {
 		ensureSeeded()
 			.then(async (result) => {
 				if (result === "seeded") {
-					const rest = 700 - (performance.now() - started);
+					const rest = 450 - (performance.now() - started);
 					if (rest > 0) await new Promise((resolve) => setTimeout(resolve, rest));
 				}
 				if (!cancelled) setState({ phase: "ready" });

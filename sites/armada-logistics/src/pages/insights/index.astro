@@ -1,0 +1,350 @@
+---
+import { breadcrumbNode, href, itemListNode, nodeId, webPageNode } from "@showcase/seo";
+import Icon from "../../components/Icon.astro";
+import InsightCard from "../../components/InsightCard.astro";
+import PageHero from "../../components/PageHero.astro";
+import { ARTICLES } from "../../data/insights";
+import { photo } from "../../data/photos";
+import type { Article } from "../../data/types";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/insights/";
+const title = "Freight insights and shipping guides";
+const description =
+	"Practical guides from the Armada desk: LCL or FCL on domestic lanes, volumetric weight for air, truck and sea, and the documents inter-island cargo needs.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Insights", path },
+];
+
+const [featured, ...rest] = ARTICLES;
+const heroImage = photo(featured.photo).src;
+
+/** Figures quoted in the guides, each linking to the guide that explains it. */
+const RULES: { value: string; label: string; slug: Article["slug"] }[] = [
+	{ value: "6000", label: "Air divisor: L x W x H in cm per volumetric kg", slug: "volumetric-weight-explained" },
+	{ value: "4000", label: "LTL truck divisor, so 1 CBM counts as 250 kg", slug: "volumetric-weight-explained" },
+	{ value: "11.4 W/M", label: "LCL to FCL break-even, Jakarta to Makassar", slug: "lcl-or-fcl" },
+	{ value: "0.2%", label: "Cargo insurance on declared value, minimum Rp 100.000", slug: "documents-for-inter-island-shipping" },
+];
+
+const CHARGEABLE = [
+	{ mode: "Air cargo", rule: "Greater of actual and L x W x H / 6000", minimum: "10 kg", rounding: "Up to the next 0.5 kg" },
+	{ mode: "Trucking LTL", rule: "Greater of actual and L x W x H / 4000", minimum: "50 kg", rounding: "Up to the next kg" },
+	{ mode: "Sea freight LCL", rule: "Greater of CBM and gross tonnes (W/M)", minimum: "1 W/M", rounding: "Up to the next 0.01 W/M" },
+];
+
+const jsonLd = [
+	webPageNode({
+		type: "CollectionPage",
+		path,
+		name: title,
+		description,
+		image: heroImage,
+		mainEntity: nodeId(path, "itemlist"),
+		hasBreadcrumb: true,
+	}),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		ARTICLES.map((item) => ({ name: item.title, path: `/insights/${item.slug}/`, image: photo(item.photo).src })),
+		"Armada freight guides",
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={heroImage}>
+	<main id="main">
+		<PageHero
+			crumbs={crumbs}
+			kicker={`Insights / ${String(ARTICLES.length).padStart(2, "0")} guides`}
+			title="Freight maths, written by the desk that does it"
+			lede="Short, worked guides from our pricing, operations and documentation teams. Every example uses real Armada rates and lanes, so you can check a quote before you book."
+			code="INS-IDX"
+		>
+			<aside class="rules" slot="aside" aria-labelledby="rules-title">
+				<p class="rules-title mono" id="rules-title">Rules of thumb from the guides</p>
+				<ul class="rules-list" role="list">
+					{
+						RULES.map((rule) => (
+							<li>
+								<a class="rule" href={href(`/insights/${rule.slug}/`)}>
+									<span class="rule-value mono">{rule.value}</span>
+									<span class="rule-label">{rule.label}</span>
+									<Icon name="arrow-up-right" size={18} class="rule-icon" />
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</aside>
+		</PageHero>
+
+		<section class="section guides" aria-labelledby="guides-title">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<div class="guides-head">
+						<p class="kicker">01 / Latest guides</p>
+						<h2 id="guides-title">Read before you book</h2>
+					</div>
+					<p>Each guide opens with the short answer, then shows the working. Five minutes each, written for shippers, buyers and finance teams.</p>
+				</div>
+				<div class="guides-grid">
+					<div class="guides-feature">
+						<InsightCard item={featured} index={0} variant="feature" eager />
+					</div>
+					{
+						rest.map((item, offset) => (
+							<div data-reveal>
+								<InsightCard item={item} index={offset + 1} />
+							</div>
+						))
+					}
+				</div>
+			</div>
+		</section>
+
+		<section class="section section--white tools" aria-labelledby="tools-title">
+			<div class="wrap tools-grid">
+				<div class="tools-copy">
+					<p class="kicker">02 / Tools</p>
+					<h2 id="tools-title">Run the numbers on your own cargo</h2>
+					<p class="lede">The guides explain the rules. These two tools apply them to your shipment with the same rate card our desk uses.</p>
+					<ul class="tool-list" role="list">
+						<li>
+							<a class="tool" href={href("/quote/")}>
+								<span class="tool-icon"><Icon name="receipt" size={22} /></span>
+								<span class="tool-text">
+									<span class="tool-code mono">TOOL-01</span>
+									<span class="tool-name">Instant quote</span>
+									<span class="tool-desc">Pick a lane and mode, enter pieces and sizes, and see chargeable weight, surcharges, PPN and transit time.</span>
+								</span>
+								<Icon name="arrow-right" size={20} class="tool-arrow" />
+							</a>
+						</li>
+						<li>
+							<a class="tool" href={href("/track/")}>
+								<span class="tool-icon"><Icon name="radar" size={22} /></span>
+								<span class="tool-text">
+									<span class="tool-code mono">TOOL-02</span>
+									<span class="tool-name">Track a shipment</span>
+									<span class="tool-desc">Enter an ARM number to see every milestone, the vessel, truck or flight, and the expected delivery date.</span>
+								</span>
+								<Icon name="arrow-right" size={20} class="tool-arrow" />
+							</a>
+						</li>
+					</ul>
+				</div>
+				<div class="tools-ref" data-reveal>
+					<div class="table-wrap">
+						<table class="data-table">
+							<caption>Chargeable weight at a glance</caption>
+							<thead>
+								<tr>
+									<th scope="col">Mode</th>
+									<th scope="col">Charged on</th>
+									<th scope="col">Minimum</th>
+									<th scope="col">Rounding</th>
+								</tr>
+							</thead>
+							<tbody>
+								{
+									CHARGEABLE.map((row) => (
+										<tr>
+											<th scope="row">{row.mode}</th>
+											<td>{row.rule}</td>
+											<td class="num">{row.minimum}</td>
+											<td>{row.rounding}</td>
+										</tr>
+									))
+								}
+							</tbody>
+						</table>
+					</div>
+					<p class="tools-note">
+						Worked through step by step in <a href={href("/insights/volumetric-weight-explained/")}>Volumetric weight explained</a>.
+					</p>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	/* Hero aside: four figures from the guides */
+	.rules {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-5);
+		border: 1px solid rgb(169 184 199 / 0.22);
+		border-radius: var(--r-md);
+		background: rgb(7 24 42 / 0.6);
+	}
+	.rules-title {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--steel-300);
+	}
+	.rules-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+	}
+	.rules-list li + li {
+		border-top: 1px solid rgb(169 184 199 / 0.16);
+	}
+	.rule {
+		display: grid;
+		grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--s-4);
+		min-height: 3.5rem;
+		padding-block: var(--s-3);
+		color: var(--steel-100);
+		text-decoration: none;
+	}
+	.rule-value {
+		font-size: var(--step-1);
+		font-weight: 700;
+		color: var(--orange-500);
+		white-space: nowrap;
+	}
+	.rule-label {
+		font-size: var(--step--1);
+		line-height: 1.4;
+	}
+	.rule :global(.rule-icon) {
+		color: var(--steel-400);
+		transition:
+			transform var(--d-fast) var(--ease-out),
+			color var(--d-fast) var(--ease-out);
+	}
+	.rule:hover {
+		color: var(--white);
+	}
+	.rule:hover :global(.rule-icon) {
+		color: var(--orange-500);
+		transform: translate(2px, -2px);
+	}
+
+	/* Guides grid: lead card full width, the rest in two columns */
+	.guides-head {
+		display: grid;
+		gap: var(--s-4);
+	}
+	.guides-grid {
+		display: grid;
+		gap: var(--s-5);
+	}
+	.guides-grid > * {
+		display: grid;
+		min-width: 0;
+	}
+	@media (min-width: 760px) {
+		.guides-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+		.guides-feature {
+			grid-column: 1 / -1;
+		}
+	}
+
+	/* Tools */
+	.tools-grid {
+		display: grid;
+		gap: var(--s-7);
+		align-items: start;
+	}
+	.tools-copy {
+		display: grid;
+		gap: var(--s-4);
+	}
+	.tool-list {
+		list-style: none;
+		margin: var(--s-3) 0 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-3);
+	}
+	.tool {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--s-4);
+		padding: var(--s-4) var(--s-5);
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-md);
+		background: var(--steel-50);
+		color: var(--navy-900);
+		text-decoration: none;
+		transition:
+			border-color var(--d-fast) var(--ease-out),
+			background-color var(--d-fast) var(--ease-out);
+	}
+	.tool:hover {
+		color: var(--navy-900);
+		border-color: var(--navy-900);
+		background: var(--white);
+	}
+	.tool-icon {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: var(--r-sm);
+		background: var(--navy-900);
+		color: var(--orange-500);
+	}
+	.tool-text {
+		display: grid;
+		gap: 0.15rem;
+	}
+	.tool-code {
+		font-size: var(--step--2);
+		color: var(--orange-700);
+		font-weight: 600;
+		letter-spacing: 0.08em;
+	}
+	.tool-name {
+		font-weight: 700;
+		font-size: var(--step-1);
+		font-stretch: var(--semi-condensed);
+	}
+	.tool-desc {
+		font-size: var(--step--1);
+		color: var(--text-2);
+		line-height: 1.45;
+	}
+	.tool :global(.tool-arrow) {
+		transition: transform var(--d-med) var(--ease-out);
+	}
+	.tool:hover :global(.tool-arrow) {
+		transform: translateX(4px);
+	}
+	.tools-ref {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+	.tools-ref th[scope="row"] {
+		font-weight: 650;
+		color: var(--navy-900);
+		white-space: nowrap;
+	}
+	.tools-note {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+	@media (min-width: 1000px) {
+		.tools-grid {
+			grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+			gap: var(--s-8);
+		}
+		.tools-ref {
+			margin-top: var(--s-8);
+		}
+	}
+</style>

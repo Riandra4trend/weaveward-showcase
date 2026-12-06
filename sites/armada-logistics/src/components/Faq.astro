@@ -1,0 +1,89 @@
+---
+import type { Faq } from "../data/types";
+import { icon } from "../lib/icons";
+
+interface Props {
+	items: Faq[];
+	/** Prefix for ids so two FAQ blocks never clash. */
+	id: string;
+	/** Heading level of each question, to keep the outline in order. */
+	level?: 3 | 4;
+}
+const { items, id, level = 3 } = Astro.props;
+const Tag = `h${level}` as "h3" | "h4";
+---
+
+<div class="faq" data-accordion>
+	{
+		items.map((item, index) => (
+			<div class="faq-item">
+				<Tag class="faq-h">
+					<button type="button" class="faq-q" aria-expanded={index === 0 ? "true" : "false"} aria-controls={`${id}-a${index}`} id={`${id}-q${index}`}>
+						<span class="faq-n mono">{String(index + 1).padStart(2, "0")}</span>
+						<span class="faq-text">{item.question}</span>
+						<Fragment set:html={icon("plus", 20, "faq-icon")} />
+					</button>
+				</Tag>
+				<div class="faq-a" id={`${id}-a${index}`} role="region" aria-labelledby={`${id}-q${index}`} hidden={index !== 0}>
+					<p>{item.answer}</p>
+				</div>
+			</div>
+		))
+	}
+</div>
+
+<style>
+	.faq {
+		border-top: 1px solid var(--line-strong);
+	}
+	.faq-item {
+		border-bottom: 1px solid var(--line-strong);
+	}
+	.faq-h {
+		font-size: var(--step-0);
+		font-stretch: 100%;
+		letter-spacing: 0;
+	}
+	.faq-q {
+		width: 100%;
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: var(--s-4);
+		min-height: 3.75rem;
+		padding: var(--s-4) var(--s-2);
+		background: none;
+		border: 0;
+		text-align: left;
+		font-weight: 640;
+		line-height: 1.4;
+		transition: background-color var(--d-fast) var(--ease-out);
+	}
+	.faq-q:hover {
+		background: rgb(255 106 19 / 0.06);
+	}
+	.faq-n {
+		font-size: var(--step--2);
+		color: var(--orange-700);
+		font-weight: 600;
+	}
+	.faq-q :global(.faq-icon) {
+		color: var(--navy-900);
+		transition: transform var(--d-med) var(--ease-out);
+	}
+	.faq-q[aria-expanded="true"] :global(.faq-icon) {
+		transform: rotate(45deg);
+	}
+	.faq-a {
+		padding: 0 var(--s-2) var(--s-5) calc(var(--s-2) + 2.25rem);
+		color: var(--text-2);
+		max-width: 52rem;
+		animation: faq-in var(--d-med) var(--ease-out);
+	}
+	@keyframes faq-in {
+		from {
+			opacity: 0;
+			transform: translateY(-4px);
+		}
+	}
+</style>

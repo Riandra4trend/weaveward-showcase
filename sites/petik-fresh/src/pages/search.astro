@@ -1,0 +1,241 @@
+---
+import { href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import ProductCard from "../components/ProductCard.astro";
+import { CATEGORIES } from "../data/categories";
+import { PRODUCTS } from "../data/products";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import type { IconName } from "../lib/icons";
+
+const path = "/search/";
+const title = "Search groceries";
+const description = `Search all ${PRODUCTS.length} Petik Fresh products by English or Indonesian name, with typo-tolerant matching: kangkung, cabe rawit, telur, beras and more.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Search", path },
+];
+const products = [...PRODUCTS].sort((a, b) => b.rank - a.rank);
+const popular = ["kangkung", "telur", "cabe rawit", "tempe", "ayam", "beras", "manggis", "susu"];
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={[webPageNode({ type: "SearchResultsPage", path, name: `${title} | Petik Fresh`, description, hasBreadcrumb: true })]}>
+	<main id="main" class="wrap search-page" data-search-page>
+		<Breadcrumbs crumbs={crumbs} />
+		<div class="search-head">
+			<h1 data-title>Search groceries</h1>
+			<form class="big-search" role="search" action={href("/search/")} method="get" data-page-form>
+				<label for="page-q" class="sr-only">Search products</label>
+				<Icon name="search" size={22} />
+				<input id="page-q" class="input" type="search" name="q" placeholder="Try kangkung, telor or cabe" autocomplete="off" data-page-q />
+				<button type="submit" class="btn">Search</button>
+			</form>
+			<div class="popular">
+				<span>Popular:</span>
+				{popular.map((term) => <a class="chip" href={`${href("/search/")}?q=${encodeURIComponent(term)}`} data-term={term}>{term}</a>)}
+			</div>
+		</div>
+
+		<p class="summary" aria-live="polite" data-summary>Showing our most ordered products. Type to search all {PRODUCTS.length}.</p>
+		<div class="fuzzy notice notice-sun" data-fuzzy hidden><Icon name="sparkle" size={18} /><p data-fuzzy-text></p></div>
+
+		<div class="grid" data-grid>
+			{products.map((product, index) => <ProductCard product={product} level="h2" eager={index < 4} />)}
+		</div>
+
+		<div class="empty" data-empty hidden>
+			<div class="empty-art" aria-hidden="true"><Icon name="search" size={34} /></div>
+			<h2 data-empty-title>No matches</h2>
+			<p>Check the spelling or try the Indonesian name, such as bayam for spinach or cabai for chillies. Or browse an aisle:</p>
+			<ul>
+				{CATEGORIES.map((category) => <li><a class="chip" href={href(`/c/${category.key}/`)}><Icon name={category.icon as IconName} size={16} />{category.name}</a></li>)}
+			</ul>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.search-page {
+		padding-top: var(--s-3);
+	}
+	.search-head {
+		display: grid;
+		gap: var(--s-4);
+		margin: var(--s-2) 0 var(--s-5);
+	}
+	.big-search {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		max-width: 760px;
+	}
+	.big-search > :global(.icon) {
+		position: absolute;
+		left: 18px;
+		color: var(--ink-3);
+		pointer-events: none;
+	}
+	.big-search .input {
+		min-height: 56px;
+		padding-left: 52px;
+		border-radius: var(--r-pill);
+		font-size: var(--step-1);
+	}
+	.big-search .btn {
+		min-height: 56px;
+	}
+	.popular {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+		color: var(--ink-3);
+		font-weight: 600;
+		font-size: var(--step--1);
+	}
+	.popular .chip {
+		min-height: 40px;
+	}
+	.summary {
+		margin-bottom: var(--s-4);
+		color: var(--ink-2);
+	}
+	.fuzzy {
+		margin-bottom: var(--s-4);
+	}
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+		gap: var(--s-4);
+	}
+	.grid:not(.is-searching) > :global(:nth-child(n + 13)) {
+		display: none;
+	}
+	.empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		padding: var(--s-10) var(--s-5);
+		border: 2px dashed var(--line-strong);
+		border-radius: var(--r-lg);
+		text-align: center;
+	}
+	.empty p {
+		max-width: 52ch;
+		color: var(--ink-2);
+	}
+	.empty ul {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.empty-art {
+		display: grid;
+		place-items: center;
+		width: 80px;
+		height: 80px;
+		border-radius: 50%;
+		background: var(--sun-100);
+		color: var(--green-700);
+	}
+	@media (max-width: 760px) {
+		.big-search .btn {
+			display: none;
+		}
+		.grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-3);
+		}
+	}
+</style>
+
+<script>
+	import { href } from "@showcase/seo";
+	import { type IndexProduct, type Prepared, prepare, search, type SearchIndex } from "../lib/search";
+
+	const root = document.querySelector<HTMLElement>("[data-search-page]")!;
+	const grid = root.querySelector<HTMLElement>("[data-grid]")!;
+	const input = root.querySelector<HTMLInputElement>("[data-page-q]")!;
+	const summary = root.querySelector<HTMLElement>("[data-summary]")!;
+	const fuzzy = root.querySelector<HTMLElement>("[data-fuzzy]")!;
+	const empty = root.querySelector<HTMLElement>("[data-empty]")!;
+	const title = root.querySelector<HTMLElement>("[data-title]")!;
+	const cards = new Map(Array.from(grid.querySelectorAll<HTMLElement>("[data-card]")).map((card) => [card.dataset.slug!, card]));
+	const ordered = Array.from(cards.values());
+	const DEFAULT_COUNT = 12;
+	let index: Prepared<IndexProduct>[] | null = null;
+
+	const escape = (value: string) => value.replace(/[&<>"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[char]!);
+
+	function showDefault() {
+		ordered.forEach((card) => (card.hidden = false));
+		grid.append(...ordered);
+		grid.classList.remove("is-searching");
+		grid.hidden = false;
+		empty.hidden = true;
+		fuzzy.hidden = true;
+		title.textContent = "Search groceries";
+		summary.textContent = `Showing our ${DEFAULT_COUNT} most ordered products. Type to search all ${ordered.length}.`;
+	}
+
+	async function run(query: string) {
+		const q = query.trim();
+		if (!q) {
+			showDefault();
+			return;
+		}
+		if (!index) {
+			summary.textContent = "Searching…";
+			const data = (await fetch(href("/search-index.json")).then((response) => response.json())) as SearchIndex;
+			index = prepare(data.products, (product) => ({ key: product.line.slug, text: product.text, rank: product.rank }));
+		}
+		const hits = search(index, q);
+		cards.forEach((card) => (card.hidden = true));
+		grid.classList.add("is-searching");
+		const shown = hits.map((hit) => cards.get(hit.item.line.slug)).filter((card): card is HTMLElement => Boolean(card));
+		shown.forEach((card) => (card.hidden = false));
+		grid.prepend(...shown);
+		title.textContent = `Results for “${q}”`;
+		document.title = `“${q}”: search | Petik Fresh`;
+		grid.hidden = shown.length === 0;
+		empty.hidden = shown.length > 0;
+		root.querySelector("[data-empty-title]")!.textContent = `Nothing matches “${q}”`;
+		const allFuzzy = hits.length > 0 && hits.every((hit) => hit.fuzzy);
+		fuzzy.hidden = !allFuzzy;
+		if (allFuzzy) root.querySelector("[data-fuzzy-text]")!.innerHTML = `No exact match for <strong>${escape(q)}</strong>, so these are the closest products. Did you mean <strong>${escape(hits[0]!.item.local ?? hits[0]!.item.line.name)}</strong>?`;
+		summary.textContent = shown.length ? `${shown.length} product${shown.length === 1 ? "" : "s"} found` : "No products found";
+	}
+
+	const initial = new URLSearchParams(location.search).get("q") ?? "";
+	input.value = initial;
+	void run(initial);
+
+	let timer = 0;
+	input.addEventListener("input", () => {
+		clearTimeout(timer);
+		timer = window.setTimeout(() => {
+			const q = input.value.trim();
+			history.replaceState(null, "", q ? `?q=${encodeURIComponent(q)}` : location.pathname);
+			void run(q);
+		}, 140);
+	});
+	root.querySelector<HTMLFormElement>("[data-page-form]")!.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const q = input.value.trim();
+		history.replaceState(null, "", q ? `?q=${encodeURIComponent(q)}` : location.pathname);
+		void run(q);
+	});
+	root.querySelectorAll<HTMLAnchorElement>("[data-term]").forEach((link) =>
+		link.addEventListener("click", (event) => {
+			event.preventDefault();
+			input.value = link.dataset.term!;
+			history.replaceState(null, "", `?q=${encodeURIComponent(link.dataset.term!)}`);
+			void run(link.dataset.term!);
+		}),
+	);
+</script>

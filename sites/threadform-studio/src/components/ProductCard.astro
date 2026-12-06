@@ -1,0 +1,172 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { Image } from "astro:assets";
+import { garmentById } from "../data/catalog";
+import { type Product, productColorName } from "../data/products";
+import { RENDERS } from "../data/renders";
+import Icon from "./Icon.astro";
+
+interface Props {
+	product: Product;
+	/** Shows the quick view button (shop only). */
+	quickView?: boolean;
+	headingLevel?: 2 | 3;
+	eager?: boolean;
+}
+
+const { product, quickView = false, headingLevel = 3, eager = false } = Astro.props;
+const front = RENDERS[`${product.slug}-front`];
+const back = RENDERS[`${product.slug}-back`];
+const garment = garmentById(product.garment);
+const Heading = `h${headingLevel}` as "h2" | "h3";
+const hasBackPrint = product.zones.back.length > 0;
+const primary = hasBackPrint && back ? back : front;
+const secondary = hasBackPrint && back ? front : back;
+---
+
+<article class="pcard" data-product-card data-slug={product.slug}>
+	<a class="pcard__media halftone" href={href(`/products/${product.slug}/`)} tabindex="-1" aria-hidden="true">
+		{primary && <Image class="pcard__img" src={primary} alt="" widths={[360, 600]} sizes="(min-width: 1100px) 22vw, (min-width: 700px) 40vw, 80vw" loading={eager ? "eager" : "lazy"} />}
+		{secondary && <Image class="pcard__img pcard__img--alt" src={secondary} alt="" widths={[360, 600]} sizes="(min-width: 1100px) 22vw, (min-width: 700px) 40vw, 80vw" loading="lazy" />}
+		{product.badge && <span class:list={["badge", "pcard__badge", { "badge--orange": product.badge !== "Last pieces", "badge--ink": product.badge === "Last pieces" }]}>{product.badge}</span>}
+	</a>
+	<div class="pcard__body">
+		<p class="pcard__meta">{garment.name}, {productColorName(product)}</p>
+		<Heading class="pcard__title"><a href={href(`/products/${product.slug}/`)}>{product.name}</a></Heading>
+		<div class="pcard__row">
+			<p class="price">{formatRupiah(product.price)}</p>
+			<p class="pcard__rating"><Icon name="star" size={16} /> {product.rating.toFixed(1)} <span class="muted">({product.reviewCount})</span></p>
+		</div>
+		{
+			quickView && (
+				<button class="btn btn--sm btn--block pcard__quick" type="button" data-quick-view={product.slug}>
+					<Icon name="eye" size={18} /> Quick view
+				</button>
+			)
+		}
+	</div>
+</article>
+
+<style>
+	.pcard {
+		position: relative;
+		display: grid;
+		grid-template-rows: auto 1fr;
+		background: var(--white);
+		border: var(--border);
+		border-radius: var(--r-2);
+		overflow: hidden;
+		transition:
+			transform var(--dur-2) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out);
+	}
+
+	.pcard:hover {
+		transform: translate(-3px, -3px);
+		box-shadow: var(--shadow-2);
+	}
+
+	.pcard__media {
+		position: relative;
+		display: block;
+		aspect-ratio: 4 / 4.4;
+		background-color: var(--paper-2);
+		border-bottom: var(--border);
+		overflow: hidden;
+	}
+
+	.pcard__img {
+		position: absolute;
+		inset: 6% 6% 4%;
+		width: 88%;
+		height: 90%;
+		object-fit: contain;
+		transition:
+			opacity var(--dur-3) var(--ease-out),
+			transform var(--dur-3) var(--ease-out);
+	}
+
+	.pcard__img--alt {
+		opacity: 0;
+		transform: scale(0.96) rotate(-2deg);
+	}
+
+	@media (hover: hover) {
+		.pcard:hover .pcard__img--alt {
+			opacity: 1;
+			transform: none;
+		}
+
+		.pcard:hover .pcard__img:not(.pcard__img--alt) {
+			opacity: 0;
+			transform: scale(1.04) rotate(2deg);
+		}
+	}
+
+	.pcard__badge {
+		position: absolute;
+		top: var(--s-3);
+		left: var(--s-3);
+	}
+
+	.pcard__body {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding: var(--s-4);
+	}
+
+	.pcard__meta {
+		font-size: 0.85rem;
+		font-weight: 600;
+		color: var(--muted);
+	}
+
+	.pcard__title {
+		font-size: var(--step-1);
+		letter-spacing: -0.03em;
+	}
+
+	.pcard__title a {
+		display: inline-block;
+		padding-block: 0.2rem;
+		text-decoration: none;
+	}
+
+	.pcard__title a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+	}
+
+	.pcard__title a:hover {
+		color: var(--ink);
+	}
+
+	.pcard__row {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.pcard__rating {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		font-weight: 700;
+		font-size: 0.9rem;
+	}
+
+	.pcard__rating :global(svg) {
+		color: var(--orange-ink);
+		fill: var(--orange);
+	}
+
+	.pcard__quick {
+		position: relative;
+		z-index: 2;
+		margin-top: var(--s-2);
+	}
+</style>

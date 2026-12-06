@@ -1,0 +1,851 @@
+---
+import { breadcrumbNode, href, serializeJsonLd, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Character from "../../components/Character.astro";
+import Icon from "../../components/Icon.astro";
+import Lantern from "../../components/Lantern.astro";
+import ProgressRing from "../../components/ProgressRing.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { clientCatalog } from "../../lib/catalog";
+
+const title = "My learning dashboard";
+const description = "A demo learner dashboard: your enrolled course, progress ring, next live class and a lesson checklist saved in this browser.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "My learning", path: "/learn/" },
+];
+const jsonLd = [webPageNode({ path: "/learn/", name: title, description, hasBreadcrumb: true }), breadcrumbNode("/learn/", crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<main id="main" class="learn">
+		<section class="learn-head">
+			<div class="container">
+				<Breadcrumbs crumbs={crumbs} />
+				<div class="learn-head__grid">
+					<div class="learn-head__copy">
+						<p class="learn-head__hello" data-hello>Selamat datang</p>
+						<h1>My learning</h1>
+						<p class="lead" data-intro>Your course, your next class and what to do this week.</p>
+					</div>
+					<div class="course-switch field" data-switch hidden>
+						<label for="switch">Course</label>
+						<select id="switch" class="select" data-switch-select></select>
+					</div>
+				</div>
+				<p class="sample-banner" data-sample-banner hidden>
+					<Icon name="info" size={20} />
+					<span>You have not enrolled in this browser yet, so this is a <strong>sample dashboard</strong> for Data Analytics Fundamentals with a few lessons already ticked. Your changes are saved in this browser.</span>
+					<a class="btn btn--sm btn--sun" href={href("/courses/")}>Find a course</a>
+				</p>
+			</div>
+		</section>
+
+		<div class="container learn__grid">
+			<section class="panel panel--progress card" aria-labelledby="progress-title">
+				<h2 id="progress-title" class="panel__title">Course progress</h2>
+				<div class="progress">
+					<ProgressRing value={0} size={168} stroke={16} id="ring" label="0% of lessons complete">
+						<span class="progress__pct" data-pct>0%</span>
+						<span class="progress__label">complete</span>
+					</ProgressRing>
+					<div class="progress__copy">
+						<p class="progress__course" data-course-title></p>
+						<p class="muted" data-course-meta></p>
+						<p class="progress__count"><strong data-done-count>0</strong> of <span data-total-count>0</span> lessons done</p>
+						<p class="progress__badge" data-badge></p>
+					</div>
+				</div>
+				<ul role="list" class="milestones" data-milestones>
+					<li data-mile="25"><span><Icon name="flag" size={16} /></span>First quarter</li>
+					<li data-mile="50"><span><Icon name="star" size={16} /></span>Halfway</li>
+					<li data-mile="75"><span><Icon name="sparkle" size={16} /></span>Final stretch</li>
+					<li data-mile="100"><span><Icon name="trophy" size={16} /></span>Finished</li>
+				</ul>
+			</section>
+
+			<section class="panel panel--next card" aria-labelledby="next-title">
+				<h2 id="next-title" class="panel__title panel__title--light" data-next-heading>Next live class</h2>
+				<div class="next">
+					<div class="next__date" aria-hidden="true">
+						<span data-next-month></span>
+						<strong data-next-day></strong>
+					</div>
+					<div class="next__copy">
+						<p class="next__when" data-next-when></p>
+						<p class="next__where" data-next-where></p>
+						<p class="next__countdown" data-next-countdown></p>
+					</div>
+				</div>
+				<div class="next__actions">
+					<a class="btn btn--sun btn--sm" href={href("/learn/")} data-next-ics><Icon name="download" size={16} /> Add to calendar</a>
+					<a class="btn btn--light btn--sm" href={href("/learn/")} data-course-link>Course page</a>
+				</div>
+				<Lantern class="next__lantern" animate={false} />
+			</section>
+
+			<section class="panel panel--lessons card" aria-labelledby="lessons-title">
+				<div class="lessons__head">
+					<h2 id="lessons-title" class="panel__title">Lesson checklist</h2>
+					<div class="lessons__tools">
+						<button class="btn btn--ghost btn--sm" type="button" data-next-lesson><Icon name="play" size={16} /> Next lesson</button>
+						<button class="btn btn--ghost btn--sm" type="button" data-reset><Icon name="refresh" size={16} /> Reset</button>
+					</div>
+				</div>
+				<div class="weeks" data-weeks></div>
+			</section>
+
+			<aside class="panel panel--side card" aria-labelledby="week-title">
+				<h2 id="week-title" class="panel__title">This week</h2>
+				<ul role="list" class="todo" data-todo></ul>
+				<div class="side-help">
+					<Character variant="flag" class="side-help__char" />
+					<div>
+						<p><strong>Stuck on something?</strong></p>
+						<p class="muted">Post in the cohort chat or bring it to your mentor's weekly office hour.</p>
+						<a class="link-arrow" href={href("/mentors/")}>Meet the mentors <Icon name="arrow-right" size={16} /></a>
+					</div>
+				</div>
+			</aside>
+		</div>
+	</main>
+	<script type="application/json" id="lentera-catalog" set:html={serializeJsonLd(clientCatalog())} />
+</BaseLayout>
+
+<script>
+	import { href } from "@showcase/seo";
+	import type { ClientCourse } from "../../lib/catalog";
+	import { firstSession, readCatalog, readEnrolments, readProgress, wireIcsLink, writeProgress } from "../../lib/learner";
+	import { daysBetween, longDate, wibRange } from "../../lib/pricing";
+	import { toast } from "../../lib/ui";
+
+	const SAMPLE = { course: "data-analytics-fundamentals", cohort: "daf-jan27-online" };
+	const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+	const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+	const catalog = readCatalog();
+	const weeksRoot = $("[data-weeks]");
+	const ring = $("#ring");
+
+	let course: ClientCourse;
+	let cohortId: string | undefined;
+
+	const lessonId = (week: number, lesson: number) => `w${week}-l${lesson}`;
+	const allLessons = () => course.syllabus.flatMap((week, w) => week.lessons.map((title, l) => ({ id: lessonId(w, l), title, week: w })));
+
+	const renderProgress = (announce = false) => {
+		const done = new Set(readProgress(course.slug));
+		const lessons = allLessons();
+		const count = lessons.filter((lesson) => done.has(lesson.id)).length;
+		const pct = lessons.length ? Math.round((count / lessons.length) * 100) : 0;
+		ring.style.setProperty("--value", String(pct));
+		ring.setAttribute("aria-label", `${pct}% of lessons complete`);
+		$("[data-pct]").textContent = `${pct}%`;
+		$("[data-done-count]").textContent = String(count);
+		$("[data-total-count]").textContent = String(lessons.length);
+		$("[data-badge]").textContent =
+			pct === 100 ? "Course complete. Your certificate is on its way" : pct >= 50 ? "More than halfway. Keep the rhythm" : count > 0 ? "Good start. Two lessons a week keeps you on pace" : "Tick your first lesson to start the ring";
+		document.querySelectorAll<HTMLElement>("[data-mile]").forEach((mile) => mile.classList.toggle("is-reached", pct >= Number(mile.dataset.mile)));
+		weeksRoot.querySelectorAll<HTMLElement>("[data-week]").forEach((weekNode) => {
+			const boxes = Array.from(weekNode.querySelectorAll<HTMLInputElement>("input[type=checkbox]"));
+			const doneInWeek = boxes.filter((box) => box.checked).length;
+			weekNode.querySelector("[data-week-count]")!.textContent = `${doneInWeek}/${boxes.length}`;
+			weekNode.classList.toggle("is-complete", doneInWeek === boxes.length);
+		});
+		const todo = $("[data-todo]");
+		todo.replaceChildren();
+		const pending = lessons.filter((lesson) => !done.has(lesson.id)).slice(0, 3);
+		if (!pending.length) {
+			const li = document.createElement("li");
+			li.className = "todo__done";
+			li.textContent = "Everything is done. Share your capstone with your mentor for feedback";
+			todo.append(li);
+		}
+		for (const lesson of pending) {
+			const li = document.createElement("li");
+			const week = course.syllabus[lesson.week];
+			li.innerHTML = `<span class="todo__week"></span><span class="todo__title"></span>`;
+			li.querySelector(".todo__week")!.textContent = `Week ${week.week}`;
+			li.querySelector(".todo__title")!.textContent = lesson.title;
+			todo.append(li);
+		}
+		if (announce && pct === 100) toast("Every lesson done. Brilliant work.");
+		else if (announce && [25, 50, 75].includes(pct)) toast(`${pct}% complete. Milestone reached`);
+	};
+
+	const renderLessons = () => {
+		const done = new Set(readProgress(course.slug));
+		weeksRoot.replaceChildren();
+		const firstOpen = course.syllabus.findIndex((week, w) => week.lessons.some((_, l) => !done.has(lessonId(w, l))));
+		course.syllabus.forEach((week, w) => {
+			const details = document.createElement("details");
+			details.className = "week";
+			details.dataset.week = String(w);
+			details.open = w === (firstOpen === -1 ? 0 : firstOpen);
+			details.innerHTML = `<summary><span class="week__num"></span><span class="week__title"></span><span class="week__count" data-week-count></span><svg class="week__chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul role="list" class="lessons"></ul>`;
+			details.querySelector(".week__num")!.textContent = `Week ${week.week}`;
+			details.querySelector(".week__title")!.textContent = week.title;
+			const list = details.querySelector("ul")!;
+			week.lessons.forEach((lesson, l) => {
+				const li = document.createElement("li");
+				const id = lessonId(w, l);
+				li.innerHTML = `<label class="lesson"><input type="checkbox"><span class="lesson__box" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></span><span class="lesson__title"></span></label>`;
+				const input = li.querySelector("input")!;
+				input.value = id;
+				input.checked = done.has(id);
+				li.querySelector(".lesson__title")!.textContent = lesson;
+				list.append(li);
+			});
+			if (week.project) {
+				const li = document.createElement("li");
+				li.className = "lesson-project";
+				li.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4.5M5 4.5h11l-2 4 2 4H5"/></svg><span></span>`;
+				li.querySelector("span")!.textContent = `Project: ${week.project}`;
+				list.append(li);
+			}
+			weeksRoot.append(details);
+		});
+	};
+
+	const renderNext = () => {
+		const session = firstSession(course, cohortId, catalog.today);
+		const cohort = course.cohorts.find((item) => item.id === cohortId);
+		$("[data-next-heading]").textContent = cohort ? "Next live class" : "Next live Q&A";
+		$<HTMLAnchorElement>("[data-course-link]").href = href(`/courses/${course.slug}/`);
+		if (!session) return;
+		const [y, m, d] = session.date.split("-").map(Number);
+		$("[data-next-month]").textContent = `${MONTHS[m - 1]} ${y}`.toUpperCase();
+		$("[data-next-day]").textContent = String(d);
+		$("[data-next-when]").textContent = `${longDate(session.date)}, ${wibRange(session.startTime, session.endTime)}`;
+		$("[data-next-where]").textContent = cohort?.address ?? "Online on video, link sent 24 hours before";
+		const days = daysBetween(catalog.today, session.date);
+		$("[data-next-countdown]").textContent = days <= 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`;
+		wireIcsLink($<HTMLAnchorElement>("[data-next-ics]"), session, `lentera-${course.slug}-${session.date}.ics`);
+	};
+
+	const load = (slug: string, cohort: string | undefined) => {
+		course = catalog.courses.find((item) => item.slug === slug) ?? catalog.courses[0];
+		cohortId = cohort;
+		const c = course.cohorts.find((item) => item.id === cohortId);
+		$("[data-course-title]").textContent = course.title;
+		$("[data-course-meta]").textContent = c ? `${c.place} cohort · ${c.time}` : `Self-paced · ${course.accessMonths ?? 12} months access`;
+		renderLessons();
+		renderProgress();
+		renderNext();
+	};
+
+	weeksRoot.addEventListener("change", (event) => {
+		const input = event.target as HTMLInputElement;
+		if (input.type !== "checkbox") return;
+		const done = new Set(readProgress(course.slug));
+		if (input.checked) done.add(input.value);
+		else done.delete(input.value);
+		writeProgress(course.slug, [...done]);
+		renderProgress(input.checked);
+	});
+
+	$("[data-reset]").addEventListener("click", () => {
+		const before = readProgress(course.slug);
+		writeProgress(course.slug, []);
+		renderLessons();
+		renderProgress();
+		toast("Progress reset", {
+			tone: "info",
+			action: {
+				label: "Undo",
+				run: () => {
+					writeProgress(course.slug, before);
+					renderLessons();
+					renderProgress();
+				},
+			},
+		});
+	});
+
+	$("[data-next-lesson]").addEventListener("click", () => {
+		const next = weeksRoot.querySelector<HTMLInputElement>("input[type=checkbox]:not(:checked)");
+		if (!next) {
+			toast("No lessons left. Well done.");
+			return;
+		}
+		const details = next.closest("details")!;
+		details.open = true;
+		next.closest("label")!.classList.add("is-flash");
+		next.focus();
+		next.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+		window.setTimeout(() => next.closest("label")?.classList.remove("is-flash"), 1200);
+	});
+
+	/* Enrolments made on /enroll/ appear here; with none, a clearly labelled sample course is shown. */
+	const enrolments = readEnrolments().filter((item) => catalog.courses.some((course) => course.slug === item.course));
+	const select = $<HTMLSelectElement>("[data-switch-select]");
+	if (enrolments.length) {
+		const first = enrolments[0];
+		$("[data-hello]").textContent = `Selamat datang, ${first.name.split(" ")[0]}`;
+		if (enrolments.length > 1) {
+			$("[data-switch]").hidden = false;
+			for (const item of enrolments) {
+				const option = document.createElement("option");
+				option.value = item.course;
+				option.textContent = catalog.courses.find((course) => course.slug === item.course)!.title;
+				select.append(option);
+			}
+			select.addEventListener("change", () => {
+				const item = enrolments.find((entry) => entry.course === select.value)!;
+				load(item.course, item.cohort);
+			});
+		}
+		load(first.course, first.cohort);
+	} else {
+		$("[data-sample-banner]").hidden = false;
+		/* The sample starts part-way through week 3 so the ring, milestones and to-do list have something to show. */
+		if (localStorage.getItem(`lentera-progress:${SAMPLE.course}`) === null) {
+			writeProgress(SAMPLE.course, ["w0-l0", "w0-l1", "w0-l2", "w1-l0", "w1-l1", "w1-l2", "w2-l0", "w2-l1"]);
+		}
+		load(SAMPLE.course, SAMPLE.cohort);
+	}
+</script>
+
+<style>
+	.learn {
+		background: var(--lavender);
+		padding-bottom: var(--section);
+	}
+
+	.learn-head {
+		padding-block: var(--s-4) var(--s-6);
+	}
+
+	.learn-head__grid {
+		display: grid;
+		gap: var(--s-4);
+		align-items: end;
+		margin-top: var(--s-3);
+	}
+
+	.learn-head__copy {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.learn-head__hello {
+		font-family: var(--font-display);
+		font-weight: 600;
+		color: var(--coral-ink);
+	}
+
+	.learn-head h1 {
+		font-size: var(--step-4);
+	}
+
+	.course-switch[hidden],
+	.sample-banner[hidden] {
+		display: none;
+	}
+
+	@media (min-width: 48rem) {
+		.learn-head__grid {
+			grid-template-columns: 1fr minmax(16rem, 22rem);
+		}
+	}
+
+	.sample-banner {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3);
+		margin-top: var(--s-5);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-lg);
+		background: var(--white);
+		border: 1.5px dashed var(--sun);
+		font-size: var(--step--1);
+	}
+
+	.sample-banner > span {
+		flex: 1 1 18rem;
+	}
+
+	.sample-banner :global(.icon) {
+		color: var(--sun-ink);
+		flex: none;
+	}
+
+	.learn__grid {
+		display: grid;
+		gap: var(--s-5);
+		align-items: start;
+	}
+
+	.panel {
+		padding: clamp(1.25rem, 0.9rem + 1.5vw, 2rem);
+		border-radius: var(--r-xl);
+		min-width: 0;
+	}
+
+	.panel__title {
+		font-size: var(--step-2);
+		margin-bottom: var(--s-4);
+	}
+
+	@media (min-width: 48rem) {
+		.learn__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.panel--lessons,
+		.panel--side {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.learn__grid {
+			grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 0.9fr);
+		}
+
+		.panel--progress {
+			grid-column: 1 / span 2;
+		}
+
+		.panel--next {
+			grid-column: 3;
+			align-self: stretch;
+		}
+
+		.panel--lessons {
+			grid-column: 1 / span 2;
+		}
+
+		.panel--side {
+			grid-column: 3;
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-4));
+		}
+	}
+
+	/* Progress */
+	.progress {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-5);
+		align-items: center;
+	}
+
+	.progress__pct {
+		font-family: var(--font-display);
+		font-size: 2.25rem;
+		font-weight: 700;
+		letter-spacing: -0.03em;
+	}
+
+	.progress__label {
+		font-size: var(--step--2);
+		color: var(--ink-muted);
+	}
+
+	.progress__copy {
+		display: grid;
+		gap: var(--s-1);
+		flex: 1 1 14rem;
+	}
+
+	.progress__course {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-weight: 600;
+		line-height: 1.2;
+	}
+
+	.progress__copy .muted {
+		font-size: var(--step--1);
+	}
+
+	.progress__count {
+		margin-top: var(--s-2);
+	}
+
+	.progress__badge {
+		justify-self: start;
+		margin-top: var(--s-2);
+		padding: 0.375rem 0.75rem;
+		border-radius: var(--r-pill);
+		background: var(--mint-100);
+		color: var(--mint-ink);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	.milestones {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-2);
+		margin-top: var(--s-5);
+	}
+
+	.milestones li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--lavender);
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--ink-muted);
+		transition:
+			background-color var(--dur-3) var(--ease-out),
+			color var(--dur-3) var(--ease-out);
+	}
+
+	.milestones li span {
+		display: grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: 50%;
+		background: var(--white);
+		flex: none;
+		transition: transform var(--dur-3) var(--ease-spring);
+	}
+
+	.milestones li.is-reached {
+		background: var(--sun-100);
+		color: var(--ink);
+	}
+
+	.milestones li.is-reached span {
+		background: var(--sun);
+		transform: scale(1.1);
+	}
+
+	@media (min-width: 40rem) {
+		.milestones {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	/* Next class */
+	.panel--next {
+		position: relative;
+		overflow: hidden;
+		background: var(--indigo-700);
+		color: var(--white);
+		border: 0;
+	}
+
+	.panel__title--light {
+		color: var(--white);
+	}
+
+	.next {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		gap: var(--s-4);
+		align-items: center;
+	}
+
+	.next__date {
+		display: grid;
+		justify-items: center;
+		min-width: 5rem;
+		padding: var(--s-2) var(--s-3) var(--s-3);
+		border-radius: var(--r-lg);
+		background: var(--white);
+		color: var(--ink);
+		line-height: 1.1;
+		box-shadow: var(--e-3);
+	}
+
+	.next__date span {
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		white-space: nowrap;
+		color: var(--coral-ink);
+	}
+
+	.next__date strong {
+		font-family: var(--font-display);
+		font-size: 2.25rem;
+	}
+
+	.next__copy {
+		display: grid;
+		gap: var(--s-1);
+	}
+
+	.next__when {
+		font-weight: 600;
+	}
+
+	.next__where {
+		font-size: var(--step--1);
+		color: var(--indigo-100);
+	}
+
+	.next__countdown {
+		justify-self: start;
+		margin-top: var(--s-1);
+		padding: 0.125rem 0.625rem;
+		border-radius: var(--r-pill);
+		background: var(--sun);
+		color: var(--ink);
+		font-size: var(--step--2);
+		font-weight: 700;
+	}
+
+	.next__actions {
+		position: relative;
+		z-index: 1;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: var(--s-5);
+	}
+
+	:global(.next__lantern) {
+		position: absolute;
+		right: -1rem;
+		bottom: -1.5rem;
+		width: 7rem;
+		opacity: 0.35;
+	}
+
+	/* Lessons */
+	.lessons__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		margin-bottom: var(--s-4);
+	}
+
+	.lessons__head .panel__title {
+		margin: 0;
+	}
+
+	.lessons__tools {
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.weeks {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.weeks :global(.week) {
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		background: var(--white);
+	}
+
+	.weeks :global(.week[open]) {
+		border-color: var(--lavender-300);
+		box-shadow: var(--e-1);
+	}
+
+	.weeks :global(summary) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 3.5rem;
+		padding: var(--s-3) var(--s-4);
+		cursor: pointer;
+		list-style: none;
+		border-radius: var(--r-lg);
+	}
+
+	.weeks :global(summary::-webkit-details-marker) {
+		display: none;
+	}
+
+	.weeks :global(summary:hover .week__title) {
+		color: var(--indigo-700);
+	}
+
+	.weeks :global(.week__num) {
+		min-width: 4.75rem;
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--indigo-700);
+	}
+
+	.weeks :global(.week__title) {
+		flex: 1;
+		font-family: var(--font-display);
+		font-weight: 600;
+		transition: color var(--dur-1) var(--ease-out);
+	}
+
+	.weeks :global(.week__count) {
+		padding: 0.125rem 0.5rem;
+		border-radius: var(--r-pill);
+		background: var(--lavender);
+		font-size: var(--step--2);
+		font-weight: 700;
+		color: var(--ink-soft);
+	}
+
+	.weeks :global(.week.is-complete .week__count) {
+		background: var(--mint);
+		color: var(--ink);
+	}
+
+	.weeks :global(.week__chev) {
+		color: var(--indigo-700);
+		transition: transform var(--dur-2) var(--ease-out);
+		flex: none;
+	}
+
+	.weeks :global(.week[open] .week__chev) {
+		transform: rotate(180deg);
+	}
+
+	.weeks :global(.lessons) {
+		display: grid;
+		gap: var(--s-1);
+		padding: 0 var(--s-3) var(--s-3);
+	}
+
+	.weeks :global(.lesson) {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 2.75rem;
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-md);
+		cursor: pointer;
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+
+	.weeks :global(.lesson:hover) {
+		background: var(--lavender);
+	}
+
+	.weeks :global(.lesson.is-flash) {
+		background: var(--sun-100);
+	}
+
+	.weeks :global(.lesson input) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.weeks :global(.lesson:has(input:focus-visible)) {
+		outline: 3px solid var(--indigo-500);
+	}
+
+	.weeks :global(.lesson__box) {
+		display: grid;
+		place-items: center;
+		width: 1.5rem;
+		height: 1.5rem;
+		border: 2px solid var(--line-strong);
+		border-radius: var(--r-sm);
+		color: transparent;
+		flex: none;
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			border-color var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-spring);
+	}
+
+	.weeks :global(.lesson:has(input:checked) .lesson__box) {
+		background: var(--mint);
+		border-color: var(--mint);
+		color: var(--ink);
+		transform: scale(1.1);
+	}
+
+	.weeks :global(.lesson:has(input:checked) .lesson__title) {
+		color: var(--ink-muted);
+		text-decoration: line-through;
+	}
+
+	.weeks :global(.lesson-project) {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+		margin-top: var(--s-1);
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-md);
+		background: var(--sun-100);
+		font-size: var(--step--1);
+	}
+
+	.weeks :global(.lesson-project svg) {
+		flex: none;
+		margin-top: 0.2rem;
+		color: var(--sun-ink);
+	}
+
+	/* Side */
+	.todo {
+		display: grid;
+		gap: var(--s-2);
+		counter-reset: todo;
+	}
+
+	.todo :global(li) {
+		display: grid;
+		gap: 0.125rem;
+		padding: var(--s-3) var(--s-4);
+		border-left: 4px solid var(--coral);
+		border-radius: var(--r-sm);
+		background: var(--lavender);
+	}
+
+	.todo :global(li:nth-child(2)) {
+		border-color: var(--sun);
+	}
+
+	.todo :global(li:nth-child(3)) {
+		border-color: var(--mint);
+	}
+
+	.todo :global(.todo__week) {
+		font-size: var(--step--2);
+		font-weight: 700;
+		color: var(--ink-muted);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+
+	.todo :global(.todo__title) {
+		font-weight: 600;
+	}
+
+	.todo :global(.todo__done) {
+		border-color: var(--mint);
+		font-weight: 600;
+	}
+
+	.side-help {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		margin-top: var(--s-5);
+		padding-top: var(--s-5);
+		border-top: 1px dashed var(--line-strong);
+	}
+
+	:global(.side-help__char) {
+		width: 4.5rem;
+		flex: none;
+	}
+
+	.side-help .muted {
+		font-size: var(--step--1);
+	}
+</style>

@@ -166,7 +166,7 @@ export default function Reports() {
 
 			<div role="tabpanel" aria-label={SECTIONS.find((option) => option.value === section)?.label} className="mt-4 md:mt-6">
 				{!data ? (
-					<div aria-busy="true" aria-label="Loading report">
+					<div role="status" aria-busy="true" aria-label="Loading report">
 						<div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
 							{[0, 1, 2, 3].map((index) => (
 								<Skeleton key={index} className="h-32" />

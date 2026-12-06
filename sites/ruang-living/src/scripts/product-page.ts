@@ -55,7 +55,7 @@ if (pdp) {
 	stickyButton?.addEventListener("click", add);
 	if (sticky && addButton && stickyButton) {
 		new IntersectionObserver(([entry]) => {
-			const show = Boolean(entry && !entry.isIntersecting && entry.boundingClientRect.top < 0);
+			const show = Boolean(entry && !entry.isIntersecting);
 			sticky.classList.toggle("is-visible", show);
 			sticky.setAttribute("aria-hidden", String(!show));
 			stickyButton.tabIndex = show ? 0 : -1;

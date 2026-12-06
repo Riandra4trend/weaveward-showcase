@@ -1,0 +1,431 @@
+---
+import { breadcrumbNode, faqNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import FaqList from "../components/FaqList.astro";
+import Icon from "../components/Icon.astro";
+import type { IconName } from "../components/icons";
+import { type Faq, FAQS } from "../data/content";
+import { SITE } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const path = "/faq/";
+const title = "Frequently Asked Questions";
+const description = "Answers on DTG and screen printing, price tiers, payment, shipping across Indonesia, free remakes, fabric weights and how to wash a printed tee.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "FAQ", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs), faqNode(path, FAQS)];
+
+const TOPIC_META: Record<Faq["topic"], { icon: IconName; blurb: string }> = {
+	"Design and print": { icon: "printer", blurb: "Artwork files, DTG or screen, print sizes and proofs" },
+	"Orders and pricing": { icon: "wallet", blurb: "Tiers at 12, 24 and 48, minimums and payment" },
+	"Shipping and returns": { icon: "truck", blurb: "Lead times, couriers, costs and free remakes" },
+	"Fabric and care": { icon: "leaf", blurb: "Cotton weights, shrinkage and washing" },
+};
+
+const slug = (topic: string) => topic.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+const topics = [...new Set(FAQS.map((faq) => faq.topic))].map((topic, index) => ({
+	topic,
+	id: slug(topic),
+	number: String(index + 1).padStart(2, "0"),
+	items: FAQS.filter((faq) => faq.topic === topic),
+	...TOPIC_META[topic],
+}));
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<section class="page-hero halftone">
+			<div class="wrap page-hero__inner">
+				<Breadcrumbs crumbs={crumbs} />
+				<div class="fq-head">
+					<h1>Questions, answered</h1>
+					<div class="stack">
+						<p class="lead">{FAQS.length} answers on printing, pricing, shipping and fabric. DTG has no minimum, screen print starts at 24 pieces, and orders above Rp 750.000 ship free.</p>
+						<p class="fq-head__count"><span>{topics.length}</span> topics</p>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<div class="section">
+			<div class="wrap fq-layout">
+				<nav class="fq-nav" aria-label="FAQ topics">
+					<p class="fq-nav__label">Jump to</p>
+					<ul>
+						{
+							topics.map((topic) => (
+								<li>
+									<a href={`#${topic.id}`} data-topic-link={topic.id}>
+										<span class="fq-nav__num">{topic.number}</span>
+										<span>{topic.topic}</span>
+										<span class="fq-nav__count">{topic.items.length}</span>
+									</a>
+								</li>
+							))
+						}
+					</ul>
+				</nav>
+
+				<div class="fq-topics">
+					{
+						topics.map((topic) => (
+							<section class="fq-topic" id={topic.id} aria-labelledby={`${topic.id}-title`} data-topic>
+								<header class="fq-topic__head">
+									<span class="fq-topic__icon" aria-hidden="true">
+										<Icon name={topic.icon} size={28} />
+									</span>
+									<div>
+										<p class="fq-topic__num">Topic {topic.number}</p>
+										<h2 id={`${topic.id}-title`}>{topic.topic}</h2>
+										<p class="muted">{topic.blurb}</p>
+									</div>
+								</header>
+								<FaqList items={topic.items} idPrefix={`faq-${topic.id}`} />
+							</section>
+						))
+					}
+
+					<aside class="fq-contact" aria-labelledby="fq-contact-title">
+						<div class="fq-contact__copy">
+							<p class="eyebrow">Still stuck?</p>
+							<h2 id="fq-contact-title">Ask the studio</h2>
+							<p>A printer, not a bot, answers within one working day. Bulk quotes come back with a mock-up.</p>
+						</div>
+						<ul class="fq-contact__list">
+							<li>
+								<Icon name="info" size={22} />
+								<span>
+									<strong>Email</strong>
+									<a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+								</span>
+							</li>
+							<li>
+								<Icon name="users" size={22} />
+								<span>
+									<strong>WhatsApp</strong>
+									<a href={`tel:${SITE.whatsapp.replaceAll(" ", "")}`}>{SITE.whatsapp}</a>
+								</span>
+							</li>
+							<li>
+								<Icon name="clock" size={22} />
+								<span>
+									<strong>Studio hours</strong>
+									{SITE.hours.map((hour) => (
+										<span>
+											{hour.days}: {hour.time}
+										</span>
+									))}
+								</span>
+							</li>
+						</ul>
+						<div class="fq-contact__ctas">
+							<a class="btn btn--ink" href={href("/bulk-orders/")}>
+								<Icon name="users" /> Bulk enquiry
+							</a>
+							<a class="btn" href={href("/size-guide/")}>
+								<Icon name="ruler" /> Size guide
+							</a>
+						</div>
+					</aside>
+				</div>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	/* Highlight the topic in view so the sticky nav shows where you are. */
+	const links = new Map(Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-topic-link]")).map((link) => [link.dataset.topicLink ?? "", link]));
+	const setCurrent = (id: string) => {
+		links.forEach((link, key) => {
+			if (key === id) link.setAttribute("aria-current", "true");
+			else link.removeAttribute("aria-current");
+		});
+	};
+	if ("IntersectionObserver" in window) {
+		const observer = new IntersectionObserver(
+			(entries) => {
+				const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+				if (visible) setCurrent(visible.target.id);
+			},
+			{ rootMargin: "-20% 0px -60% 0px" },
+		);
+		document.querySelectorAll<HTMLElement>("[data-topic]").forEach((section) => observer.observe(section));
+	}
+</script>
+
+<style>
+	.fq-head {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 960px) {
+		.fq-head {
+			grid-template-columns: 1.1fr 1fr;
+			align-items: end;
+			gap: var(--s-7);
+		}
+	}
+
+	.fq-head__count {
+		display: inline-flex;
+		align-items: baseline;
+		gap: var(--s-2);
+		font-family: var(--font-display);
+		font-weight: 700;
+		text-transform: uppercase;
+	}
+
+	.fq-head__count span {
+		font-size: var(--step-4);
+		font-weight: 800;
+		color: var(--orange-ink);
+		letter-spacing: -0.05em;
+	}
+
+	/* ---------- layout ---------- */
+
+	.fq-layout {
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	@media (min-width: 1100px) {
+		.fq-layout {
+			grid-template-columns: 300px minmax(0, 1fr);
+			gap: var(--s-8);
+			align-items: start;
+		}
+	}
+
+	/* ---------- topic nav ---------- */
+
+	.fq-nav__label {
+		font-family: var(--font-display);
+		font-size: var(--step--1);
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		margin-bottom: var(--s-3);
+	}
+
+	.fq-nav ul {
+		list-style: none;
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.fq-nav a {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 52px;
+		padding: var(--s-2) var(--s-3);
+		border: var(--border);
+		border-radius: var(--r-1);
+		background: var(--white);
+		font-weight: 700;
+		text-decoration: none;
+		line-height: 1.2;
+		transition:
+			transform var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-1) var(--ease-out),
+			background-color var(--dur-2);
+	}
+
+	.fq-nav a:hover {
+		color: var(--ink);
+		transform: translate(-2px, -2px);
+		box-shadow: var(--shadow-1);
+	}
+
+	.fq-nav a[aria-current="true"] {
+		background: var(--ink);
+		color: var(--paper);
+		box-shadow: 3px 3px 0 var(--orange);
+	}
+
+	.fq-nav__num {
+		font-family: var(--font-display);
+		font-size: 0.8rem;
+		color: var(--orange-ink);
+	}
+
+	.fq-nav a[aria-current="true"] .fq-nav__num {
+		color: var(--orange);
+	}
+
+	.fq-nav__count {
+		display: grid;
+		place-items: center;
+		min-width: 28px;
+		height: 28px;
+		border: 2px solid currentColor;
+		border-radius: var(--r-pill);
+		font-size: 0.8rem;
+	}
+
+	@media (min-width: 640px) and (max-width: 1099px) {
+		.fq-nav ul {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	@media (min-width: 1100px) {
+		.fq-nav {
+			position: sticky;
+			top: 100px;
+			padding: var(--s-5);
+			border: var(--border);
+			border-radius: var(--r-2);
+			background: var(--paper-2);
+			box-shadow: var(--shadow-2);
+		}
+	}
+
+	/* ---------- topics ---------- */
+
+	.fq-topics {
+		display: grid;
+		gap: var(--s-8);
+		min-width: 0;
+	}
+
+	.fq-topic {
+		scroll-margin-top: 100px;
+	}
+
+	.fq-topic__head {
+		display: flex;
+		gap: var(--s-4);
+		align-items: flex-start;
+		margin-bottom: var(--s-5);
+	}
+
+	.fq-topic__head > div {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.fq-topic__icon {
+		flex: none;
+		display: grid;
+		place-items: center;
+		width: 60px;
+		height: 60px;
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--orange);
+		box-shadow: var(--shadow-1);
+	}
+
+	.fq-topic__num {
+		font-family: var(--font-display);
+		font-size: var(--step--1);
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--orange-ink);
+	}
+
+	.fq-topic h2 {
+		font-size: var(--step-3);
+		text-transform: uppercase;
+	}
+
+	/* ---------- contact ---------- */
+
+	.fq-contact {
+		display: grid;
+		gap: var(--s-5);
+		padding: clamp(1.5rem, 1rem + 2vw, 3rem);
+		border: var(--border);
+		border-radius: var(--r-3);
+		background: var(--ink);
+		color: var(--paper);
+		box-shadow: 10px 10px 0 var(--orange);
+	}
+
+	@media (min-width: 820px) {
+		.fq-contact {
+			grid-template-columns: 1fr 1fr;
+			align-items: start;
+		}
+
+		.fq-contact__ctas {
+			grid-column: 1 / -1;
+		}
+	}
+
+	.fq-contact__copy {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.fq-contact .eyebrow::before {
+		border-color: var(--paper);
+	}
+
+	.fq-contact h2 {
+		font-size: var(--step-4);
+		text-transform: uppercase;
+	}
+
+	.fq-contact__list {
+		list-style: none;
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.fq-contact__list li {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-3);
+	}
+
+	.fq-contact__list :global(svg) {
+		color: var(--orange);
+		margin-top: 0.15em;
+	}
+
+	.fq-contact__list li > span {
+		display: grid;
+		gap: 2px;
+		min-width: 0;
+	}
+
+	.fq-contact__list a {
+		display: inline-block;
+		padding-block: 0.6rem;
+		margin-block: -0.6rem;
+		overflow-wrap: anywhere;
+	}
+
+	.fq-contact__list a:hover {
+		color: var(--orange);
+	}
+
+	.fq-contact__ctas {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	.fq-contact .btn {
+		border-color: var(--paper);
+		box-shadow: 3px 3px 0 var(--paper);
+	}
+
+	.fq-contact .btn--ink {
+		--btn-bg: var(--orange);
+		--btn-fg: var(--ink);
+	}
+
+	.fq-contact .btn--ink:hover {
+		color: var(--ink);
+	}
+</style>

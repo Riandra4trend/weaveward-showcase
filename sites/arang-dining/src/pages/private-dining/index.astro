@@ -348,9 +348,19 @@ const menuPrices = JSON.stringify(Object.fromEntries(SET_MENUS.map((m) => [m.id,
 		list-style: none;
 	}
 
-	.spend .leader,
-	.drinks .leader {
-		flex-wrap: wrap;
+	.spend .leader > span:first-child,
+	.drinks .leader > span:first-child {
+		min-width: 0;
+		flex: 0 1 auto;
+	}
+
+	.drinks .leader__price {
+		text-align: right;
+		white-space: normal;
+	}
+
+	.drinks .leader__price small {
+		display: block;
 	}
 
 	.drinks {
@@ -645,11 +655,13 @@ const menuPrices = JSON.stringify(Object.fromEntries(SET_MENUS.map((m) => [m.id,
 		date.focus();
 	});
 
-	for (const el of [name, email, phone, guests, date]) {
-		el.addEventListener("blur", () => {
-			if (!el.value || el.getAttribute("aria-invalid") !== "true") return;
-			const error = validate().find((x) => x.el === el);
-			setFieldError(el, error?.message ?? "");
-		});
+	// Clear an error as soon as the field is fixed, while the guest types, so nothing shifts on blur.
+	for (const el of [name, email, phone, guests, date, budget]) {
+		const recheck = () => {
+			if (el.getAttribute("aria-invalid") !== "true") return;
+			if (!validate().some((x) => x.el === el)) setFieldError(el, "");
+		};
+		el.addEventListener("input", recheck);
+		el.addEventListener("change", recheck);
 	}
 </script>

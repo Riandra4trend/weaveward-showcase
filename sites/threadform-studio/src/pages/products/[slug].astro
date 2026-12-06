@@ -1,0 +1,740 @@
+---
+import { breadcrumbNode, formatRupiah, href, nodeId, productNode, webPageNode } from "@showcase/seo";
+import { getImage, Image } from "astro:assets";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { colorById, garmentById, SIZES } from "../../data/catalog";
+import { type Product, PRODUCTS, productColorName, productDesign } from "../../data/products";
+import { RENDERS } from "../../data/renders";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export function getStaticPaths() {
+	return PRODUCTS.map((product) => ({ params: { slug: product.slug }, props: { product } }));
+}
+
+interface Props {
+	product: Product;
+}
+
+const { product } = Astro.props;
+const path = `/products/${product.slug}/`;
+const garment = garmentById(product.garment);
+const weight = garment.weights.find((w) => w.gsm === product.weight);
+const color = colorById(product.color);
+const colorName = productColorName(product);
+const title = `${product.name}, ${weight?.gsm ?? product.weight} gsm ${garment.short}`;
+const description = `${product.summary} ${formatRupiah(product.price)}, printed to order in Bandung.`.slice(0, 158);
+const front = RENDERS[`${product.slug}-front`];
+const back = RENDERS[`${product.slug}-back`];
+const photoModules = import.meta.glob<{ default: ImageMetadata }>("../../assets/photos/*.jpg", { eager: true });
+const photo = product.photo ? photoModules[`../../assets/photos/${product.photo.name}.jpg`]?.default : undefined;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Shop", path: "/shop/" },
+	{ name: product.name, path },
+];
+const images = [front, back].filter((image): image is ImageMetadata => Boolean(image)).map((image) => image.src);
+const jsonLd = [
+	webPageNode({ type: "ItemPage", path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId(path, "product"), image: front?.src }),
+	breadcrumbNode(path, crumbs),
+	productNode({
+		path,
+		name: product.name,
+		description: `${product.summary} ${product.story}`,
+		images,
+		sku: `TF-${product.slug.toUpperCase().replaceAll("-", "")}`.slice(0, 20),
+		brand: SITE.name,
+		category: `Apparel > ${garment.name}`,
+		price: product.price,
+		priceValidUntil: "2027-12-31",
+		rating: { value: product.rating, count: product.reviewCount },
+		reviews: product.reviews.map((review) => ({ author: review.author, rating: review.rating, body: review.body, datePublished: review.date, title: review.title })),
+		extra: {
+			color: colorName,
+			material: weight ? `${weight.label} combed cotton` : "Combed cotton",
+			size: SIZES.filter((size) => !product.soldOut.includes(size)).join(", "),
+			releaseDate: product.dropDate,
+		},
+		offerExtra: {
+			shippingDetails: {
+				"@type": "OfferShippingDetails",
+				shippingRate: { "@type": "MonetaryAmount", value: 20000, currency: "IDR" },
+				shippingDestination: { "@type": "DefinedRegion", addressCountry: "ID" },
+				deliveryTime: {
+					"@type": "ShippingDeliveryTime",
+					handlingTime: { "@type": "QuantitativeValue", minValue: 3, maxValue: 5, unitCode: "DAY" },
+					transitTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 4, unitCode: "DAY" },
+				},
+			},
+			hasMerchantReturnPolicy: {
+				"@type": "MerchantReturnPolicy",
+				applicableCountry: "ID",
+				returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+				merchantReturnDays: 14,
+			},
+		},
+	}),
+];
+const related = PRODUCTS.filter((item) => item.slug !== product.slug && (item.garment === product.garment || item.drop === product.drop)).slice(0, 3);
+const thumb = front ? (await getImage({ src: front, width: 480, format: "webp" })).src : "";
+const summary = { slug: product.slug, name: product.name, garment: garment.name, color: colorName, price: product.price, thumb };
+const design = productDesign(product);
+const chart = garment.chart;
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} type="product" image={front?.src} imageAlt={`${product.name} in ${colorName}`}>
+	<main id="main" class="pdp" data-pdp data-summary={JSON.stringify(summary)} data-design={JSON.stringify(design)} data-sold-out={product.soldOut.join(",")}>
+		<div class="wrap pdp__crumbs"><Breadcrumbs crumbs={crumbs} /></div>
+		<section class="wrap pdp__top">
+			<div class="pdp__gallery">
+				<div class="pdp__viewer halftone" data-viewer>
+					<canvas class="pdp__canvas" data-pdp-canvas aria-label={`3D preview of the ${product.name}. Drag to turn it.`} role="img"></canvas>
+					{front && <Image class="pdp__poster" src={front} alt={`${product.name}, ${colorName} ${garment.name}, front view`} widths={[480, 800, 1000]} sizes="(min-width: 1000px) 46vw, 92vw" loading="eager" fetchpriority="high" data-pdp-poster />}
+					<span class="badge pdp__3d-badge" data-3d-badge hidden><Icon name="rotate" size={14} /> Drag to turn</span>
+				</div>
+				<ul class="pdp__thumbs" aria-label="More views">
+					{front && <li><Image src={front} alt={`${product.name}, front`} widths={[300, 600]} sizes="(min-width: 1000px) 15vw, 30vw" loading="lazy" /></li>}
+					{back && <li><Image src={back} alt={`${product.name}, back`} widths={[300, 600]} sizes="(min-width: 1000px) 15vw, 30vw" loading="lazy" /></li>}
+					{photo && product.photo && <li class="pdp__photo"><Image src={photo} alt={product.photo.alt} widths={[300, 600, 900]} sizes="(min-width: 1000px) 15vw, 30vw" loading="lazy" /></li>}
+				</ul>
+			</div>
+
+			<div class="pdp__info">
+				<p class="pdp__drop"><span class="badge badge--orange">{product.drop}</span>{product.badge && <span class="badge badge--ink">{product.badge}</span>}</p>
+				<h1>{product.name}</h1>
+				<p class="pdp__meta">
+					<span class="pdp__rating"><Icon name="star" size={18} /> {product.rating.toFixed(1)}</span>
+					<a href="#reviews">{product.reviewCount} reviews</a>
+				</p>
+				<p class="price pdp__price">{formatRupiah(product.price)}</p>
+				<p class="pdp__summary">{product.summary}</p>
+				<dl class="pdp__specs">
+					<div><dt>Garment</dt><dd>{garment.name}, {garment.fit.toLowerCase()}</dd></div>
+					<div><dt>Fabric</dt><dd>{weight?.label} combed cotton</dd></div>
+					<div><dt>Colour</dt><dd><span class="pdp__dot" style={`--dot:${color.hex}`} aria-hidden="true"></span> {colorName}</dd></div>
+					<div><dt>Print</dt><dd>{product.print}</dd></div>
+				</dl>
+
+				<fieldset class="pdp__sizes" data-size-field>
+					<legend>Size <a href={href("/size-guide/")}>Size guide</a></legend>
+					<div class="pdp__size-grid">
+						{
+							SIZES.map((size) => {
+								const out = product.soldOut.includes(size);
+								return (
+									<label class:list={["pdp__size", { "is-out": out }]}>
+										<input type="radio" name="size" value={size} disabled={out} />
+										<strong>{size}</strong>
+										<span>{out ? "Sold out" : `${chart[size].chest * 2} cm chest`}</span>
+									</label>
+								);
+							})
+						}
+					</div>
+					<p class="error-text" id="size-error"><Icon name="alert" size={16} /> Choose a size to add this to your bag.</p>
+				</fieldset>
+
+				<div class="pdp__buy" data-buy-bar>
+					<div class="pdp__qty">
+						<button class="icon-btn" type="button" data-qty="-1"><Icon name="minus" size={18} /><span class="visually-hidden">One fewer</span></button>
+						<label class="visually-hidden" for="pdp-qty">Quantity</label>
+						<input class="input" id="pdp-qty" type="number" min="1" max="20" value="1" inputmode="numeric" data-qty-input />
+						<button class="icon-btn" type="button" data-qty="1"><Icon name="plus" size={18} /><span class="visually-hidden">One more</span></button>
+					</div>
+					<button class="btn btn--primary btn--lg pdp__add" type="button" data-add><Icon name="bag" /> Add to bag</button>
+				</div>
+				<a class="btn btn--block pdp__custom" href={`${href("/customize/")}?product=${product.slug}`}><Icon name="cube" /> Customise this design</a>
+				<ul class="pdp__promises">
+					<li><Icon name="printer" size={20} /> Printed to order in Bandung, ships in 3 to 5 working days</li>
+					<li><Icon name="truck" size={20} /> JNE, SiCepat or GoSend; free over {formatRupiah(SITE.facts.freeShipping)}</li>
+					<li><Icon name="rotate" size={20} /> Size exchange within 14 days if unworn</li>
+				</ul>
+			</div>
+		</section>
+
+		<section class="section pdp__story" aria-labelledby="story-title">
+			<div class="wrap pdp__story-grid">
+				<div class="stack">
+					<p class="eyebrow">The design</p>
+					<h2 id="story-title">Behind the print</h2>
+				</div>
+				<div class="stack">
+					<p class="lead">{product.story}</p>
+					<ul class="pdp__details">
+						{garment.details.map((detail) => <li><Icon name="check" size={18} /> {detail}</li>)}
+						<li><Icon name="check" size={18} /> {weight?.feel}</li>
+					</ul>
+				</div>
+			</div>
+		</section>
+
+		<section class="section section--tight" aria-labelledby="fit-title">
+			<div class="wrap">
+				<h2 id="fit-title" class="pdp__h2">Measurements in cm</h2>
+				<div class="pdp__table">
+					<table>
+						<thead><tr><th scope="col">Size</th>{SIZES.map((size) => <th scope="col">{size}</th>)}</tr></thead>
+						<tbody>
+							<tr><th scope="row">Chest width</th>{SIZES.map((size) => <td>{chart[size].chest}</td>)}</tr>
+							<tr><th scope="row">Body length</th>{SIZES.map((size) => <td>{chart[size].length}</td>)}</tr>
+							<tr><th scope="row">Sleeve</th>{SIZES.map((size) => <td>{chart[size].sleeve}</td>)}</tr>
+						</tbody>
+					</table>
+				</div>
+				<p class="muted pdp__note">Measured flat. Chest width is armpit to armpit; double it for the full circumference.</p>
+			</div>
+		</section>
+
+		<section class="section pdp__reviews" id="reviews" aria-labelledby="reviews-title">
+			<div class="wrap">
+				<div class="section-head section-head--split">
+					<h2 id="reviews-title">Reviews</h2>
+					<p class="pdp__score"><span class="price">{product.rating.toFixed(1)}</span> out of 5 from {product.reviewCount} reviews</p>
+				</div>
+				<ul class="pdp__review-list">
+					{
+						product.reviews.map((review) => (
+							<li class="card pdp__review">
+								<p class="pdp__stars" role="img" aria-label={`${review.rating} out of 5 stars`}>
+									{Array.from({ length: 5 }, (_, i) => <Icon name="star" size={16} class={i < review.rating ? "is-on" : ""} />)}
+								</p>
+								<h3>{review.title}</h3>
+								<p>{review.body}</p>
+								<p class="muted">
+									<strong>{review.author}</strong>, {review.city}
+									{review.size && <span>, bought {review.size}</span>}, <time datetime={review.date}>{new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date(review.date))}</time>
+								</p>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		{
+			related.length > 0 && (
+				<section class="section section--tight" aria-labelledby="related-title">
+					<div class="wrap">
+						<h2 id="related-title" class="pdp__h2">You might also like</h2>
+						<div class="pdp__related">
+							{related.map((item) => <ProductCard product={item} />)}
+						</div>
+					</div>
+				</section>
+			)
+		}
+	</main>
+</BaseLayout>
+
+<script>
+	import { SIZES, type SizeId } from "../../data/catalog";
+	import { addProductToBag, type ProductSummary } from "../../lib/bag";
+	import type { Design } from "../../lib/design";
+
+	const root = document.querySelector<HTMLElement>("[data-pdp]");
+	if (root) {
+		const summary: ProductSummary = JSON.parse(root.dataset.summary ?? "{}");
+		const qty = root.querySelector<HTMLInputElement>("[data-qty-input]");
+		const field = root.querySelector<HTMLElement>("[data-size-field]");
+		const clampQty = (value: number) => Math.max(1, Math.min(20, Math.round(value) || 1));
+		root.querySelectorAll<HTMLButtonElement>("[data-qty]").forEach((button) =>
+			button.addEventListener("click", () => {
+				if (qty) qty.value = String(clampQty(Number(qty.value) + Number(button.dataset.qty)));
+			}),
+		);
+		qty?.addEventListener("change", () => (qty.value = String(clampQty(Number(qty.value)))));
+		root.querySelectorAll<HTMLInputElement>('input[name="size"]').forEach((input) =>
+			input.addEventListener("change", () => {
+				field?.classList.remove("has-error");
+				input.closest("fieldset")?.removeAttribute("aria-invalid");
+			}),
+		);
+		root.querySelector("[data-add]")?.addEventListener("click", () => {
+			const size = root.querySelector<HTMLInputElement>('input[name="size"]:checked')?.value as SizeId | undefined;
+			if (!size || !SIZES.includes(size)) {
+				field?.classList.add("has-error");
+				field?.setAttribute("aria-invalid", "true");
+				field?.setAttribute("aria-describedby", "size-error");
+				root.querySelector<HTMLInputElement>('input[name="size"]:not(:disabled)')?.focus();
+				return;
+			}
+			addProductToBag(summary, size, clampQty(Number(qty?.value)));
+		});
+
+		const canvas = root.querySelector<HTMLCanvasElement>("[data-pdp-canvas]");
+		if (canvas && document.documentElement.classList.contains("has-3d")) {
+			const design: Design = JSON.parse(root.dataset.design ?? "{}");
+			import("../../scene/viewer").then(({ GarmentViewer }) => {
+				const viewer = new GarmentViewer(canvas, {
+					controls: true,
+					fill: 0.8,
+					spin: 0.8,
+					printScale: 0.7,
+					onFrame: () => root.querySelector("[data-viewer]")?.classList.add("is-3d"),
+				});
+				viewer.setDesign(design);
+				viewer.aim(0.32);
+				const badge = root.querySelector<HTMLElement>("[data-3d-badge]");
+				if (badge) badge.hidden = false;
+				viewer.controls?.addEventListener("start", () => {
+					viewer.spin = 0;
+					badge?.remove();
+				});
+			});
+		}
+	}
+</script>
+
+<style>
+	.pdp__crumbs {
+		padding-top: var(--s-4);
+	}
+
+	.pdp__top {
+		display: grid;
+		gap: var(--s-6);
+		padding-block: var(--s-4) var(--s-8);
+	}
+
+	@media (min-width: 1000px) {
+		.pdp__top {
+			grid-template-columns: 1.1fr 1fr;
+			gap: var(--s-8);
+			align-items: start;
+		}
+
+		.pdp__gallery {
+			position: sticky;
+			top: 100px;
+		}
+	}
+
+	.pdp__viewer {
+		position: relative;
+		aspect-ratio: 1 / 1;
+		background-color: var(--paper-2);
+		border: var(--border);
+		border-radius: var(--r-3);
+		overflow: hidden;
+		box-shadow: var(--shadow-2);
+	}
+
+	@media (min-width: 700px) and (max-width: 999px) {
+		.pdp__viewer {
+			aspect-ratio: 4 / 3;
+		}
+	}
+
+	.pdp__canvas {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		cursor: grab;
+		touch-action: pan-y;
+	}
+
+	:global(.no-3d) .pdp__canvas {
+		display: none;
+	}
+
+	.pdp__poster {
+		position: absolute;
+		inset: 6%;
+		width: 88%;
+		height: 88%;
+		object-fit: contain;
+		transition: opacity var(--dur-3) var(--ease-out);
+	}
+
+	.pdp__viewer:global(.is-3d) .pdp__poster {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.pdp__3d-badge {
+		position: absolute;
+		left: var(--s-4);
+		bottom: var(--s-4);
+	}
+
+	.pdp__thumbs {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-3);
+		margin-top: var(--s-3);
+	}
+
+	.pdp__thumbs li {
+		aspect-ratio: 1;
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--paper-2);
+		overflow: hidden;
+	}
+
+	.pdp__thumbs img {
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		padding: 8%;
+	}
+
+	.pdp__thumbs .pdp__photo img {
+		object-fit: cover;
+		padding: 0;
+	}
+
+	.pdp__info {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+	}
+
+	.pdp__drop {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.pdp__info h1 {
+		font-size: var(--step-5);
+		text-transform: uppercase;
+		letter-spacing: -0.05em;
+	}
+
+	.pdp__meta {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		font-weight: 700;
+	}
+
+	.pdp__meta a {
+		display: inline-block;
+		padding-block: var(--s-2);
+	}
+
+	.pdp__rating {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+	}
+
+	.pdp__rating :global(svg),
+	.pdp__stars :global(.is-on) {
+		fill: var(--orange);
+		color: var(--orange-ink);
+	}
+
+	.pdp__price {
+		font-size: var(--step-3);
+	}
+
+	.pdp__summary {
+		font-size: var(--step-1);
+		max-width: 48ch;
+	}
+
+	.pdp__specs {
+		display: grid;
+		margin: 0;
+		border-top: var(--border);
+	}
+
+	.pdp__specs div {
+		display: grid;
+		grid-template-columns: 110px 1fr;
+		gap: var(--s-3);
+		padding: var(--s-3) 0;
+		border-bottom: 2px solid var(--paper-3);
+	}
+
+	.pdp__specs dt {
+		font-weight: 800;
+	}
+
+	.pdp__specs dd {
+		margin: 0;
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.pdp__dot {
+		width: 18px;
+		height: 18px;
+		border: 2px solid var(--ink);
+		border-radius: 50%;
+		background: var(--dot);
+	}
+
+	.pdp__sizes {
+		border: 0;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.pdp__sizes legend {
+		display: flex;
+		width: 100%;
+		justify-content: space-between;
+		font-family: var(--font-display);
+		font-weight: 700;
+		margin-bottom: var(--s-2);
+	}
+
+	.pdp__sizes legend a {
+		font-family: var(--font-body);
+		font-size: 0.92rem;
+	}
+
+	.pdp__size-grid {
+		display: grid;
+		grid-template-columns: repeat(5, 1fr);
+		gap: var(--s-2);
+	}
+
+	.pdp__size {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		gap: 2px;
+		padding: var(--s-3) var(--s-1);
+		border: var(--border);
+		border-radius: var(--r-1);
+		background: var(--white);
+		cursor: pointer;
+		text-align: center;
+		transition:
+			background-color var(--dur-2),
+			transform var(--dur-1) var(--ease-out),
+			box-shadow var(--dur-1);
+	}
+
+	.pdp__size input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.pdp__size strong {
+		font-family: var(--font-display);
+	}
+
+	.pdp__size span {
+		font-size: 0.72rem;
+		color: var(--muted);
+		font-weight: 600;
+	}
+
+	.pdp__size:hover {
+		transform: translate(-1px, -1px);
+		box-shadow: var(--shadow-1);
+	}
+
+	.pdp__size:has(input:checked) {
+		background: var(--ink);
+		color: var(--paper);
+	}
+
+	.pdp__size:has(input:checked) span {
+		color: var(--paper-3);
+	}
+
+	.pdp__size:has(input:focus-visible) {
+		outline: 3px solid var(--orange);
+		outline-offset: 3px;
+	}
+
+	.pdp__size.is-out {
+		opacity: 0.45;
+		cursor: not-allowed;
+		background: repeating-linear-gradient(-45deg, transparent 0 6px, var(--paper-3) 6px 8px);
+	}
+
+	.pdp__size.is-out:hover {
+		transform: none;
+		box-shadow: none;
+	}
+
+	.pdp__sizes:global(.has-error) .error-text {
+		display: flex;
+	}
+
+	.pdp__buy {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: var(--s-3);
+	}
+
+	@media (max-width: 699px) {
+		.pdp__buy {
+			position: sticky;
+			bottom: 0;
+			z-index: 20;
+			margin-inline: calc(-1 * var(--gutter));
+			padding: var(--s-3) var(--gutter) max(var(--s-3), env(safe-area-inset-bottom));
+			background: var(--paper);
+			border-top: var(--border);
+		}
+	}
+
+	.pdp__qty {
+		display: grid;
+		grid-template-columns: 44px 56px 44px;
+		gap: var(--s-1);
+		align-items: center;
+	}
+
+	.pdp__qty .input {
+		min-height: 44px;
+		padding: 0.3rem;
+		text-align: center;
+		font-weight: 700;
+		-moz-appearance: textfield;
+	}
+
+	.pdp__qty .input::-webkit-inner-spin-button {
+		appearance: none;
+	}
+
+	.pdp__promises {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-4);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--white);
+		font-size: 0.95rem;
+	}
+
+	.pdp__promises li {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+	}
+
+	.pdp__promises :global(svg) {
+		flex: none;
+		color: var(--orange-ink);
+	}
+
+	.pdp__story {
+		background: var(--white);
+		border-block: var(--border);
+	}
+
+	.pdp__story-grid {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 900px) {
+		.pdp__story-grid {
+			grid-template-columns: 1fr 1.4fr;
+			gap: var(--s-8);
+		}
+	}
+
+	.pdp__details {
+		list-style: none;
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.pdp__details li {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+	}
+
+	.pdp__details :global(svg) {
+		flex: none;
+		margin-top: 4px;
+		color: var(--orange-ink);
+	}
+
+	.pdp__h2 {
+		font-size: var(--step-3);
+		margin-bottom: var(--s-5);
+	}
+
+	.pdp__table {
+		overflow-x: auto;
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--white);
+	}
+
+	.pdp__table table {
+		width: 100%;
+		min-width: 480px;
+		border-collapse: collapse;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.pdp__table th,
+	.pdp__table td {
+		padding: var(--s-3);
+		text-align: left;
+		border-bottom: 2px solid var(--paper-2);
+	}
+
+	.pdp__table thead th {
+		background: var(--ink);
+		color: var(--paper);
+		font-family: var(--font-display);
+		font-size: 0.85rem;
+	}
+
+	.pdp__note {
+		margin-top: var(--s-3);
+		font-size: 0.92rem;
+	}
+
+	.pdp__score .price {
+		font-size: var(--step-4);
+		margin-right: var(--s-2);
+	}
+
+	.pdp__review-list {
+		list-style: none;
+		display: grid;
+		gap: var(--s-4);
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+	}
+
+	.pdp__review {
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		padding: var(--s-5);
+		box-shadow: var(--shadow-1);
+	}
+
+	.pdp__review h3 {
+		font-size: var(--step-1);
+	}
+
+	.pdp__stars {
+		display: flex;
+		gap: 2px;
+	}
+
+	.pdp__related {
+		display: grid;
+		gap: var(--s-5);
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+	}
+</style>

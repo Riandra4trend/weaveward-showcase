@@ -1,0 +1,15 @@
+---
+/** Optimised front renders of every drop by slug, so bag, checkout and confirmation show current images for drops. */
+import { getImage } from "astro:assets";
+import { PRODUCTS } from "../data/products";
+import { RENDERS } from "../data/renders";
+
+const entries = await Promise.all(
+	PRODUCTS.map(async (product) => {
+		const front = RENDERS[`${product.slug}-front`];
+		return [product.slug, front ? (await getImage({ src: front, width: 240, format: "webp" })).src : ""] as const;
+	}),
+);
+---
+
+<script is:inline type="application/json" id="product-thumbs" set:html={JSON.stringify(Object.fromEntries(entries))} />

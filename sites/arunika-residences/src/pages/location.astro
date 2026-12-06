@@ -1,0 +1,536 @@
+---
+import { Picture } from "astro:assets";
+import { href, itemListNode, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import { PLACE_CATEGORIES, PLACES, SITE_ON_MAP } from "../data/content";
+import { SITE } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { photo } from "../lib/photos";
+import { placeNode, RESIDENCE_ID, residenceNode } from "../lib/schema";
+
+const path = "/location/";
+const title = "Location and Travel Times in BSD City";
+const description =
+	"Arunika sits in Sektor XIV, BSD City: 4 minutes to the toll gate, 7 to Rawa Buntu KRL station and a 5 minute walk to the lake park. Map with travel times.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Location", path },
+];
+const categoryOf = Object.fromEntries(PLACE_CATEGORIES.map((category) => [category.key, category]));
+const sorted = [...PLACES].sort((a, b) => a.minutes - b.minutes);
+
+const jsonLd = [
+	webPageNode({ path, name: title, description, hasBreadcrumb: true, mainEntity: RESIDENCE_ID }),
+	residenceNode(),
+	...PLACES.map(placeNode),
+	{ ...itemListNode(path, sorted.map((place) => ({ name: place.name, path: `${path}#place-${place.id}` })), "Landmarks near Arunika Residences"), "@id": nodeId(path, "landmarks") },
+];
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={jsonLd}>
+	<main id="main">
+		<header class="page-head">
+			<div class="container page-head-grid">
+				<div>
+					<Breadcrumbs crumbs={crumbs} />
+					<h1>Four minutes to the toll, five to the lake</h1>
+					<p class="lede">
+						{SITE.address.streetAddress}, {SITE.address.addressLocality}, {SITE.address.addressRegion} {SITE.address.postalCode}. Drive times are measured outside the rush hour; walks at an easy pace.
+					</p>
+				</div>
+				<dl class="facts">
+					<div><dt>Toll gate</dt><dd class="num">4 min</dd></div>
+					<div><dt>KRL station</dt><dd class="num">7 min</dd></div>
+					<div><dt>Lake park</dt><dd class="num">5 min walk</dd></div>
+					<div><dt>Airport</dt><dd class="num">40 min</dd></div>
+				</dl>
+			</div>
+		</header>
+
+		<section class="container map-section" aria-labelledby="map-title">
+			<h2 id="map-title" class="sr-only">Area map</h2>
+			<div class="map-filters" role="group" aria-label="Show places by category">
+				<button class="chip is-active" type="button" aria-pressed="true" data-cat="all">All places</button>
+				{
+					PLACE_CATEGORIES.map((category) => (
+						<button class="chip" type="button" aria-pressed="false" data-cat={category.key}>
+							<Icon name={category.icon} size={16} />
+							{category.label}
+						</button>
+					))
+				}
+			</div>
+			<div class="map-layout">
+				<div class="map-frame">
+					<svg class="map" viewBox="0 0 1000 700" role="img" aria-labelledby="map-desc" data-map>
+						<desc id="map-desc">Illustrated map of BSD City with Arunika Residences in the centre, the toll road to the north east, the KRL line to the west, the lake park to the east and nearby schools, hospitals and malls.</desc>
+						<defs>
+							<pattern id="blocks" width="36" height="36" patternUnits="userSpaceOnUse">
+								<rect width="36" height="36" fill="#e4ddd0"></rect>
+								<rect x="3" y="3" width="30" height="30" fill="#ebe5da"></rect>
+							</pattern>
+							<pattern id="greens" width="10" height="10" patternUnits="userSpaceOnUse">
+								<rect width="10" height="10" fill="#d4ddcc"></rect>
+								<circle cx="5" cy="5" r="1.4" fill="#b8c7ae"></circle>
+							</pattern>
+							<radialGradient id="pulse">
+								<stop offset="0" stop-color="#b08d57" stop-opacity="0.5"></stop>
+								<stop offset="1" stop-color="#b08d57" stop-opacity="0"></stop>
+							</radialGradient>
+						</defs>
+						<rect width="1000" height="700" fill="url(#blocks)"></rect>
+						<!-- golf course and parks -->
+						<path d="M200 170 C260 130 360 150 380 210 C396 262 340 300 270 300 C210 300 168 250 200 170Z" fill="url(#greens)"></path>
+						<path d="M690 400 C730 380 800 390 820 430 C840 480 790 510 740 500 C690 492 660 440 690 400Z" fill="url(#greens)"></path>
+						<!-- lake -->
+						<path d="M712 420 C740 404 786 412 796 440 C804 466 772 482 744 476 C716 470 696 444 712 420Z" fill="#b9cbd6"></path>
+						<!-- river -->
+						<path d="M0 640 C140 610 220 660 360 640 C520 616 600 690 760 670 C860 656 930 690 1000 680" fill="none" stroke="#b9cbd6" stroke-width="18"></path>
+						<!-- toll road -->
+						<path d="M1000 120 C880 170 760 210 660 250 C560 290 470 320 320 360 C220 388 110 400 0 420" fill="none" stroke="#f5f1ea" stroke-width="26"></path>
+						<path d="M1000 120 C880 170 760 210 660 250 C560 290 470 320 320 360 C220 388 110 400 0 420" fill="none" stroke="#c9ae7e" stroke-width="3" stroke-dasharray="14 10"></path>
+						<text class="road-label" x="770" y="196" transform="rotate(-20 770 196)">JAKARTA TO SERPONG TOLL ROAD</text>
+						<!-- airport toll -->
+						<path d="M660 250 C720 200 820 130 950 70" fill="none" stroke="#f5f1ea" stroke-width="14"></path>
+						<!-- main boulevards -->
+						<path d="M520 0 L520 700" fill="none" stroke="#f5f1ea" stroke-width="14"></path>
+						<path d="M0 500 C200 480 380 470 520 470 C680 470 820 520 1000 540" fill="none" stroke="#f5f1ea" stroke-width="14"></path>
+						<text class="road-label small" x="532" y="120" transform="rotate(90 532 120)">JL. PAHLAWAN SERIBU</text>
+						<text class="road-label small" x="120" y="478">BOULEVARD BSD RAYA</text>
+						<!-- KRL line -->
+						<path d="M140 0 C170 180 200 300 210 420 C220 520 230 600 250 700" fill="none" stroke="#0e1a2b" stroke-width="4"></path>
+						<path d="M140 0 C170 180 200 300 210 420 C220 520 230 600 250 700" fill="none" stroke="#f5f1ea" stroke-width="2" stroke-dasharray="8 8"></path>
+						<text class="road-label small dark" x="160" y="90" transform="rotate(80 160 90)">KRL RANGKASBITUNG LINE</text>
+						<!-- travel lines -->
+						<g class="routes" data-routes>
+							{
+								PLACES.map((place) => (
+									<path
+										class="route"
+										data-route={place.id}
+										data-cat={place.category}
+										d={`M${SITE_ON_MAP.x} ${SITE_ON_MAP.y} Q${(SITE_ON_MAP.x + place.x) / 2 + (place.y - SITE_ON_MAP.y) * 0.12} ${(SITE_ON_MAP.y + place.y) / 2 - (place.x - SITE_ON_MAP.x) * 0.12} ${place.x} ${place.y}`}
+									/>
+								))
+							}
+						</g>
+						<!-- site -->
+						<circle class="site-pulse" cx={SITE_ON_MAP.x} cy={SITE_ON_MAP.y} r="56" fill="url(#pulse)"></circle>
+						<g transform={`translate(${SITE_ON_MAP.x} ${SITE_ON_MAP.y})`}>
+							<rect x="-17" y="-40" width="34" height="56" fill="#0e1a2b"></rect>
+							<path d="M-17 -40 Q0 -50 17 -40" fill="#0e1a2b"></path>
+							<path d="M-11 -30h22M-11 -22h22M-11 -14h22M-11 -6h22M-11 2h22" stroke="#c9ae7e" stroke-width="1.5"></path>
+							<rect x="-80" y="22" width="160" height="30" fill="#0e1a2b"></rect>
+							<text class="site-label" x="0" y="42" text-anchor="middle">ARUNIKA RESIDENCES</text>
+						</g>
+						<!-- pins -->
+						{
+							PLACES.map((place) => (
+								<g class="pin" data-pin={place.id} data-cat={place.category} transform={`translate(${place.x} ${place.y})`}>
+									<circle r="18" class="pin-dot" />
+									<text class="pin-min" text-anchor="middle" y="5">
+										{place.minutes}
+									</text>
+								</g>
+							))
+						}
+						<g transform="translate(940 640)">
+							<circle r="24" fill="#f5f1ea" stroke="#0e1a2b"></circle>
+							<path d="M0 -16 L7 6 L0 2 L-7 6Z" fill="#0e1a2b"></path>
+							<text x="0" y="-30" text-anchor="middle" class="road-label small dark">N</text>
+						</g>
+					</svg>
+					<p class="map-note">Illustration, not to scale. Numbers on the pins are minutes from Arunika. Places marked fictional are invented for this concept.</p>
+				</div>
+
+				<ol class="place-list" data-place-list>
+					{
+						sorted.map((place) => (
+							<li id={`place-${place.id}`} data-place={place.id} data-cat={place.category}>
+								<button class="place" type="button" aria-pressed="false" data-place-btn={place.id}>
+									<span class="place-icon">
+										<Icon name={categoryOf[place.category].icon} size={18} />
+									</span>
+									<span class="place-body">
+										<strong>{place.name}</strong>
+										<span>{place.note}</span>
+									</span>
+									<span class="place-time">
+										<span class="num">{place.minutes}</span>
+										<small>
+											min {place.mode} · <span class="num">{place.km} km</span>
+										</small>
+									</span>
+								</button>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="section commute on-night" aria-labelledby="commute-title">
+			<div class="container commute-grid">
+				<div>
+					<p class="eyebrow">Getting to Jakarta</p>
+					<h2 id="commute-title">Three ways into the city</h2>
+					<ul class="commute-list">
+						<li>
+							<Icon name="car" size={22} />
+							<div>
+								<h3>By car</h3>
+								<p>Join the Jakarta to Serpong toll road at the BSD gate, 4 minutes away. Senayan is about 35 minutes outside the rush hour and 60 to 75 minutes at peak.</p>
+							</div>
+						</li>
+						<li>
+							<Icon name="train" size={22} />
+							<div>
+								<h3>By KRL Commuter Line</h3>
+								<p>Rawa Buntu station is 7 minutes by car; trains reach Tanah Abang in about 45 minutes, with transfers to the MRT at Sudirman via the BNI City link.</p>
+							</div>
+						</li>
+						<li>
+							<Icon name="road" size={22} />
+							<div>
+								<h3>By shuttle</h3>
+								<p>A residents' shuttle to Cisauk station runs every 20 minutes in the morning and evening peaks, included in the service charge.</p>
+							</div>
+						</li>
+					</ul>
+				</div>
+				<figure class="commute-photo media">
+					<Picture src={photo("skyline-night")} alt="Jakarta's towers lit up at night above a curving elevated road" widths={[640, 960, 1280]} sizes="(max-width: 899px) 100vw, 45vw" formats={["avif", "webp"]} />
+				</figure>
+			</div>
+		</section>
+
+		<section class="section visit-cta" aria-labelledby="visit-cta-title">
+			<div class="container visit-cta-inner">
+				<h2 id="visit-cta-title">See the site from the gallery terrace</h2>
+				<p class="lede">The marketing gallery stands on the corner of the plot, so you can walk the boundary and see the lake park before you decide.</p>
+				<div class="visit-cta-actions">
+					<a class="btn btn-brass" href={href("/visit/")}>Book a gallery visit <Icon name="arrowRight" size={18} /></a>
+					<a class="btn btn-ghost" href={`https://www.openstreetmap.org/?mlat=${SITE.geo.latitude}&mlon=${SITE.geo.longitude}#map=15/${SITE.geo.latitude}/${SITE.geo.longitude}`} rel="noopener" target="_blank">
+						Open the area in OpenStreetMap <Icon name="external" size={16} />
+					</a>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	const map = document.querySelector<SVGSVGElement>("[data-map]")!;
+	const chips = document.querySelectorAll<HTMLButtonElement>("[data-cat].chip");
+	const items = document.querySelectorAll<HTMLLIElement>("[data-place]");
+	const pins = map.querySelectorAll<SVGGElement>("[data-pin]");
+	const routes = map.querySelectorAll<SVGPathElement>("[data-route]");
+	const buttons = document.querySelectorAll<HTMLButtonElement>("[data-place-btn]");
+	let category = "all";
+	let active: string | null = null;
+
+	const render = () => {
+		const show = (cat: string | undefined) => category === "all" || cat === category;
+		items.forEach((item) => (item.hidden = !show(item.dataset.cat)));
+		pins.forEach((pin) => {
+			pin.classList.toggle("is-hidden", !show(pin.dataset.cat));
+			pin.classList.toggle("is-active", pin.dataset.pin === active);
+		});
+		routes.forEach((route) => {
+			route.classList.toggle("is-shown", category !== "all" && show(route.dataset.cat));
+			route.classList.toggle("is-active", route.dataset.route === active);
+		});
+		buttons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.placeBtn === active)));
+	};
+
+	chips.forEach((chip) =>
+		chip.addEventListener("click", () => {
+			category = chip.dataset.cat!;
+			chips.forEach((other) => {
+				other.setAttribute("aria-pressed", String(other === chip));
+				other.classList.toggle("is-active", other === chip);
+			});
+			const activeCat = active ? document.querySelector<HTMLElement>(`[data-place="${active}"]`)?.dataset.cat : null;
+			if (category !== "all" && activeCat !== category) active = null;
+			render();
+		}),
+	);
+	buttons.forEach((button) =>
+		button.addEventListener("click", () => {
+			active = active === button.dataset.placeBtn ? null : button.dataset.placeBtn!;
+			render();
+		}),
+	);
+	pins.forEach((pin) =>
+		pin.addEventListener("click", () => {
+			active = pin.dataset.pin!;
+			render();
+			document.querySelector<HTMLElement>(`[data-place-btn="${active}"]`)?.scrollIntoView({ block: "nearest" });
+		}),
+	);
+	render();
+</script>
+
+<style>
+	.map-section {
+		padding-block: var(--space-6) var(--section);
+	}
+	.map-filters {
+		display: flex;
+		gap: var(--space-2);
+		margin-bottom: var(--space-5);
+		overflow-x: auto;
+		padding-bottom: 2px;
+		scrollbar-width: none;
+	}
+	.map-filters .chip {
+		flex: none;
+	}
+	.map-layout {
+		display: grid;
+		gap: var(--space-6);
+	}
+	@media (min-width: 1100px) {
+		.map-layout {
+			grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+			align-items: start;
+		}
+	}
+	.map-frame {
+		position: relative;
+	}
+	@media (min-width: 1100px) {
+		.map-frame {
+			position: sticky;
+			top: calc(var(--header-h) + var(--space-5));
+		}
+	}
+	.map {
+		width: 100%;
+		height: auto;
+		border: 1px solid var(--line-strong);
+		background: #ebe5da;
+	}
+	@media (max-width: 743px) {
+		.map-frame {
+			margin-inline: calc(var(--gutter) * -1);
+		}
+		.map {
+			border-inline: 0;
+		}
+		.map-note {
+			padding-inline: var(--gutter);
+		}
+	}
+	.map-note {
+		margin-top: var(--space-3);
+		font-size: var(--step--2);
+		color: var(--slate);
+	}
+	.road-label {
+		font: 700 13px var(--font-body);
+		letter-spacing: 0.18em;
+		fill: var(--brass-ink);
+	}
+	.road-label.small {
+		font-size: 11px;
+		fill: var(--slate);
+	}
+	.road-label.dark {
+		fill: var(--night);
+	}
+	.site-label {
+		font: 700 13px var(--font-body);
+		letter-spacing: 0.14em;
+		fill: var(--on-night);
+	}
+	.site-pulse {
+		transform-origin: 520px 372px;
+		animation: pulse 3.2s var(--ease-soft) infinite;
+	}
+	@keyframes pulse {
+		0% {
+			transform: scale(0.5);
+			opacity: 1;
+		}
+		100% {
+			transform: scale(1.4);
+			opacity: 0;
+		}
+	}
+	.route {
+		fill: none;
+		stroke: var(--night);
+		stroke-width: 2;
+		stroke-dasharray: 6 6;
+		opacity: 0;
+		transition: opacity var(--dur-3) var(--ease-soft);
+	}
+	.route.is-shown {
+		opacity: 0.45;
+	}
+	.route.is-active {
+		opacity: 1;
+		stroke: var(--brass-ink);
+		stroke-width: 3;
+		stroke-dasharray: none;
+	}
+	.pin {
+		cursor: pointer;
+		transition: opacity var(--dur-3) var(--ease-soft);
+	}
+	.pin-dot {
+		fill: var(--night);
+		stroke: var(--paper);
+		stroke-width: 3;
+		transition:
+			fill var(--dur-2) var(--ease-out),
+			r var(--dur-2) var(--ease-out);
+	}
+	.pin-min {
+		font: 700 14px var(--font-body);
+		fill: var(--on-night);
+		font-variant-numeric: tabular-nums;
+		pointer-events: none;
+	}
+	.pin:hover .pin-dot,
+	.pin.is-active .pin-dot {
+		fill: var(--brass);
+		r: 22;
+	}
+	.pin.is-active .pin-min,
+	.pin:hover .pin-min {
+		fill: var(--night);
+	}
+	.pin.is-hidden {
+		opacity: 0.12;
+		pointer-events: none;
+	}
+
+	.place-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--night);
+	}
+	@media (min-width: 744px) and (max-width: 1099px) {
+		.place-list {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			column-gap: var(--space-5);
+		}
+	}
+	.place-list li[hidden] {
+		display: none;
+	}
+	.place {
+		display: grid;
+		grid-template-columns: 40px minmax(0, 1fr) auto;
+		align-items: center;
+		gap: var(--space-3);
+		width: 100%;
+		min-height: 72px;
+		padding: var(--space-3) var(--space-2);
+		border: 0;
+		border-bottom: 1px solid var(--line);
+		background: transparent;
+		text-align: left;
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+	.place:hover {
+		background: var(--paper);
+	}
+	.place[aria-pressed="true"] {
+		background: var(--brass-soft);
+	}
+	.place-icon {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border: 1px solid var(--line-strong);
+		color: var(--brass-ink);
+	}
+	.place-body {
+		display: grid;
+		font-size: var(--step--1);
+		line-height: 1.4;
+	}
+	.place-body span {
+		color: var(--slate);
+	}
+	.place-time {
+		display: grid;
+		justify-items: end;
+		text-align: right;
+	}
+	.place-time > .num {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		line-height: 1;
+	}
+	.place-time small {
+		font-size: var(--step--2);
+		color: var(--slate);
+		white-space: nowrap;
+	}
+
+	.commute-grid {
+		display: grid;
+		gap: var(--space-7);
+	}
+	@media (min-width: 1000px) {
+		.commute-grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			align-items: center;
+			gap: var(--space-9);
+		}
+	}
+	.commute-list {
+		display: grid;
+		gap: var(--space-5);
+		list-style: none;
+		margin: var(--space-6) 0 0;
+		padding: 0;
+	}
+	.commute-list li {
+		display: grid;
+		grid-template-columns: 28px minmax(0, 1fr);
+		gap: var(--space-4);
+		padding-top: var(--space-5);
+		border-top: 1px solid var(--line-night);
+	}
+	.commute-list :global(svg) {
+		color: var(--brass-light);
+	}
+	.commute-list p {
+		margin-top: var(--space-2);
+		color: var(--mist);
+	}
+	.commute-photo {
+		margin: 0;
+		aspect-ratio: 4 / 3;
+		background: var(--night-2);
+	}
+	.visit-cta-inner {
+		display: grid;
+		gap: var(--space-5);
+		justify-items: start;
+	}
+	.visit-cta-inner h2 {
+		max-width: 18ch;
+	}
+	.visit-cta-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-3);
+	}
+	@media (max-width: 480px) {
+		.visit-cta-actions .btn {
+			width: 100%;
+			white-space: normal;
+			text-align: center;
+		}
+	}
+</style>

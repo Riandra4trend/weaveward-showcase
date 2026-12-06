@@ -8,19 +8,13 @@ interface Props {
 
 const { stops, title } = Astro.props;
 
-/** Unique places in visiting order; repeated coordinates (start and finish at the harbour) share a pin. */
-const places: { lat: number; lng: number; steps: number[]; title: string }[] = [];
-stops.forEach((stop, index) => {
-	const near = places.find((place) => Math.abs(place.lat - stop.lat) < 0.004 && Math.abs(place.lng - stop.lng) < 0.004);
-	if (near) near.steps.push(index + 1);
-	else places.push({ lat: stop.lat, lng: stop.lng, steps: [index + 1], title: stop.title });
-});
-
 const W = 640;
 const H = 420;
 const PAD = 70;
-const lats = places.map((place) => place.lat);
-const lngs = places.map((place) => place.lng);
+/** Pins closer than this many pixels share one marker, such as a hotel pickup next to the harbour. */
+const MERGE_PX = 30;
+const lats = stops.map((stop) => stop.lat);
+const lngs = stops.map((stop) => stop.lng);
 const midLat = (Math.max(...lats) + Math.min(...lats)) / 2;
 const kx = Math.cos((midLat * Math.PI) / 180);
 const spanX = Math.max((Math.max(...lngs) - Math.min(...lngs)) * kx, 0.002);
@@ -33,7 +27,14 @@ const xy = (lat: number, lng: number) => ({
 	y: Math.round(offY + (Math.max(...lats) - lat) * scale),
 });
 
-const pins = places.map((place) => ({ ...place, ...xy(place.lat, place.lng) }));
+/** Unique places in visiting order; stops that would overlap on the map share a pin. */
+const pins: { x: number; y: number; steps: number[]; title: string }[] = [];
+stops.forEach((stop, index) => {
+	const point = xy(stop.lat, stop.lng);
+	const near = pins.find((pin) => Math.hypot(pin.x - point.x, pin.y - point.y) < MERGE_PX);
+	if (near) near.steps.push(index + 1);
+	else pins.push({ ...point, steps: [index + 1], title: stop.title });
+});
 const path = stops
 	.map((stop, index) => {
 		const point = xy(stop.lat, stop.lng);
@@ -56,7 +57,7 @@ const osm = `https://www.openstreetmap.org/#map=${zoom}/${center.lat.toFixed(4)}
 
 <figure class="route-map">
 	<svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="route-title">
-		<title id="route-title">Route map for {title}: {places.map((place) => place.title).join(", then ")}</title>
+		<title id="route-title">Route map for {title}: {pins.map((pin) => pin.title).join(", then ")}</title>
 		<defs>
 			<pattern id="contour" width="48" height="48" patternUnits="userSpaceOnUse" patternTransform="rotate(18)">
 				<path d="M0 24c12-8 24 8 48 0" fill="none" stroke="#123d2e" stroke-opacity="0.07" stroke-width="1.5"></path>

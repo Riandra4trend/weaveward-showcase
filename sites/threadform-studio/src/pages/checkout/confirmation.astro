@@ -1,0 +1,455 @@
+---
+import { DEMO_NOTICE, href, webPageNode } from "@showcase/seo";
+import Icon from "../../components/Icon.astro";
+import ProductThumbs from "../../components/ProductThumbs.astro";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/checkout/confirmation/";
+const title = "Order Confirmation";
+const description = "Your Threadform demo order summary with design thumbnails, delivery details and next steps. No order was placed and nothing was paid.";
+const jsonLd = [webPageNode({ path, name: title, description })];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<main id="main" class="ok" data-confirmation>
+		<section class="ok__hero halftone">
+			<div class="wrap ok__hero-inner">
+				<div class="ok__stamp" aria-hidden="true">
+					<Icon name="check" size={44} />
+				</div>
+				<div class="ok__title">
+					<p class="eyebrow">Demo order received</p>
+					<h1>Thanks, <span data-first-name>friend</span>.</h1>
+					<p class="ok__number">Order <strong data-number>TF-0000-0000</strong></p>
+				</div>
+			</div>
+		</section>
+
+		<div class="wrap ok__layout">
+			<div class="ok__main">
+				<div class="ok__notice" role="note">
+					<Icon name="info" size={22} />
+					<div>
+						<p><strong>Nothing was ordered, printed or paid.</strong> This checkout belongs to a concept site, so no payment was requested, no order reached a studio and no email was sent.</p>
+						<p class="muted">{DEMO_NOTICE}</p>
+					</div>
+				</div>
+
+				<section class="card ok__card" aria-labelledby="ok-items">
+					<h2 id="ok-items">Your pieces</h2>
+					<ul class="ok__lines" data-lines></ul>
+					<dl class="ok__totals">
+						<div><dt>Subtotal</dt><dd class="price" data-subtotal></dd></div>
+						<div><dt>Shipping</dt><dd data-shipping></dd></div>
+						<div class="ok__grand"><dt>Total</dt><dd class="price" data-total></dd></div>
+					</dl>
+				</section>
+
+				<section class="ok__next" aria-labelledby="ok-next">
+					<h2 id="ok-next">What would happen next</h2>
+					<ol>
+						<li><span>1</span><div><h3>Payment instructions</h3><p data-pay-step>Your QRIS code or virtual account number would appear here, valid for 24 hours.</p></div></li>
+						<li><span>2</span><div><h3 data-proof-title>Print check</h3><p data-proof-step>We would check every design for print size and resolution, and email you if anything looks soft.</p></div></li>
+						<li><span>3</span><div><h3>Printed in Bandung</h3><p>Printed, cured and folded in our Cihapit studio within 3 to 5 working days.</p></div></li>
+						<li><span>4</span><div><h3>On its way</h3><p data-ship-step>Tracking by WhatsApp as soon as the courier collects your parcel.</p></div></li>
+					</ol>
+				</section>
+			</div>
+
+			<aside class="card ok__details" aria-labelledby="ok-details">
+				<h2 id="ok-details">Details</h2>
+				<dl>
+					<div><dt>Placed</dt><dd data-placed></dd></div>
+					<div><dt>Contact</dt><dd data-contact></dd></div>
+					<div><dt>Deliver to</dt><dd data-address></dd></div>
+					<div><dt>Courier</dt><dd data-courier></dd></div>
+					<div><dt>Payment</dt><dd data-payment></dd></div>
+				</dl>
+				<div class="ok__actions">
+					<a class="btn btn--primary btn--block" href={href("/customize/")}><Icon name="cube" /> Design another</a>
+					<a class="btn btn--block" href={href("/shop/")}>Back to the shop</a>
+				</div>
+				<p class="muted ok__help">Questions about a real order would go to <a href={`mailto:${SITE.email}`}>{SITE.email}</a>.</p>
+			</aside>
+		</div>
+
+		<div class="wrap ok__missing" data-missing hidden>
+			<p><strong>We could not find a recent demo order in this browser.</strong> Orders are kept only on this device, so they disappear if storage is cleared.</p>
+			<a class="btn btn--primary" href={href("/customize/")}>Start a design</a>
+		</div>
+		<ProductThumbs />
+	</main>
+</BaseLayout>
+
+<script>
+	import { formatRupiah } from "@showcase/seo";
+	import { lineThumb, ORDER_KEY } from "../../lib/cart";
+
+	interface OrderLine {
+		name: string;
+		detail: string;
+		thumb: string;
+		kind: "custom" | "product";
+		slug?: string;
+		quantity: number;
+		total: number;
+		size?: string;
+		sizes?: Record<string, number>;
+	}
+
+	interface Order {
+		number: string;
+		placedAt: string;
+		name: string;
+		email: string;
+		phone: string;
+		address: string;
+		courier: string;
+		payment: string;
+		lines: OrderLine[];
+		subtotal: number;
+		shipping: number;
+		total: number;
+		hasCustom: boolean;
+	}
+
+	const root = document.querySelector<HTMLElement>("[data-confirmation]");
+	let order: Order | null = null;
+	const readOrder = (): Order | null => {
+		try {
+			return JSON.parse(localStorage.getItem(ORDER_KEY) ?? "null");
+		} catch {
+			return null;
+		}
+	};
+
+	const set = (selector: string, text: string) => {
+		const node = root?.querySelector(selector);
+		if (node) node.textContent = text;
+	};
+
+	function render(): void {
+		order = readOrder();
+		const found = Boolean(order && Array.isArray(order.lines));
+		root?.querySelector(".ok__layout")?.toggleAttribute("hidden", !found);
+		root?.querySelector("[data-missing]")?.toggleAttribute("hidden", found);
+		if (!order || !found) {
+			const fromUrl = new URLSearchParams(location.search).get("order");
+			if (fromUrl) set("[data-number]", fromUrl);
+			return;
+		}
+		set("[data-first-name]", order.name.split(" ")[0] || "friend");
+		set("[data-number]", order.number);
+		set("[data-placed]", new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Jakarta" }).format(new Date(order.placedAt)) + " WIB");
+		set("[data-contact]", `${order.email}, ${order.phone}`);
+		set("[data-address]", order.address);
+		set("[data-courier]", order.courier);
+		set("[data-payment]", order.payment);
+		set("[data-subtotal]", formatRupiah(order.subtotal));
+		set("[data-shipping]", order.shipping ? formatRupiah(order.shipping) : "Free");
+		set("[data-total]", formatRupiah(order.total));
+		set("[data-pay-step]", `Your ${order.payment} payment details would appear here, valid for 24 hours.`);
+		if (order.hasCustom) {
+			set("[data-proof-title]", "Print check and proof");
+			set("[data-proof-step]", "We would email a flat proof of your designs and ask for your original artwork files before printing.");
+		}
+		set("[data-ship-step]", `${order.courier} would collect your parcel; tracking arrives by WhatsApp.`);
+		const list = root?.querySelector("[data-lines]");
+		if (list) list.innerHTML = "";
+		for (const line of order.lines) {
+			const item = document.createElement("li");
+			item.className = "ok-line";
+			item.innerHTML = `<img alt="" width="96" height="96" /><div><p class="ok-line__kind"></p><p class="ok-line__name"></p><p class="ok-line__detail"></p><p class="ok-line__sizes"></p></div><p class="price"></p>`;
+			const img = item.querySelector("img");
+			if (img) {
+				img.src = lineThumb(line);
+				img.alt = `${line.name}, design thumbnail`;
+			}
+			const put = (selector: string, text: string) => {
+				const node = item.querySelector(selector);
+				if (node) node.textContent = text;
+			};
+			put(".ok-line__kind", line.kind === "custom" ? "Your design" : "Drop");
+			put(".ok-line__name", `${line.name} x ${line.quantity}`);
+			put(".ok-line__detail", line.detail);
+			put(".ok-line__sizes", line.kind === "custom" ? Object.entries(line.sizes ?? {}).map(([size, qty]) => `${size} x ${qty}`).join(", ") : `Size ${line.size}`);
+			put(".price", formatRupiah(line.total));
+			list?.append(item);
+		}
+	}
+
+	render();
+	window.addEventListener("storage", render);
+</script>
+
+<style>
+	.ok__hero {
+		background-color: var(--orange);
+		border-bottom: var(--border);
+	}
+
+	.ok__hero-inner {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-5) var(--s-7);
+		padding-block: var(--s-8);
+	}
+
+	.ok__stamp {
+		display: grid;
+		place-items: center;
+		width: 104px;
+		height: 104px;
+		border: 3px solid var(--ink);
+		border-radius: 50%;
+		background: var(--paper);
+		box-shadow: var(--shadow-2);
+		transform: rotate(-10deg);
+		animation: stamp 500ms var(--ease-snap) both;
+	}
+
+	@keyframes stamp {
+		from {
+			transform: scale(1.6) rotate(-30deg);
+			opacity: 0;
+		}
+	}
+
+	.ok__title {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.ok__title .eyebrow::before {
+		background: var(--paper);
+	}
+
+	.ok__title h1 {
+		font-size: var(--step-5);
+		text-transform: uppercase;
+		letter-spacing: -0.05em;
+	}
+
+	.ok__number {
+		font-size: var(--step-1);
+		font-weight: 600;
+	}
+
+	.ok__number strong {
+		font-family: var(--font-display);
+		padding: 0.1rem 0.5rem;
+		background: var(--paper);
+		border: 2px solid var(--ink);
+		border-radius: var(--r-1);
+	}
+
+	.ok__layout {
+		display: grid;
+		gap: var(--s-6);
+		align-items: start;
+		padding-block: var(--s-7) var(--s-9);
+	}
+
+	@media (min-width: 1000px) {
+		.ok__layout {
+			grid-template-columns: 1fr 380px;
+		}
+
+		.ok__details {
+			position: sticky;
+			top: 100px;
+		}
+	}
+
+	.ok__main {
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	.ok__notice {
+		display: flex;
+		gap: var(--s-3);
+		padding: var(--s-4) var(--s-5);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--white);
+		box-shadow: 4px 4px 0 var(--orange);
+	}
+
+	.ok__notice :global(svg) {
+		flex: none;
+		margin-top: 2px;
+		color: var(--orange-ink);
+	}
+
+	.ok__notice div {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.ok__card,
+	.ok__details {
+		padding: var(--s-5);
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.ok__card h2,
+	.ok__details h2,
+	.ok__next h2 {
+		font-size: var(--step-2);
+	}
+
+	.ok__lines {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.ok__totals,
+	.ok__details dl {
+		margin: 0;
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.ok__totals div {
+		display: flex;
+		justify-content: space-between;
+	}
+
+	.ok__totals dd,
+	.ok__details dd {
+		margin: 0;
+	}
+
+	.ok__grand {
+		padding-top: var(--s-3);
+		border-top: var(--border);
+		font-weight: 800;
+		font-size: var(--step-1);
+	}
+
+	.ok__details dl div {
+		display: grid;
+		gap: 2px;
+		padding-bottom: var(--s-2);
+		border-bottom: 2px solid var(--paper-2);
+	}
+
+	.ok__details dt {
+		font-size: 0.82rem;
+		font-weight: 800;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		color: var(--muted);
+	}
+
+	.ok__actions {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.ok__help {
+		font-size: 0.9rem;
+	}
+
+	.ok__next ol {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+		margin-top: var(--s-4);
+	}
+
+	.ok__next li {
+		display: grid;
+		grid-template-columns: 44px 1fr;
+		gap: var(--s-3);
+		align-items: start;
+		padding: var(--s-4);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--white);
+	}
+
+	.ok__next li > span {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border: var(--border);
+		border-radius: 50%;
+		font-family: var(--font-display);
+		font-weight: 800;
+		background: var(--paper);
+	}
+
+	.ok__next h3 {
+		font-size: var(--step-1);
+		margin-bottom: var(--s-1);
+	}
+
+	.ok__missing {
+		display: grid;
+		justify-items: start;
+		gap: var(--s-4);
+		padding-block: var(--s-7) var(--s-9);
+	}
+</style>
+
+<style is:global>
+	.ok-line {
+		display: grid;
+		grid-template-columns: 80px 1fr;
+		gap: var(--s-3);
+		align-items: center;
+		padding-bottom: var(--s-3);
+		border-bottom: 2px solid var(--paper-2);
+	}
+
+	@media (min-width: 560px) {
+		.ok-line {
+			grid-template-columns: 96px 1fr auto;
+		}
+	}
+
+	.ok-line > .price {
+		grid-column: 2;
+	}
+
+	@media (min-width: 560px) {
+		.ok-line > .price {
+			grid-column: auto;
+		}
+	}
+
+	.ok-line img {
+		width: 100%;
+		aspect-ratio: 1;
+		object-fit: contain;
+		border: 2px solid var(--ink);
+		border-radius: var(--r-1);
+		background: var(--paper-2);
+	}
+
+	.ok-line__kind {
+		font-family: var(--font-display);
+		font-size: 0.7rem;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--orange-ink);
+	}
+
+	.ok-line__name {
+		font-weight: 800;
+	}
+
+	.ok-line__detail,
+	.ok-line__sizes {
+		font-size: 0.88rem;
+		color: var(--ink-2);
+	}
+</style>

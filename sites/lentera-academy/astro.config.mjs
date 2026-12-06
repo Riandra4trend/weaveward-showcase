@@ -2,8 +2,8 @@
 import sitemap from "@astrojs/sitemap";
 import { defineConfig } from "astro/config";
 
-/** Pages that never belong in search: carts, checkouts, confirmations and accounts. */
-const PRIVATE_PAGES = /\/(cart|checkout|confirmation|account)\//;
+/** Pages that never belong in search: the enrolment flow, its confirmation and the learner dashboard. */
+const PRIVATE_PAGES = /\/(enroll|learn|confirmation)\//;
 
 export default defineConfig({
 	site: process.env.SITE_URL ?? "https://riandra4trend.github.io",

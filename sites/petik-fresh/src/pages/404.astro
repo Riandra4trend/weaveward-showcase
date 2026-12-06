@@ -1,11 +1,61 @@
 ---
 import { href } from "@showcase/seo";
+import Icon from "../components/Icon.astro";
+import { CATEGORIES } from "../data/categories";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import type { IconName } from "../lib/icons";
 ---
 
-<BaseLayout title="Page not found" description="The page you were looking for has moved or never existed." noindex>
-	<main id="main">
-		<h1>Page not found</h1>
-		<p><a href={href("/")}>Back to the home page</a></p>
+<BaseLayout title="Page not found" description="This page has moved or never existed. Search our groceries or pick an aisle to keep shopping at Petik Fresh Market." noindex>
+	<main id="main" class="wrap lost">
+		<svg viewBox="0 0 220 160" aria-hidden="true" class="lost-art">
+			<ellipse cx="110" cy="148" rx="80" ry="8" fill="#13201a" opacity=".07"></ellipse>
+			<path d="M60 70c0-30 22-50 50-50s50 20 50 50-22 70-50 70-50-40-50-70Z" fill="#E5483D"></path>
+			<path d="M110 20c-6-10-4-16 4-20M110 22c10-10 24-10 32-4-8 10-22 10-32 4Z" fill="#1F8A4C"></path>
+			<circle cx="92" cy="70" r="6" fill="#13201a"></circle>
+			<circle cx="128" cy="70" r="6" fill="#13201a"></circle>
+			<path d="M96 100c8-6 20-6 28 0" stroke="#13201a" stroke-width="5" stroke-linecap="round" fill="none"></path>
+		</svg>
+		<h1>This shelf is empty</h1>
+		<p>The page you were looking for has moved or never existed. Try one of our aisles instead.</p>
+		<div class="actions">
+			<a class="btn" href={href("/")}>Back to the home page</a>
+			<a class="btn btn-ghost" href={href("/search/")}><Icon name="search" size={18} />Search products</a>
+		</div>
+		<ul>
+			{CATEGORIES.map((category) => <li><a class="chip" href={href(`/c/${category.key}/`)}><Icon name={category.icon as IconName} size={16} />{category.name}</a></li>)}
+		</ul>
 	</main>
 </BaseLayout>
+
+<style>
+	.lost {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		max-width: 720px;
+		padding-block: var(--s-12);
+		text-align: center;
+	}
+	.lost-art {
+		width: 220px;
+	}
+	.lost p {
+		color: var(--ink-2);
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-2);
+	}
+	.lost ul {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-2);
+		margin: var(--s-4) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+</style>

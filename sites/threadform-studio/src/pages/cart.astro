@@ -1,0 +1,456 @@
+---
+import { breadcrumbNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import Icon from "../components/Icon.astro";
+import ProductThumbs from "../components/ProductThumbs.astro";
+import { SITE } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const path = "/cart/";
+const title = "Your Bag";
+const description = "Review your custom designs and drops, adjust quantities and sizes, and continue to checkout. Free shipping in Indonesia over Rp 750.000.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Bag", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<main id="main" class="bag" data-bag data-free={SITE.facts.freeShipping}>
+		<div class="wrap bag__head">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1>Your bag <span class="bag__count" data-bag-count></span></h1>
+		</div>
+		<div class="wrap bag__layout">
+			<section class="bag__lines" aria-label="Items">
+				<div class="bag__free" data-free-bar>
+					<p data-free-text>Add {formatRupiah(SITE.facts.freeShipping)} for free shipping</p>
+					<div class="bag__meter" aria-hidden="true"><span data-free-meter></span></div>
+				</div>
+				<ul class="bag__list" data-list></ul>
+				<div class="bag__empty" data-empty hidden>
+					<svg viewBox="0 0 120 120" width="120" height="120" aria-hidden="true">
+						<path d="M42 22 14 36l10 22 10-5v45h52V53l10 5 10-22-28-14a18 18 0 0 1-36 0Z" fill="#f2f1ec" stroke="#0d0d0d" stroke-width="3" stroke-linejoin="round"></path>
+						<path d="M48 70h24" stroke="#ff4f1f" stroke-width="4" stroke-dasharray="5 4"></path>
+					</svg>
+					<h2>Your bag is empty</h2>
+					<p>Design a shirt in 3D or pick a drop from the shop. Everything is printed to order in Bandung.</p>
+					<div class="bag__empty-actions">
+						<a class="btn btn--primary btn--lg" href={href("/customize/")}><Icon name="cube" /> Start designing</a>
+						<a class="btn btn--lg" href={href("/shop/")}>Shop drops</a>
+					</div>
+				</div>
+			</section>
+			<aside class="bag__summary card" data-summary aria-labelledby="summary-title">
+				<h2 id="summary-title">Order summary</h2>
+				<dl class="bag__totals">
+					<div><dt>Subtotal</dt><dd class="price" data-subtotal>Rp 0</dd></div>
+					<div><dt>Shipping</dt><dd data-shipping>Calculated at checkout</dd></div>
+					<div class="bag__grand"><dt>Estimated total</dt><dd class="price" data-total>Rp 0</dd></div>
+				</dl>
+				<a class="btn btn--primary btn--lg btn--block" href={href("/checkout/")} data-checkout>Checkout <Icon name="arrow-right" /></a>
+				<ul class="bag__notes">
+					<li><Icon name="printer" size={18} /> Custom pieces print in 3 to 5 working days (screen print 7 to 10)</li>
+					<li><Icon name="truck" size={18} /> JNE, SiCepat, or GoSend Same Day in Bandung</li>
+					<li><Icon name="qr" size={18} /> QRIS, virtual account or e-wallet</li>
+				</ul>
+			</aside>
+		</div>
+		<ProductThumbs />
+	</main>
+</BaseLayout>
+
+<script>
+	import { formatRupiah, href } from "@showcase/seo";
+	import { iconSvg } from "../components/icons";
+	import { CART_EVENT, cartSubtotal, lineThumb, readCart, writeCart, type CartLine } from "../lib/cart";
+	import { toast } from "../lib/ui";
+
+	const root = document.querySelector<HTMLElement>("[data-bag]");
+	const free = Number(root?.dataset.free ?? 750000);
+	const list = root?.querySelector<HTMLElement>("[data-list]");
+
+	const sizeText = (line: CartLine) =>
+		line.kind === "custom"
+			? Object.entries(line.sizes ?? {})
+					.map(([size, qty]) => `${size} x ${qty}`)
+					.join(", ")
+			: `Size ${line.size}`;
+
+	function render(): void {
+		const lines = readCart();
+		const count = lines.reduce((sum, line) => sum + line.quantity, 0);
+		const countEl = root?.querySelector("[data-bag-count]");
+		if (countEl) countEl.textContent = count ? `(${count})` : "";
+		const empty = root?.querySelector<HTMLElement>("[data-empty]");
+		if (empty) empty.hidden = lines.length > 0;
+		root?.querySelector<HTMLElement>("[data-summary]")?.toggleAttribute("hidden", lines.length === 0);
+		root?.querySelector<HTMLElement>("[data-free-bar]")?.toggleAttribute("hidden", lines.length === 0);
+		if (!list) return;
+		list.innerHTML = "";
+		for (const line of lines) {
+			const item = document.createElement("li");
+			item.className = "bag-line";
+			const editHref = line.kind === "custom" ? `${href("/customize/")}?line=${encodeURIComponent(line.id)}` : href(`/products/${line.slug}/`);
+			item.innerHTML = `
+				<img class="bag-line__img" alt="" width="112" height="112" />
+				<div class="bag-line__main">
+					<p class="bag-line__kind"></p>
+					<h2 class="bag-line__name"></h2>
+					<p class="bag-line__detail"></p>
+					<p class="bag-line__sizes"></p>
+					<div class="bag-line__actions">
+						<a class="bag-line__link" href="${editHref}">${iconSvg(line.kind === "custom" ? "cube" : "eye", 16)} ${line.kind === "custom" ? "Edit design" : "View product"}</a>
+						<button class="bag-line__link" type="button" data-remove>${iconSvg("trash", 16)} Remove</button>
+					</div>
+				</div>
+				<div class="bag-line__side">
+					<p class="price bag-line__total"></p>
+					<p class="bag-line__unit"></p>
+				</div>`;
+			const img = item.querySelector<HTMLImageElement>("img");
+			if (img) {
+				img.src = lineThumb(line);
+				img.alt = `${line.name} preview`;
+			}
+			const set = (selector: string, text: string) => {
+				const node = item.querySelector(selector);
+				if (node) node.textContent = text;
+			};
+			set(".bag-line__kind", line.kind === "custom" ? "Your design" : "Drop");
+			set(".bag-line__name", line.name);
+			set(".bag-line__detail", line.detail);
+			set(".bag-line__sizes", sizeText(line));
+			set(".bag-line__total", formatRupiah(line.total));
+			set(".bag-line__unit", `${line.quantity} x ${formatRupiah(line.unit)}${line.total > line.unit * line.quantity ? " + XXL" : ""}`);
+			if (line.kind === "product") {
+				const stepper = document.createElement("div");
+				stepper.className = "bag-line__stepper";
+				stepper.innerHTML = `<button class="icon-btn" type="button" data-delta="-1">${iconSvg("minus", 16)}<span class="visually-hidden">One fewer</span></button><span class="bag-line__qty" aria-live="polite">${line.quantity}</span><button class="icon-btn" type="button" data-delta="1">${iconSvg("plus", 16)}<span class="visually-hidden">One more</span></button>`;
+				stepper.querySelectorAll<HTMLButtonElement>("[data-delta]").forEach((button) =>
+					button.addEventListener("click", () => {
+						const all = readCart();
+						const target = all.find((entry) => entry.id === line.id);
+						if (!target) return;
+						target.quantity = Math.max(1, Math.min(20, target.quantity + Number(button.dataset.delta)));
+						target.total = target.unit * target.quantity;
+						writeCart(all);
+					}),
+				);
+				item.querySelector(".bag-line__side")?.append(stepper);
+			}
+			item.querySelector("[data-remove]")?.addEventListener("click", () => {
+				const all = readCart();
+				const index = all.findIndex((entry) => entry.id === line.id);
+				if (index < 0) return;
+				const [removed] = all.splice(index, 1);
+				writeCart(all);
+				toast(`Removed ${line.name}`, {
+					tone: "info",
+					action: {
+						label: "Undo",
+						onClick: () => {
+							const again = readCart();
+							if (removed) again.splice(Math.min(index, again.length), 0, removed);
+							writeCart(again);
+						},
+					},
+				});
+			});
+			list.append(item);
+		}
+		const subtotal = cartSubtotal(lines);
+		const setText = (selector: string, text: string) => {
+			const node = root?.querySelector(selector);
+			if (node) node.textContent = text;
+		};
+		setText("[data-subtotal]", formatRupiah(subtotal));
+		setText("[data-total]", formatRupiah(subtotal));
+		setText("[data-shipping]", subtotal >= free ? "Free with JNE REG or SiCepat REG" : "From Rp 20.000 at checkout");
+		const remaining = free - subtotal;
+		setText("[data-free-text]", remaining > 0 ? `Add ${formatRupiah(remaining)} more for free shipping` : "Free shipping unlocked with JNE REG or SiCepat REG");
+		const meter = root?.querySelector<HTMLElement>("[data-free-meter]");
+		if (meter) meter.style.width = `${Math.min(100, (subtotal / free) * 100)}%`;
+	}
+
+	render();
+	window.addEventListener(CART_EVENT, render);
+	window.addEventListener("storage", render);
+</script>
+
+<style>
+	.bag__head {
+		padding-block: var(--s-4) var(--s-6);
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.bag__head h1 {
+		font-size: var(--step-5);
+		text-transform: uppercase;
+	}
+
+	.bag__count {
+		color: var(--orange-ink);
+	}
+
+	.bag__layout {
+		display: grid;
+		gap: var(--s-6);
+		align-items: start;
+		padding-bottom: var(--s-9);
+	}
+
+	@media (min-width: 1000px) {
+		.bag__layout {
+			grid-template-columns: 1fr 380px;
+		}
+
+		.bag__summary {
+			position: sticky;
+			top: 100px;
+		}
+	}
+
+	.bag__lines {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.bag__free {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-4);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--orange-soft);
+		font-weight: 700;
+	}
+
+	.bag__meter {
+		height: 12px;
+		border: 2px solid var(--ink);
+		border-radius: var(--r-pill);
+		background: var(--white);
+		overflow: hidden;
+	}
+
+	.bag__meter span {
+		display: block;
+		height: 100%;
+		width: 0;
+		background: var(--orange);
+		transition: width var(--dur-3) var(--ease-out);
+	}
+
+	.bag__list {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.bag__empty {
+		display: grid;
+		justify-items: start;
+		gap: var(--s-4);
+		padding: var(--s-8) var(--s-6);
+		border: 2px dashed var(--ink);
+		border-radius: var(--r-3);
+		background: var(--white);
+	}
+
+	.bag__empty h2 {
+		font-size: var(--step-3);
+	}
+
+	.bag__empty p {
+		max-width: 46ch;
+	}
+
+	.bag__empty-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	.bag__summary {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-5);
+	}
+
+	.bag__summary h2 {
+		font-size: var(--step-2);
+	}
+
+	.bag__totals {
+		margin: 0;
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.bag__totals div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+
+	.bag__totals dd {
+		margin: 0;
+		text-align: right;
+	}
+
+	.bag__grand {
+		padding-top: var(--s-3);
+		border-top: var(--border);
+		font-weight: 800;
+		font-size: var(--step-1);
+	}
+
+	.bag__notes {
+		list-style: none;
+		display: grid;
+		gap: var(--s-2);
+		font-size: 0.9rem;
+		color: var(--ink-2);
+	}
+
+	.bag__notes li {
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.bag__notes :global(svg) {
+		flex: none;
+		margin-top: 3px;
+	}
+</style>
+
+<style is:global>
+	.bag-line {
+		display: grid;
+		grid-template-columns: 88px 1fr;
+		gap: var(--s-4);
+		padding: var(--s-4);
+		border: var(--border);
+		border-radius: var(--r-2);
+		background: var(--white);
+		animation: line-in var(--dur-3) var(--ease-out);
+	}
+
+	@media (min-width: 640px) {
+		.bag-line {
+			grid-template-columns: 112px 1fr auto;
+		}
+	}
+
+	@keyframes line-in {
+		from {
+			opacity: 0;
+			transform: translateY(8px);
+		}
+	}
+
+	.bag-line__img {
+		width: 100%;
+		aspect-ratio: 1;
+		object-fit: contain;
+		border: 2px solid var(--ink);
+		border-radius: var(--r-1);
+		background: var(--paper-2);
+	}
+
+	.bag-line__main {
+		display: grid;
+		gap: 4px;
+		align-content: start;
+		min-width: 0;
+	}
+
+	.bag-line__kind {
+		font-family: var(--font-display);
+		font-size: 0.7rem;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--orange-ink);
+	}
+
+	.bag-line__name {
+		font-size: var(--step-1);
+	}
+
+	.bag-line__detail,
+	.bag-line__sizes {
+		font-size: 0.9rem;
+		color: var(--ink-2);
+	}
+
+	.bag-line__sizes {
+		font-weight: 700;
+	}
+
+	.bag-line__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-4);
+	}
+
+	.bag-line__link {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 44px;
+		padding: 0;
+		border: 0;
+		background: none;
+		font-weight: 700;
+		font-size: 0.9rem;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	.bag-line__side {
+		grid-column: 1 / -1;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2) var(--s-4);
+		padding-top: var(--s-3);
+		border-top: 2px solid var(--paper-2);
+	}
+
+	@media (min-width: 640px) {
+		.bag-line__side {
+			grid-column: auto;
+			display: grid;
+			justify-items: end;
+			align-content: start;
+			padding-top: 0;
+			border-top: 0;
+		}
+	}
+
+	.bag-line__total {
+		font-size: var(--step-1);
+	}
+
+	.bag-line__unit {
+		font-size: 0.86rem;
+		color: var(--muted);
+	}
+
+	.bag-line__stepper {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.bag-line__qty {
+		min-width: 2ch;
+		text-align: center;
+		font-weight: 800;
+	}
+</style>

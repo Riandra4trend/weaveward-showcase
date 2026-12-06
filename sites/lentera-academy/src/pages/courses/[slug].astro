@@ -1,0 +1,1828 @@
+---
+import { breadcrumbNode, faqNode, href, webPageNode } from "@showcase/seo";
+import type { GetStaticPaths } from "astro";
+import Accordion from "../../components/Accordion.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import CompareTray from "../../components/CompareTray.astro";
+import CourseCard from "../../components/CourseCard.astro";
+import Icon from "../../components/Icon.astro";
+import Lantern from "../../components/Lantern.astro";
+import Photo from "../../components/Photo.astro";
+import { cohortPlace, COURSES, FORMAT_LABEL, nextOpenCohort, projectCount, SCHEDULE_LABEL, upcomingCohorts } from "../../data/courses";
+import { requireMentor } from "../../data/mentors";
+import { CAMPUSES, PAYMENT_METHODS, POLICY, SITE } from "../../data/site";
+import { trackById } from "../../data/tracks";
+import type { Course } from "../../data/types";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { TRACK_ICON } from "../../lib/icons";
+import { basePrice, dayDate, daysBetween, isEarlyBird, longDate, quotePlans, rupiah, scheduleText, wibRange } from "../../lib/pricing";
+import { courseNode, photoUrl } from "../../lib/schema";
+
+export const getStaticPaths = (() => COURSES.map((course) => ({ params: { slug: course.slug }, props: { course } }))) satisfies GetStaticPaths;
+
+interface Props {
+	course: Course;
+}
+
+const { course } = Astro.props;
+const path = `/courses/${course.slug}/`;
+const track = trackById(course.track);
+const mentors = course.mentors.map(requireMentor);
+const cohorts = upcomingCohorts(course);
+const defaultCohort = nextOpenCohort(course);
+const price = basePrice(course, SITE.today);
+const early = isEarlyBird(course, SITE.today);
+const plans = quotePlans(price);
+const isLive = course.format === "live";
+const related = COURSES.filter((candidate) => candidate.track === course.track && candidate.slug !== course.slug).slice(0, 3);
+const image = await photoUrl(course.photo);
+
+const title = `${course.title}: ${isLive ? "live cohort" : "self-paced course"}`;
+const fitsTitle = `${title} | ${SITE.name}`.length <= 65 ? title : course.title;
+const priceLine = early && course.earlyBird ? `${rupiah(price)} early bird until ${longDate(course.earlyBird.until)}` : rupiah(price);
+const description = `${course.weeks}-week ${isLive ? "live" : "self-paced"} ${course.level.toLowerCase()} course. ${priceLine}, or 3 or 6 month instalments. ${course.outcome}.`.slice(0, 158);
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Courses", path: "/courses/" },
+	{ name: course.title, path },
+];
+
+const jsonLd = [
+	webPageNode({ type: "ItemPage", path, name: fitsTitle, description, image, mainEntity: `${new URL(href(path), import.meta.env.SITE).href}#course`, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	courseNode(course, image, true),
+	faqNode(path, course.faq),
+];
+
+const sections = [
+	{ id: "overview", label: "Overview" },
+	{ id: "syllabus", label: "Syllabus" },
+	{ id: "mentors", label: "Mentors" },
+	{ id: "schedule", label: isLive ? "Schedule" : "Access" },
+	{ id: "project", label: "Project" },
+	{ id: "pricing", label: "Pricing" },
+	{ id: "reviews", label: "Reviews" },
+	{ id: "faq", label: "FAQ" },
+];
+
+const enrolHref = (cohortId?: string) => `${href("/enroll/")}?course=${course.slug}${cohortId ? `&cohort=${cohortId}` : ""}`;
+const campusFor = (city?: string) => CAMPUSES.find((campus) => campus.city === city);
+const ratingBars = [5, 4, 3].map((stars) => ({
+	stars,
+	share: stars === 5 ? Math.round((course.rating - 4) * 100) : stars === 4 ? 100 - Math.round((course.rating - 4) * 100) - 3 : 3,
+}));
+---
+
+<BaseLayout title={fitsTitle} description={description} jsonLd={jsonLd} image={image} imageAlt={course.photoAlt} type="product" stickyBar>
+	<main id="main" data-course-page data-slug={course.slug} data-format={course.format}>
+		<div class="container course-layout">
+		<section class="course-hero" style={`--tint: ${track.tint}; --tint-ink: ${track.ink}`}>
+			<svg class="course-hero__rays" viewBox="0 0 800 600" preserveAspectRatio="xMaxYMin slice" aria-hidden="true">
+				<path d="M700 0 300 600h200L700 0Z" fill="#FACC15" opacity="0.12"></path>
+				<path d="M700 0 620 600h160L700 0Z" fill="#FACC15" opacity="0.16"></path>
+			</svg>
+			<div class="course-hero__grid">
+				<div class="course-hero__copy">
+					<Breadcrumbs crumbs={crumbs} />
+					<p class="course-hero__tags">
+						<span class="course-hero__track"><Icon name={TRACK_ICON[course.track]} size={16} /> {track.label}</span>
+						<span class="badge badge--indigo">{FORMAT_LABEL[course.format]}</span>
+						<span class="badge">{course.level}</span>
+						{early && <span class="badge badge--sun">Early bird until {longDate(course.earlyBird!.until)}</span>}
+					</p>
+					<p class="course-hero__name">{course.title}</p>
+					<h1>{course.outcome}</h1>
+					<p class="lead">{course.summary}</p>
+					<ul role="list" class="course-hero__facts">
+						<li><Icon name="clock" size={20} /><span><strong>{course.weeks} weeks</strong> · about {course.hoursPerWeek} hours a week</span></li>
+						<li>
+							<Icon name={isLive ? "calendar" : "play"} size={20} />
+							<span>
+								{isLive && defaultCohort ? (
+									<>
+										<strong>Next start {dayDate(defaultCohort.start)}</strong> · {cohortPlace(defaultCohort)}
+									</>
+								) : isLive ? (
+									<strong>Next cohorts fully booked</strong>
+								) : (
+									<>
+										<strong>Start today</strong> · {course.selfPaced?.accessMonths} months access, monthly live Q&A
+									</>
+								)}
+							</span>
+						</li>
+						<li><Icon name="flag" size={20} /><span><strong>{projectCount(course)} graded projects</strong> · reviewed by a mentor</span></li>
+						<li>
+							<Icon name="star" size={20} />
+							<span><strong>{course.rating.toFixed(1)} from {course.reviewCount} reviews</strong> · {course.learners.toLocaleString("id-ID")} learners</span>
+						</li>
+					</ul>
+				</div>
+			</div>
+		</section>
+
+			<div class="buy-wrap">
+				<aside class="buy card" aria-label="Price and enrolment">
+					<div class="buy__media">
+						<Photo src={course.photo} alt={course.photoAlt} ratio="16/10" position={course.photoPosition} sizes="(min-width: 64rem) 26rem, 92vw" widths={[480, 720, 1040]} eager />
+						<Lantern class="buy__lantern" />
+					</div>
+					<div class="buy__body">
+						<p class="buy__price">
+							<strong>{rupiah(price)}</strong>
+							{early && <s class="muted">{rupiah(course.price)}</s>}
+						</p>
+						{early && course.earlyBird && (
+							<p class="buy__early">
+								<Icon name="sparkle" size={16} /> Save {rupiah(course.price - course.earlyBird.price)} if you enrol by {longDate(course.earlyBird.until)} ({daysBetween(SITE.today, course.earlyBird.until)} days left)
+							</p>
+						)}
+						{
+							plans[1].available && (
+								<p class="buy__monthly">
+									or {rupiah(plans[1].monthly)} a month for 3 months at 0%
+								</p>
+							)
+						}
+						{!isLive && <p class="buy__promo"><Icon name="tag" size={16} /> Code {POLICY.promo.code} takes {POLICY.promo.percent}% off at checkout</p>}
+						<a class="btn btn--lg btn--block buy__cta" href={enrolHref(defaultCohort?.id)} data-enrol-link>
+							{isLive ? "Reserve a seat" : "Start learning"}
+							<Icon name="arrow-right" size={18} class="icon--arrow" />
+						</a>
+						<div class="buy__row">
+							{isLive && <a class="btn btn--ghost" href="#schedule">Choose a cohort</a>}
+							<button class="btn btn--ghost buy__compare" type="button" aria-pressed="false" data-compare-toggle={course.slug}>
+								<Icon name="columns" size={18} />
+								<span data-compare-label>Compare</span>
+							</button>
+						</div>
+						<p class="buy__note"><Icon name="lock" size={16} /> Full refund within {POLICY.refundDays} days {isLive ? "of the start date" : "of purchase"}</p>
+					</div>
+				</aside>
+			</div>
+
+		<div class="course-main">
+		<nav class="section-nav" aria-label="On this page">
+				<ul role="list">
+					{
+						sections.map((section) => (
+							<li>
+								<a href={`#${section.id}`} data-spy={section.id}>
+									{section.label}
+								</a>
+							</li>
+						))
+					}
+				</ul>
+		</nav>
+
+		<div class="course-body">
+			<section id="overview" class="block" aria-labelledby="overview-title">
+				<h2 id="overview-title">What you will be able to do</h2>
+				<ul role="list" class="outcomes">
+					{
+						course.outcomes.map((outcome, index) => (
+							<li class="outcome">
+								<span class="outcome__num">{index + 1}</span>
+								<p>{outcome}</p>
+							</li>
+						))
+					}
+				</ul>
+				<div class="fit">
+					<div class="fit__card card">
+						<h3><Icon name="users" size={22} /> Who it is for</h3>
+						<ul role="list">
+							{course.forWho.map((item) => <li><Icon name="check" size={18} />{item}</li>)}
+						</ul>
+					</div>
+					<div class="fit__card card fit__card--pre">
+						<h3><Icon name="book" size={22} /> Before you start</h3>
+						<ul role="list">
+							{course.prerequisites.map((item) => <li><Icon name="check" size={18} />{item}</li>)}
+						</ul>
+					</div>
+				</div>
+			</section>
+
+			<section id="syllabus" class="block" aria-labelledby="syllabus-title">
+				<div class="block__head">
+					<div>
+						<h2 id="syllabus-title">Syllabus, week by week</h2>
+						<p class="muted">{course.syllabus.length} modules · {course.syllabus.reduce((sum, week) => sum + week.lessons.length, 0)} lessons · {projectCount(course)} projects</p>
+					</div>
+					<button class="btn btn--ghost btn--sm" type="button" aria-pressed="false" aria-controls="syllabus-list" data-accordion-all>
+						<Icon name="layers" size={18} /><span>Expand all weeks</span>
+					</button>
+				</div>
+				<div id="syllabus-list">
+					<Accordion
+						variant="syllabus"
+						items={course.syllabus.map((week, index) => ({
+							id: `week-${index + 1}`,
+							kicker: `Week ${week.week}`,
+							title: week.title,
+							list: week.lessons,
+							project: week.project,
+							open: index === 0,
+						}))}
+					/>
+				</div>
+			</section>
+
+			<section id="mentors" class="block" aria-labelledby="mentors-title">
+				<h2 id="mentors-title">Your {mentors.length > 1 ? "mentors" : "mentor"}</h2>
+				<ul role="list" class="mentor-list">
+					{
+						mentors.map((mentor) => (
+							<li class="mentor-row card card--hover">
+								<Photo src={mentor.photo} alt={`Portrait of ${mentor.name}`} ratio="1/1" position={mentor.photoPosition} sizes="7rem" widths={[160, 240]} class="mentor-row__photo" />
+								<div class="mentor-row__body">
+									<h3>
+										<a class="stretched" href={href(`/mentors/${mentor.slug}/`)}>{mentor.name}</a>
+									</h3>
+									<p class="mentor-row__role">{mentor.title}</p>
+									<p class="muted">{mentor.dayJob}</p>
+									<p class="mentor-row__meta">
+										<span><Icon name="star" size={14} filled /> {mentor.rating}</span>
+										<span>{mentor.years} years in the field</span>
+										<span>{mentor.learnersMentored} learners mentored</span>
+									</p>
+								</div>
+							</li>
+						))
+					}
+				</ul>
+			</section>
+
+			<section id="schedule" class="block" aria-labelledby="schedule-title">
+				{
+					isLive ? (
+						<>
+							<div class="block__head">
+								<div>
+									<h2 id="schedule-title">Choose your cohort</h2>
+									<p class="muted">All times in WIB (Jakarta time). Every class is recorded within 24 hours.</p>
+								</div>
+								<div class="seg" role="group" aria-label="Show cohorts">
+									<button type="button" aria-pressed="true" data-cohort-filter="all">All</button>
+									<button type="button" aria-pressed="false" data-cohort-filter="weekday-evenings">Evenings</button>
+									<button type="button" aria-pressed="false" data-cohort-filter="weekends">Weekends</button>
+								</div>
+							</div>
+							<fieldset class="cohort-picker">
+								<legend class="visually-hidden">Cohort</legend>
+								{cohorts.map((cohort) => {
+									const full = cohort.seatsLeft === 0;
+									const campus = campusFor(cohort.city);
+									const taken = Math.round(((cohort.seats - cohort.seatsLeft) / cohort.seats) * 100);
+									return (
+										<label class:list={["cohort-option", { "is-full": full }]} data-schedule={cohort.schedule}>
+											<input
+												type="radio"
+												name="cohort"
+												value={cohort.id}
+												checked={cohort.id === defaultCohort?.id}
+												disabled={full}
+												data-label={`${dayDate(cohort.start)}, ${cohortPlace(cohort)}`}
+												data-start={dayDate(cohort.start)}
+											/>
+											<span class="cohort-option__check" aria-hidden="true">
+												<Icon name="check" size={16} />
+											</span>
+											<span class="cohort-option__main">
+												<span class="cohort-option__date">
+													{dayDate(cohort.start)} <span class="muted">to {dayDate(cohort.end)}</span>
+												</span>
+												<span class="cohort-option__when">
+													<Icon name="clock" size={16} />
+													{cohort.days}, {wibRange(cohort.startTime, cohort.endTime)}
+												</span>
+												<span class="cohort-option__where">
+													<Icon name={cohort.mode === "hybrid" ? "pin" : "video"} size={16} />
+													{cohort.mode === "hybrid" && campus ? `Hybrid: ${campus.name}, ${campus.city}` : "Online on video"}
+												</span>
+											</span>
+											<span class="cohort-option__side">
+												<span class:list={["badge", cohort.schedule === "weekends" ? "badge--coral" : "badge--indigo"]}>{SCHEDULE_LABEL[cohort.schedule]}</span>
+												<span class:list={["cohort-option__seats", { "is-low": cohort.seatsLeft > 0 && cohort.seatsLeft <= 5 }]}>
+													{full ? "Fully booked" : `${cohort.seatsLeft} of ${cohort.seats} seats left`}
+												</span>
+												<span class="meter" aria-hidden="true">
+													<span style={`width: ${taken}%`} />
+												</span>
+											</span>
+										</label>
+									);
+								})}
+							</fieldset>
+							<p class="cohort-empty muted" data-cohort-empty hidden>
+								No cohorts on that schedule right now. <button type="button" class="linklike" data-cohort-filter="all">Show all cohorts</button>
+							</p>
+							<div class="cohort-summary">
+								<p aria-live="polite">
+									<Icon name="calendar" size={20} />
+									<span>
+										Selected: <strong data-cohort-label>{defaultCohort ? `${dayDate(defaultCohort.start)}, ${cohortPlace(defaultCohort)}` : "none"}</strong>
+									</span>
+								</p>
+								<a class="btn" href={enrolHref(defaultCohort?.id)} data-enrol-link>
+									Reserve this cohort <Icon name="arrow-right" size={18} class="icon--arrow" />
+								</a>
+							</div>
+						</>
+					) : (
+						<>
+							<h2 id="schedule-title">How self-paced access works</h2>
+							<div class="access">
+								<div class="access__item card">
+									<Icon name="play" size={24} />
+									<h3>Start today</h3>
+									<p>All {course.syllabus.reduce((sum, week) => sum + week.lessons.length, 0)} lessons unlock as soon as you enrol. A pace of {course.weeks} weeks at {course.hoursPerWeek} hours a week works for most people.</p>
+								</div>
+								<div class="access__item card">
+									<Icon name="calendar" size={24} />
+									<h3>Monthly live Q&A</h3>
+									<p>
+										The next one is {dayDate(course.selfPaced!.nextQna.date)}, {wibRange(course.selfPaced!.nextQna.startTime, course.selfPaced!.nextQna.endTime)}, on video with {mentors[0].name}.
+									</p>
+								</div>
+								<div class="access__item card">
+									<Icon name="check-circle" size={24} />
+									<h3>{course.selfPaced?.accessMonths} months access</h3>
+									<p>Projects are reviewed by a mentor within 5 working days. Your certificate is issued when the projects pass.</p>
+								</div>
+							</div>
+						</>
+					)
+				}
+			</section>
+
+			<section class="block" aria-labelledby="tools-title">
+				<h2 id="tools-title">Tools you will use</h2>
+				<ul role="list" class="tools">
+					{
+						course.tools.map((tool, index) => (
+							<li class="tool" style={`--tone: ${["var(--indigo-100)", "var(--sun-100)", "var(--mint-100)", "var(--coral-100)", "var(--lavender-200)", "var(--indigo-100)"][index % 6]}`}>
+								<span class="tool__mark" aria-hidden="true">{tool.slice(0, 2)}</span>
+								{tool}
+							</li>
+						))
+					}
+				</ul>
+			</section>
+
+			<section id="project" class="block" aria-labelledby="project-title">
+				<div class="project card">
+					<div class="project__copy">
+						<p class="eyebrow">Sample project</p>
+						<h2 id="project-title">{course.sampleProject.title}</h2>
+						<p>{course.sampleProject.brief}</p>
+						<h3>What you hand in</h3>
+						<ul role="list">
+							{course.sampleProject.deliverables.map((item) => <li><Icon name="check-circle" size={20} />{item}</li>)}
+						</ul>
+					</div>
+					<div class="project__art" aria-hidden="true">
+						<svg viewBox="0 0 280 220" fill="none">
+							<rect x="20" y="20" width="240" height="170" rx="18" fill="#FFFFFF"></rect>
+							<rect x="20" y="20" width="240" height="34" rx="18" fill="#3730A3"></rect>
+							<circle cx="42" cy="37" r="5" fill="#F97362"></circle>
+							<circle cx="58" cy="37" r="5" fill="#FACC15"></circle>
+							<circle cx="74" cy="37" r="5" fill="#34D399"></circle>
+							<rect x="40" y="74" width="90" height="10" rx="5" fill="#E9E7FE"></rect>
+							<rect x="40" y="92" width="60" height="10" rx="5" fill="#E9E7FE"></rect>
+							<path d="M40 166V132M64 166V116M88 166V140M112 166V104" stroke="#3730A3" stroke-width="14" stroke-linecap="round"></path>
+							<circle cx="200" cy="128" r="38" stroke="#E9E7FE" stroke-width="14"></circle>
+							<path d="M200 90a38 38 0 0 1 33 57" stroke="#34D399" stroke-width="14" stroke-linecap="round"></path>
+							<path d="M232 192l18-30 10 24Z" fill="#FACC15"></path>
+						</svg>
+					</div>
+				</div>
+			</section>
+
+			<section id="pricing" class="block" aria-labelledby="pricing-title">
+				<div class="block__head">
+					<div>
+						<h2 id="pricing-title">Price and payment options</h2>
+						<p class="muted">
+							{early && course.earlyBird ? `Early-bird price ${rupiah(course.earlyBird.price)} until ${longDate(course.earlyBird.until)}, then ${rupiah(course.price)}.` : `${rupiah(price)} for the full course.`} Instalments are computed from the price you pay today.
+						</p>
+					</div>
+				</div>
+				<fieldset class="plans">
+					<legend class="visually-hidden">Payment plan</legend>
+					{
+						plans.map((plan) => (
+							<label class:list={["plan-option", { "is-disabled": !plan.available }]}>
+								<input type="radio" name="plan" value={plan.id} checked={plan.id === "full"} disabled={!plan.available} />
+								<span class="plan-option__head">
+									<span class="plan-option__label">{plan.label}</span>
+									{plan.id === "3" && plan.available && <span class="badge badge--mint">0% interest</span>}
+								</span>
+								<span class="plan-option__amount">
+									<strong>{rupiah(plan.monthly)}</strong>
+									<span>{plan.months > 1 ? `a month for ${plan.months} months` : "one payment"}</span>
+								</span>
+								<span class="plan-option__total">
+									{plan.available ? (plan.months > 1 ? `${scheduleText(plan)}. Total ${rupiah(plan.total)}${plan.fee ? `, including ${rupiah(plan.fee)} fee` : ""}` : "Lowest total") : plan.note}
+								</span>
+							</label>
+						))
+					}
+				</fieldset>
+				<div class="pay-methods">
+					<p><Icon name="wallet" size={20} /> Pay with</p>
+					<ul role="list">
+						{PAYMENT_METHODS.map((method) => <li>{method}</li>)}
+					</ul>
+				</div>
+				<div class="pricing-cta">
+					<p class="muted">
+						{isLive ? "Your seat is held for 48 hours while you complete payment." : `Self-paced courses accept the code ${POLICY.promo.code} for ${POLICY.promo.percent}% off.`}
+					</p>
+					<a class="btn btn--lg" href={enrolHref(defaultCohort?.id)} data-enrol-link>
+						Continue to enrolment <Icon name="arrow-right" size={18} class="icon--arrow" />
+					</a>
+				</div>
+			</section>
+
+			<section id="reviews" class="block" aria-labelledby="reviews-title">
+				<h2 id="reviews-title">What learners say</h2>
+				<div class="reviews">
+					<div class="reviews__summary card">
+						<p class="reviews__score">{course.rating.toFixed(1)}</p>
+						<p class="reviews__stars" aria-hidden="true">
+							{[1, 2, 3, 4, 5].map((n) => <Icon name="star" size={20} filled={n <= Math.round(course.rating)} />)}
+						</p>
+						<p class="muted">{course.reviewCount} verified-learner reviews</p>
+						<ul role="list" class="reviews__bars">
+							{ratingBars.map((bar) => (
+								<li>
+									<span>{bar.stars} stars</span>
+									<span class="meter" aria-hidden="true"><span style={`width: ${bar.share}%`} /></span>
+									<span>{bar.share}%</span>
+								</li>
+							))}
+						</ul>
+					</div>
+					<ul role="list" class="reviews__list">
+						{
+							course.reviews.map((review) => (
+								<li class="review card">
+									<p class="review__stars" role="img" aria-label={`${review.rating} out of 5 stars`}>
+										{[1, 2, 3, 4, 5].map((n) => <Icon name="star" size={16} filled={n <= review.rating} />)}
+									</p>
+									<h3>{review.title}</h3>
+									<p>{review.body}</p>
+									<p class="review__who">
+										<span class="review__avatar" aria-hidden="true">{review.author.split(" ").map((part) => part[0]).join("").slice(0, 2)}</span>
+										<span>
+											<strong>{review.author}</strong>
+											<span class="muted">{review.role} · {longDate(review.date)}</span>
+										</span>
+									</p>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</section>
+
+			<section id="faq" class="block" aria-labelledby="faq-title">
+				<h2 id="faq-title">Questions about this course</h2>
+				<Accordion items={course.faq.map((item, index) => ({ id: `faq-${index + 1}`, title: item.question, body: item.answer, open: index === 0 }))} />
+				<p class="muted faq-more">More about payments, refunds and career support in the <a href={href("/faq/")}>full FAQ</a>.</p>
+			</section>
+		</div>
+		</div>
+		</div>
+
+		{
+			related.length > 0 && (
+				<section class="section section--tint" aria-labelledby="related-title">
+					<div class="container">
+						<div class="section-head">
+							<p class="eyebrow">Also in {track.label}</p>
+							<h2 id="related-title">Pair it with</h2>
+						</div>
+						<ul role="list" class="related">
+							{related.map((item) => (
+								<li>
+									<CourseCard course={item} />
+								</li>
+							))}
+						</ul>
+					</div>
+				</section>
+			)
+		}
+
+		<div class="enrol-bar" data-enrol-bar>
+			<div class="enrol-bar__price">
+				<strong>{rupiah(price)}</strong>
+				<span data-bar-sub>{isLive && defaultCohort ? `Starts ${dayDate(defaultCohort.start)}` : plans[1].available ? `or ${rupiah(plans[1].monthly)}/month` : "Start today"}</span>
+			</div>
+			<a class="btn btn--sun" href={enrolHref(defaultCohort?.id)} data-enrol-link>{isLive ? "Reserve a seat" : "Enrol now"}</a>
+		</div>
+	</main>
+	<CompareTray />
+</BaseLayout>
+
+<script>
+	const main = document.querySelector<HTMLElement>("[data-course-page]")!;
+	const links = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-enrol-link]"));
+	const label = document.querySelector<HTMLElement>("[data-cohort-label]");
+	const barSub = document.querySelector<HTMLElement>("[data-bar-sub]");
+
+	/* Every enrol link carries the chosen cohort and payment plan into /enroll/. */
+	const update = () => {
+		const cohort = main.querySelector<HTMLInputElement>('input[name="cohort"]:checked');
+		const plan = main.querySelector<HTMLInputElement>('input[name="plan"]:checked');
+		const params = new URLSearchParams({ course: main.dataset.slug ?? "" });
+		if (cohort) params.set("cohort", cohort.value);
+		if (plan && plan.value !== "full") params.set("plan", plan.value);
+		links.forEach((link) => (link.search = params.toString()));
+		if (label && cohort) label.textContent = cohort.dataset.label ?? "";
+		if (barSub && cohort?.dataset.start) barSub.textContent = `Starts ${cohort.dataset.start}`;
+	};
+
+	main.addEventListener("change", (event) => {
+		const target = event.target as HTMLInputElement;
+		if (target.name === "cohort" || target.name === "plan") update();
+	});
+
+	/* Schedule filter for the cohort picker. */
+	const options = Array.from(main.querySelectorAll<HTMLElement>(".cohort-option"));
+	const empty = main.querySelector<HTMLElement>("[data-cohort-empty]");
+	main.querySelectorAll<HTMLButtonElement>("[data-cohort-filter]").forEach((button) =>
+		button.addEventListener("click", () => {
+			const value = button.dataset.cohortFilter;
+			main.querySelectorAll<HTMLButtonElement>(".seg [data-cohort-filter]").forEach((other) => other.setAttribute("aria-pressed", String(other.dataset.cohortFilter === value)));
+			let shown = 0;
+			options.forEach((option) => {
+				const show = value === "all" || option.dataset.schedule === value;
+				option.hidden = !show;
+				if (show) shown += 1;
+			});
+			if (empty) empty.hidden = shown > 0;
+			const checked = main.querySelector<HTMLInputElement>('input[name="cohort"]:checked');
+			if (checked?.closest<HTMLElement>(".cohort-option")?.hidden) {
+				const first = options.find((option) => !option.hidden)?.querySelector<HTMLInputElement>("input:not(:disabled)");
+				if (first) {
+					first.checked = true;
+					update();
+				}
+			}
+		}),
+	);
+
+	/* Highlight the section in view in the on-page nav. */
+	const spies = Array.from(document.querySelectorAll<HTMLAnchorElement>("[data-spy]"));
+	const targets = spies.map((link) => document.getElementById(link.dataset.spy ?? "")).filter((el): el is HTMLElement => Boolean(el));
+	let current = "";
+	let frame = 0;
+	/* The active section is the last one whose top has passed 35% of the viewport; the first one before that. */
+	const spy = () => {
+		frame = 0;
+		const line = window.innerHeight * 0.35;
+		const active = targets.filter((target) => target.getBoundingClientRect().top <= line).pop() ?? targets[0];
+		if (!active || active.id === current) return;
+		current = active.id;
+		spies.forEach((link) => link.toggleAttribute("aria-current", link.dataset.spy === current));
+		const link = spies.find((item) => item.dataset.spy === current);
+		const list = link?.closest("ul");
+		/* Keep the active link visible in the horizontally scrolling nav without moving the page. */
+		if (link && list) list.scrollTo({ left: link.offsetLeft - list.clientWidth / 2 + link.offsetWidth / 2 });
+	};
+	window.addEventListener("scroll", () => (frame ||= requestAnimationFrame(spy)), { passive: true });
+	spy();
+
+	update();
+</script>
+
+<style>
+	/* The hero lives in the layout's first column; a spread shadow paints its lavender band edge to edge. */
+	.course-hero {
+		position: relative;
+		padding-block: var(--s-4) var(--s-8);
+		background: var(--lavender);
+		box-shadow: 0 0 0 100vmax var(--lavender);
+		clip-path: inset(0 -100vmax);
+	}
+
+	.course-hero__rays {
+		position: absolute;
+		top: 0;
+		right: calc(-1 * var(--gutter));
+		width: min(60rem, 100vw);
+		height: 100%;
+		pointer-events: none;
+	}
+
+	.course-hero__grid {
+		position: relative;
+	}
+
+	.course-hero__copy {
+		display: grid;
+		gap: var(--s-4);
+		min-width: 0;
+	}
+
+	.course-hero__tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.course-hero__track {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.375rem;
+		padding: 0.25rem 0.75rem;
+		border-radius: var(--r-pill);
+		background: var(--tint);
+		color: var(--tint-ink);
+		font-size: var(--step--2);
+		font-weight: 700;
+		box-shadow: inset 0 0 0 1px rgb(30 27 75 / 0.06);
+	}
+
+	.course-hero__name {
+		font-family: var(--font-display);
+		font-weight: 600;
+		color: var(--indigo-700);
+		font-size: var(--step-1);
+	}
+
+	.course-hero h1 {
+		font-size: var(--step-5);
+		max-width: 18ch;
+		margin-top: calc(-1 * var(--s-2));
+	}
+
+	.course-hero__facts {
+		display: grid;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+
+	.course-hero__facts li {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		color: var(--ink-soft);
+	}
+
+	.course-hero__facts :global(.icon) {
+		flex: none;
+		margin-top: 0.15rem;
+		color: var(--indigo-700);
+	}
+
+	.course-hero__facts strong {
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	@media (min-width: 48rem) {
+		.course-hero__facts {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	.course-layout {
+		display: grid;
+		align-items: start;
+	}
+
+	.buy-wrap {
+		margin-top: calc(-1 * var(--s-7));
+		position: relative;
+		z-index: 2;
+	}
+
+	.course-main {
+		margin-top: var(--s-6);
+	}
+
+	.buy {
+		overflow: hidden;
+		border-radius: var(--r-xl);
+		box-shadow: var(--e-3);
+	}
+
+	.buy__media {
+		position: relative;
+	}
+
+	:global(.buy__lantern) {
+		position: absolute;
+		right: var(--s-4);
+		bottom: -2.25rem;
+		width: 4.5rem;
+		filter: drop-shadow(0 10px 14px rgb(55 48 163 / 0.3));
+	}
+
+	.buy__body {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-5);
+	}
+
+	.buy__price {
+		display: flex;
+		align-items: baseline;
+		gap: var(--s-3);
+		flex-wrap: wrap;
+	}
+
+	.buy__price strong {
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		font-weight: 700;
+		letter-spacing: -0.03em;
+	}
+
+	.buy__early,
+	.buy__promo {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-sm);
+		background: var(--sun-100);
+		color: var(--sun-ink);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	.buy__early :global(.icon),
+	.buy__promo :global(.icon) {
+		flex: none;
+		margin-top: 0.2rem;
+	}
+
+	.buy__monthly {
+		color: var(--ink-soft);
+		font-size: var(--step--1);
+	}
+
+	.buy__row {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+		gap: var(--s-2);
+	}
+
+	.buy__compare[aria-pressed="true"] {
+		--btn-bg: var(--indigo-100);
+	}
+
+	.buy__note {
+		display: flex;
+		gap: var(--s-2);
+		align-items: center;
+		justify-content: center;
+		font-size: var(--step--2);
+		color: var(--ink-muted);
+	}
+
+	@media (min-width: 48rem) and (max-width: 63.99rem) {
+		.buy {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.buy__media :global(.photo) {
+			height: 100%;
+			aspect-ratio: auto !important;
+		}
+
+		:global(.buy__lantern) {
+			bottom: var(--s-4);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.course-hero {
+			padding-bottom: var(--s-7);
+		}
+
+		.course-layout {
+			grid-template-columns: minmax(0, 1fr) 25rem;
+			column-gap: var(--s-8);
+		}
+
+		.course-hero {
+			grid-column: 1;
+			grid-row: 1;
+		}
+
+		.buy-wrap {
+			grid-column: 2;
+			grid-row: 1 / span 2;
+			align-self: stretch;
+			margin-top: var(--s-8);
+		}
+
+		.buy {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-4));
+		}
+
+		.course-main {
+			grid-column: 1;
+			grid-row: 2;
+			margin-top: 0;
+		}
+	}
+
+	/* On-page navigation */
+	.section-nav {
+		position: sticky;
+		top: var(--header-h);
+		z-index: 30;
+		margin-inline: calc(-1 * var(--gutter));
+		padding-inline: var(--gutter);
+		background: rgb(255 255 255 / 0.94);
+		backdrop-filter: blur(12px);
+		-webkit-backdrop-filter: blur(12px);
+		border-bottom: 1px solid var(--line);
+	}
+
+	@media (min-width: 64rem) {
+		.section-nav {
+			margin-inline: 0;
+			padding-inline: 0;
+		}
+	}
+
+	.section-nav ul {
+		display: flex;
+		gap: var(--s-1);
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.section-nav ul::-webkit-scrollbar {
+		display: none;
+	}
+
+	.section-nav a {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		min-height: 3.25rem;
+		padding: 0 var(--s-3);
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--ink-muted);
+		text-decoration: none;
+		white-space: nowrap;
+		transition: color var(--dur-1) var(--ease-out);
+	}
+
+	.section-nav a:hover,
+	.section-nav a[aria-current] {
+		color: var(--indigo-700);
+	}
+
+	.section-nav a::after {
+		content: "";
+		position: absolute;
+		left: var(--s-3);
+		right: var(--s-3);
+		bottom: 0;
+		height: 3px;
+		border-radius: 3px 3px 0 0;
+		background: var(--indigo-700);
+		transform: scaleX(0);
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+
+	.section-nav a[aria-current]::after {
+		transform: scaleX(1);
+	}
+
+	html:has(.section-nav) {
+		scroll-padding-top: calc(var(--header-h) + 4.5rem);
+	}
+
+	/* Body */
+	.course-main {
+		min-width: 0;
+	}
+
+	.course-body {
+		display: grid;
+		gap: clamp(3rem, 2rem + 4vw, 5.5rem);
+		padding-block: clamp(2rem, 1.6rem + 2vw, 3.5rem) var(--section);
+	}
+
+	.block {
+		display: grid;
+		gap: var(--s-5);
+		min-width: 0;
+	}
+
+	.block h2 {
+		font-size: var(--step-3);
+	}
+
+	.block__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--s-3) var(--s-5);
+	}
+
+	.block__head > div:first-child {
+		display: grid;
+		gap: var(--s-2);
+		max-width: 38rem;
+	}
+
+	.outcomes {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.outcome {
+		display: flex;
+		gap: var(--s-4);
+		align-items: flex-start;
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--lavender);
+	}
+
+	.outcome__num {
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		border-radius: 50%;
+		background: var(--indigo-700);
+		color: var(--white);
+		font-family: var(--font-display);
+		font-weight: 700;
+		flex: none;
+	}
+
+	.outcome:nth-child(2) .outcome__num {
+		background: var(--coral);
+		color: var(--ink);
+	}
+
+	.outcome:nth-child(3) .outcome__num {
+		background: var(--sun);
+		color: var(--ink);
+	}
+
+	.outcome:nth-child(4) .outcome__num {
+		background: var(--mint);
+		color: var(--ink);
+	}
+
+	.outcome p {
+		padding-top: 0.2rem;
+		font-weight: 500;
+	}
+
+	@media (min-width: 48rem) {
+		.outcomes {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	.fit {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.fit__card {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-5);
+		align-content: start;
+	}
+
+	.fit__card h3 {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step-1);
+	}
+
+	.fit__card h3 :global(.icon) {
+		color: var(--coral-ink);
+	}
+
+	.fit__card--pre h3 :global(.icon) {
+		color: var(--mint-ink);
+	}
+
+	.fit__card ul {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.fit__card li {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		color: var(--ink-soft);
+	}
+
+	.fit__card li :global(.icon) {
+		flex: none;
+		margin-top: 0.2rem;
+		color: var(--indigo-700);
+	}
+
+	@media (min-width: 48rem) {
+		.fit {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	/* Mentors */
+	.mentor-list {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.mentor-row {
+		display: flex;
+		gap: var(--s-4);
+		align-items: center;
+		padding: var(--s-4);
+	}
+
+	:global(.mentor-row__photo) {
+		width: 6rem;
+		flex: none;
+		border-radius: var(--r-lg);
+	}
+
+	.mentor-row__body {
+		display: grid;
+		gap: 0.125rem;
+		min-width: 0;
+	}
+
+	.mentor-row h3 {
+		font-size: var(--step-1);
+	}
+
+	.mentor-row h3 a {
+		display: inline-block;
+		min-height: 1.75rem;
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.mentor-row:hover h3 {
+		color: var(--indigo-700);
+	}
+
+	.mentor-row__role {
+		font-weight: 600;
+		color: var(--indigo-700);
+		font-size: var(--step--1);
+	}
+
+	.mentor-row .muted {
+		font-size: var(--step--1);
+	}
+
+	.mentor-row__meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-3);
+		margin-top: var(--s-2);
+		font-size: var(--step--2);
+		color: var(--ink-muted);
+	}
+
+	.mentor-row__meta span:first-child {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		color: var(--ink);
+		font-weight: 600;
+	}
+
+	.mentor-row__meta :global(.icon) {
+		color: #e0a800;
+	}
+
+	@media (min-width: 48rem) and (max-width: 63.99rem) {
+		.mentor-list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.mentor-list:has(> :only-child) {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	/* Cohort picker */
+	.seg {
+		display: inline-flex;
+		padding: 0.25rem;
+		border-radius: var(--r-pill);
+		background: var(--lavender);
+	}
+
+	.seg button {
+		min-height: 2.75rem;
+		padding: 0 var(--s-4);
+		border: 0;
+		border-radius: var(--r-pill);
+		background: transparent;
+		color: var(--ink-soft);
+		font-size: var(--step--1);
+		font-weight: 600;
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			color var(--dur-2) var(--ease-out);
+	}
+
+	.seg button:hover {
+		color: var(--indigo-700);
+	}
+
+	.seg button[aria-pressed="true"] {
+		background: var(--white);
+		color: var(--indigo-700);
+		box-shadow: var(--e-1);
+	}
+
+	.cohort-picker {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	.cohort-option {
+		position: relative;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: var(--s-3) var(--s-4);
+		padding: var(--s-4) var(--s-5);
+		border: 2px solid var(--line);
+		border-radius: var(--r-lg);
+		background: var(--white);
+		cursor: pointer;
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out),
+			background-color var(--dur-2) var(--ease-out);
+	}
+
+	.cohort-option[hidden] {
+		display: none;
+	}
+
+	.cohort-option:hover {
+		border-color: var(--indigo-300);
+	}
+
+	.cohort-option:has(input:checked) {
+		border-color: var(--indigo-700);
+		background: var(--lavender);
+		box-shadow: var(--e-2);
+	}
+
+	.cohort-option:has(input:focus-visible) {
+		outline: 3px solid var(--indigo-500);
+		outline-offset: 2px;
+	}
+
+	.cohort-option.is-full {
+		cursor: not-allowed;
+		background: repeating-linear-gradient(135deg, var(--white) 0 10px, var(--lavender) 10px 20px);
+	}
+
+	.cohort-option.is-full .cohort-option__main {
+		opacity: 0.6;
+	}
+
+	.cohort-option input,
+	.plan-option input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: inherit;
+	}
+
+	.cohort-option__check {
+		display: grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		margin-top: 0.125rem;
+		border: 2px solid var(--line-strong);
+		border-radius: 50%;
+		color: transparent;
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			border-color var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-spring);
+	}
+
+	.cohort-option:has(input:checked) .cohort-option__check {
+		background: var(--indigo-700);
+		border-color: var(--indigo-700);
+		color: var(--white);
+		transform: scale(1.08);
+	}
+
+	.cohort-option__main {
+		display: grid;
+		gap: var(--s-1);
+	}
+
+	.cohort-option__date {
+		font-family: var(--font-display);
+		font-weight: 600;
+		font-size: var(--step-1);
+	}
+
+	.cohort-option__date .muted {
+		font-family: var(--font-body);
+		font-weight: 400;
+		font-size: var(--step--1);
+	}
+
+	.cohort-option__when,
+	.cohort-option__where {
+		display: flex;
+		gap: var(--s-2);
+		align-items: center;
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.cohort-option__when :global(.icon),
+	.cohort-option__where :global(.icon) {
+		flex: none;
+		color: var(--indigo-700);
+	}
+
+	.cohort-option__side {
+		grid-column: 2;
+		display: grid;
+		gap: var(--s-2);
+		justify-items: start;
+		font-size: var(--step--1);
+	}
+
+	.cohort-option__seats {
+		font-weight: 600;
+	}
+
+	.cohort-option__seats.is-low {
+		color: var(--coral-ink);
+	}
+
+	.cohort-option__side .meter {
+		width: 100%;
+	}
+
+	.cohort-option.is-full .meter span {
+		background: var(--coral);
+	}
+
+	@media (min-width: 48rem) {
+		.cohort-option {
+			grid-template-columns: auto minmax(0, 1fr) 12rem;
+			align-items: center;
+		}
+
+		.cohort-option__side {
+			grid-column: auto;
+			justify-items: end;
+			text-align: right;
+		}
+	}
+
+	.cohort-summary {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-4);
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--night);
+		color: var(--white);
+	}
+
+	.cohort-summary p {
+		display: flex;
+		gap: var(--s-3);
+		align-items: center;
+	}
+
+	.cohort-summary :global(.icon) {
+		color: var(--sun);
+		flex: none;
+	}
+
+	.cohort-summary .btn {
+		--btn-bg: var(--sun);
+		--btn-bg-hover: #f2bf06;
+		--btn-fg: var(--ink);
+	}
+
+	.linklike {
+		min-height: 2.75rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--indigo-700);
+		font-weight: 600;
+		text-decoration: underline;
+	}
+
+	/* Self-paced access */
+	.access {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.access__item {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-5);
+		align-content: start;
+	}
+
+	.access__item :global(.icon) {
+		color: var(--indigo-700);
+		margin-bottom: var(--s-2);
+	}
+
+	.access__item h3 {
+		font-size: var(--step-1);
+	}
+
+	.access__item p {
+		color: var(--ink-soft);
+		font-size: var(--step--1);
+	}
+
+	@media (min-width: 48rem) {
+		.access {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	/* Tools */
+	.tools {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	.tool {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-2) var(--s-4) var(--s-2) var(--s-2);
+		border: 1px solid var(--line);
+		border-radius: var(--r-pill);
+		background: var(--white);
+		font-weight: 600;
+	}
+
+	.tool__mark {
+		display: grid;
+		place-items: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		border-radius: 50%;
+		background: var(--tone);
+		font-family: var(--font-display);
+		font-size: 0.8125rem;
+		font-weight: 700;
+		color: var(--indigo-700);
+	}
+
+	/* Sample project */
+	.project {
+		display: grid;
+		overflow: hidden;
+		border-radius: var(--r-xl);
+		background: var(--sun-100);
+		border-color: var(--sun-300);
+	}
+
+	.project__copy {
+		display: grid;
+		gap: var(--s-4);
+		padding: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+	}
+
+	.project__copy .eyebrow {
+		color: var(--sun-ink);
+	}
+
+	.project__copy h3 {
+		font-size: var(--step-1);
+		margin-top: var(--s-2);
+	}
+
+	.project__copy > p {
+		color: var(--ink-soft);
+	}
+
+	.project__copy ul {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.project__copy li {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+	}
+
+	.project__copy li :global(.icon) {
+		flex: none;
+		margin-top: 0.15rem;
+		color: var(--mint-ink);
+	}
+
+	.project__art {
+		display: grid;
+		place-items: center;
+		padding: var(--s-5);
+		background: var(--sun);
+	}
+
+	.project__art svg {
+		width: min(100%, 18rem);
+	}
+
+	@media (min-width: 48rem) {
+		.project {
+			grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+		}
+	}
+
+	/* Pricing */
+	.plans {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	.plan-option {
+		position: relative;
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-5);
+		border: 2px solid var(--line);
+		border-radius: var(--r-lg);
+		background: var(--white);
+		cursor: pointer;
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			box-shadow var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+
+	.plan-option:hover {
+		border-color: var(--indigo-300);
+		transform: translateY(-2px);
+	}
+
+	.plan-option:has(input:checked) {
+		border-color: var(--indigo-700);
+		box-shadow: var(--e-2);
+		background: linear-gradient(180deg, var(--lavender), var(--white));
+	}
+
+	.plan-option:has(input:focus-visible) {
+		outline: 3px solid var(--indigo-500);
+		outline-offset: 2px;
+	}
+
+	.plan-option.is-disabled {
+		cursor: not-allowed;
+		opacity: 0.6;
+		transform: none;
+	}
+
+	.plan-option__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
+	}
+
+	.plan-option__label {
+		font-weight: 600;
+	}
+
+	.plan-option__amount {
+		display: grid;
+	}
+
+	.plan-option__amount strong {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		font-weight: 700;
+		letter-spacing: -0.03em;
+	}
+
+	.plan-option__amount span,
+	.plan-option__total {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	@media (min-width: 48rem) and (max-width: 63.99rem) {
+		.plans {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+
+		.plan-option__amount strong {
+			font-size: var(--step-2);
+		}
+	}
+
+	/* In the narrower main column on laptops each plan is a row: label on the left, amount on the right. */
+	@media (min-width: 64rem) {
+		.plan-option {
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: center;
+			column-gap: var(--s-5);
+			padding: var(--s-4) var(--s-5);
+		}
+
+		.plan-option__head {
+			grid-column: 1;
+			justify-content: flex-start;
+		}
+
+		.plan-option__total {
+			grid-column: 1;
+			grid-row: 2;
+		}
+
+		.plan-option__amount {
+			grid-column: 2;
+			grid-row: 1 / span 2;
+			text-align: right;
+		}
+
+		.plan-option__amount strong {
+			font-size: var(--step-2);
+		}
+	}
+
+	.pay-methods {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3);
+	}
+
+	.pay-methods p {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-weight: 600;
+	}
+
+	.pay-methods ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.pay-methods li {
+		padding: 0.25rem 0.75rem;
+		border: 1px solid var(--line-strong);
+		border-radius: var(--r-sm);
+		font-size: var(--step--2);
+		font-weight: 600;
+		color: var(--ink-soft);
+	}
+
+	.pricing-cta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-4);
+	}
+
+	.pricing-cta p {
+		max-width: 26rem;
+	}
+
+	/* Reviews */
+	.reviews {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.reviews__summary {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		align-self: start;
+		padding: var(--s-5);
+		background: var(--night);
+		color: var(--white);
+		border: 0;
+	}
+
+	.reviews__summary .muted {
+		color: var(--night-soft);
+	}
+
+	.reviews__score {
+		font-family: var(--font-display);
+		font-size: var(--step-5);
+		font-weight: 700;
+		line-height: 1;
+		letter-spacing: -0.04em;
+	}
+
+	.reviews__stars {
+		display: flex;
+		gap: 0.125rem;
+		color: var(--sun);
+	}
+
+	.reviews__bars {
+		display: grid;
+		gap: var(--s-2);
+		margin-top: var(--s-3);
+	}
+
+	.reviews__bars li {
+		display: grid;
+		grid-template-columns: 3.75rem 1fr 2.5rem;
+		gap: var(--s-3);
+		align-items: center;
+		font-size: var(--step--2);
+		color: var(--night-soft);
+	}
+
+	.reviews__bars .meter {
+		background: rgb(255 255 255 / 0.12);
+	}
+
+	.reviews__bars .meter span {
+		background: var(--sun);
+	}
+
+	.reviews__list {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.review {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-5);
+		align-content: start;
+	}
+
+	.review__stars {
+		display: flex;
+		gap: 0.125rem;
+		color: #e0a800;
+	}
+
+	.review h3 {
+		font-size: var(--step-1);
+	}
+
+	.review > p:not(.review__stars):not(.review__who) {
+		color: var(--ink-soft);
+	}
+
+	.review__who {
+		display: flex;
+		gap: var(--s-3);
+		align-items: center;
+		margin-top: var(--s-2);
+		font-size: var(--step--1);
+	}
+
+	.review__who > span:last-child {
+		display: grid;
+	}
+
+	.review__avatar {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+		background: var(--coral-100);
+		color: var(--coral-ink);
+		font-weight: 700;
+		flex: none;
+	}
+
+	.review:nth-child(2) .review__avatar {
+		background: var(--mint-100);
+		color: var(--mint-ink);
+	}
+
+	.review:nth-child(3) .review__avatar {
+		background: var(--indigo-100);
+		color: var(--indigo-700);
+	}
+
+	@media (min-width: 48rem) {
+		.reviews {
+			grid-template-columns: 16rem minmax(0, 1fr);
+		}
+	}
+
+	.faq-more a {
+		display: inline-block;
+		padding-block: 0.25rem;
+		color: var(--indigo-700);
+		font-weight: 600;
+	}
+
+	.related {
+		display: grid;
+		gap: var(--s-5);
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+	}
+
+	/* Mobile enrol bar */
+	.enrol-bar {
+		position: fixed;
+		z-index: 45;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-4);
+		padding: var(--s-3) var(--gutter) calc(var(--s-3) + env(safe-area-inset-bottom));
+		background: var(--night);
+		color: var(--white);
+		box-shadow: 0 -12px 32px -12px rgb(30 27 75 / 0.5);
+		animation: bar-in var(--dur-3) var(--ease-out) both;
+	}
+
+	@keyframes bar-in {
+		from {
+			transform: translateY(100%);
+		}
+	}
+
+	.enrol-bar__price {
+		display: grid;
+		line-height: 1.25;
+	}
+
+	.enrol-bar__price strong {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+	}
+
+	.enrol-bar__price span {
+		font-size: var(--step--2);
+		color: var(--night-soft);
+	}
+
+	:global(body.has-sticky-bar) {
+		--bar-h: 4.75rem;
+	}
+
+	@media (min-width: 64rem) {
+		.enrol-bar {
+			display: none;
+		}
+
+		:global(body.has-sticky-bar) {
+			--bar-h: 0px;
+		}
+	}
+</style>

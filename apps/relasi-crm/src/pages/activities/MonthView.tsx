@@ -95,11 +95,10 @@ export function MonthGrid({ anchor, activities, now, onOpen, onOpenDay }: { anch
 											onClick={() => onOpen(a.id)}
 											aria-label={chipLabel(a, status)}
 											title={`${formatTime(a.at)} ${a.subject}`}
-											style={chipStyle(a.type)}
+											style={chipStyle(a.type, status === "done")}
 											className={clsx(
 												"flex h-[1.125rem] min-w-0 shrink-0 items-center gap-1 rounded border-l-2 px-1 text-left text-2xs leading-none transition-[filter,box-shadow] duration-150 hover:shadow-card hover:brightness-[0.97]",
 												status === "overdue" && "ring-1 ring-inset ring-rose-500",
-												status === "done" && "opacity-60",
 											)}
 										>
 											{status === "done" ? <Check className="size-2.5 shrink-0 text-success" strokeWidth={3} aria-hidden /> : null}

@@ -1,0 +1,261 @@
+---
+import { href } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import type { Product } from "../data/products";
+import { lineSeed, photo } from "../lib/photos";
+import { optionPrice, optionWas, rupiah, sizeLabel, unitPrice, unitValue } from "../lib/pricing";
+import Icon from "./Icon.astro";
+import ProductArt from "./ProductArt.astro";
+
+interface Props {
+	product: Product;
+	/** Heading level inside the section the card sits in. */
+	level?: "h2" | "h3";
+	eager?: boolean;
+}
+
+const { product, level = "h3", eager = false } = Astro.props;
+const Heading = level;
+const link = href(`/p/${product.slug}/`);
+const price = optionPrice(product);
+const was = optionWas(product);
+const size = sizeLabel(product);
+const off = was ? Math.round((1 - price / was) * 100) : 0;
+const seed = await lineSeed(product);
+const label = `${product.name}, ${size}`;
+---
+
+<article
+	class="pcard"
+	data-card
+	data-slug={product.slug}
+	data-name={product.name}
+	data-sub={product.sub}
+	data-brand={product.brand}
+	data-origin={product.origin}
+	data-price={price}
+	data-unit={Math.round(unitValue(product))}
+	data-rank={product.rank}
+	data-organic={product.organic ? "1" : "0"}
+	data-promo={was ? "1" : "0"}
+>
+	<a class="pcard-media tile" href={link} tabindex="-1" aria-hidden="true">
+		{
+			product.photo ? (
+				<Picture
+					src={photo(product.photo)}
+					alt=""
+					formats={["avif", "webp"]}
+					widths={[200, 320, 480]}
+					sizes="(min-width: 1280px) 240px, (min-width: 760px) 30vw, 46vw"
+					loading={eager ? "eager" : "lazy"}
+					decoding="async"
+				/>
+			) : (
+				<ProductArt art={product.art} />
+			)
+		}
+		<span class="pcard-badges">
+			{off > 0 && <span class="badge badge-promo">{off}% off</span>}
+			{product.organic && <span class="badge badge-organic">Organic</span>}
+			{product.seasonal && !off && <span class="badge badge-season">In season</span>}
+		</span>
+	</a>
+	<div class="pcard-body">
+		<p class="pcard-origin"><Icon name="pin" size={14} />{product.origin}</p>
+		<Heading class="pcard-name"><a href={link}>{product.name}</a></Heading>
+		<p class="pcard-size">
+			{product.local && <span lang="id">{product.local}</span>}
+			{product.local && <span aria-hidden="true"> · </span>}
+			<span>{size}{product.sellBy === "weight" ? ", weighed" : ""}</span>
+		</p>
+		<div class="pcard-foot">
+			<p class="pcard-price">
+				<span class="price">{rupiah(price)}</span>
+				{was && <span class="price-was"><span class="sr-only">was </span>{rupiah(was)}</span>}
+				<span class="unit">{unitPrice(product)}</span>
+			</p>
+			<div class="quick" data-quick data-line={JSON.stringify(seed)}>
+				<button type="button" class="quick-add" data-act="add" aria-label={`Add ${label} to cart`}>
+					<Icon name="plus" size={18} /><span>Add</span>
+				</button>
+				<div class="stepper quick-step" hidden>
+					<button type="button" data-act="dec" aria-label={`Remove one ${label}`}><Icon name="minus" size={18} /></button>
+					<span class="qty" aria-live="polite">0</span>
+					<button type="button" data-act="inc" aria-label={`Add one more ${label}`}><Icon name="plus" size={18} /></button>
+				</div>
+			</div>
+		</div>
+	</div>
+</article>
+
+<style>
+	.pcard {
+		container-type: inline-size;
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: var(--s-3);
+		min-width: 0;
+		padding: 8px 8px 14px;
+		border-radius: var(--r-lg);
+		background: #fff;
+		border: 1px solid var(--line);
+		transition:
+			box-shadow var(--dur-2) var(--ease-out),
+			border-color var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+	.pcard:hover {
+		border-color: transparent;
+		box-shadow: var(--shadow-2);
+		transform: translateY(-2px);
+	}
+	.pcard-media {
+		display: block;
+		border-radius: calc(var(--r-lg) - 6px);
+	}
+	.pcard-media :global(img) {
+		transition: transform var(--dur-4) var(--ease-out);
+	}
+	.pcard:hover .pcard-media :global(img),
+	.pcard:hover .pcard-media :global(.art) {
+		transform: scale(1.04);
+	}
+	.pcard-media :global(.art) {
+		transition: transform var(--dur-4) var(--ease-out);
+	}
+	.pcard-badges {
+		position: absolute;
+		top: 8px;
+		left: 8px;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px;
+	}
+	.pcard-body {
+		display: flex;
+		flex-direction: column;
+		flex: 1;
+		gap: 4px;
+		padding: 0 6px;
+	}
+	.pcard-origin {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		color: var(--green-700);
+		font-size: 0.8125rem;
+		font-weight: 700;
+	}
+	.pcard-name {
+		font-size: var(--step-0);
+		font-weight: 700;
+		line-height: 1.25;
+		letter-spacing: -0.005em;
+	}
+	.pcard-name a {
+		display: inline-block;
+		padding-block: 2px;
+		text-decoration: none;
+	}
+	.pcard-name a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+	}
+	.pcard-name a:focus-visible {
+		outline: none;
+	}
+	.pcard:has(.pcard-name a:focus-visible) {
+		outline: 3px solid var(--focus);
+		outline-offset: 2px;
+	}
+	.pcard-size {
+		color: var(--ink-3);
+		font-size: var(--step--1);
+		line-height: 1.35;
+	}
+	.pcard-foot {
+		display: flex;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: var(--s-2);
+		margin-top: auto;
+		padding-top: var(--s-2);
+	}
+	.pcard-price {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 6px;
+		min-width: 0;
+	}
+	.pcard-price .price {
+		font-size: var(--step-1);
+	}
+	.pcard-price .price-was {
+		font-size: var(--step--1);
+	}
+	.pcard-price .unit {
+		flex-basis: 100%;
+		font-size: 0.8125rem;
+	}
+	.quick {
+		position: relative;
+		z-index: 1;
+		flex: none;
+	}
+	.quick-add {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
+		height: 44px;
+		padding: 0 16px 0 12px;
+		border: 0;
+		border-radius: var(--r-pill);
+		background: var(--green-50);
+		color: var(--green-700);
+		font-weight: 800;
+		box-shadow: inset 0 0 0 1.5px var(--green-200);
+		transition:
+			background-color var(--dur-1) var(--ease-out),
+			color var(--dur-1) var(--ease-out),
+			transform var(--dur-1) var(--ease-out);
+	}
+	.quick-add:hover {
+		background: var(--green-600);
+		color: #fff;
+	}
+	.quick-add:active {
+		transform: scale(0.94);
+	}
+	.quick-step {
+		animation: pop var(--dur-3) var(--ease-spring);
+	}
+	.quick [hidden] {
+		display: none;
+	}
+	@keyframes pop {
+		from {
+			transform: scale(0.85);
+			opacity: 0.4;
+		}
+	}
+	@container (max-width: 230px) {
+		.pcard-foot {
+			flex-direction: column;
+			align-items: stretch;
+		}
+		.quick-add,
+		.quick-step {
+			width: 100%;
+			justify-content: center;
+		}
+		.quick-step {
+			display: flex;
+			justify-content: space-between;
+		}
+	}
+</style>

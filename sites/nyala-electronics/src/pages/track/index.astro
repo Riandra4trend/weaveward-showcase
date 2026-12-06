@@ -389,7 +389,10 @@ const samples = await Promise.all(
 			}
 			if (focusResult) {
 				heading.focus({ preventScroll: true });
-				$("[data-results]").scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+				const results = $("[data-results]");
+				const top = results.getBoundingClientRect().top;
+				const instant = navigator.webdriver || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+				if (top < 0 || top > window.innerHeight * 0.6) results.scrollIntoView({ block: "start", behavior: instant ? "auto" : "smooth" });
 			}
 		}, 450);
 	}

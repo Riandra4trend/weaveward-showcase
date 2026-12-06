@@ -1,0 +1,726 @@
+---
+import { absoluteUrl, href, nodeId, webPageNode } from "@showcase/seo";
+import { Picture } from "astro:assets";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductArt from "../../components/ProductArt.astro";
+import { productBySlug, WEIGHT_OPTIONS } from "../../data/products";
+import { type Recipe, RECIPES } from "../../data/recipes";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { lineSeed, photo, thumbUrl } from "../../lib/photos";
+import { rupiah } from "../../lib/pricing";
+
+export function getStaticPaths() {
+	return RECIPES.map((recipe) => ({ params: { slug: recipe.slug }, props: { recipe } }));
+}
+
+interface Props {
+	recipe: Recipe;
+}
+
+const { recipe } = Astro.props;
+const path = `/recipes/${recipe.slug}/`;
+const image = photo(recipe.photo);
+const totalMinutes = recipe.prepMinutes + recipe.cookMinutes;
+const iso = (minutes: number) => `PT${Math.floor(minutes / 60) ? `${Math.floor(minutes / 60)}H` : ""}${minutes % 60 ? `${minutes % 60}M` : ""}`;
+const fmt = (value: number) => {
+	const whole = Math.floor(value);
+	const rest = value - whole;
+	const frac = rest >= 0.7 ? "¾" : rest >= 0.45 ? "½" : rest >= 0.2 ? "¼" : "";
+	return whole === 0 && frac ? frac : `${whole}${frac}`;
+};
+const ingredientText = (ingredient: Recipe["ingredients"][number]) =>
+	`${ingredient.qty ? `${fmt(ingredient.qty)}${ingredient.unit ? ` ${ingredient.unit}` : ""} ` : ""}${ingredient.item}${ingredient.note ? `, ${ingredient.note}` : ""}`;
+
+/** What the browser needs to turn a scaled ingredient into cart lines. */
+const rows = await Promise.all(
+	recipe.ingredients.map(async (ingredient, index) => {
+		const product = ingredient.product ? productBySlug[ingredient.product] : undefined;
+		if (!product) return { index, ingredient };
+		const seeds = product.sellBy === "weight" ? await Promise.all(WEIGHT_OPTIONS.map((grams) => lineSeed(product, grams))) : [await lineSeed(product)];
+		return {
+			index,
+			ingredient,
+			product,
+			thumb: product.photo ? await thumbUrl(product.photo) : undefined,
+			data: {
+				need: ingredient.need ?? null,
+				sellBy: product.sellBy,
+				packGrams: product.pack?.grams ?? null,
+				packCount: product.pack?.count ?? null,
+				seeds,
+			},
+		};
+	}),
+);
+const others = RECIPES.filter((candidate) => candidate.slug !== recipe.slug);
+
+const title = `${recipe.name} recipe, serves ${recipe.servings}`;
+const description = `${recipe.summary} Ready in ${totalMinutes} minutes. Scale the servings and add every ingredient to your Petik Fresh cart in one tap.`.slice(0, 160).replace(/\s+\S*$/, "");
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Recipes", path: "/recipes/" },
+	{ name: recipe.name, path },
+];
+const jsonLd = [
+	webPageNode({ path, name: `${recipe.name} | Petik Fresh`, description, image: image.src, mainEntity: nodeId(path, "recipe"), hasBreadcrumb: true }),
+	{
+		"@type": "Recipe",
+		"@id": nodeId(path, "recipe"),
+		name: recipe.name,
+		alternateName: recipe.local,
+		description: recipe.summary,
+		image: [absoluteUrl(image.src)],
+		author: { "@id": nodeId("/", "organization") },
+		publisher: { "@id": nodeId("/", "organization") },
+		datePublished: "2026-11-24",
+		prepTime: iso(recipe.prepMinutes),
+		cookTime: iso(recipe.cookMinutes),
+		totalTime: iso(totalMinutes),
+		recipeYield: [`${recipe.servings}`, `${recipe.servings} servings`],
+		recipeCategory: recipe.category,
+		recipeCuisine: `Indonesian (${recipe.region})`,
+		keywords: recipe.keywords.join(", "),
+		nutrition: {
+			"@type": "NutritionInformation",
+			servingSize: "1 serving",
+			calories: `${recipe.nutrition.kcal} kcal`,
+			proteinContent: `${recipe.nutrition.protein} g`,
+			carbohydrateContent: `${recipe.nutrition.carbs} g`,
+			fatContent: `${recipe.nutrition.fat} g`,
+			fiberContent: `${recipe.nutrition.fibre} g`,
+			sodiumContent: `${recipe.nutrition.sodium} mg`,
+		},
+		recipeIngredient: recipe.ingredients.map(ingredientText),
+		recipeInstructions: recipe.steps.map((step, index) => ({
+			"@type": "HowToStep",
+			position: index + 1,
+			name: step.title,
+			text: step.text,
+			url: `${absoluteUrl(path)}#step-${index + 1}`,
+		})),
+	},
+];
+---
+
+<BaseLayout title={title} description={description} crumbs={crumbs} jsonLd={jsonLd} type="article" image={image.src} imageAlt={recipe.photoAlt}>
+	<main id="main">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+		</div>
+		<article class="recipe" data-recipe data-servings={recipe.servings}>
+			<header class="wrap recipe-hero">
+				<div class="recipe-intro">
+					<p class="eyebrow"><Icon name="pin" size={16} />{recipe.region} · {recipe.category}</p>
+					<h1>{recipe.name}</h1>
+					<p class="recipe-lede">{recipe.intro}</p>
+					<ul class="recipe-meta">
+						<li><Icon name="timer" size={20} /><span><strong>{totalMinutes} min</strong>{recipe.prepMinutes} prep, {recipe.cookMinutes} cook</span></li>
+						<li><Icon name="users" size={20} /><span><strong>Serves {recipe.servings}</strong>Scale below</span></li>
+						<li><Icon name="flame" size={20} /><span><strong>{recipe.difficulty}</strong>{recipe.nutrition.kcal} kcal a serving</span></li>
+					</ul>
+				</div>
+				<div class="recipe-photo">
+					<Picture src={image} alt={recipe.photoAlt} formats={["avif", "webp"]} widths={[480, 720, 1000]} sizes="(min-width: 1024px) 560px, 92vw" loading="eager" fetchpriority="high" />
+				</div>
+			</header>
+
+			<div class="wrap recipe-body">
+				<section class="ingredients panel" aria-labelledby="ing-title">
+					<div class="ing-head">
+						<h2 id="ing-title">Ingredients</h2>
+						<div class="servings">
+							<span id="servings-label">Servings</span>
+							<div class="stepper stepper-light" role="group" aria-labelledby="servings-label">
+								<button type="button" data-serve="-1" aria-label="Fewer servings"><Icon name="minus" size={18} /></button>
+								<output class="qty" data-serve-value aria-live="polite">{recipe.servings}</output>
+								<button type="button" data-serve="1" aria-label="More servings"><Icon name="plus" size={18} /></button>
+							</div>
+						</div>
+					</div>
+					<ul class="ing-list">
+						{
+							rows.map((row) => (
+								<li class:list={["ing", { "ing-shop": row.product }]} data-ing={row.index} data-row={row.product ? JSON.stringify(row.data) : undefined} data-qty={row.ingredient.qty}>
+									{row.product ? (
+										<label class="ing-check">
+											<input type="checkbox" checked={Boolean(row.ingredient.need)} data-ing-check />
+											<span class="sr-only">Add {row.product.name} to cart</span>
+										</label>
+									) : (
+										<span class="ing-check ing-none" aria-hidden="true" />
+									)}
+									<span class="ing-thumb" aria-hidden="true">
+										{row.product ? row.thumb ? <img src={row.thumb} alt="" width="44" height="44" loading="lazy" /> : <ProductArt art={row.product.art} /> : <Icon name="leaf" size={18} />}
+									</span>
+									<span class="ing-text">
+										<span>
+											<strong class="ing-amount" data-amount>
+												{row.ingredient.qty ? fmt(row.ingredient.qty) : ""}
+											</strong>
+											{row.ingredient.unit && <span class="ing-unit"> {row.ingredient.unit}</span>} {row.ingredient.item}
+											{row.ingredient.note && <span class="ing-note">, {row.ingredient.note}</span>}
+										</span>
+										{row.product ? (
+											<span class="ing-pack">
+												<a href={href(`/p/${row.product.slug}/`)}>{row.product.name}</a>
+												<span data-pack>{row.ingredient.need ? "" : "You may already have this"}</span>
+											</span>
+										) : (
+											<span class="ing-pack">From your kitchen</span>
+										)}
+									</span>
+									{row.product && <span class="ing-price" data-line-price />}
+								</li>
+							))
+						}
+					</ul>
+					<div class="ing-foot">
+						<p class="ing-total">
+							<span data-ing-count>0 items</span>
+							<strong data-ing-total>{rupiah(0)}</strong>
+						</p>
+						<button type="button" class="btn btn-lg btn-block" data-add-all><Icon name="basket" size={20} /><span data-add-all-label>Add all ingredients to cart</span></button>
+						<p class="unit">Fresh produce comes in the nearest pack size or weight option, so you may have a little left over. Untick anything you already have.</p>
+					</div>
+				</section>
+
+				<section class="method" aria-labelledby="method-title">
+					<h2 id="method-title">Method</h2>
+					<ol class="steps">
+						{
+							recipe.steps.map((step, index) => (
+								<li id={`step-${index + 1}`}>
+									<span class="step-num" aria-hidden="true">{index + 1}</span>
+									<div>
+										<h3>{step.title}</h3>
+										<p>{step.text}</p>
+									</div>
+								</li>
+							))
+						}
+					</ol>
+					<div class="tips">
+						<h2>Cook's notes</h2>
+						<ul>{recipe.tips.map((tip) => <li><Icon name="sparkle" size={18} />{tip}</li>)}</ul>
+					</div>
+					<div class="nutri">
+						<h2>Nutrition per serving</h2>
+						<dl>
+							<div><dt>Energy</dt><dd>{recipe.nutrition.kcal} kcal</dd></div>
+							<div><dt>Protein</dt><dd>{recipe.nutrition.protein} g</dd></div>
+							<div><dt>Carbs</dt><dd>{recipe.nutrition.carbs} g</dd></div>
+							<div><dt>Fat</dt><dd>{recipe.nutrition.fat} g</dd></div>
+							<div><dt>Fibre</dt><dd>{recipe.nutrition.fibre} g</dd></div>
+							<div><dt>Sodium</dt><dd>{recipe.nutrition.sodium} mg</dd></div>
+						</dl>
+						<p class="unit">Estimated by the {SITE.shortName} kitchen for one serving at the original yield.</p>
+					</div>
+				</section>
+			</div>
+		</article>
+
+		<section class="wrap more" aria-labelledby="more-title">
+			<h2 id="more-title">More weeknight recipes</h2>
+			<ul>
+				{
+					others.map((other) => (
+						<li>
+							<a href={href(`/recipes/${other.slug}/`)}>
+								<Picture src={photo(other.photo)} alt="" formats={["avif", "webp"]} widths={[160, 320]} sizes="96px" loading="lazy" />
+								<span>
+									<strong>{other.name}</strong>
+									<span>{other.prepMinutes + other.cookMinutes} min · serves {other.servings}</span>
+								</span>
+								<Icon name="arrowRight" size={18} />
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.recipe-hero {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
+		gap: clamp(24px, 4vw, 64px);
+		align-items: center;
+		margin-top: var(--s-3);
+	}
+	.recipe-intro {
+		display: grid;
+		gap: var(--s-4);
+	}
+	.recipe-lede {
+		max-width: 58ch;
+		color: var(--ink-2);
+		font-size: var(--step-1);
+	}
+	.recipe-meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.recipe-meta li {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 10px 16px 10px 12px;
+		border-radius: var(--r-md);
+		background: var(--surface);
+		font-size: var(--step--1);
+		line-height: 1.3;
+		color: var(--ink-2);
+	}
+	.recipe-meta :global(.icon) {
+		color: var(--green-600);
+	}
+	.recipe-meta strong {
+		display: block;
+		color: var(--ink);
+		font-size: var(--step-0);
+	}
+	.recipe-photo {
+		overflow: hidden;
+		aspect-ratio: 5 / 4;
+		border-radius: var(--r-xl);
+		box-shadow: var(--shadow-2);
+	}
+	.recipe-photo :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: center 68%;
+	}
+	.recipe-body {
+		display: grid;
+		grid-template-columns: minmax(0, 480px) minmax(0, 1fr);
+		gap: clamp(24px, 4vw, 64px);
+		align-items: start;
+		margin-top: var(--section);
+	}
+	.ingredients {
+		position: sticky;
+		top: 150px;
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-5);
+	}
+	.ing-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+	.ing-head h2 {
+		font-size: var(--step-2);
+	}
+	.servings {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-weight: 700;
+		font-size: var(--step--1);
+	}
+	.ing-list {
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.ing {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding: 10px 0;
+		border-top: 1px solid var(--line);
+		transition: opacity var(--dur-2) var(--ease-out);
+	}
+	.ing.is-off .ing-thumb {
+		opacity: 0.45;
+	}
+	.ing.is-off .ing-text,
+	.ing.is-off .ing-price {
+		color: var(--ink-3);
+	}
+	.ing.is-off .ing-price {
+		text-decoration: line-through;
+	}
+	.ing-check {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		flex: none;
+		margin: -6px -10px -6px -8px;
+		cursor: pointer;
+	}
+	.ing-check input {
+		width: 24px;
+		height: 24px;
+		margin: 0;
+		accent-color: var(--green-600);
+		cursor: pointer;
+	}
+	.ing-none {
+		cursor: default;
+	}
+	.ing-thumb {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		flex: none;
+		overflow: hidden;
+		border-radius: 10px;
+		background: var(--tile);
+		color: var(--ink-3);
+	}
+	.ing-thumb img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.ing-thumb :global(.art) {
+		padding: 4px;
+	}
+	.ing-text {
+		display: grid;
+		flex: 1;
+		min-width: 0;
+		font-size: var(--step--1);
+		line-height: 1.35;
+	}
+	.ing-amount {
+		font-variant-numeric: tabular-nums;
+		font-size: var(--step-0);
+	}
+	.ing-note {
+		color: var(--ink-3);
+	}
+	.ing-pack {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 6px;
+		color: var(--ink-3);
+		font-size: 0.8125rem;
+	}
+	.ing-pack a {
+		display: inline-block;
+		padding-block: 4px;
+		color: var(--green-700);
+		font-weight: 700;
+	}
+	.ing-price {
+		flex: none;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+		font-size: var(--step--1);
+	}
+	.ing-foot {
+		display: grid;
+		gap: var(--s-3);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--line);
+	}
+	.ing-total {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		color: var(--ink-2);
+	}
+	.ing-total strong {
+		font-size: var(--step-2);
+		color: var(--ink);
+		font-variant-numeric: tabular-nums;
+	}
+	[data-add-all].is-added {
+		--btn-bg: var(--green-700);
+	}
+	.method {
+		display: grid;
+		gap: var(--s-6);
+	}
+	.method h2 {
+		font-size: var(--step-2);
+	}
+	.steps {
+		display: grid;
+		gap: var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.steps li {
+		display: flex;
+		gap: var(--s-4);
+	}
+	.steps h3 {
+		margin-bottom: 4px;
+	}
+	.steps p {
+		max-width: 62ch;
+		color: var(--ink-2);
+	}
+	.step-num {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		flex: none;
+		border-radius: 50%;
+		background: var(--sun-400);
+		font-weight: 900;
+		font-size: var(--step-1);
+	}
+	.tips,
+	.nutri {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-5);
+		border-radius: var(--r-lg);
+		background: var(--surface);
+	}
+	.tips h2,
+	.nutri h2 {
+		font-size: var(--step-1);
+	}
+	.tips ul {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.tips li {
+		display: flex;
+		gap: 10px;
+		color: var(--ink-2);
+	}
+	.tips :global(.icon) {
+		flex: none;
+		margin-top: 2px;
+		color: var(--green-600);
+	}
+	.nutri dl {
+		display: grid;
+		grid-template-columns: repeat(6, 1fr);
+		gap: var(--s-2);
+		margin: 0;
+	}
+	.nutri dl div {
+		padding: 10px;
+		border-radius: var(--r-sm);
+		background: #fff;
+		text-align: center;
+	}
+	.nutri dt {
+		color: var(--ink-3);
+		font-size: 0.8125rem;
+	}
+	.nutri dd {
+		margin: 0;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+	}
+	.more {
+		margin-top: var(--section);
+	}
+	.more h2 {
+		margin-bottom: var(--s-4);
+		font-size: var(--step-2);
+	}
+	.more ul {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.more a {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding: 10px;
+		border: 1px solid var(--line);
+		border-radius: var(--r-lg);
+		text-decoration: none;
+		transition:
+			box-shadow var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+	.more a:hover {
+		box-shadow: var(--shadow-2);
+		transform: translateY(-2px);
+	}
+	.more a :global(picture),
+	.more a :global(img) {
+		width: 72px;
+		height: 72px;
+		flex: none;
+		border-radius: var(--r-md);
+		object-fit: cover;
+	}
+	.more a > span {
+		display: grid;
+		flex: 1;
+		line-height: 1.3;
+	}
+	.more a > span span {
+		color: var(--ink-3);
+		font-size: var(--step--1);
+	}
+	.more a > :global(.icon) {
+		color: var(--green-700);
+	}
+
+	@media (max-width: 1024px) {
+		.recipe-hero,
+		.recipe-body {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.recipe-photo {
+			order: -1;
+			aspect-ratio: 16 / 10;
+		}
+		.ingredients {
+			position: static;
+		}
+		.nutri dl {
+			grid-template-columns: repeat(3, 1fr);
+		}
+		.more ul {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+	@media (max-width: 760px) {
+		.recipe-lede {
+			font-size: var(--step-0);
+		}
+		.recipe-meta li {
+			flex: 1 1 140px;
+		}
+		.ingredients {
+			padding: var(--s-4);
+			margin-inline: calc(-1 * var(--s-2));
+		}
+	}
+</style>
+
+<script>
+	import { rupiah } from "../../lib/pricing";
+	import type { LineSeed } from "../../lib/photos";
+	import { addLine } from "../../scripts/store";
+	import { bumpCart, showToast } from "../../scripts/ui";
+	import { href } from "@showcase/seo";
+
+	interface RowData {
+		need: { grams?: number; count?: number } | null;
+		sellBy: "weight" | "pack";
+		packGrams: number | null;
+		packCount: number | null;
+		seeds: LineSeed[];
+	}
+
+	const root = document.querySelector<HTMLElement>("[data-recipe]")!;
+	const base = Number(root.dataset.servings);
+	const out = root.querySelector<HTMLOutputElement>("[data-serve-value]")!;
+	const totalNode = root.querySelector<HTMLElement>("[data-ing-total]")!;
+	const countNode = root.querySelector<HTMLElement>("[data-ing-count]")!;
+	const addAll = root.querySelector<HTMLButtonElement>("[data-add-all]")!;
+	const addLabel = root.querySelector<HTMLElement>("[data-add-all-label]")!;
+	const rows = Array.from(root.querySelectorAll<HTMLElement>("[data-ing]"));
+	let servings = base;
+
+	const fmt = (value: number) => {
+		const rounded = value >= 10 ? Math.round(value) : value;
+		const whole = Math.floor(rounded);
+		const rest = rounded - whole;
+		const frac = rest >= 0.82 ? "" : rest >= 0.62 ? "¾" : rest >= 0.4 ? "½" : rest >= 0.18 ? "¼" : "";
+		const fixedWhole = rest >= 0.82 ? whole + 1 : whole;
+		return fixedWhole === 0 && frac ? frac : `${fixedWhole}${frac}`;
+	};
+
+	/** The cart line and quantity that cover a scaled need: the smallest weight option or enough packs. */
+	function plan(data: RowData, scale: number): { seed: LineSeed; qty: number } {
+		const need = data.need ?? {};
+		if (data.sellBy === "weight") {
+			const grams = (need.grams ?? (need.count ? need.count * 100 : 250)) * scale;
+			const fit = data.seeds.find((seed) => (seed.grams ?? 0) >= grams);
+			if (fit) return { seed: fit, qty: 1 };
+			const largest = data.seeds[data.seeds.length - 1]!;
+			return { seed: largest, qty: Math.ceil(grams / (largest.grams ?? 1000)) };
+		}
+		const seed = data.seeds[0]!;
+		if (need.count && data.packCount) return { seed, qty: Math.max(1, Math.ceil((need.count * scale) / data.packCount - 0.05)) };
+		if (need.grams && data.packGrams) return { seed, qty: Math.max(1, Math.ceil((need.grams * scale) / data.packGrams - 0.05)) };
+		return { seed, qty: 1 };
+	}
+
+	function render() {
+		const scale = servings / base;
+		out.textContent = String(servings);
+		let total = 0;
+		let items = 0;
+		for (const row of rows) {
+			const qty = Number(row.dataset.qty);
+			const amount = row.querySelector<HTMLElement>("[data-amount]");
+			if (amount && qty) amount.textContent = fmt(qty * scale);
+			if (!row.dataset.row) continue;
+			const data = JSON.parse(row.dataset.row) as RowData;
+			const check = row.querySelector<HTMLInputElement>("[data-ing-check]")!;
+			const { seed, qty: packs } = plan(data, scale);
+			const packNode = row.querySelector<HTMLElement>("[data-pack]")!;
+			const priceNode = row.querySelector<HTMLElement>("[data-line-price]")!;
+			packNode.textContent = `${packs > 1 ? `${packs} × ` : ""}${seed.size}${data.need ? "" : ", you may already have this"}`;
+			priceNode.textContent = rupiah(seed.price * packs);
+			row.classList.toggle("is-off", !check.checked);
+			if (check.checked) {
+				total += seed.price * packs;
+				items += 1;
+			}
+		}
+		totalNode.textContent = rupiah(total);
+		countNode.textContent = `${items} item${items === 1 ? "" : "s"} for ${servings} serving${servings === 1 ? "" : "s"}`;
+		addAll.disabled = items === 0;
+		addLabel.textContent = items ? `Add ${items} ingredients to cart` : "Tick at least one ingredient";
+	}
+
+	root.addEventListener("click", (event) => {
+		const button = (event.target as Element).closest<HTMLButtonElement>("[data-serve]");
+		if (!button) return;
+		servings = Math.max(1, Math.min(12, servings + Number(button.dataset.serve)));
+		render();
+	});
+	root.addEventListener("change", render);
+
+	addAll.addEventListener("click", () => {
+		const scale = servings / base;
+		let added = 0;
+		for (const row of rows) {
+			if (!row.dataset.row || !row.querySelector<HTMLInputElement>("[data-ing-check]")!.checked) continue;
+			const { seed, qty } = plan(JSON.parse(row.dataset.row) as RowData, scale);
+			addLine({ ...seed, qty });
+			added += 1;
+		}
+		bumpCart();
+		showToast({ title: `${added} ingredients added`, text: `${document.querySelector("h1")!.textContent} for ${servings}`, actionHref: href("/cart/"), actionLabel: "View cart" });
+		addAll.classList.add("is-added");
+		addLabel.textContent = "Added to your cart";
+		setTimeout(() => {
+			addAll.classList.remove("is-added");
+			render();
+		}, 1600);
+	});
+
+	render();
+</script>

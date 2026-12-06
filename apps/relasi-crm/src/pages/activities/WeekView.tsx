@@ -171,7 +171,7 @@ export function WeekGrid({ weekStart, activities, lookups, now, onOpen, onOpenDa
 											aria-label={chipLabel(activity, status)}
 											title={[`${formatTime(activity.at)} ${activity.subject}`, contextLabel(activity, lookups)].filter(Boolean).join(", ")}
 											style={{
-												...chipStyle(activity.type),
+												...chipStyle(activity.type, status === "done"),
 												top: (start / 60) * HOUR_PX + 1,
 												height,
 												left: `calc(${(lane / lanes) * 100}% + 2px)`,
@@ -180,7 +180,6 @@ export function WeekGrid({ weekStart, activities, lookups, now, onOpen, onOpenDa
 											className={clsx(
 												"absolute z-10 flex flex-col overflow-hidden rounded-md border-l-[3px] px-1.5 py-1 text-left shadow-card transition-[transform,box-shadow,filter] duration-150 hover:z-20 hover:shadow-pop hover:brightness-[0.97] active:translate-y-px",
 												status === "overdue" && "ring-1 ring-inset ring-rose-500",
-												status === "done" && "opacity-60",
 											)}
 										>
 											<span className="flex min-w-0 items-center gap-1 text-2xs font-semibold tabular-nums text-muted">

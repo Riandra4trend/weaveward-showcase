@@ -1,0 +1,611 @@
+---
+import { breadcrumbNode, DEMO_NOTICE, href, serializeJsonLd, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import Lantern from "../../../components/Lantern.astro";
+import { SITE } from "../../../data/site";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { clientCatalog } from "../../../lib/catalog";
+
+const title = "Enrolment confirmed";
+const description = "Your Lentera Academy enrolment summary, a welcome checklist and a calendar file for your first live class. This demo charges nothing.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Enrol", path: "/enroll/" },
+	{ name: "Confirmation", path: "/enroll/confirmation/" },
+];
+const jsonLd = [webPageNode({ path: "/enroll/confirmation/", name: title, description, hasBreadcrumb: true }), breadcrumbNode("/enroll/confirmation/", crumbs)];
+
+const checklist = [
+	{ id: "email", title: "Open the welcome email", text: "It has your receipt, the cohort chat invite and the link to your learner dashboard." },
+	{ id: "calendar", title: "Add the first live class to your calendar", text: "Use the calendar file on this page. Times are in WIB." },
+	{ id: "tools", title: "Set up your tools", text: "Create free accounts for the tools listed for your course before the first class." },
+	{ id: "warmup", title: "Finish the 30-minute warm-up lesson", text: "It is already unlocked in My learning and introduces your first project." },
+	{ id: "intro", title: "Say hello in the cohort chat", text: "Share your name, city and what you want from the course. Your mentor reads every intro." },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<main id="main" class="confirm">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+		</div>
+
+		<section class="container confirm__empty card" data-empty aria-labelledby="confirm-title">
+			<Lantern class="confirm__empty-lantern" animate={false} />
+			<h1 id="confirm-title" data-title>No enrolment to show yet</h1>
+			<p class="muted" data-empty-text>Confirmations are stored in this browser only. Choose a course and complete the three enrolment steps to see yours here.</p>
+			<div class="confirm__actions">
+				<a class="btn" href={href("/courses/")}>Browse courses</a>
+				<a class="btn btn--ghost" href={href("/enroll/")}>Start enrolment</a>
+			</div>
+		</section>
+
+		<div class="container confirm__grid" data-filled hidden>
+			<section class="confirm__hero card" aria-labelledby="confirm-title" data-hero>
+				<div class="confirm__burst" aria-hidden="true">
+					<svg viewBox="0 0 220 220">
+						<g class="confirm__rays" stroke="#FACC15" stroke-width="8" stroke-linecap="round">
+							<path d="M110 14v26M110 180v26M14 110h26M180 110h26M42 42l18 18M160 160l18 18M42 178l18-18M160 60l18-18"></path>
+						</g>
+						<circle cx="110" cy="110" r="56" fill="#34D399"></circle>
+						<path class="confirm__tick" d="m84 112 18 18 36-38" fill="none" stroke="#1E1B4B" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"></path>
+					</svg>
+				</div>
+				<p class="badge badge--mint">Reference <strong data-ref></strong></p>
+				<p class="lead" data-hero-lead>
+					You are enrolled in <strong data-course-title></strong>. <span data-start-line></span>
+				</p>
+				<p class="demo-notice">
+					<Icon name="info" size={20} />
+					<span><strong>Demo only.</strong> {DEMO_NOTICE} No seat was reserved and no payment was taken.</span>
+				</p>
+			</section>
+
+			<section class="confirm__details card" aria-labelledby="details-title">
+				<h2 id="details-title">Enrolment details</h2>
+				<dl class="details">
+					<div><dt>Course</dt><dd data-d-course></dd></div>
+					<div><dt>Cohort</dt><dd data-d-cohort></dd></div>
+					<div><dt>Schedule</dt><dd data-d-time></dd></div>
+					<div><dt>Where</dt><dd data-d-where></dd></div>
+					<div><dt>Payment plan</dt><dd data-d-plan></dd></div>
+					<div><dt>Method</dt><dd data-d-method></dd></div>
+					<div data-d-promo-row><dt>Promo</dt><dd data-d-promo></dd></div>
+					<div><dt>Learner</dt><dd data-d-learner></dd></div>
+				</dl>
+				<div class="details__total">
+					<span>Due today</span>
+					<strong data-d-today></strong>
+				</div>
+				<p class="muted details__note" data-d-total></p>
+			</section>
+
+			<section class="confirm__calendar card" aria-labelledby="cal-title">
+				<div class="cal-tile" aria-hidden="true">
+					<span class="cal-tile__month" data-cal-month></span>
+					<span class="cal-tile__day" data-cal-day></span>
+					<span class="cal-tile__weekday" data-cal-weekday></span>
+				</div>
+				<div class="confirm__cal-copy">
+					<h2 id="cal-title" data-cal-heading>Your first live class</h2>
+					<p data-cal-when></p>
+					<p class="muted" data-cal-where></p>
+					<a class="btn btn--sun" href={href("/enroll/confirmation/")} data-ics>
+						<Icon name="download" size={18} />
+						Add to calendar (.ics)
+					</a>
+				</div>
+			</section>
+
+			<section class="confirm__checklist card" aria-labelledby="check-title">
+				<div class="checklist__head">
+					<h2 id="check-title">Welcome checklist</h2>
+					<p class="checklist__count" aria-live="polite"><span data-check-done>0</span> of {checklist.length} done</p>
+				</div>
+				<span class="meter checklist__meter" aria-hidden="true"><span data-check-meter></span></span>
+				<ul role="list" class="checklist">
+					{
+						checklist.map((item) => (
+							<li>
+								<label class="check-item">
+									<input type="checkbox" value={item.id} data-check />
+									<span class="check-item__box" aria-hidden="true">
+										<Icon name="check" size={16} />
+									</span>
+									<span>
+										<strong>{item.title}</strong>
+										<span class="muted">{item.text}</span>
+									</span>
+								</label>
+							</li>
+						))
+					}
+				</ul>
+				<div class="confirm__actions">
+					<a class="btn" href={href("/learn/")}>Go to My learning <Icon name="arrow-right" size={18} class="icon--arrow" /></a>
+					<a class="btn btn--ghost" href={href("/courses/")}>Browse more courses</a>
+				</div>
+				<p class="muted checklist__help">Questions before you start? Email {SITE.email} or WhatsApp {SITE.whatsapp}.</p>
+			</section>
+		</div>
+	</main>
+	<script type="application/json" id="lentera-catalog" set:html={serializeJsonLd(clientCatalog())} />
+</BaseLayout>
+
+<script>
+	import { dayDate, longDate, rupiah, scheduleText, wibRange } from "../../../lib/pricing";
+	import { firstSession, lastEnrolment, readCatalog, wireIcsLink } from "../../../lib/learner";
+	import { toast } from "../../../lib/ui";
+
+	const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+	const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+	const set = (selector: string, text: string) => {
+		const node = document.querySelector<HTMLElement>(selector);
+		if (node) node.textContent = text;
+	};
+
+	const empty = document.querySelector<HTMLElement>("[data-empty]")!;
+	const filled = document.querySelector<HTMLElement>("[data-filled]")!;
+	const heading = document.querySelector<HTMLElement>("[data-title]")!;
+	const boxes = Array.from(document.querySelectorAll<HTMLInputElement>("[data-check]"));
+	let checklistKey = "";
+
+	const syncChecklist = () => {
+		const done = boxes.filter((box) => box.checked);
+		set("[data-check-done]", String(done.length));
+		document.querySelector<HTMLElement>("[data-check-meter]")!.style.width = `${(done.length / boxes.length) * 100}%`;
+		if (checklistKey) localStorage.setItem(checklistKey, JSON.stringify(done.map((box) => box.value)));
+		return done.length;
+	};
+	boxes.forEach((box) =>
+		box.addEventListener("change", () => {
+			if (syncChecklist() === boxes.length) toast("Checklist complete. You are ready for day one.");
+		}),
+	);
+	document.querySelector<HTMLAnchorElement>("[data-ics]")!.addEventListener("click", () => toast("Calendar file downloaded. Open it to add the class."));
+
+	/* Renders the most recent enrolment saved in this browser, or the empty state. The single h1 moves between the two. */
+	const render = () => {
+		const catalog = readCatalog();
+		const enrolment = lastEnrolment();
+		const course = enrolment && catalog.courses.find((item) => item.slug === enrolment.course);
+		if (!enrolment || !course) {
+			empty.hidden = false;
+			filled.hidden = true;
+			heading.textContent = "No enrolment to show yet";
+			empty.insertBefore(heading, empty.querySelector("[data-empty-text]"));
+			return;
+		}
+		empty.hidden = true;
+		filled.hidden = false;
+		const hero = document.querySelector<HTMLElement>("[data-hero]")!;
+		heading.textContent = `Welcome to Lentera, ${enrolment.name.split(" ")[0]}`;
+		hero.insertBefore(heading, hero.querySelector("[data-hero-lead]"));
+
+		const cohort = course.cohorts.find((item) => item.id === enrolment.cohort);
+		const session = firstSession(course, enrolment.cohort, catalog.today);
+		set("[data-ref]", enrolment.reference);
+		set("[data-course-title]", course.title);
+		set("[data-start-line]", cohort ? `Your cohort starts ${dayDate(cohort.start)}.` : "Your lessons are unlocked now.");
+		set("[data-d-course]", `${course.title} (${course.level})`);
+		set("[data-d-cohort]", cohort ? `${dayDate(cohort.start)} to ${dayDate(cohort.end)}` : `Self-paced, ${course.accessMonths ?? 12} months access`);
+		set("[data-d-time]", cohort ? cohort.time : `Your own pace, about ${course.hoursPerWeek} hours a week`);
+		set("[data-d-where]", cohort ? (cohort.address ?? "Online on video") : "Online");
+		const months = Number(enrolment.plan);
+		set(
+			"[data-d-plan]",
+			enrolment.plan === "full"
+				? "Paid in full"
+				: `${months} monthly payments: ${scheduleText({ months, monthly: enrolment.monthly, lastMonthly: enrolment.lastMonthly ?? enrolment.total - enrolment.monthly * (months - 1) })}`,
+		);
+		set("[data-d-method]", enrolment.method);
+		document.querySelector<HTMLElement>("[data-d-promo-row]")!.hidden = !enrolment.promo;
+		set("[data-d-promo]", enrolment.promo ? `${enrolment.promo}, 20% off` : "");
+		set("[data-d-learner]", `${enrolment.name}, ${enrolment.email}, ${enrolment.phone}`);
+		set("[data-d-today]", rupiah(enrolment.amountToday));
+		set(
+			"[data-d-total]",
+			enrolment.plan === "full" ? `Total ${rupiah(enrolment.total)}.` : `Total ${rupiah(enrolment.total)} over ${enrolment.plan} months, charged on the same date each month.`,
+		);
+
+		if (session) {
+			const [y, m, d] = session.date.split("-").map(Number);
+			set("[data-cal-month]", `${MONTHS[m - 1]} ${y}`);
+			set("[data-cal-day]", String(d));
+			set("[data-cal-weekday]", WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]);
+			set("[data-cal-heading]", cohort ? "Your first live class" : "Your first live Q&A");
+			set("[data-cal-when]", `${longDate(session.date)}, ${wibRange(session.startTime, session.endTime)}`);
+			set("[data-cal-where]", session.location);
+			wireIcsLink(document.querySelector<HTMLAnchorElement>("[data-ics]")!, session, `lentera-${course.slug}-${session.date}.ics`);
+		}
+
+		/* The checklist is remembered per enrolment. */
+		checklistKey = `lentera-welcome:${enrolment.reference}`;
+		const saved: string[] = JSON.parse(localStorage.getItem(checklistKey) ?? "[]");
+		boxes.forEach((box) => (box.checked = saved.includes(box.value)));
+		syncChecklist();
+	};
+
+	window.addEventListener("storage", render);
+	window.addEventListener("lentera:enrolled", render);
+	render();
+</script>
+
+<style>
+	.confirm {
+		background: var(--lavender);
+		padding-block: var(--s-4) var(--section);
+	}
+
+	.confirm__empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		max-width: 40rem;
+		margin-top: var(--s-6);
+		padding: var(--s-8) var(--s-5);
+		text-align: center;
+		border-radius: var(--r-xl);
+	}
+
+	.confirm__empty[hidden],
+	.confirm__grid[hidden] {
+		display: none;
+	}
+
+	.confirm__empty h1 {
+		font-size: var(--step-3);
+	}
+
+	:global(.confirm__empty-lantern) {
+		width: 6rem;
+	}
+
+	.confirm__grid {
+		display: grid;
+		gap: var(--s-5);
+		margin-top: var(--s-4);
+	}
+
+	.confirm__grid > .card {
+		padding: clamp(1.25rem, 0.8rem + 2vw, 2.25rem);
+		border-radius: var(--r-xl);
+	}
+
+	.confirm__hero {
+		position: relative;
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+		overflow: hidden;
+		background:
+			radial-gradient(circle at 100% 0, var(--sun-100), transparent 45%),
+			var(--white);
+	}
+
+	.confirm__hero h1 {
+		font-size: var(--step-4);
+		max-width: 18ch;
+	}
+
+	.confirm__burst {
+		width: 6.5rem;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.confirm__rays {
+			transform-origin: 110px 110px;
+			animation: rays 900ms var(--ease-spring) both;
+		}
+
+		.confirm__tick {
+			stroke-dasharray: 90;
+			animation: tick 600ms 250ms var(--ease-out) both;
+		}
+	}
+
+	@keyframes rays {
+		from {
+			transform: scale(0.4) rotate(-30deg);
+			opacity: 0;
+		}
+	}
+
+	@keyframes tick {
+		from {
+			stroke-dashoffset: 90;
+		}
+	}
+
+	.demo-notice {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		width: 100%;
+		padding: var(--s-4);
+		border-radius: var(--r-md);
+		background: var(--sun-100);
+		border: 1px solid var(--sun-300);
+		color: var(--ink);
+		font-size: var(--step--1);
+	}
+
+	.demo-notice :global(.icon) {
+		flex: none;
+		color: var(--sun-ink);
+	}
+
+	.confirm__details,
+	.confirm__checklist {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+	}
+
+	.confirm__grid h2 {
+		font-size: var(--step-2);
+	}
+
+	.details {
+		display: grid;
+		gap: 0;
+		margin: 0;
+	}
+
+	.details div {
+		display: grid;
+		grid-template-columns: 7.5rem minmax(0, 1fr);
+		gap: var(--s-3);
+		padding-block: var(--s-3);
+		border-bottom: 1px solid var(--line);
+		font-size: var(--step--1);
+	}
+
+	.details div[hidden] {
+		display: none;
+	}
+
+	.details dt {
+		color: var(--ink-muted);
+	}
+
+	.details dd {
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+
+	.details__total {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		font-weight: 600;
+	}
+
+	.details__total strong {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+	}
+
+	.details__note {
+		font-size: var(--step--1);
+	}
+
+	.confirm__calendar {
+		display: flex;
+		gap: var(--s-5);
+		align-items: center;
+		background: var(--night);
+		color: var(--white);
+		border: 0;
+	}
+
+	.confirm__calendar h2 {
+		color: var(--white);
+	}
+
+	.confirm__calendar .muted {
+		color: var(--night-soft);
+	}
+
+	.confirm__cal-copy {
+		display: grid;
+		gap: var(--s-2);
+		justify-items: start;
+	}
+
+	.confirm__cal-copy .btn {
+		margin-top: var(--s-3);
+	}
+
+	.cal-tile {
+		display: grid;
+		justify-items: center;
+		width: 6.5rem;
+		flex: none;
+		overflow: hidden;
+		border-radius: var(--r-lg);
+		background: var(--white);
+		color: var(--ink);
+		box-shadow: var(--e-3);
+		line-height: 1;
+		transform: rotate(-4deg);
+	}
+
+	.cal-tile__month {
+		width: 100%;
+		padding: var(--s-2);
+		background: var(--coral);
+		text-align: center;
+		font-weight: 700;
+		font-size: var(--step--1);
+	}
+
+	.cal-tile__day {
+		padding-top: var(--s-3);
+		font-family: var(--font-display);
+		font-size: 2.75rem;
+		font-weight: 700;
+	}
+
+	.cal-tile__weekday {
+		padding-block: var(--s-2) var(--s-3);
+		font-size: var(--step--2);
+		color: var(--ink-muted);
+	}
+
+	@media (max-width: 29.99rem) {
+		.confirm__calendar {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+	}
+
+	.checklist__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--s-2);
+	}
+
+	.checklist__count {
+		font-weight: 600;
+		color: var(--mint-ink);
+	}
+
+	.checklist__meter span {
+		width: 0;
+		transition: width var(--dur-3) var(--ease-out);
+	}
+
+	.meter {
+		display: block;
+		height: 0.5rem;
+		border-radius: var(--r-pill);
+		background: var(--lavender-200);
+		overflow: hidden;
+	}
+
+	.meter span {
+		display: block;
+		height: 100%;
+		border-radius: inherit;
+		background: var(--mint);
+	}
+
+	.checklist {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.check-item {
+		position: relative;
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		padding: var(--s-3);
+		border-radius: var(--r-md);
+		cursor: pointer;
+		transition: background-color var(--dur-1) var(--ease-out);
+	}
+
+	.check-item:hover {
+		background: var(--lavender);
+	}
+
+	.check-item input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.check-item:has(input:focus-visible) {
+		outline: 3px solid var(--indigo-500);
+	}
+
+	.check-item__box {
+		display: grid;
+		place-items: center;
+		width: 1.625rem;
+		height: 1.625rem;
+		margin-top: 0.1rem;
+		border: 2px solid var(--line-strong);
+		border-radius: var(--r-sm);
+		color: transparent;
+		flex: none;
+		transition:
+			background-color var(--dur-2) var(--ease-out),
+			border-color var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-spring);
+	}
+
+	.check-item:has(input:checked) .check-item__box {
+		background: var(--mint);
+		border-color: var(--mint);
+		color: var(--ink);
+		transform: scale(1.08);
+	}
+
+	.check-item > span:last-child {
+		display: grid;
+		gap: 0.125rem;
+	}
+
+	.check-item .muted {
+		font-size: var(--step--1);
+	}
+
+	.check-item:has(input:checked) strong {
+		text-decoration: line-through;
+		text-decoration-color: var(--mint-ink);
+		color: var(--ink-soft);
+	}
+
+	.confirm__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	.checklist__help {
+		font-size: var(--step--1);
+	}
+
+	@media (min-width: 64rem) {
+		.confirm__grid {
+			grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+			align-items: start;
+		}
+
+		.confirm__hero {
+			grid-column: 1 / -1;
+			grid-template-columns: auto 1fr;
+			column-gap: var(--s-6);
+		}
+
+		.confirm__burst {
+			grid-row: 1 / span 4;
+			width: 9rem;
+		}
+
+		.confirm__checklist {
+			grid-column: 1;
+			grid-row: 2 / span 2;
+		}
+
+		.confirm__details {
+			grid-column: 2;
+			grid-row: 2;
+		}
+
+		.confirm__calendar {
+			grid-column: 2;
+			grid-row: 3;
+		}
+	}
+</style>

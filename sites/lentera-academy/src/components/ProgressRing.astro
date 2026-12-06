@@ -1,0 +1,72 @@
+---
+/** A circular progress ring; the dashboard script updates `--value` and the label live. */
+interface Props {
+	/** 0 to 100. */
+	value: number;
+	size?: number;
+	stroke?: number;
+	color?: string;
+	track?: string;
+	label?: string;
+	class?: string;
+	id?: string;
+}
+
+const { value, size = 120, stroke = 12, color = "var(--mint)", track = "var(--lavender-200)", label, class: className, id } = Astro.props;
+const radius = (size - stroke) / 2;
+const circumference = 2 * Math.PI * radius;
+---
+
+<div
+	class:list={["ring", className]}
+	id={id}
+	style={`--size: ${size}px; --c: ${circumference.toFixed(2)}; --value: ${value}; --ring: ${color}; --ring-track: ${track}`}
+	role="img"
+	aria-label={label ?? `${Math.round(value)}% complete`}
+	data-ring
+>
+	<svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+		<circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="var(--ring-track)" stroke-width={stroke}></circle>
+		<circle
+			class="ring__bar"
+			cx={size / 2}
+			cy={size / 2}
+			r={radius}
+			fill="none"
+			stroke="var(--ring)"
+			stroke-width={stroke}
+			stroke-linecap="round"
+			stroke-dasharray={circumference.toFixed(2)}
+			transform={`rotate(-90 ${size / 2} ${size / 2})`}></circle>
+	</svg>
+	<div class="ring__label"><slot /></div>
+</div>
+
+<style>
+	.ring {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: var(--size);
+		height: var(--size);
+		flex: none;
+	}
+
+	.ring svg {
+		position: absolute;
+		inset: 0;
+	}
+
+	.ring__bar {
+		stroke-dashoffset: calc(var(--c) * (1 - var(--value) / 100) * 1px);
+		transition: stroke-dashoffset 600ms var(--ease-out);
+	}
+
+	.ring__label {
+		position: relative;
+		display: grid;
+		place-items: center;
+		text-align: center;
+		line-height: 1.1;
+	}
+</style>
