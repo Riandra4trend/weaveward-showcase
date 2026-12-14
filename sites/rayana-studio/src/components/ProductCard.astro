@@ -1,0 +1,265 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { CATEGORY_LABEL, discountPercent, familiesOf, isLowStock, type Product, soldOutSizes } from "../data/products";
+import { SALE } from "../data/site";
+import { productPath } from "../lib/catalog";
+import Icon from "./Icon.astro";
+import Photo from "./Photo.astro";
+
+interface Props {
+	product: Product;
+	level?: 2 | 3;
+	sizes?: string;
+	eager?: boolean;
+	/** Shows the units sold, for Best Selling. */
+	showSold?: boolean;
+	rank?: number;
+}
+
+const { product, level = 3, sizes = "(min-width: 1200px) 22vw, (min-width: 744px) 30vw, 46vw", eager = false, showSold = false, rank } = Astro.props;
+const Heading = `h${level}` as "h2" | "h3";
+const url = href(productPath(product));
+const off = discountPercent(product);
+const soldOut = soldOutSizes(product);
+const searchText = [product.name, CATEGORY_LABEL[product.category], product.short, product.fabric, ...product.colors.map((c) => c.name)].join(" ").toLowerCase();
+const soldLabel = product.sold >= 1000 ? `${(product.sold / 1000).toFixed(1)}k sold` : `${product.sold} sold`;
+---
+
+<article
+	class="card"
+	data-card
+	data-slug={product.slug}
+	data-category={product.category}
+	data-sizes={product.sizes.filter((s) => !soldOut.includes(s)).join("|")}
+	data-colors={familiesOf(product).join("|")}
+	data-price={product.price}
+	data-stock={product.stock}
+	data-sale={product.compareAt ? "1" : "0"}
+	data-featured={product.featured ? "1" : "0"}
+	data-new={product.isNew ? "1" : "0"}
+	data-sold={product.sold}
+	data-rating={product.rating}
+	data-search={searchText}
+>
+	<div class="media">
+		<a href={url} tabindex="-1" aria-hidden="true">
+			<Photo src={product.images[0].src} alt="" position={product.images[0].position} sizes={sizes} eager={eager} ratio="3/4" widths={[320, 480, 720]} />
+		</a>
+		<div class="tags">
+			{rank && <span class="badge rank">#{rank}</span>}
+			{isLowStock(product) && <span class="badge badge--sand">Low stock</span>}
+			{product.isNew && <span class="badge">New</span>}
+		</div>
+		{
+			off > 0 && (
+				<div class="sale-tags">
+					<span class="badge badge--clay">{off}% off</span>
+					<span class="badge timer" data-sale-timer={SALE.end} aria-label="Time left in the sale">
+						00:00:00
+					</span>
+				</div>
+			)
+		}
+		<button class="wish" type="button" data-wish={product.slug} aria-pressed="false" aria-label={`Save ${product.name} to wishlist`}>
+			<Icon name="heart" size={20} />
+		</button>
+	</div>
+	<div class="body">
+		<Heading class="name"><a href={url}>{product.name}</a></Heading>
+		<p class:list={["price", { "price--sale": off > 0 }]}>
+			<span class="visually-hidden">Price</span>
+			{formatRupiah(product.price)}
+			{
+				product.compareAt && (
+					<s>
+						<span class="visually-hidden">was </span>
+						{formatRupiah(product.compareAt)}
+					</s>
+				)
+			}
+		</p>
+		<div class="meta">
+			<span class="dots" role="img" aria-label={`${product.colors.length} colour${product.colors.length === 1 ? "" : "s"}: ${product.colors.map((c) => c.name).join(", ")}`}>
+				{product.colors.map((color) => <span style={`background:${color.hex}`} />)}
+			</span>
+			<span class="rating"><Icon name="star" size={14} filled /> {product.rating.toFixed(1)}</span>
+			{showSold && <span>{soldLabel}</span>}
+		</div>
+	</div>
+</article>
+
+<script>
+	import { onWishChange, readWishlist, toggleWish } from "../lib/store";
+	import { clockParts, toast } from "../lib/ui";
+
+	if (!document.documentElement.dataset.cardsWired) {
+		document.documentElement.dataset.cardsWired = "true";
+		const paint = () => {
+			const saved = new Set(readWishlist());
+			document.querySelectorAll<HTMLButtonElement>("[data-wish]").forEach((button) => {
+				const on = saved.has(button.dataset.wish ?? "");
+				button.setAttribute("aria-pressed", String(on));
+				button.classList.toggle("is-on", on);
+			});
+		};
+		paint();
+		onWishChange(paint);
+		document.addEventListener("rayana:cards-rendered", paint);
+		document.addEventListener("click", (event) => {
+			const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-wish]");
+			if (!button?.dataset.wish) return;
+			const saved = toggleWish(button.dataset.wish);
+			toast(saved ? "Saved to your wishlist" : "Removed from your wishlist", saved ? { label: "View", href: document.querySelector<HTMLAnchorElement>("[data-wish-link]")?.href } : undefined);
+		});
+		const tick = () => {
+			document.querySelectorAll<HTMLElement>("[data-sale-timer]").forEach((node) => {
+				const remaining = new Date(node.dataset.saleTimer ?? "").getTime() - Date.now();
+				const parts = clockParts(remaining);
+				const hours = String(parts.days * 24 + Number(parts.hours)).padStart(2, "0");
+				node.textContent = remaining > 0 ? `${hours}:${parts.minutes}:${parts.seconds}` : "Ended";
+			});
+		};
+		tick();
+		window.setInterval(tick, 1000);
+	}
+</script>
+
+<style>
+	.card {
+		position: relative;
+		display: grid;
+		align-content: start;
+		gap: 0.7rem;
+		min-width: 0;
+	}
+
+	.media {
+		position: relative;
+		border-radius: var(--radius);
+		overflow: hidden;
+		background: var(--linen);
+	}
+
+	.media > a {
+		display: block;
+	}
+
+	.media :global(.photo img) {
+		transition: transform 0.6s var(--ease);
+	}
+
+	.card:hover .media :global(.photo img) {
+		transform: scale(1.03);
+	}
+
+	.tags {
+		position: absolute;
+		top: 0.6rem;
+		left: 0.6rem;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3rem;
+		pointer-events: none;
+	}
+
+	.rank {
+		background: var(--cream);
+		color: var(--ink);
+	}
+
+	.sale-tags {
+		position: absolute;
+		top: 0.6rem;
+		right: 0.6rem;
+		display: grid;
+		justify-items: end;
+		gap: 0.3rem;
+		pointer-events: none;
+	}
+
+	.timer {
+		font-variant-numeric: tabular-nums;
+	}
+
+	.wish {
+		position: absolute;
+		right: 0.4rem;
+		bottom: 0.4rem;
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border: 0;
+		border-radius: 999px;
+		background: rgb(251 246 238 / 0.9);
+		color: var(--ink);
+	}
+
+	.wish:hover {
+		color: var(--clay);
+	}
+
+	.wish.is-on {
+		color: var(--clay);
+	}
+
+	.wish.is-on :global(svg) {
+		fill: currentColor;
+	}
+
+	.body {
+		display: grid;
+		gap: 0.25rem;
+	}
+
+	.name {
+		font-family: var(--font-body);
+		font-size: 1rem;
+		font-weight: 600;
+		letter-spacing: 0;
+		line-height: 1.3;
+	}
+
+	.name a {
+		display: inline-block;
+		padding-block: 0.15rem;
+		color: var(--ink);
+		text-decoration: none;
+	}
+
+	.name a:hover {
+		color: var(--clay);
+		text-decoration: underline;
+	}
+
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.75rem;
+		font-size: 0.8125rem;
+		color: var(--muted);
+	}
+
+	.dots {
+		display: flex;
+		gap: 0.25rem;
+	}
+
+	.dots span {
+		width: 0.8rem;
+		height: 0.8rem;
+		border-radius: 999px;
+		box-shadow: inset 0 0 0 1px rgb(43 29 22 / 0.25);
+	}
+
+	.rating {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+	}
+
+	.rating :global(.icon) {
+		color: var(--clay);
+	}
+</style>

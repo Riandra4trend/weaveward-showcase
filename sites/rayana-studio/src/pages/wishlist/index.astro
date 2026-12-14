@@ -1,0 +1,245 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductRail from "../../components/ProductRail.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { BEST_SELLERS } from "../../data/products";
+
+const path = "/wishlist/";
+const title = "Your Wishlist";
+const description = "The Rayana pieces you saved with the heart button, with current prices and sizes in stock. Pick a size and move any piece to your bag.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Wishlist", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<main id="main" class="container">
+		<header class="page-head head">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1>Wishlist <span class="count" data-count></span></h1>
+			<p class="lede">Saved on this device. Prices and sizes update as stock changes; sale prices end on 14 December.</p>
+		</header>
+		<section class="empty" data-empty hidden>
+			<Icon name="heart" size={40} />
+			<h2>Nothing saved yet</h2>
+			<p class="muted">Tap the heart on any piece to keep it here while you decide.</p>
+			<a class="btn" href={href("/shop/")}>Browse available items</a>
+		</section>
+		<ul class="wish-grid" data-grid aria-label="Saved pieces"></ul>
+	</main>
+	<ProductRail id="wish-best" title="Customers also love" products={BEST_SELLERS.slice(0, 10)} link={{ label: "Best selling", path: "/best-selling/" }} />
+</BaseLayout>
+
+<script>
+	import { addToBag, announceAdded, catalog, escapeHtml, onWishChange, readWishlist, rupiah, toggleWish } from "../../lib/store";
+	import { iconSvg } from "../../lib/icons";
+
+	const grid = document.querySelector<HTMLElement>("[data-grid]")!;
+	const empty = document.querySelector<HTMLElement>("[data-empty]")!;
+	const count = document.querySelector<HTMLElement>("[data-count]")!;
+
+	const render = () => {
+		const saved = readWishlist();
+		const items = saved.map((slug) => catalog().find((item) => item.slug === slug)!).filter(Boolean);
+		empty.hidden = items.length > 0;
+		grid.hidden = items.length === 0;
+		count.textContent = items.length ? `(${items.length})` : "";
+		grid.innerHTML = items
+			.map((item) => {
+				const color = item.colors[0];
+				const sizes = item.sizes.map((size) => `<option value="${escapeHtml(size)}" ${color.soldOut.includes(size) ? "disabled" : ""}>${escapeHtml(size)}${color.soldOut.includes(size) ? " (sold out)" : ""}</option>`).join("");
+				return `<li class="wish" data-slug="${item.slug}">
+					<a class="wish-media" href="${item.url}" tabindex="-1" aria-hidden="true"><img src="${item.thumb}" alt="" width="240" height="320" loading="lazy" /></a>
+					<div class="wish-body">
+						<p class="wish-cat">${escapeHtml(item.category)}</p>
+						<h2 class="wish-name"><a href="${item.url}">${escapeHtml(item.name)}</a></h2>
+						<p class="wish-price ${item.compareAt ? "is-sale" : ""}">${rupiah(item.price)} ${item.compareAt ? `<s>${rupiah(item.compareAt)}</s>` : ""}</p>
+						<p class="wish-colors">${item.colors.map((c) => escapeHtml(c.name)).join(", ")}</p>
+						<div class="wish-buy">
+							<label class="visually-hidden" for="size-${item.slug}">Size for ${escapeHtml(item.name)}</label>
+							<select class="select" id="size-${item.slug}" data-size><option value="">Size</option>${sizes}</select>
+							<button class="btn" type="button" data-move>Add to bag</button>
+						</div>
+						<p class="field-error" data-error></p>
+						<button class="link-btn wish-remove" type="button" data-remove>${iconSvg("trash", 18)} Remove</button>
+					</div>
+				</li>`;
+			})
+			.join("");
+	};
+
+	grid.addEventListener("click", (event) => {
+		const target = event.target as HTMLElement;
+		const row = target.closest<HTMLElement>("[data-slug]");
+		if (!row) return;
+		const item = catalog().find((entry) => entry.slug === row.dataset.slug);
+		if (!item) return;
+		if (target.closest("[data-remove]")) {
+			toggleWish(item.slug);
+			return;
+		}
+		if (target.closest("[data-move]")) {
+			const select = row.querySelector<HTMLSelectElement>("[data-size]")!;
+			const error = row.querySelector<HTMLElement>("[data-error]")!;
+			if (!select.value) {
+				error.textContent = "Choose a size first";
+				select.setAttribute("aria-invalid", "true");
+				select.focus();
+				return;
+			}
+			error.textContent = "";
+			select.removeAttribute("aria-invalid");
+			const line = { sku: item.sku, size: select.value, color: item.colors[0].name };
+			addToBag(line);
+			announceAdded(line);
+		}
+	});
+
+	render();
+	onWishChange(render);
+</script>
+
+<style>
+	.head h1 .count {
+		font-family: var(--font-body);
+		font-size: 0.5em;
+		color: var(--muted);
+	}
+
+	.empty {
+		display: grid;
+		justify-items: center;
+		gap: 0.6rem;
+		max-width: 32rem;
+		margin: 1rem auto;
+		padding: 3rem 1.5rem;
+		border-radius: var(--radius);
+		background: var(--linen);
+		text-align: center;
+	}
+
+	.empty[hidden],
+	.wish-grid[hidden] {
+		display: none;
+	}
+
+	.empty > :global(.icon) {
+		color: var(--clay);
+	}
+
+	.wish-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1.75rem 0.85rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	@media (min-width: 744px) {
+		.wish-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 2rem 1.25rem;
+		}
+	}
+
+	@media (min-width: 1200px) {
+		.wish-grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	.wish-grid :global(.wish) {
+		display: grid;
+		align-content: start;
+		gap: 0.7rem;
+		min-width: 0;
+	}
+
+	.wish-grid :global(.wish-media img) {
+		width: 100%;
+		height: auto;
+		aspect-ratio: 3 / 4;
+		object-fit: cover;
+		border-radius: var(--radius);
+		background: var(--linen);
+	}
+
+	.wish-grid :global(.wish-body) {
+		display: grid;
+		gap: 0.3rem;
+	}
+
+	.wish-grid :global(.wish-cat) {
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--clay);
+	}
+
+	.wish-grid :global(.wish-name) {
+		font-family: var(--font-body);
+		font-size: 1rem;
+		font-weight: 600;
+		letter-spacing: 0;
+	}
+
+	.wish-grid :global(.wish-name a) {
+		display: inline-flex;
+		align-items: center;
+		min-height: 1.75rem;
+		color: var(--ink);
+		text-decoration: none;
+	}
+
+	.wish-grid :global(.wish-price) {
+		font-weight: 600;
+	}
+
+	.wish-grid :global(.wish-price.is-sale) {
+		color: var(--clay-deep);
+	}
+
+	.wish-grid :global(.wish-price s) {
+		font-weight: 400;
+		color: var(--muted);
+	}
+
+	.wish-grid :global(.wish-colors) {
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	.wish-grid :global(.wish-buy) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.5rem;
+		margin-top: 0.4rem;
+	}
+
+	@media (min-width: 1200px) {
+		.wish-grid :global(.wish-buy) {
+			grid-template-columns: 6.5rem minmax(0, 1fr);
+		}
+	}
+
+	.wish-grid :global(.wish-buy .btn) {
+		min-height: 3rem;
+		padding-inline: 0.8rem;
+	}
+
+	.wish-grid :global(.wish-remove) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		justify-self: start;
+		color: var(--muted);
+		font-weight: 500;
+		text-decoration: none;
+	}
+</style>

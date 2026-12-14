@@ -1,0 +1,113 @@
+---
+import { href } from "@showcase/seo";
+import type { Product } from "../data/products";
+import Icon from "./Icon.astro";
+import ProductCard from "./ProductCard.astro";
+
+interface Props {
+	id: string;
+	title: string;
+	intro?: string;
+	products: Product[];
+	link?: { label: string; path: string };
+	showSold?: boolean;
+	ranked?: boolean;
+}
+
+const { id, title, intro, products, link, showSold = false, ranked = false } = Astro.props;
+---
+
+<section class="section product-rail" aria-labelledby={id}>
+	<div class="container section-head">
+		<div>
+			<h2 id={id}>{title}</h2>
+			{intro && <p>{intro}</p>}
+		</div>
+		<div class="head-tools">
+			{
+				link && (
+					<a class="see-all" href={href(link.path)}>
+						{link.label} <Icon name="arrow-right" size={18} />
+					</a>
+				)
+			}
+			<div class="arrows">
+				<button class="icon-btn" type="button" aria-label={`Scroll ${title} back`} data-rail-prev><Icon name="chevron-left" /></button>
+				<button class="icon-btn" type="button" aria-label={`Scroll ${title} forward`} data-rail-next><Icon name="chevron-right" /></button>
+			</div>
+		</div>
+	</div>
+	<div class="rail-wrap">
+		<div class="rail" data-rail>
+			{products.map((product, index) => <ProductCard product={product} showSold={showSold} rank={ranked ? index + 1 : undefined} sizes="(min-width: 1200px) 20vw, (min-width: 744px) 30vw, 60vw" />)}
+		</div>
+	</div>
+</section>
+
+<script>
+	document.querySelectorAll<HTMLElement>(".product-rail").forEach((section) => {
+		const rail = section.querySelector<HTMLElement>("[data-rail]")!;
+		const step = () => rail.clientWidth * 0.8;
+		section.querySelector("[data-rail-prev]")?.addEventListener("click", () => rail.scrollBy({ left: -step(), behavior: "smooth" }));
+		section.querySelector("[data-rail-next]")?.addEventListener("click", () => rail.scrollBy({ left: step(), behavior: "smooth" }));
+	});
+</script>
+
+<style>
+	.rail-wrap {
+		max-width: 1600px;
+		margin-inline: auto;
+	}
+
+	.rail {
+		--rail-col: calc((100% - 4 * 1.25rem) / 4.4);
+		--rail-gap: 1.25rem;
+	}
+
+	@media (max-width: 1199px) {
+		.rail {
+			--rail-col: calc((100% - 2 * 1rem) / 2.6);
+			--rail-gap: 1rem;
+		}
+	}
+
+	@media (max-width: 743px) {
+		.rail {
+			--rail-col: 62%;
+			--rail-gap: 0.85rem;
+		}
+	}
+
+	.head-tools {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+	}
+
+	.see-all {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		min-height: 2.75rem;
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.see-all:hover {
+		text-decoration: underline;
+	}
+
+	.arrows {
+		display: none;
+		gap: 0.25rem;
+	}
+
+	@media (min-width: 1024px) {
+		.arrows {
+			display: flex;
+		}
+		.arrows .icon-btn {
+			border: 1px solid var(--line-strong);
+		}
+	}
+</style>

@@ -1,0 +1,222 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import ShopView from "../../components/ShopView.astro";
+import { COLLECTIONS } from "../../data/collections";
+import { categoryPath, collectionPath } from "../../data/nav";
+import { CATEGORIES, PRODUCTS } from "../../data/products";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/search/";
+const title = "Search hijab, pashmina and bergo";
+const description = `Search all ${PRODUCTS.length} Sekar Label pieces by motif, fabric, colour or size, from Melati Senja voal squares to girls' jersey bergo and inner caps.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Search", path },
+];
+
+const POPULAR = ["melati", "kebun teh", "satin", "plisket", "bergo", "black", "teal", "girls"];
+const searchHref = (term: string) => href(`/search/?q=${encodeURIComponent(term).replace(/%20/g, "+")}`);
+const browse = [
+	...CATEGORIES.map((category) => ({ label: category.label, path: category.id === "kecil" ? "/sekar-kecil/" : categoryPath(category.id) })),
+	...COLLECTIONS.map((collection) => ({ label: `${collection.name} collection`, path: collectionPath(collection.slug) })),
+];
+
+const jsonLd = [webPageNode({ type: "SearchResultsPage", path, name: `${title} | ${SITE.name}`, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main" class="search">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="search__head">
+				<p class="eyebrow eyebrow--rose">The whole studio</p>
+				<h1>Search</h1>
+				<p class="search__sub" data-search-sub>Find a motif, fabric, colour or size across all {PRODUCTS.length} pieces.</p>
+			</header>
+
+			<section class="search__idle" aria-labelledby="search-ideas" data-search-idle>
+				<div>
+					<h2 id="search-ideas" class="search__label">Popular searches</h2>
+					<ul class="search__chips">
+						{
+							POPULAR.map((term) => (
+								<li>
+									<a class="chip" href={searchHref(term)}>
+										{term}
+									</a>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+				<div>
+					<h2 class="search__label">Browse instead</h2>
+					<ul class="search__links">
+						{
+							browse.map((entry) => (
+								<li>
+									<a href={href(entry.path)}>{entry.label}</a>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</section>
+
+			<ShopView products={PRODUCTS} prominentSearch id="search" eagerFirst>
+				<div class="search__rescue" slot="empty">
+					<p class="search__label">Try one of these</p>
+					<ul class="search__chips">
+						{
+							POPULAR.map((term) => (
+								<li>
+									<a class="chip" href={searchHref(term)}>
+										{term}
+									</a>
+								</li>
+							))
+						}
+					</ul>
+					<ul class="search__links search__links--centre">
+						{
+							CATEGORIES.map((category) => (
+								<li>
+									<a href={href(category.id === "kecil" ? "/sekar-kecil/" : categoryPath(category.id))}>{category.label}</a>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</ShopView>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	interface Result {
+		shown: number;
+		total: number;
+		q: string;
+	}
+
+	const sub = document.querySelector<HTMLElement>("[data-search-sub]");
+	const idle = document.querySelector<HTMLElement>("[data-search-idle]");
+	const listing = document.querySelector<HTMLElement>("[data-shop]");
+	const baseTitle = document.title;
+	const siteName = baseTitle.includes("|") ? baseTitle.slice(baseTitle.lastIndexOf("|") + 1).trim() : "";
+	const noun = (count: number) => (count === 1 ? "piece" : "pieces");
+
+	/* The listing reads ?q= itself; this keeps the subtitle, the ideas panel and the tab title in step. */
+	const sync = ({ shown, total, q }: Result) => {
+		if (idle) idle.hidden = Boolean(q);
+		if (!sub) return;
+		if (!q) {
+			sub.textContent = `Find a motif, fabric, colour or size across all ${total} pieces.`;
+			document.title = baseTitle;
+			return;
+		}
+		sub.textContent = shown ? `${shown} ${noun(shown)} for \u201c${q}\u201d` : `Nothing yet for \u201c${q}\u201d. Try a shorter word or one of the ideas below.`;
+		document.title = `Search \u201c${q}\u201d${siteName ? ` | ${siteName}` : ""}`;
+	};
+
+	document.addEventListener("sekar:shop-render", (event) => sync((event as CustomEvent<Result>).detail));
+	if (listing?.dataset.result) sync(JSON.parse(listing.dataset.result) as Result);
+</script>
+
+<style>
+	.search {
+		padding-bottom: var(--section);
+	}
+
+	.search__head {
+		display: grid;
+		gap: var(--s-2);
+		padding-block: var(--s-5) var(--s-5);
+	}
+
+	.search__head h1 {
+		font-size: var(--step-5);
+		text-transform: uppercase;
+		letter-spacing: 0.01em;
+		line-height: 0.95;
+	}
+
+	.search__sub {
+		font-size: var(--step-1);
+		color: var(--ink-soft);
+		overflow-wrap: anywhere;
+	}
+
+	.search__idle {
+		display: grid;
+		gap: var(--s-5);
+		margin-bottom: var(--s-6);
+		padding: var(--s-5);
+		border-radius: var(--r-2);
+		background: var(--paper-light);
+		border: 1px solid var(--rule);
+	}
+
+	.search__idle[hidden] {
+		display: none;
+	}
+
+	@media (min-width: 48rem) {
+		.search__idle {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: var(--s-7);
+		}
+	}
+
+	.search__label {
+		margin-bottom: var(--s-3);
+		font-family: var(--font-ui);
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+	}
+
+	.search__chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.search__links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.search__links a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	.search__rescue {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		margin-top: var(--s-4);
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--rule);
+		width: 100%;
+	}
+
+	.search__rescue .search__chips,
+	.search__links--centre {
+		justify-content: center;
+	}
+</style>

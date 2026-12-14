@@ -1,0 +1,159 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import ShopView from "../../components/ShopView.astro";
+import { newbornProducts } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { productPath } from "../../lib/catalog";
+import { rupiah } from "../../lib/shipping";
+
+const products = newbornProducts();
+const path = "/newborn/";
+const title = "Newborn line: swaddles, sleepsuits and first rompers";
+const description = `Mungil's newborn line for 0 to 6 months: ${products.length} swaddles, sleepsuits and rompers in bamboo and cotton, from ${rupiah(69000)}, washed soft before shipping.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Newborn", path },
+];
+const notes = [
+	{ icon: "moon", title: "Cool for tropical nights", body: "Bamboo and gauze breathe in rooms with only a fan, so newborns sleep without overheating." },
+	{ icon: "check", title: "Easy for tired hands", body: "Two-way zips, envelope necks and poppers placed for changes in the dark." },
+	{ icon: "sparkle", title: "Washed before it ships", body: "Every piece is washed once at our studio: soft, pre-shrunk and ready to wear on day one." },
+] as const;
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: "Mungil newborn line", description, hasBreadcrumb: true }),
+		breadcrumbNode(path, crumbs),
+		itemListNode(
+			path,
+			products.map((product) => ({ name: product.name, path: productPath(product) })),
+			"Newborn line, 0 to 6 months",
+		),
+	]}
+>
+	<main id="main">
+		<section class="nb-hero">
+			<div class="nb-hero__photos">
+				<Photo src="sw-white" alt="Smiling newborn held by a parent, zipped into a white swaddle pod and cap" position="50% 30%" ratio="3/4" sizes="(min-width: 48rem) 25vw, 50vw" eager widths={[400, 700]} />
+				<Photo src="ss-rose" alt="Baby in a rose clay zip sleepsuit lying on a cloud print playmat" position="50% 35%" ratio="3/4" sizes="(min-width: 48rem) 25vw, 50vw" widths={[400, 700]} />
+			</div>
+			<div class="nb-hero__copy">
+				<Breadcrumbs crumbs={crumbs} />
+				<span class="nb-hero__mark" aria-hidden="true">Mungil Newborn</span>
+				<h1>The first six months, softly</h1>
+				<p class="lede">
+					Swaddles, sleepsuits and first rompers for 0 to 6 months, in bamboo jersey, cotton gauze and fine knit. Prices from {rupiah(69000)} to {rupiah(169000)}, sizes 0-3M and 3-6M, and every piece is a welcome gift.
+				</p>
+				<div class="nb-hero__links">
+					<a class="btn" href={href("/newborn-checklist/")}><Icon name="list" size={18} /> Newborn checklist</a>
+					<a class="btn btn--ghost" href={href("/gift-box/")}><Icon name="gift" size={18} /> Build a gift box</a>
+				</div>
+			</div>
+		</section>
+
+		<section class="wrap nb-notes" aria-label="Why parents choose the newborn line">
+			<ul>
+				{
+					notes.map((note) => (
+						<li>
+							<Icon name={note.icon} size={24} />
+							<h2>{note.title}</h2>
+							<p>{note.body}</p>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<div class="wrap">
+			<ShopView products={products} heading="Newborn line" />
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.nb-hero {
+		display: grid;
+		background: var(--blue-mist);
+	}
+
+	@media (min-width: 48rem) {
+		.nb-hero {
+			grid-template-columns: 1fr 1fr;
+			align-items: center;
+		}
+	}
+
+	.nb-hero__photos {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+	}
+
+	.nb-hero__copy {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+		padding: var(--s-6) var(--gutter);
+	}
+
+	.nb-hero__mark {
+		font-family: var(--font-script);
+		font-size: 2rem;
+		font-weight: 600;
+		color: var(--blue);
+		line-height: 1;
+	}
+
+	.nb-hero h1 {
+		font-size: var(--step-5);
+		max-width: 12ch;
+	}
+
+	.nb-hero__links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	.nb-notes {
+		padding-block: var(--s-7);
+	}
+
+	.nb-notes ul {
+		list-style: none;
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	@media (min-width: 48rem) {
+		.nb-notes ul {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+
+	.nb-notes li {
+		display: grid;
+		gap: var(--s-2);
+		padding-top: var(--s-4);
+		border-top: 2px solid var(--butter);
+	}
+
+	.nb-notes :global(.icon) {
+		color: var(--blue);
+	}
+
+	.nb-notes h2 {
+		font-size: var(--step-1);
+	}
+
+	.nb-notes p {
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+</style>

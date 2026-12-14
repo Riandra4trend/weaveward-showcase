@@ -1,0 +1,103 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import ShopView from "../../components/ShopView.astro";
+import { PRODUCTS, productPath } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/best-selling/";
+const products = [...PRODUCTS].sort((a, b) => b.sold - a.sold).slice(0, 16);
+const top = products.slice(0, 3);
+const title = "Best Selling Daster and Pajama Sets";
+const description = `The ${products.length} Lelap pieces customers buy most, led by the ${top[0].name} with ${top[0].sold.toLocaleString("en")} sold. Ranked by pieces sold.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Best selling", path },
+];
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+		breadcrumbNode(path, crumbs),
+		itemListNode(path, products.map((p) => ({ name: p.name, path: productPath(p) })), "Best selling"),
+	]}
+>
+	<main id="main" class="page">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="page-head">
+				<h1>Best selling</h1>
+				<p>Ranked by pieces sold across our shop and reseller orders this year. The top three:</p>
+				<ol class="podium">
+					{
+						top.map((p, i) => (
+							<li>
+								<span class="podium__rank">{i + 1}</span>
+								<a href={href(productPath(p))}>{p.name}</a>
+								<span class="muted">{p.sold.toLocaleString("en")} sold, rated {p.rating.toFixed(1)}</span>
+							</li>
+						))
+					}
+				</ol>
+			</header>
+			<ShopView products={products} label="best sellers" />
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.podium {
+		list-style: none;
+		margin: 0.5rem 0 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.75rem;
+	}
+
+	.podium li {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 0 0.75rem;
+		align-items: center;
+		padding: 0.85rem 1rem;
+		border-radius: var(--radius);
+		background: var(--lavender);
+	}
+
+	.podium__rank {
+		grid-row: span 2;
+		width: 40px;
+		height: 40px;
+		display: grid;
+		place-items: center;
+		border-radius: 999px;
+		background: var(--plum);
+		color: var(--white);
+		font-family: var(--font-display);
+		font-size: 1.2rem;
+	}
+
+	.podium a {
+		font-weight: 800;
+		text-decoration: none;
+		color: var(--plum-deep);
+	}
+
+	.podium a:hover {
+		text-decoration: underline;
+	}
+
+	.podium .muted {
+		font-size: 0.85rem;
+	}
+
+	@media (max-width: 900px) {
+		.podium {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

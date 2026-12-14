@@ -1,0 +1,351 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { BRANDS } from "../data/brands";
+import { CATEGORIES } from "../data/products";
+import { POLICY, SITE } from "../data/site";
+import { COURIERS } from "../lib/shipping";
+
+interface Props {
+	focused?: boolean;
+}
+
+const { focused = false } = Astro.props;
+const year = 2026;
+
+const COLUMNS = [
+	{
+		title: "About Kurasi",
+		links: [
+			{ label: "Our story", path: "/about/" },
+			{ label: "All labels", path: "/brands/" },
+			{ label: "Kurasi Points and tiers", path: "/membership/" },
+			{ label: "The Kurasi Edit", path: "/journal/" },
+			{ label: "Pre-order", path: "/collections/pre-order/" },
+		],
+	},
+	{
+		title: "Customer service",
+		links: [
+			{ label: "Help and FAQ", path: "/help/" },
+			{ label: "Size guide", path: "/help/#size-guide" },
+			{ label: "Shipping rates", path: "/help/#shipping" },
+			{ label: "Track an order", path: "/orders/track/" },
+			{ label: "Returns and exchanges", path: "/help/#returns" },
+		],
+	},
+	{
+		title: "Shop",
+		links: CATEGORIES.map((c) => ({ label: c.label, path: `/category/${c.id}/` })),
+	},
+];
+
+const PAYMENTS = ["QRIS", "BCA Virtual Account", "Mandiri Virtual Account", "BNI Virtual Account", "BRI Virtual Account", "GoPay", "OVO", "DANA", "ShopeePay", "Visa and Mastercard", "Cash on delivery"];
+---
+
+{
+	!focused && (
+		<section class="news" aria-labelledby="news-title">
+			<div class="wrap news__inner">
+				<h2 id="news-title">Be first to hear about new labels, pre-orders and members-first drops</h2>
+				<form class="news__form" novalidate data-newsletter>
+					<div class="news__row">
+						<label class="visually-hidden" for="news-email">
+							Email address
+						</label>
+						<input class="input" id="news-email" type="email" name="email" autocomplete="email" placeholder="Your email address" aria-describedby="news-error news-note" />
+						<button class="btn" type="submit">
+							Subscribe
+						</button>
+					</div>
+					<p class="error" id="news-error" aria-live="polite" />
+					<p class="news__note" id="news-note">
+						By subscribing you agree to receive emails from Kurasi about labels and offers. You can unsubscribe at any time.
+					</p>
+					<p class="news__done notice notice--success" hidden data-news-done>
+						Thank you. This is a demo, so no email was stored or sent.
+					</p>
+				</form>
+			</div>
+		</section>
+	)
+}
+
+<footer class="ftr">
+	{
+		!focused && (
+			<div class="wrap ftr__grid">
+				<div class="ftr__brand">
+					<p class="ftr__logo">Kurasi</p>
+					<p>
+						{SITE.name} is a Jakarta marketplace for premium Indonesian accessory labels: {BRANDS.length} independent workshops making bags, sandals, heels,
+						wedges, mukena and scarves, all visited by our buyers before anything is listed.
+					</p>
+					<p class="ftr__contact">
+						<a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+						<br />
+						{SITE.telephone}, {SITE.serviceHours}
+					</p>
+				</div>
+				{COLUMNS.map((column) => (
+					<nav class="ftr__col" aria-label={column.title}>
+						<h2>{column.title}</h2>
+						<ul>
+							{column.links.map((link) => (
+								<li>
+									<a href={href(link.path)}>{link.label}</a>
+								</li>
+							))}
+						</ul>
+					</nav>
+				))}
+				<div class="ftr__col ftr__col--lists">
+					<h2>Payment options</h2>
+					<ul class="ftr__tags">
+						{PAYMENTS.map((label) => (
+							<li>{label}</li>
+						))}
+					</ul>
+					<h2>Shipping options</h2>
+					<ul class="ftr__tags">
+						{COURIERS.map((courier) => (
+							<li>{courier.name}</li>
+						))}
+					</ul>
+				</div>
+			</div>
+		)
+	}
+	{
+		!focused && (
+			<div class="wrap ftr__seo">
+				<h2>Kurasi, a marketplace for Indonesian accessory labels</h2>
+				<p>
+					Kurasi brings together premium local labels from Garut, Tasikmalaya, Bogor, Bandung, Yogyakarta, Solo, Surabaya and Malang in one place. Shop
+					leather totes, shoulder and crossbody bags from Danu Leather and Saka, light vegan leather bags from Kelir, sandal heels from Laksmi and wedges
+					from Salaka, embroidered mukena from Lirih, silk squares and voile pashmina from Aruna Sutra, and children's shoes and hijab from Tunas.
+				</p>
+				<details>
+					<summary>Read more</summary>
+					<p>
+						Every order earns Kurasi Points at 1% to 3% of the merchandise total, depending on your member tier. Standard shipping with JNE, J&T Express,
+						SiCepat and AnterAja is free on orders of Rp {POLICY.freeShippingThreshold.toLocaleString("id-ID")} or more, and Jakarta orders can arrive the same
+						day with GoSend or GrabExpress. Pre-order pieces show an estimated ship date on the product page, in the bag and at checkout. Unworn pieces can
+						be returned free within {POLICY.returnDays} days of delivery.
+					</p>
+				</details>
+			</div>
+		)
+	}
+	<div class="ftr__base">
+		<div class="wrap ftr__base-inner">
+			<p>&copy; {year} {SITE.name}. {SITE.address.streetAddress}, {SITE.address.addressLocality} {SITE.address.postalCode}.</p>
+			<p class="ftr__demo">{DEMO_NOTICE}</p>
+		</div>
+	</div>
+</footer>
+
+<script>
+	for (const form of document.querySelectorAll<HTMLFormElement>("[data-newsletter]")) {
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const input = form.querySelector<HTMLInputElement>("input[type=email]");
+			const error = form.querySelector<HTMLElement>(".error");
+			const done = form.querySelector<HTMLElement>("[data-news-done]");
+			if (!input || !error || !done) return;
+			const value = input.value.trim();
+			const valid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+			input.setAttribute("aria-invalid", String(!valid));
+			error.textContent = value ? (valid ? "" : "Enter an email address like nama@contoh.co.id") : "Enter your email address to subscribe";
+			if (!valid) {
+				input.focus();
+				return;
+			}
+			done.hidden = false;
+			form.reset();
+		});
+	}
+</script>
+
+<style>
+	.news {
+		background: var(--ivory-deep);
+		padding-block: var(--s-7);
+	}
+
+	.news__inner {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		text-align: center;
+	}
+
+	.news h2 {
+		font-size: var(--step-2);
+		max-width: 40rem;
+	}
+
+	.news__form {
+		display: grid;
+		gap: var(--s-2);
+		width: min(34rem, 100%);
+	}
+
+	.news__row {
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.news__row .input {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.news__note {
+		font-size: var(--step--2);
+		color: var(--ink-muted);
+	}
+
+	.ftr {
+		background: var(--card);
+		border-top: 1px solid var(--rule);
+		font-size: var(--step--1);
+	}
+
+	.ftr__grid {
+		display: grid;
+		grid-template-columns: 1.6fr repeat(3, 1fr) 1.6fr;
+		gap: var(--s-6);
+		padding-block: var(--s-8) var(--s-6);
+	}
+
+	.ftr__logo {
+		font-family: var(--font-display);
+		font-size: 1.75rem;
+		font-weight: 600;
+		color: var(--navy);
+		margin-bottom: var(--s-3);
+	}
+
+	.ftr__brand p + p {
+		margin-top: var(--s-3);
+	}
+
+	.ftr__brand,
+	.ftr__contact {
+		color: var(--ink-soft);
+	}
+
+	.ftr__contact a {
+		display: inline-block;
+		padding-block: 0.25rem;
+	}
+
+	.ftr h2 {
+		font-family: var(--font-ui);
+		font-size: var(--step--1);
+		font-weight: 700;
+		letter-spacing: 0.02em;
+		margin-bottom: var(--s-3);
+	}
+
+	.ftr__col ul {
+		padding: 0;
+		list-style: none;
+	}
+
+	.ftr__col a {
+		display: inline-block;
+		padding-block: 0.35rem;
+		text-decoration: none;
+		color: var(--ink-soft);
+	}
+
+	.ftr__col a:hover {
+		color: var(--navy);
+		text-decoration: underline;
+	}
+
+	.ftr__col--lists h2 + .ftr__tags {
+		margin-bottom: var(--s-5);
+	}
+
+	.ftr__tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.ftr__tags li {
+		padding: 0.2rem 0.55rem;
+		border: 1px solid var(--rule);
+		border-radius: var(--r-1);
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: var(--ink-soft);
+		background: var(--ivory);
+	}
+
+	.ftr__seo {
+		padding-block: var(--s-6);
+		border-top: 1px solid var(--rule);
+		color: var(--ink-soft);
+	}
+
+	.ftr__seo h2 {
+		font-size: var(--step-0);
+	}
+
+	.ftr__seo details {
+		margin-top: var(--s-2);
+	}
+
+	.ftr__seo summary {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		color: var(--navy);
+		font-weight: 600;
+		cursor: pointer;
+	}
+
+	.ftr__base {
+		background: var(--navy);
+		color: var(--ivory);
+		font-size: var(--step--2);
+	}
+
+	.ftr__base-inner {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--s-2) var(--s-6);
+		padding-block: var(--s-4);
+	}
+
+	.ftr__demo {
+		max-width: 46rem;
+	}
+
+	@media (max-width: 1100px) {
+		.ftr__grid {
+			grid-template-columns: repeat(3, 1fr);
+		}
+
+		.ftr__brand,
+		.ftr__col--lists {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (max-width: 600px) {
+		.ftr__grid {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--s-5);
+			padding-block: var(--s-6) var(--s-5);
+		}
+
+		.news__row {
+			flex-direction: column;
+		}
+	}
+</style>

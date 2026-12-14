@@ -1,0 +1,38 @@
+---
+import { breadcrumbNode, itemListNode, webPageNode } from "@showcase/seo";
+import ShopView from "../../components/ShopView.astro";
+import { CATEGORIES, type Category, PRODUCTS } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { productPath } from "../../lib/catalog";
+
+export function getStaticPaths() {
+	return CATEGORIES.map((category) => ({ params: { category: category.id }, props: { category } }));
+}
+
+interface Props {
+	category: Category;
+}
+
+const { category } = Astro.props;
+const path = `/shop/${category.id}/`;
+const products = PRODUCTS.filter((p) => p.category === category.id);
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "All products", path: "/shop/" },
+	{ name: category.label, path },
+];
+const description = `${category.label} by GERAK, cut and sewn in Tasikmalaya: ${products.length} styles from Rp ${Math.min(...products.map((p) => p.price)).toLocaleString("id-ID")}, with free shipping from Rp 300.000.`;
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: category.label, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		products.map((p) => ({ name: p.name, path: productPath(p) })),
+		category.label,
+	),
+];
+---
+
+<BaseLayout title={`${category.label}, Made in Tasikmalaya`} description={description} jsonLd={jsonLd}>
+	<ShopView title={category.label} intro={category.intro} products={products} crumbs={crumbs} lockCategory current={category.id} />
+</BaseLayout>

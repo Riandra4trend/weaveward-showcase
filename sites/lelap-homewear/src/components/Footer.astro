@@ -1,0 +1,229 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { CATEGORIES } from "../data/products";
+import { SITE } from "../data/site";
+import Icon from "./Icon.astro";
+import Wordmark from "./Wordmark.astro";
+
+const columns = [
+	{
+		title: "Shop",
+		links: [
+			{ label: "Available items", path: "/shop/" },
+			...CATEGORIES.map((category) => ({ label: category.label, path: `/category/${category.id}/` })),
+			{ label: "Last chance to buy", path: "/last-chance/" },
+		],
+	},
+	{
+		title: "Help",
+		links: [
+			{ label: "Help and FAQ", path: "/help/" },
+			{ label: "Size guide", path: "/help/#size-guide" },
+			{ label: "Shipping and couriers", path: "/help/#shipping" },
+			{ label: "Exchanges and returns", path: "/help/#returns" },
+			{ label: "Track my order", path: "/track/" },
+		],
+	},
+	{
+		title: "Resellers",
+		links: [
+			{ label: "Reseller programme", path: "/reseller-programme/" },
+			{ label: "Apply as a reseller", path: "/reseller-programme/#apply" },
+			{ label: "Reseller locator", path: "/resellers/" },
+			{ label: "Ibu dan Si Kecil capsule", path: "/collaboration/ibu-si-kecil/" },
+			{ label: "About Lelap", path: "/about/" },
+		],
+	},
+];
+const payments = ["QRIS", "BCA VA", "Mandiri VA", "BNI VA", "BRI VA", "GoPay", "OVO", "DANA", "ShopeePay", "Visa and Mastercard", "COD"];
+const couriers = ["JNE", "J&T Express", "SiCepat", "AnterAja", "GoSend", "GrabExpress", "J&T International"];
+---
+
+<footer class="site-footer">
+	<div class="container site-footer__top">
+		<div class="site-footer__brand">
+			<Wordmark />
+			<p>{SITE.tagline} Designed in Denpasar, sewn in Solo, shipped across Indonesia, Malaysia and Singapore.</p>
+			<address>
+				{SITE.address.streetAddress}, {SITE.address.addressLocality} {SITE.address.postalCode}, {SITE.address.addressRegion}<br />
+				Customer care {SITE.hours}<br />
+				<a href={`mailto:${SITE.email}`}>{SITE.email}</a> · WhatsApp {SITE.whatsapp}
+			</address>
+		</div>
+		{
+			columns.map((column) => (
+				<nav class="site-footer__col" aria-label={column.title}>
+					<h2>{column.title}</h2>
+					<ul>
+						{column.links.map((link) => (
+							<li>
+								<a href={href(link.path)}>{link.label}</a>
+							</li>
+						))}
+					</ul>
+				</nav>
+			))
+		}
+	</div>
+	<div class="container site-footer__labels">
+		<div>
+			<h2><Icon name="card" size={16} /> We accept</h2>
+			<ul>{payments.map((label) => <li>{label}</li>)}</ul>
+		</div>
+		<div>
+			<h2><Icon name="truck" size={16} /> We ship with</h2>
+			<ul>{couriers.map((label) => <li>{label}</li>)}</ul>
+		</div>
+	</div>
+	<div class="container site-footer__bottom">
+		<p class="demo">{DEMO_NOTICE}</p>
+		<p>© 2026 {SITE.legalName}. Fictional brand. Photos from Pexels.</p>
+	</div>
+</footer>
+
+<style>
+	.site-footer {
+		background: var(--night);
+		color: #ddd6ea;
+		padding-block: clamp(2.5rem, 5vw, 4rem) 1.5rem;
+		font-size: 0.92rem;
+	}
+
+	.site-footer a {
+		color: #f3eefb;
+		text-decoration: none;
+	}
+
+	.site-footer a:hover {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.site-footer__top {
+		display: grid;
+		grid-template-columns: 1.6fr repeat(3, 1fr);
+		gap: 2rem;
+	}
+
+	.site-footer__brand {
+		display: grid;
+		gap: 0.9rem;
+		align-content: start;
+		color: #f3eefb;
+	}
+
+	.site-footer__brand p {
+		color: #ddd6ea;
+		max-width: 40ch;
+	}
+
+	address a {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		display: inline-block;
+		min-height: 24px;
+	}
+
+	address {
+		font-style: normal;
+		color: #c9c0d9;
+		line-height: 1.7;
+	}
+
+	h2 {
+		font-family: var(--font-body);
+		font-size: 0.78rem;
+		font-weight: 800;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: #f3eefb;
+		margin-bottom: 0.6rem;
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+	}
+
+	.site-footer__col ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+	}
+
+	.site-footer__col a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 36px;
+	}
+
+	.site-footer__labels {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 2rem;
+		margin-top: 2.25rem;
+		padding-top: 1.75rem;
+		border-top: 1px solid rgb(255 255 255 / 0.12);
+	}
+
+	.site-footer__labels ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.site-footer__labels li {
+		padding: 0.25rem 0.65rem;
+		border: 1px solid rgb(255 255 255 / 0.22);
+		border-radius: 6px;
+		font-size: 0.78rem;
+		font-weight: 700;
+		color: #f3eefb;
+	}
+
+	.site-footer__bottom {
+		display: grid;
+		gap: 0.5rem;
+		margin-top: 1.75rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid rgb(255 255 255 / 0.12);
+		color: #c9c0d9;
+		font-size: 0.82rem;
+	}
+
+	.demo {
+		color: #f3eefb;
+		font-weight: 700;
+	}
+
+	@media (max-width: 1100px) {
+		.site-footer__top {
+			grid-template-columns: repeat(3, 1fr);
+		}
+
+		.site-footer__brand {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (max-width: 700px) {
+		.site-footer__top {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.site-footer__col:last-child {
+			grid-column: 1 / -1;
+		}
+
+		.site-footer__labels {
+			grid-template-columns: 1fr;
+			gap: 1.25rem;
+		}
+
+		.site-footer {
+			padding-bottom: calc(1.5rem + var(--sticky-space, 0px));
+		}
+	}
+</style>

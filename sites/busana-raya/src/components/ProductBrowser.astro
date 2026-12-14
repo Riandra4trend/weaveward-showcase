@@ -1,0 +1,686 @@
+---
+import { CATEGORIES, COLOR_FAMILIES, colorFamilies, SIZE_ORDER, type Product } from "../data/products";
+import { SELLERS } from "../data/sellers";
+import Icon from "./Icon.astro";
+import ProductCard from "./ProductCard.astro";
+
+interface Props {
+	products: Product[];
+	/** Facets to show; a category page hides the category facet, a seller page the seller facet. */
+	facets?: ("category" | "type" | "seller" | "size" | "color" | "price" | "kodi")[];
+	/** Text search from ?q= applies only where a search box leads here. */
+	searchable?: boolean;
+}
+
+const { products, facets = ["category", "type", "seller", "size", "color", "price", "kodi"], searchable = false } = Astro.props;
+
+const count = <T extends string>(values: T[]) => values.reduce((map, value) => map.set(value, (map.get(value) ?? 0) + 1), new Map<T, number>());
+const categoryCounts = count(products.map((p) => p.category));
+const typeCounts = count(products.map((p) => p.type));
+const sellerCounts = count(products.map((p) => p.seller));
+const sizeCounts = count(products.flatMap((p) => p.sizes.filter((size) => !size.includes("cm"))));
+const colorCounts = count(products.flatMap((p) => colorFamilies(p)));
+
+const groups = [
+	{ id: "cat", title: "Category", show: facets.includes("category"), options: CATEGORIES.filter((c) => categoryCounts.has(c.id)).map((c) => ({ value: c.id, label: c.label, n: categoryCounts.get(c.id) ?? 0 })) },
+	{ id: "type", title: "Type", show: facets.includes("type"), options: [...typeCounts].map(([value, n]) => ({ value, label: value, n })) },
+	{ id: "seller", title: "Seller", show: facets.includes("seller"), options: SELLERS.filter((s) => sellerCounts.has(s.slug)).map((s) => ({ value: s.slug, label: s.name, n: sellerCounts.get(s.slug) ?? 0 })) },
+	{ id: "size", title: "Size", show: facets.includes("size"), options: SIZE_ORDER.filter((size) => sizeCounts.has(size)).map((value) => ({ value, label: value, n: sizeCounts.get(value) ?? 0 })) },
+].filter((group) => group.show && group.options.length > 1);
+const colors = COLOR_FAMILIES.filter((family) => colorCounts.has(family.id));
+const prices = [
+	{ value: "u50", label: "Under Rp 50.000" },
+	{ value: "50-100", label: "Rp 50.000 to Rp 100.000" },
+	{ value: "100-200", label: "Rp 100.000 to Rp 200.000" },
+	{ value: "o200", label: "Above Rp 200.000" },
+];
+const showKodi = facets.includes("kodi") && products.some((p) => p.tiers.some((t) => t.min >= 20));
+---
+
+<div class="browser" data-browser data-searchable={searchable ? "true" : undefined}>
+	<div class="browser__rail" data-rail-home>
+		<form class="filters" data-filters aria-labelledby="filters-title" onsubmit="return false">
+			<div class="filters__head">
+				<h2 id="filters-title">Filter</h2>
+				<button class="filters__clear" type="button" data-clear>Clear all</button>
+			</div>
+			{
+				groups.map((group, index) => (
+					<section class="facet">
+						<h3>
+							<button type="button" aria-expanded={index < 2 ? "true" : "false"} aria-controls={`facet-${group.id}`} data-facet-toggle>
+								{group.title}
+								<Icon name="chevronDown" size={18} />
+							</button>
+						</h3>
+						<div class="facet__body" id={`facet-${group.id}`} hidden={index >= 2}>
+							{group.options.map((option) => (
+								<label class="facet__option">
+									<input type="checkbox" name={group.id} value={option.value} />
+									<span>{option.label}</span>
+									<span class="facet__n">{option.n}</span>
+								</label>
+							))}
+						</div>
+					</section>
+				))
+			}
+			{
+				facets.includes("color") && colors.length > 1 && (
+					<section class="facet">
+						<h3>
+							<button type="button" aria-expanded="true" aria-controls="facet-color" data-facet-toggle>
+								Colour
+								<Icon name="chevronDown" size={18} />
+							</button>
+						</h3>
+						<div class="facet__body facet__body--swatches" id="facet-color">
+							{colors.map((family) => (
+								<label class="swatch-option">
+									<input type="checkbox" name="color" value={family.id} />
+									<span class="swatch-option__dot" style={`background:${family.hex}`} />
+									<span>{family.label}</span>
+								</label>
+							))}
+						</div>
+					</section>
+				)
+			}
+			{
+				facets.includes("price") && (
+					<section class="facet">
+						<h3>
+							<button type="button" aria-expanded="true" aria-controls="facet-price" data-facet-toggle>
+								Price
+								<Icon name="chevronDown" size={18} />
+							</button>
+						</h3>
+						<div class="facet__body" id="facet-price">
+							<label class="facet__option">
+								<input type="radio" name="price" value="" checked />
+								<span>Any price</span>
+							</label>
+							{prices.map((price) => (
+								<label class="facet__option">
+									<input type="radio" name="price" value={price.value} />
+									<span>{price.label}</span>
+								</label>
+							))}
+						</div>
+					</section>
+				)
+			}
+			{
+				showKodi && (
+					<section class="facet facet--flat">
+						<label class="facet__option facet__option--toggle">
+							<input type="checkbox" name="kodi" value="1" />
+							<span>
+								<strong>Kodi price available</strong>
+								<small>Items with a 1 kodi (20+) tier</small>
+							</span>
+						</label>
+					</section>
+				)
+			}
+			<div class="filters__apply">
+				<button class="btn btn--primary btn--block" type="button" data-apply>Show results</button>
+			</div>
+		</form>
+	</div>
+
+	<div class="browser__main">
+		<div class="toolbar">
+			<p class="toolbar__count" aria-live="polite"><strong data-count>{products.length}</strong> <span data-count-label>items found</span></p>
+			<div class="toolbar__actions">
+				<button class="btn btn--ghost toolbar__filter" type="button" data-open-filters aria-haspopup="dialog">
+					<Icon name="filter" size={18} /> Filter <span class="toolbar__badge" data-filter-count hidden></span>
+				</button>
+				<label class="toolbar__sort">
+					<span class="visually-hidden">Sort by</span>
+					<Icon name="sort" size={18} />
+					<select data-sort>
+						<option value="popular">Popular</option>
+						<option value="new">Newest</option>
+						<option value="price-asc">Price: low to high</option>
+						<option value="price-desc">Price: high to low</option>
+						<option value="rating">Top rated</option>
+						<option value="grosir">Lowest grosir price</option>
+					</select>
+				</label>
+			</div>
+		</div>
+		<ul class="active-chips" data-chips aria-label="Active filters"></ul>
+		<h2 class="visually-hidden">Products</h2>
+		<div class="results" data-results>
+			{products.map((product, index) => <ProductCard product={product} eager={index < 2} />)}
+		</div>
+		<div class="empty" data-empty hidden>
+			<Icon name="search" size={34} />
+			<p class="empty__title">No pieces match these filters</p>
+			<p class="muted">Try removing a size or colour, or widen the price range.</p>
+			<button class="btn btn--primary" type="button" data-clear>Clear all filters</button>
+		</div>
+	</div>
+</div>
+
+<dialog class="sheet sheet--left filter-sheet" data-filter-sheet aria-label="Filters">
+	<div class="sheet__head">
+		<p class="filter-sheet__title">Filter and refine</p>
+		<button class="icon-btn" type="button" aria-label="Close filters" data-close><Icon name="close" /></button>
+	</div>
+	<div class="filter-sheet__body" data-sheet-slot></div>
+</dialog>
+
+<style>
+	.browser {
+		display: grid;
+		grid-template-columns: 250px minmax(0, 1fr);
+		gap: clamp(20px, 3vw, 40px);
+		align-items: start;
+	}
+
+	.filters__head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding-bottom: 10px;
+		border-bottom: 2px solid var(--ink);
+	}
+
+	.filters__head h2 {
+		font-size: 1.05rem;
+	}
+
+	.filters__clear {
+		min-height: 40px;
+		padding: 0 4px;
+		border: 0;
+		background: none;
+		color: var(--emerald);
+		font-weight: 700;
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.facet {
+		border-bottom: 1px solid var(--line);
+	}
+
+	.facet h3 {
+		font-size: 1rem;
+	}
+
+	.facet h3 button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		width: 100%;
+		min-height: 52px;
+		padding: 0;
+		border: 0;
+		background: none;
+		font-weight: 750;
+		text-align: left;
+	}
+
+	.facet h3 button[aria-expanded="true"] :global(svg) {
+		transform: rotate(180deg);
+	}
+
+	.facet__body {
+		display: grid;
+		gap: 2px;
+		padding-bottom: 14px;
+	}
+
+	.facet__body[hidden] {
+		display: none;
+	}
+
+	.facet__option {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: 10px;
+		min-height: 40px;
+		font-size: 0.94rem;
+		cursor: pointer;
+	}
+
+	.facet__option input {
+		width: 24px;
+		height: 24px;
+		margin: 0;
+		accent-color: var(--emerald);
+	}
+
+	.facet__n {
+		font-size: 0.8rem;
+		color: var(--muted);
+	}
+
+	.facet--flat {
+		padding-block: 12px;
+	}
+
+	.facet__option--toggle span {
+		display: grid;
+	}
+
+	.facet__option--toggle small {
+		font-size: 0.8rem;
+		color: var(--muted);
+	}
+
+	.facet__body--swatches {
+		grid-template-columns: 1fr 1fr;
+		gap: 4px 10px;
+	}
+
+	.swatch-option {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 40px;
+		font-size: 0.86rem;
+		cursor: pointer;
+	}
+
+	.swatch-option input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.swatch-option__dot {
+		flex: none;
+		width: 24px;
+		height: 24px;
+		border-radius: 999px;
+		box-shadow:
+			inset 0 0 0 1px rgb(0 0 0 / 15%),
+			0 0 0 2px #fff,
+			0 0 0 3px transparent;
+	}
+
+	.swatch-option input:checked + .swatch-option__dot {
+		box-shadow:
+			inset 0 0 0 1px rgb(0 0 0 / 15%),
+			0 0 0 2px #fff,
+			0 0 0 4px var(--emerald);
+	}
+
+	.swatch-option input:focus-visible + .swatch-option__dot {
+		outline: 3px solid var(--focus);
+		outline-offset: 4px;
+	}
+
+	.filters__apply {
+		display: none;
+	}
+
+	.toolbar {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 12px;
+	}
+
+	.toolbar__count {
+		color: var(--muted);
+	}
+
+	.toolbar__count strong {
+		color: var(--ink);
+	}
+
+	.toolbar__actions {
+		display: flex;
+		gap: 8px;
+	}
+
+	.toolbar__filter {
+		display: none;
+		min-height: 44px;
+		padding: 0 16px;
+	}
+
+	.toolbar__badge {
+		display: inline-grid;
+		place-items: center;
+		min-width: 20px;
+		height: 20px;
+		border-radius: 99px;
+		background: var(--emerald);
+		color: #fff;
+		font-size: 0.72rem;
+	}
+
+	.toolbar__badge[hidden] {
+		display: none;
+	}
+
+	.toolbar__sort {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+	}
+
+	.toolbar__sort :global(svg) {
+		position: absolute;
+		left: 14px;
+		pointer-events: none;
+	}
+
+	.toolbar__sort select {
+		min-height: 44px;
+		padding: 0 14px 0 40px;
+		border: 1.5px solid var(--line-strong);
+		border-radius: 999px;
+		background: #fff;
+		font-weight: 650;
+		font-size: 0.92rem;
+	}
+
+	.active-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		list-style: none;
+		margin-bottom: 16px;
+	}
+
+	.active-chips:empty {
+		display: none;
+	}
+
+	.active-chips :global(button) {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 36px;
+		padding: 0 12px;
+		border: 0;
+		border-radius: 999px;
+		background: var(--emerald-tint);
+		color: var(--emerald-ink);
+		font-size: 0.86rem;
+		font-weight: 650;
+	}
+
+	.results {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 30px 18px;
+	}
+
+	.empty {
+		display: grid;
+		justify-items: center;
+		gap: 10px;
+		padding: 56px 20px;
+		border-radius: var(--radius-lg);
+		background: var(--canvas);
+		text-align: center;
+		color: var(--emerald);
+	}
+
+	.empty[hidden] {
+		display: none;
+	}
+
+	.empty__title {
+		font-size: 1.2rem;
+		font-weight: 750;
+		color: var(--ink);
+	}
+
+	.filter-sheet__title {
+		font-size: 1.1rem;
+		font-weight: 750;
+	}
+
+	.filter-sheet__body {
+		height: calc(100% - 73px);
+		overflow-y: auto;
+		padding: 0 18px;
+	}
+
+	.filter-sheet__body .filters__apply {
+		display: block;
+		position: sticky;
+		bottom: 0;
+		padding: 14px 0 calc(16px + env(safe-area-inset-bottom));
+		background: #fff;
+	}
+
+	@media (max-width: 1279px) {
+		.results {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 1100px) {
+		.browser {
+			grid-template-columns: 1fr;
+		}
+		.browser__rail {
+			display: none;
+		}
+		.toolbar__filter {
+			display: inline-flex;
+		}
+	}
+
+	@media (max-width: 760px) {
+		.results {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 24px 12px;
+		}
+		.toolbar {
+			flex-wrap: wrap;
+		}
+		.toolbar__count {
+			width: 100%;
+		}
+		.toolbar__actions {
+			width: 100%;
+		}
+		.toolbar__filter,
+		.toolbar__sort {
+			flex: 1;
+		}
+		.toolbar__sort select {
+			width: 100%;
+		}
+	}
+</style>
+
+<script>
+	import { openDialog, wireDialog } from "../lib/ui";
+
+	const root = document.querySelector<HTMLElement>("[data-browser]");
+	if (root) {
+		const form = root.querySelector<HTMLFormElement>("[data-filters]")!;
+		const railHome = root.querySelector<HTMLElement>("[data-rail-home]")!;
+		const sheet = document.querySelector<HTMLDialogElement>("[data-filter-sheet]")!;
+		const slot = sheet.querySelector<HTMLElement>("[data-sheet-slot]")!;
+		const results = root.querySelector<HTMLElement>("[data-results]")!;
+		const cards = Array.from(results.querySelectorAll<HTMLElement>("[data-card]"));
+		const sortSelect = root.querySelector<HTMLSelectElement>("[data-sort]")!;
+		const countNode = root.querySelector<HTMLElement>("[data-count]")!;
+		const countLabel = root.querySelector<HTMLElement>("[data-count-label]")!;
+		const chips = root.querySelector<HTMLElement>("[data-chips]")!;
+		const empty = root.querySelector<HTMLElement>("[data-empty]")!;
+		const filterCount = root.querySelector<HTMLElement>("[data-filter-count]")!;
+		const applyButton = form.querySelector<HTMLButtonElement>("[data-apply]")!;
+		const searchable = root.dataset.searchable === "true";
+		const multi = ["cat", "type", "seller", "size", "color"] as const;
+		const PRICE: Record<string, [number, number]> = { u50: [0, 49999], "50-100": [50000, 100000], "100-200": [100001, 200000], o200: [200001, Infinity] };
+		const DATA_KEY = { cat: "category", type: "type", seller: "seller", size: "sizes", color: "colors" } as const;
+		const matches = (card: HTMLElement, words: string[]) => words.every((word) => (card.dataset.search ?? "").includes(word));
+
+		/* On search results, facet counts describe the matching pieces and options with none are hidden. */
+		const countFacets = (words: string[]) => {
+			const pool = cards.filter((card) => matches(card, words));
+			if (!pool.length) return;
+			for (const name of multi) {
+				const inputs = Array.from(form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`));
+				for (const input of inputs) {
+					const n = pool.filter((card) => (card.dataset[DATA_KEY[name]] ?? "").split("|").includes(input.value)).length;
+					const label = input.closest("label");
+					const node = label?.querySelector(".facet__n");
+					if (node) node.textContent = String(n);
+					if (label) label.hidden = n === 0 && !input.checked;
+				}
+				const section = inputs[0]?.closest<HTMLElement>(".facet");
+				if (section) section.hidden = inputs.every((input) => input.closest("label")?.hidden);
+			}
+		};
+
+		wireDialog(sheet);
+
+		/* Facet accordions. */
+		form.querySelectorAll<HTMLButtonElement>("[data-facet-toggle]").forEach((button) => {
+			button.addEventListener("click", () => {
+				const open = button.getAttribute("aria-expanded") === "true";
+				button.setAttribute("aria-expanded", String(!open));
+				const body = document.getElementById(button.getAttribute("aria-controls") ?? "");
+				if (body) body.hidden = open;
+			});
+		});
+
+		const labelFor = (input: HTMLInputElement) => input.closest("label")?.querySelector("span:not(.facet__n):not(.swatch-option__dot)")?.textContent?.trim() ?? input.value;
+
+		const fromUrl = () => {
+			const params = new URLSearchParams(location.search);
+			for (const name of multi) {
+				const values = (params.get(name) ?? "").split(",").filter(Boolean);
+				form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach((input) => (input.checked = values.includes(input.value)));
+			}
+			const price = params.get("price") ?? "";
+			form.querySelectorAll<HTMLInputElement>('input[name="price"]').forEach((input) => (input.checked = input.value === price));
+			const kodi = form.querySelector<HTMLInputElement>('input[name="kodi"]');
+			if (kodi) kodi.checked = params.get("kodi") === "1";
+			const sort = params.get("sort");
+			if (sort && Array.from(sortSelect.options).some((option) => option.value === sort)) sortSelect.value = sort;
+		};
+
+		const checked = (name: string) => Array.from(form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]:checked`));
+
+		const apply = (pushUrl: boolean) => {
+			const params = new URLSearchParams(location.search);
+			const selected: Record<string, string[]> = {};
+			for (const name of multi) {
+				selected[name] = checked(name).map((input) => input.value);
+				if (selected[name].length) params.set(name, selected[name].join(","));
+				else params.delete(name);
+			}
+			const price = checked("price")[0]?.value ?? "";
+			if (price) params.set("price", price);
+			else params.delete("price");
+			const kodi = checked("kodi").length > 0;
+			if (kodi) params.set("kodi", "1");
+			else params.delete("kodi");
+			if (sortSelect.value !== "popular") params.set("sort", sortSelect.value);
+			else params.delete("sort");
+			const query = searchable ? (params.get("q") ?? "").trim().toLowerCase() : "";
+			const words = query.split(/\s+/).filter(Boolean);
+			const range = PRICE[price] ?? null;
+			if (searchable && words.length) countFacets(words);
+
+			let shown = 0;
+			for (const card of cards) {
+				const data = card.dataset;
+				const list = (key: string) => (data[key] ?? "").split("|");
+				const amount = Number(data.price);
+				const ok =
+					(!selected.cat.length || selected.cat.includes(data.category ?? "")) &&
+					(!selected.type.length || selected.type.includes(data.type ?? "")) &&
+					(!selected.seller.length || selected.seller.includes(data.seller ?? "")) &&
+					(!selected.size.length || list("sizes").some((size) => selected.size.includes(size))) &&
+					(!selected.color.length || list("colors").some((color) => selected.color.includes(color))) &&
+					(!range || (amount >= range[0] && amount <= range[1])) &&
+					(!kodi || data.kodi === "1") &&
+					matches(card, words);
+				card.hidden = !ok;
+				if (ok) shown += 1;
+			}
+
+			const value = (card: HTMLElement, key: string) => Number(card.dataset[key]);
+			const sorted = [...cards].sort((a, b) => {
+				switch (sortSelect.value) {
+					case "new":
+						return (b.dataset.added ?? "").localeCompare(a.dataset.added ?? "");
+					case "price-asc":
+						return value(a, "price") - value(b, "price");
+					case "price-desc":
+						return value(b, "price") - value(a, "price");
+					case "rating":
+						return value(b, "rating") - value(a, "rating") || value(b, "sold") - value(a, "sold");
+					case "grosir":
+						return value(a, "grosir") - value(b, "grosir");
+					default:
+						return value(b, "sold") - value(a, "sold");
+				}
+			});
+			results.append(...sorted);
+
+			countNode.textContent = String(shown);
+			countLabel.textContent = shown === 1 ? "item found" : "items found";
+			applyButton.textContent = `Show ${shown} ${shown === 1 ? "result" : "results"}`;
+			empty.hidden = shown > 0;
+			results.hidden = shown === 0;
+
+			const active = Array.from(form.querySelectorAll<HTMLInputElement>("input:checked")).filter((input) => input.value !== "");
+			filterCount.textContent = String(active.length);
+			filterCount.hidden = active.length === 0;
+			chips.innerHTML = "";
+			for (const input of active) {
+				const li = document.createElement("li");
+				const button = document.createElement("button");
+				button.type = "button";
+				button.setAttribute("aria-label", `Remove filter ${labelFor(input)}`);
+				button.innerHTML = `<span></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
+				button.querySelector("span")!.textContent = input.name === "kodi" ? "Kodi price" : labelFor(input);
+				button.addEventListener("click", () => {
+					if (input.type === "radio") form.querySelector<HTMLInputElement>('input[name="price"][value=""]')!.checked = true;
+					else input.checked = false;
+					apply(true);
+				});
+				li.append(button);
+				chips.append(li);
+			}
+
+			const url = `${location.pathname}${params.toString() ? `?${params}` : ""}`;
+			if (pushUrl && url !== `${location.pathname}${location.search}`) history.replaceState(null, "", url);
+		};
+
+		form.addEventListener("change", () => apply(true));
+		sortSelect.addEventListener("change", () => apply(true));
+		root.querySelectorAll<HTMLButtonElement>("[data-clear]").forEach((button) =>
+			button.addEventListener("click", () => {
+				form.reset();
+				apply(true);
+			}),
+		);
+
+		/* On iPad and phones the same form moves into a full-height sheet. */
+		root.querySelector<HTMLButtonElement>("[data-open-filters]")!.addEventListener("click", () => {
+			slot.append(form);
+			openDialog(sheet, sheet.querySelector<HTMLElement>("[data-close]"));
+		});
+		applyButton.addEventListener("click", () => sheet.querySelector<HTMLButtonElement>("[data-close]")!.click());
+		sheet.addEventListener("close", () => railHome.append(form));
+
+		fromUrl();
+		apply(false);
+	}
+</script>

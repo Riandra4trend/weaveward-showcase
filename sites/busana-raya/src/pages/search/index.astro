@@ -1,0 +1,173 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductBrowser from "../../components/ProductBrowser.astro";
+import { PRODUCTS } from "../../data/products";
+import { SELLERS } from "../../data/sellers";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/search/";
+const title = "Search results";
+const description = "Search every hijab, gamis, mukena and koko on Busana Raya by name, type, colour, seller or city, then filter and sort the results.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Search", path },
+];
+const jsonLd = [webPageNode({ type: "SearchResultsPage", path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+const popular = ["pashmina", "segi empat", "gamis busui", "mukena", "koko", "plisket", "Sragen", "hijab anak"];
+const products = [...PRODUCTS].sort((a, b) => b.sold - a.sold);
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap" data-search-page>
+		<header class="page-head search-head">
+			<h1>Search results <span data-query-label></span></h1>
+			<p data-search-intro>Type a product, colour, seller or city in the search bar, or start with a popular search.</p>
+			<ul class="search-head__popular" aria-label="Popular searches">
+				{
+					popular.map((term) => (
+						<li>
+							<a class="chip" href={href(`/search/?q=${encodeURIComponent(term)}`)}>
+								<Icon name="search" size={14} /> {term}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</header>
+
+		<section class="seller-hits" data-seller-hits hidden aria-labelledby="seller-hits-title">
+			<h2 id="seller-hits-title">Matching sellers</h2>
+			<ul>
+				{
+					SELLERS.map((seller) => (
+						<li data-seller-hit data-search={`${seller.name} ${seller.city} ${seller.specialties.join(" ")}`.toLowerCase()} hidden>
+							<a href={href(`/sellers/${seller.slug}/`)}>
+								<span class:list={["seller-hits__mark", `tone-${seller.tone}`]} aria-hidden="true">
+									{seller.name
+										.split(" ")
+										.map((word) => word[0])
+										.slice(0, 2)
+										.join("")}
+								</span>
+								<span>
+									<strong>{seller.name}</strong>
+									<small>
+										{seller.city} &middot; {seller.specialties.slice(0, 2).join(", ")}
+									</small>
+								</span>
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<ProductBrowser products={products} searchable />
+	</main>
+</BaseLayout>
+
+<style>
+	.search-head h1 span {
+		color: var(--emerald);
+	}
+
+	.search-head__popular {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-top: 14px;
+		list-style: none;
+	}
+
+	.search-head__popular .chip {
+		min-height: 40px;
+	}
+
+	.seller-hits {
+		margin-bottom: 24px;
+	}
+
+	.seller-hits[hidden] {
+		display: none;
+	}
+
+	.seller-hits h2 {
+		margin-bottom: 10px;
+		font-size: 1.05rem;
+	}
+
+	.seller-hits ul {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+		gap: 10px;
+		list-style: none;
+	}
+
+	.seller-hits li[hidden] {
+		display: none;
+	}
+
+	.seller-hits a {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		align-items: center;
+		gap: 12px;
+		padding: 12px 14px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		text-decoration: none;
+	}
+
+	.seller-hits a:hover {
+		border-color: var(--emerald);
+	}
+
+	.seller-hits a span:last-child {
+		display: grid;
+	}
+
+	.seller-hits small {
+		color: var(--muted);
+	}
+
+	.seller-hits__mark {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border-radius: 999px;
+		background: var(--tone);
+		color: #fff;
+		font-weight: 800;
+	}
+
+	.seller-hits__mark.tone-saffron {
+		color: var(--emerald-ink);
+	}
+</style>
+
+<script>
+	const root = document.querySelector<HTMLElement>("[data-search-page]")!;
+	const query = (new URLSearchParams(location.search).get("q") ?? "").trim();
+	const label = root.querySelector<HTMLElement>("[data-query-label]")!;
+	const intro = root.querySelector<HTMLElement>("[data-search-intro]")!;
+	if (query) {
+		label.textContent = `for "${query}"`;
+		document.title = `Search: ${query} | Busana Raya`;
+		const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+		let sellers = 0;
+		root.querySelectorAll<HTMLElement>("[data-seller-hit]").forEach((node) => {
+			const hit = words.every((word) => (node.dataset.search ?? "").includes(word));
+			node.hidden = !hit;
+			if (hit) sellers += 1;
+		});
+		root.querySelector<HTMLElement>("[data-seller-hits]")!.hidden = sellers === 0;
+		const count = Array.from(root.querySelectorAll<HTMLElement>("[data-card]")).filter((card) => words.every((word) => (card.dataset.search ?? "").includes(word))).length;
+		intro.textContent = count
+			? `${count} ${count === 1 ? "piece matches" : "pieces match"} your search${sellers ? ` and ${sellers} ${sellers === 1 ? "seller" : "sellers"}` : ""}. Narrow it down with the filters.`
+			: "Nothing matches that search yet. Try a shorter word, a colour such as navy, or one of the popular searches.";
+	}
+</script>

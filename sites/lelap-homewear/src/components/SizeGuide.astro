@@ -1,0 +1,131 @@
+---
+import type { SizeChart } from "../data/sizing";
+
+interface Props {
+	chart: SizeChart;
+	/** Shows a button that selects the recommended size on the product page. */
+	selectable?: boolean;
+	headingLevel?: "h2" | "h3";
+}
+
+const { chart, selectable = false, headingLevel = "h3" } = Astro.props;
+const Heading = headingLevel;
+const id = `guide-${chart.id}`;
+const rows = chart.rows.map((row) => ({ size: row.size, fits: row.fits }));
+---
+
+<div class="guide" data-size-guide data-rows={JSON.stringify(rows)} data-measure={chart.measure} data-selectable={selectable ? "1" : "0"}>
+	<Heading class="guide__title">{chart.title}</Heading>
+	<div class="table-wrap" tabindex="0" role="region" aria-label={`${chart.title} size table`}>
+		<table class="table">
+			<caption class="visually-hidden">{chart.title}, measurements in centimetres</caption>
+			<thead>
+				<tr>{chart.columns.map((column) => <th scope="col">{column}</th>)}</tr>
+			</thead>
+			<tbody>
+				{
+					chart.rows.map((row) => (
+						<tr>
+							<th scope="row">{row.size}</th>
+							{row.cells.map((cell) => (
+								<td>{cell}</td>
+							))}
+						</tr>
+					))
+				}
+			</tbody>
+		</table>
+	</div>
+	<p class="guide__note">{chart.note} Measurements in centimetres.</p>
+	<form class="guide__calc" novalidate>
+		<div class="field">
+			<label for={`${id}-input`}>Your {chart.measure} in cm</label>
+			<input class="input" id={`${id}-input`} name="measure" type="number" inputmode="decimal" min="30" max="160" step="0.5" placeholder={chart.measure === "height" ? "for example 64" : "for example 90"} />
+		</div>
+		<button class="btn btn--outline" type="submit">Find my size</button>
+	</form>
+	<p class="guide__result" role="status" aria-live="polite" data-result></p>
+</div>
+
+<style>
+	.guide {
+		display: grid;
+		gap: 0.75rem;
+	}
+
+	.guide__title {
+		font-size: 1.15rem;
+	}
+
+	.guide__note {
+		font-size: 0.85rem;
+		color: var(--muted);
+	}
+
+	.guide__calc {
+		display: flex;
+		align-items: flex-end;
+		gap: 0.6rem;
+		flex-wrap: wrap;
+		padding: 0.9rem;
+		border-radius: var(--radius);
+		background: var(--lavender);
+	}
+
+	.guide__calc .field {
+		flex: 1 1 180px;
+	}
+
+	.guide__result {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 0.75rem;
+		font-weight: 700;
+		color: var(--plum-deep);
+	}
+
+	.guide__result:empty {
+		display: none;
+	}
+
+</style>
+
+<script>
+	for (const guide of document.querySelectorAll<HTMLElement>("[data-size-guide]")) {
+		const rows = JSON.parse(guide.dataset.rows ?? "[]") as { size: string; fits: [number, number] }[];
+		const form = guide.querySelector("form")!;
+		const input = form.querySelector("input")!;
+		const result = guide.querySelector<HTMLElement>("[data-result]")!;
+		const measure = guide.dataset.measure ?? "bust";
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const value = Number(input.value);
+			result.textContent = "";
+			if (!input.value || !Number.isFinite(value) || value < 30 || value > 160) {
+				result.textContent = `Enter your ${measure} in centimetres, between 30 and 160.`;
+				input.setAttribute("aria-invalid", "true");
+				input.focus();
+				return;
+			}
+			input.removeAttribute("aria-invalid");
+			const match = rows.find((row) => value >= row.fits[0] && value <= row.fits[1]);
+			if (!match) {
+				const below = value < rows[0].fits[0];
+				result.textContent = below
+					? `${value} cm is below our smallest size. ${rows[0].size} will fit loosely.`
+					: `${value} cm is above our largest size here. Message us on WhatsApp and we will suggest a roomier cut.`;
+				return;
+			}
+			result.textContent = `Your size is ${match.size}: it fits a ${measure} of ${match.fits[0]} to ${match.fits[1]} cm.`;
+			if (guide.dataset.selectable === "1") {
+				const button = document.createElement("button");
+				button.type = "button";
+				button.className = "btn btn--small";
+				button.textContent = `Select ${match.size}`;
+				button.addEventListener("click", () => document.dispatchEvent(new CustomEvent("lelap:pick-size", { detail: match.size })));
+				result.append(button);
+			}
+		});
+	}
+</script>

@@ -1,0 +1,119 @@
+---
+import { breadcrumbNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Listing from "../../components/Listing.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { PRODUCTS } from "../../data/products";
+
+const path = "/search/";
+const title = "Search Rayon Sets, Kulot, Blouses and Tunics";
+const description = "Search every Rayana piece by name, category, fabric or colour, then narrow the results by size, colour and price.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Search", path },
+];
+const jsonLd = [webPageNode({ type: "SearchResultsPage", path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+const SUGGESTIONS = ["kulot", "blazer set", "hommy pants", "terracotta", "jumbo", "crinkle"];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main" class="container">
+		<header class="page-head">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1 data-search-title>Search</h1>
+			<form class="search-box" role="search" data-search-form>
+				<Icon name="search" size={22} />
+				<label class="visually-hidden" for="page-q">Search Rayana</label>
+				<input id="page-q" name="q" type="search" placeholder="Try kulot, terracotta or jumbo" autocomplete="off" data-search-q />
+				<button class="btn" type="submit">Search</button>
+			</form>
+			<ul class="suggest" aria-label="Suggested searches">
+				{
+					SUGGESTIONS.map((term) => (
+						<li>
+							<a href={`?q=${encodeURIComponent(term)}`}>{term}</a>
+						</li>
+					))
+				}
+			</ul>
+		</header>
+		<Listing products={PRODUCTS} searchMode />
+	</main>
+</BaseLayout>
+
+<script>
+	const form = document.querySelector<HTMLFormElement>("[data-search-form]")!;
+	const input = form.querySelector<HTMLInputElement>("[data-search-q]")!;
+	const heading = document.querySelector<HTMLElement>("[data-search-title]")!;
+	const paint = () => {
+		const q = new URLSearchParams(location.search).get("q") ?? "";
+		input.value = q;
+		heading.textContent = q ? `Results for "${q}"` : "Search";
+		document.title = q ? `${q}: search results | Rayana` : document.title;
+	};
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const params = new URLSearchParams(location.search);
+		const q = input.value.trim();
+		if (q) params.set("q", q);
+		else params.delete("q");
+		history.replaceState(null, "", params.toString() ? `?${params}` : location.pathname);
+		paint();
+		window.dispatchEvent(new CustomEvent("rayana:search"));
+	});
+	paint();
+</script>
+
+<style>
+	.search-box {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		max-width: 40rem;
+		margin-top: 1.25rem;
+		padding: 0.3rem 0.3rem 0.3rem 1rem;
+		border: 1.5px solid var(--line-strong);
+		border-radius: 999px;
+		background: var(--white);
+	}
+
+	.search-box:focus-within {
+		outline: 2px solid var(--clay);
+	}
+
+	.search-box input {
+		flex: 1;
+		min-width: 0;
+		min-height: 2.75rem;
+		border: 0;
+		background: none;
+		font-size: 1.0625rem;
+		outline: none;
+	}
+
+	.suggest {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin: 0.9rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.suggest a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.5rem;
+		padding: 0 0.9rem;
+		border-radius: 999px;
+		background: var(--sand);
+		color: var(--ink);
+		font-size: 0.9375rem;
+		text-decoration: none;
+	}
+
+	.suggest a:hover {
+		background: var(--sand-deep);
+	}
+</style>

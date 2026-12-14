@@ -1,0 +1,149 @@
+---
+import { href } from "@showcase/seo";
+import Photo from "./Photo.astro";
+
+interface Side {
+	src: string;
+	alt: string;
+	position?: string;
+}
+
+interface Props {
+	left: Side;
+	right: Side;
+	eyebrow: string;
+	title: string;
+	text: string;
+	cta: { label: string; path: string };
+	/** Title level: h1 for a page hero, h2 inside a page. */
+	level?: "h1" | "h2";
+	eager?: boolean;
+	tone?: "plum" | "blush";
+}
+
+const { left, right, eyebrow, title, text, cta, level = "h2", eager = false, tone = "plum" } = Astro.props;
+const Heading = level;
+---
+
+<section class:list={["split", `split--${tone}`]} aria-label={title}>
+	<div class="split__media">
+		<Photo src={left.src} alt={left.alt} ratio="3/4" position={left.position} sizes="(max-width: 700px) 50vw, 50vw" widths={[400, 720, 1000]} eager={eager} class="split__photo" />
+		<Photo src={right.src} alt={right.alt} ratio="3/4" position={right.position} sizes="(max-width: 700px) 50vw, 50vw" widths={[400, 720, 1000]} class="split__photo" />
+		<span class="split__brand" aria-hidden="true">LELAP</span>
+	</div>
+	<div class="split__copy">
+		<p class="eyebrow">{eyebrow}</p>
+		<Heading class="split__title">{title}</Heading>
+		<p class="split__text">{text}</p>
+		<a class="btn btn--light" href={href(cta.path)}>{cta.label}</a>
+	</div>
+</section>
+
+<style>
+	.split {
+		position: relative;
+		color: var(--white);
+		background: var(--night);
+	}
+
+	.split__media {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		max-height: min(86vh, 760px);
+		overflow: hidden;
+	}
+
+	.split__media :global(.split__photo) {
+		aspect-ratio: auto !important;
+		height: min(86vh, 760px);
+		min-height: 520px;
+	}
+
+	.split__brand {
+		position: absolute;
+		top: clamp(1rem, 3vw, 2rem);
+		left: clamp(1rem, 3vw, 2.25rem);
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-weight: 600;
+		letter-spacing: 0.4em;
+		font-size: clamp(0.9rem, 0.8rem + 0.5vw, 1.25rem);
+		text-shadow: 0 1px 12px rgb(0 0 0 / 0.35);
+	}
+
+	.split__copy {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		width: 50%;
+		display: grid;
+		gap: 0.8rem;
+		justify-items: start;
+		padding: clamp(1.5rem, 4vw, 3.5rem);
+		background: linear-gradient(to top, rgb(37 29 56 / 0.82) 0%, rgb(37 29 56 / 0.55) 55%, transparent 100%);
+	}
+
+	.split--blush .split__copy {
+		background: linear-gradient(to top, rgb(91 40 52 / 0.78) 0%, rgb(91 40 52 / 0.45) 55%, transparent 100%);
+	}
+
+	.split__copy .eyebrow {
+		color: #f6dfda;
+	}
+
+	/* the eyebrow sits where the gradient is thinnest, over pale photo areas */
+	.split__copy .eyebrow,
+	.split__title,
+	.split__text {
+		text-shadow: 0 1px 14px rgb(37 29 56 / 0.55);
+	}
+
+	.split__title {
+		color: var(--white);
+		font-size: clamp(1.8rem, 1.2rem + 2.4vw, 3.4rem);
+		max-width: 14ch;
+	}
+
+	.split__text {
+		max-width: 42ch;
+		color: #f4eff9;
+		font-size: 1.02rem;
+	}
+
+	@media (max-width: 1100px) {
+		.split__media :global(.split__photo) {
+			height: 620px;
+			min-height: 0;
+		}
+
+		.split__copy {
+			padding: 1.5rem 1.5rem 1.75rem;
+		}
+	}
+
+	@media (max-width: 700px) {
+		.split__media {
+			max-height: none;
+		}
+
+		.split__media :global(.split__photo) {
+			height: auto;
+			aspect-ratio: 3 / 4 !important;
+		}
+
+		.split__copy {
+			position: static;
+			width: 100%;
+			background: var(--plum-deep);
+			padding: 1.5rem var(--gutter) 1.75rem;
+		}
+
+		.split--blush .split__copy {
+			background: #6e3a47;
+		}
+
+		.split__title {
+			max-width: none;
+		}
+	}
+</style>

@@ -1,0 +1,462 @@
+---
+/**
+ * The editorial collection story: corner labels, overview and feature copy, two photos and a very
+ * large Bodoni name, with up to three product cards centred underneath. Variant "a" is the overview
+ * layout with a landscape and a portrait photo; variant "b" sets two photos side by side and breaks
+ * the name over staggered lines.
+ */
+import { href } from "@showcase/seo";
+import type { Collection } from "../data/collections";
+import { collectionPath, storyPath } from "../data/nav";
+import { CATEGORY_LABEL, PRODUCTS, type Product } from "../data/products";
+import { SITE } from "../data/site";
+import Icon from "./Icon.astro";
+import Photo from "./Photo.astro";
+import ProductCard from "./ProductCard.astro";
+
+interface Props {
+	collection: Collection;
+	variant: "a" | "b";
+	/** Level of the collection name; the product cards sit one level below (at most h3). */
+	headingLevel: 2 | 3;
+	/** Up to three products shown as cards under the story; pass [] to show none. */
+	products: Product[];
+	/** Loads the first photo eagerly when the story is the largest image above the fold. */
+	eagerFirst?: boolean;
+	/** Target of the "Shop the collection" link; defaults to the collection page. */
+	shopHref?: string;
+}
+
+const { collection, variant, headingLevel, products, eagerFirst = false, shopHref } = Astro.props;
+const Heading = `h${headingLevel}` as "h2" | "h3";
+const cardLevel = 3 as const;
+const id = `story-${collection.slug}`;
+const [month, year] = collection.season.split(" ");
+const hero = PRODUCTS.find((product) => product.collection === collection.slug && product.finish === "Printed") ?? products[0];
+const heroType = hero ? `${hero.finish} ${CATEGORY_LABEL[hero.category].toLowerCase()}` : "Hijab";
+const shopLink = shopHref ?? href(collectionPath(collection.slug));
+const words = collection.name.split(" ");
+const [first, second, third, fourth] = collection.photos;
+const cards = products.slice(0, 3);
+---
+
+<section class:list={["story", `story--${variant}`, "paper-grain"]} aria-labelledby={id}>
+	<div class="wrap story__frame">
+		<div class="corner-labels story__top">
+			<span class="script story__script">{SITE.name}</span>
+			<span class="story__season">{month} collection</span>
+			<span>&copy; {year}</span>
+		</div>
+
+		{
+			variant === "a" ? (
+				<div class="story__grid">
+					<div class="story__copy">
+						<div class="story__block">
+							<p class="eyebrow">Overview</p>
+							<p>{collection.overview}</p>
+						</div>
+						<div class="story__block">
+							<p class="eyebrow">Feature</p>
+							<p>{collection.feature}</p>
+						</div>
+						<div class="story__links">
+							<a class="btn" href={shopLink}>
+								Shop the collection
+							</a>
+							<a class="link-arrow" href={href(storyPath(collection.slug))}>
+								Read the motif story <Icon name="arrow-right" size={18} />
+							</a>
+						</div>
+					</div>
+					<div class="story__visual">
+						<Photo
+							class="story__wide"
+							src={first.src}
+							alt={first.alt}
+							ratio="3/2"
+							position={first.position}
+							sizes="(min-width: 64rem) 60vw, 94vw"
+							widths={[640, 960, 1400]}
+							eager={eagerFirst}
+							reveal={!eagerFirst}
+						/>
+						<div class="story__lower">
+							<Photo
+								class="story__portrait"
+								src={third.src}
+								alt={third.alt}
+								ratio="3/4"
+								position={third.position}
+								sizes="(min-width: 64rem) 24vw, (min-width: 48rem) 38vw, 42vw"
+								widths={[360, 640, 900]}
+								reveal
+							/>
+							<div class="story__name">
+								<Heading id={id} class="display story__title">
+									{collection.name}
+								</Heading>
+								<p class="story__subtitle">{collection.subtitle}</p>
+							</div>
+						</div>
+					</div>
+				</div>
+			) : (
+				<div class="story__b">
+					<div class="story__pair">
+						<Photo
+							src={first.src}
+							alt={first.alt}
+							ratio="4/5"
+							position={first.position}
+							sizes="(min-width: 48rem) 46vw, 47vw"
+							widths={[480, 800, 1200]}
+							eager={eagerFirst}
+							reveal={!eagerFirst}
+						/>
+						<Photo
+							class="story__pair-second"
+							src={(fourth ?? second).src}
+							alt={(fourth ?? second).alt}
+							ratio="4/5"
+							position={(fourth ?? second).position}
+							sizes="(min-width: 48rem) 46vw, 47vw"
+							widths={[480, 800, 1200]}
+							reveal
+						/>
+					</div>
+					<div class="story__foot">
+						<Heading id={id} class="display story__title story__title--stagger">
+							{words.map((word, index) => (
+								<span class="story__line" style={`--i: ${index}`}>
+									{word}
+								</span>
+							))}
+						</Heading>
+						<div class="story__para">
+							<p class="eyebrow eyebrow--rose">{collection.subtitle}</p>
+							<p>{collection.intro}</p>
+							<p class="muted">{collection.feature}</p>
+							<div class="story__links">
+								<a class="btn" href={shopLink}>
+									Shop the collection
+								</a>
+								<a class="link-arrow" href={href(storyPath(collection.slug))}>
+									Read the motif story <Icon name="arrow-right" size={18} />
+								</a>
+							</div>
+						</div>
+					</div>
+				</div>
+			)
+		}
+
+		<div class="corner-labels story__bottom">
+			{variant === "a" ? <span>www.{SITE.domain}</span> : <span>{collection.season}</span>}
+			{variant === "a" ? <span>{heroType}</span> : <span>www.{SITE.domain}</span>}
+		</div>
+	</div>
+
+	{
+		cards.length > 0 && (
+			<div class="wrap story__products">
+				<ul class="rail story__cards" aria-label={`Pieces from ${collection.name}`}>
+					{cards.map((product) => (
+						<li>
+							<ProductCard product={product} headingLevel={cardLevel} sizes="(min-width: 64rem) 20vw, (min-width: 48rem) 30vw, 72vw" />
+						</li>
+					))}
+				</ul>
+			</div>
+		)
+	}
+</section>
+
+<style>
+	.story {
+		padding-block: var(--section);
+		overflow-x: clip;
+	}
+
+	.story__frame {
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	.story__top {
+		align-items: baseline;
+	}
+
+	.story__script {
+		font-size: 1.6rem;
+		font-weight: 400;
+		letter-spacing: 0;
+		text-transform: none;
+	}
+
+	.story__season {
+		text-align: center;
+	}
+
+	.story__bottom {
+		color: var(--ink-soft);
+	}
+
+	/* Variant a */
+	.story__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+		gap: var(--s-7);
+		align-items: start;
+	}
+
+	.story__copy {
+		display: grid;
+		gap: var(--s-6);
+		padding-top: var(--s-2);
+		max-width: 24rem;
+	}
+
+	.story__block {
+		display: grid;
+		gap: var(--s-3);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--rule-strong);
+	}
+
+	.story__block p:not(.eyebrow) {
+		color: var(--ink-soft);
+		line-height: 1.65;
+	}
+
+	.story__links {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3) var(--s-5);
+	}
+
+	.story__visual {
+		display: grid;
+		gap: var(--s-5);
+		min-width: 0;
+	}
+
+	.story__lower {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		gap: var(--s-6);
+		align-items: end;
+	}
+
+	.story__name {
+		min-width: 0;
+		padding-bottom: var(--s-3);
+	}
+
+	.story__title {
+		font-size: clamp(3rem, 0.6rem + 7.4vw, 9.5rem);
+		line-height: 0.86;
+		overflow-wrap: break-word;
+		hyphens: manual;
+		color: var(--ink);
+	}
+
+	.story__subtitle {
+		margin-top: var(--s-4);
+		font-family: var(--font-ui);
+		font-weight: 300;
+		font-size: var(--step-1);
+		letter-spacing: 0.02em;
+		color: var(--ink-soft);
+	}
+
+	/* Variant b */
+	.story__b {
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	.story__pair {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-5);
+	}
+
+	.story__pair > :global(.story__pair-second) {
+		margin-top: var(--s-9);
+	}
+
+	.story__foot {
+		display: grid;
+		grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+		gap: var(--s-7);
+		align-items: end;
+	}
+
+	.story__title--stagger {
+		display: grid;
+		font-size: clamp(3.25rem, 0.4rem + 9vw, 11rem);
+	}
+
+	.story__line {
+		display: block;
+		padding-left: calc(var(--i) * 1.1em);
+		min-width: 0;
+	}
+
+	.story__line:nth-child(even) {
+		font-style: italic;
+	}
+
+	.story__para {
+		display: grid;
+		gap: var(--s-4);
+		max-width: 28rem;
+		justify-self: end;
+		color: var(--ink-soft);
+		line-height: 1.65;
+	}
+
+	/* Product cards under the story: narrower than the story, centred */
+	.story__products {
+		margin-top: var(--s-8);
+	}
+
+	.story__cards {
+		display: grid;
+		grid-auto-flow: row;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-6) var(--s-5);
+		max-width: 60rem;
+		margin-inline: auto;
+		overflow: visible;
+	}
+
+	.story__cards:has(> li:only-child) {
+		grid-template-columns: minmax(0, 18rem);
+		justify-content: center;
+	}
+
+	.story__cards:has(> li:nth-child(2):last-child) {
+		grid-template-columns: repeat(2, minmax(0, 18rem));
+		justify-content: center;
+	}
+
+	/* iPad: the photos lead and the copy sits in two columns underneath */
+	@media (max-width: 63.99rem) {
+		.story__grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-6);
+		}
+
+		.story__copy {
+			order: 2;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			max-width: none;
+			gap: var(--s-5) var(--s-6);
+		}
+
+		.story__copy .story__links {
+			grid-column: 1 / -1;
+		}
+
+		.story__title {
+			font-size: clamp(3rem, 1rem + 8vw, 6.5rem);
+		}
+
+		.story__foot {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: var(--s-6);
+		}
+
+		.story__title--stagger {
+			font-size: clamp(3rem, 0.5rem + 9vw, 7rem);
+		}
+
+		.story__pair > :global(.story__pair-second) {
+			margin-top: var(--s-7);
+		}
+	}
+
+	/* Phone: everything stacks, the name stays large, cards become a rail with peeking cards */
+	@media (max-width: 47.99rem) {
+		.story__frame {
+			gap: var(--s-5);
+		}
+
+		.story__top {
+			flex-wrap: wrap;
+			gap: var(--s-2) var(--s-3);
+		}
+
+		.story__script {
+			font-size: 1.35rem;
+		}
+
+		.story__copy {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.story__lower {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+			gap: var(--s-4);
+		}
+
+		.story__title {
+			font-size: clamp(2.5rem, 0.6rem + 11vw, 3.75rem);
+		}
+
+		.story__subtitle {
+			font-size: var(--step-0);
+			margin-top: var(--s-3);
+		}
+
+		.story__pair {
+			gap: var(--s-3);
+		}
+
+		.story__pair > :global(.story__pair-second) {
+			margin-top: var(--s-6);
+		}
+
+		.story__foot {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-5);
+		}
+
+		.story__title--stagger {
+			font-size: clamp(3rem, 0.4rem + 14vw, 4.5rem);
+		}
+
+		.story__para {
+			justify-self: stretch;
+			max-width: none;
+		}
+
+		.story__links .btn {
+			flex: 1 1 100%;
+		}
+
+		.story__products {
+			margin-top: var(--s-6);
+			padding-inline: 0;
+		}
+
+		.story__cards,
+		.story__cards:has(> li:only-child),
+		.story__cards:has(> li:nth-child(2):last-child) {
+			--rail-w: 68vw;
+			display: grid;
+			grid-auto-flow: column;
+			grid-auto-columns: var(--rail-w);
+			grid-template-columns: none;
+			justify-content: start;
+			gap: var(--s-4);
+			max-width: none;
+			overflow-x: auto;
+			padding-inline: var(--gutter);
+			scroll-padding-inline: var(--gutter);
+		}
+	}
+</style>

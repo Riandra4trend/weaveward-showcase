@@ -1,0 +1,63 @@
+---
+import { href } from "@showcase/seo";
+import type { Product } from "../data/products";
+import Icon from "./Icon.astro";
+import ProductCard from "./ProductCard.astro";
+
+interface Props {
+	id: string;
+	title: string;
+	subtitle?: string;
+	products: Product[];
+	action?: { label: string; path: string };
+	live?: boolean;
+	/** Heading level of the rail title. */
+	level?: "h2" | "h3";
+}
+
+const { id, title, subtitle, products, action, live = false, level = "h2" } = Astro.props;
+const Heading = level;
+const cardLevel = level === "h2" ? "h3" : "h2";
+---
+
+<section class="rail-block" aria-labelledby={`${id}-title`}>
+	<div class="section-head">
+		<div>
+			<slot name="eyebrow" />
+			<Heading id={`${id}-title`} class="rail-block__title">{title}</Heading>
+			{subtitle && <p>{subtitle}</p>}
+		</div>
+	</div>
+	<div class="rail" data-rail>
+		<button class="rail__btn rail__btn--prev" type="button" aria-label={`Scroll ${title} back`} disabled>
+			<Icon name="chevron-left" />
+		</button>
+		<ul class="rail__track" aria-label={title}>
+			{
+				products.map((product) => (
+					<li>
+						<ProductCard product={product} headingLevel={cardLevel} live={live} />
+					</li>
+				))
+			}
+		</ul>
+		<button class="rail__btn rail__btn--next" type="button" aria-label={`Scroll ${title} forward`}>
+			<Icon name="chevron-right" />
+		</button>
+	</div>
+	{
+		action && (
+			<div class="center-action">
+				<a class="btn" href={href(action.path)}>
+					{action.label}
+				</a>
+			</div>
+		)
+	}
+</section>
+
+<style>
+	.rail-block__title {
+		font-size: var(--step-3);
+	}
+</style>

@@ -1,0 +1,770 @@
+---
+import { type Crumb, href } from "@showcase/seo";
+import { CATEGORIES, COLORS, type ColorName, PRICE_BANDS, type Product, TOP_SIZES } from "../data/products";
+import Breadcrumbs from "./Breadcrumbs.astro";
+import Icon from "./Icon.astro";
+import ProductCard from "./ProductCard.astro";
+
+interface Props {
+	title: string;
+	intro: string;
+	products: Product[];
+	crumbs: Crumb[];
+	/** Category and collection pages hide the category filter. */
+	lockCategory?: boolean;
+	/** Category links shown above the grid. */
+	current?: string;
+}
+
+const { title, intro, products, crumbs, lockCategory = false, current = "all" } = Astro.props;
+const colors = [...new Set(products.flatMap((p) => p.variants.map((v) => v.color)))].sort() as ColorName[];
+const sizes = [...TOP_SIZES, "Junior", "Adult", "One size"].filter((size) => products.some((p) => p.sizes.includes(size)));
+const categories = CATEGORIES.filter((c) => products.some((p) => p.category === c.id));
+const ordered = [...products].sort((a, b) => a.featured - b.featured);
+const tabs = [{ id: "all", label: "All products", path: "/shop/" }, { id: "new", label: "New arrivals", path: "/new-arrivals/" }, ...CATEGORIES.map((c) => ({ id: c.id, label: c.label, path: `/shop/${c.id}/` }))];
+---
+
+<main id="main" class="shop wrap">
+	<Breadcrumbs crumbs={crumbs} />
+	<header class="shop__head">
+		<h1 class="page-title">{title}</h1>
+		<p class="lede">{intro}</p>
+	</header>
+
+	<nav class="shop__tabs" aria-label="Collections">
+		<ul>
+			{
+				tabs.map((tab) => (
+					<li>
+						<a href={href(tab.path)} aria-current={tab.id === current ? "page" : undefined}>
+							{tab.label}
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</nav>
+
+	<div class="shop__layout">
+		<dialog class="filters sheet sheet--left sheet--bottom-mobile" id="filters" aria-labelledby="filters-title">
+			<div class="sheet__inner">
+				<div class="sheet__head filters__head">
+					<h2 id="filters-title" class="sheet__title">Filter</h2>
+					<button class="icon-btn filters__close" type="button" aria-label="Close filters" data-close>
+						<Icon name="close" />
+					</button>
+				</div>
+				<form class="sheet__body filters__form" data-filter-form>
+					<div class="filters__search">
+						<label class="visually-hidden" for="f-q">Search in {title}</label>
+						<Icon name="search" size={18} />
+						<input id="f-q" name="q" type="search" placeholder="Search" autocomplete="off" />
+					</div>
+
+					{
+						!lockCategory && (
+							<fieldset class="fgroup">
+								<legend class="fgroup__title">Categories</legend>
+								{categories.map((category) => (
+									<label class="check">
+										<input type="checkbox" name="category" value={category.id} />
+										<span>{category.label}</span>
+									</label>
+								))}
+							</fieldset>
+						)
+					}
+
+					<fieldset class="fgroup">
+						<legend class="fgroup__title">Product type</legend>
+						<label class="check"><input type="radio" name="type" value="" checked /><span>All products</span></label>
+						<label class="check"><input type="radio" name="type" value="new" /><span>New arrivals</span></label>
+						<label class="check"><input type="radio" name="type" value="sale" /><span>On sale</span></label>
+					</fieldset>
+
+					<fieldset class="fgroup">
+						<legend class="fgroup__title">Availability</legend>
+						<label class="check"><input type="radio" name="stock" value="" checked /><span>All</span></label>
+						<label class="check"><input type="radio" name="stock" value="in" /><span>In stock</span></label>
+					</fieldset>
+
+					<fieldset class="fgroup">
+						<legend class="fgroup__title">Price</legend>
+						<label class="check"><input type="radio" name="price" value="" checked /><span>Any price</span></label>
+						{
+							PRICE_BANDS.map((band) => (
+								<label class="check">
+									<input type="radio" name="price" value={band.id} />
+									<span>{band.label}</span>
+								</label>
+							))
+						}
+					</fieldset>
+
+					<fieldset class="fgroup">
+						<legend class="fgroup__title">Colour</legend>
+						<div class="swatches">
+							{
+								colors.map((color) => (
+									<label class="swatch" title={color}>
+										<input type="checkbox" name="color" value={color} />
+										<span class="swatch__dot" style={`--dot: ${COLORS[color]}`} />
+										<span class="visually-hidden">{color}</span>
+									</label>
+								))
+							}
+						</div>
+					</fieldset>
+
+					<fieldset class="fgroup">
+						<legend class="fgroup__title">Size</legend>
+						<div class="sizes">
+							{
+								sizes.map((size) => (
+									<label class="size">
+										<input type="checkbox" name="size" value={size} />
+										<span>{size}</span>
+									</label>
+								))
+							}
+						</div>
+					</fieldset>
+				</form>
+				<div class="sheet__foot filters__foot">
+					<button class="btn btn--outline" type="button" data-clear>Clear</button>
+					<button class="btn" type="button" data-close data-apply>Show results</button>
+				</div>
+			</div>
+		</dialog>
+
+		<section class="results" aria-labelledby="results-title">
+			<div class="toolbar">
+				<h2 id="results-title" class="toolbar__count" aria-live="polite"><span data-count>{ordered.length}</span> pieces</h2>
+				<button class="pill toolbar__filter" type="button" aria-haspopup="dialog" aria-controls="filters" data-open-filters>
+					<Icon name="filter" size={18} />
+					Filter <span class="toolbar__n" data-filter-n hidden></span>
+				</button>
+				<label class="toolbar__sort">
+					<span class="toolbar__sort-label">Sort</span>
+					<Icon name="sort" size={18} class="toolbar__sort-icon" />
+					<select name="sort" data-sort aria-label="Sort products">
+						<option value="featured">Featured</option>
+						<option value="newest">Newest</option>
+						<option value="popular">Most popular</option>
+						<option value="price-asc">Lowest price</option>
+						<option value="price-desc">Highest price</option>
+						<option value="name-asc">Name, A to Z</option>
+						<option value="name-desc">Name, Z to A</option>
+					</select>
+				</label>
+			</div>
+			<ul class="chips" data-chips aria-label="Active filters"></ul>
+			<div class="grid shop__grid" data-grid>
+				{ordered.map((product, index) => <ProductCard product={product} eager={index < 2} sizes="(max-width: 700px) 50vw, (max-width: 1100px) 33vw, 25vw" />)}
+			</div>
+			<div class="empty" data-empty hidden>
+				<p class="empty__title">No pieces match these filters</p>
+				<p class="muted">Try another size or colour, or clear the filters to see everything.</p>
+				<button class="btn btn--outline" type="button" data-clear>Clear filters</button>
+			</div>
+			<div class="more">
+				<p class="muted" data-shown></p>
+				<button class="btn btn--outline btn--block more__btn" type="button" data-more>View more</button>
+			</div>
+		</section>
+	</div>
+</main>
+
+<script>
+	import { PRICE_BANDS } from "../data/products";
+	import { escapeHtml } from "../lib/store";
+	import { closeDialog, openDialog, wireDialog } from "../lib/ui";
+
+	const PAGE = 12;
+	const form = document.querySelector<HTMLFormElement>("[data-filter-form]")!;
+	const grid = document.querySelector<HTMLElement>("[data-grid]")!;
+	const cards = Array.from(grid.querySelectorAll<HTMLElement>("[data-card]"));
+	const sortSelect = document.querySelector<HTMLSelectElement>("[data-sort]")!;
+	const chips = document.querySelector<HTMLElement>("[data-chips]")!;
+	const countNode = document.querySelector<HTMLElement>("[data-count]")!;
+	const shownNode = document.querySelector<HTMLElement>("[data-shown]")!;
+	const moreButton = document.querySelector<HTMLButtonElement>("[data-more]")!;
+	const empty = document.querySelector<HTMLElement>("[data-empty]")!;
+	const badge = document.querySelector<HTMLElement>("[data-filter-n]")!;
+	const applyButton = document.querySelector<HTMLButtonElement>("[data-apply]")!;
+	const dialog = document.getElementById("filters") as HTMLDialogElement;
+	let limit = PAGE;
+
+	const MULTI = ["category", "color", "size"] as const;
+	const SINGLE = ["type", "stock", "price"] as const;
+
+	/** Reads the URL into the form, so a shared or reloaded link shows the same results. */
+	function fromUrl(): void {
+		const params = new URLSearchParams(location.search);
+		(form.elements.namedItem("q") as HTMLInputElement).value = params.get("q") ?? "";
+		for (const name of MULTI) {
+			const values = (params.get(name) ?? "").split(",").filter(Boolean);
+			form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach((input) => (input.checked = values.includes(input.value)));
+		}
+		for (const name of SINGLE) {
+			const value = params.get(name) ?? "";
+			form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach((input) => (input.checked = input.value === value));
+			if (!form.querySelector(`input[name="${name}"]:checked`)) form.querySelector<HTMLInputElement>(`input[name="${name}"][value=""]`)!.checked = true;
+		}
+		sortSelect.value = params.get("sort") ?? "featured";
+		if (!sortSelect.value) sortSelect.value = "featured";
+	}
+
+	function state() {
+		const data = new FormData(form);
+		return {
+			q: String(data.get("q") ?? "").trim().toLowerCase(),
+			category: data.getAll("category").map(String),
+			color: data.getAll("color").map(String),
+			size: data.getAll("size").map(String),
+			type: String(data.get("type") ?? ""),
+			stock: String(data.get("stock") ?? ""),
+			price: String(data.get("price") ?? ""),
+			sort: sortSelect.value,
+		};
+	}
+
+	function toUrl(current: ReturnType<typeof state>): void {
+		const params = new URLSearchParams();
+		if (current.q) params.set("q", current.q);
+		for (const name of MULTI) if (current[name].length) params.set(name, current[name].join(","));
+		for (const name of SINGLE) if (current[name]) params.set(name, current[name]);
+		if (current.sort !== "featured") params.set("sort", current.sort);
+		const query = params.toString();
+		history.replaceState(null, "", `${location.pathname}${query ? `?${query}` : ""}`);
+	}
+
+	const sorters: Record<string, (a: HTMLElement, b: HTMLElement) => number> = {
+		featured: (a, b) => Number(a.dataset.featured) - Number(b.dataset.featured),
+		newest: (a, b) => (b.dataset.added ?? "").localeCompare(a.dataset.added ?? ""),
+		popular: (a, b) => Number(b.dataset.reviews) - Number(a.dataset.reviews),
+		"price-asc": (a, b) => Number(a.dataset.price) - Number(b.dataset.price),
+		"price-desc": (a, b) => Number(b.dataset.price) - Number(a.dataset.price),
+		"name-asc": (a, b) => (a.dataset.name ?? "").localeCompare(b.dataset.name ?? ""),
+		"name-desc": (a, b) => (b.dataset.name ?? "").localeCompare(a.dataset.name ?? ""),
+	};
+
+	function labelFor(name: string, value: string): string {
+		const input = form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${CSS.escape(value)}"]`);
+		return input?.closest("label")?.textContent?.trim() || value;
+	}
+
+	function render(): void {
+		const current = state();
+		toUrl(current);
+		const band = PRICE_BANDS.find((entry) => entry.id === current.price);
+		const matches = cards.filter((card) => {
+			const d = card.dataset;
+			if (current.q && !(d.keywords ?? "").includes(current.q)) return false;
+			if (current.category.length && !current.category.includes(d.category ?? "")) return false;
+			if (current.color.length && !(d.colors ?? "").split("|").some((c) => current.color.includes(c))) return false;
+			if (current.size.length && !(d.sizes ?? "").split("|").some((s) => current.size.includes(s))) return false;
+			if (current.type === "new" && d.new !== "1") return false;
+			if (current.type === "sale" && d.sale !== "1") return false;
+			if (current.stock === "in" && d.instock !== "1") return false;
+			if (band && (Number(d.price) < band.min || Number(d.price) > band.max)) return false;
+			return true;
+		});
+		const sorted = [...cards].sort(sorters[current.sort] ?? sorters.featured);
+		grid.append(...sorted);
+		const visible = new Set(matches);
+		const ordered = sorted.filter((card) => visible.has(card));
+		cards.forEach((card) => (card.hidden = true));
+		ordered.slice(0, limit).forEach((card) => (card.hidden = false));
+
+		countNode.textContent = String(matches.length);
+		empty.hidden = matches.length > 0;
+		const shown = Math.min(limit, matches.length);
+		shownNode.textContent = matches.length ? `Showing ${shown} of ${matches.length}` : "";
+		moreButton.hidden = shown >= matches.length;
+		applyButton.textContent = matches.length === 1 ? "Show 1 result" : `Show ${matches.length} results`;
+
+		const active: { name: string; value: string; label: string }[] = [];
+		if (current.q) active.push({ name: "q", value: current.q, label: `"${current.q}"` });
+		for (const name of MULTI) for (const value of current[name]) active.push({ name, value, label: labelFor(name, value) });
+		for (const name of SINGLE) if (current[name]) active.push({ name, value: current[name], label: labelFor(name, current[name]) });
+		chips.innerHTML = active
+			.map((chip) => `<li><button type="button" class="chip" data-chip="${chip.name}" data-value="${escapeHtml(chip.value)}">${escapeHtml(chip.label)}<span class="visually-hidden">, remove filter</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></li>`)
+			.join("");
+		if (active.length) chips.insertAdjacentHTML("beforeend", '<li><button type="button" class="chip chip--clear" data-clear>Clear all</button></li>');
+		badge.hidden = active.length === 0;
+		badge.textContent = `(${active.length})`;
+	}
+
+	function clearAll(): void {
+		form.reset();
+		sortSelect.value = "featured";
+		limit = PAGE;
+		render();
+	}
+
+	form.addEventListener("input", () => {
+		limit = PAGE;
+		render();
+	});
+	form.addEventListener("submit", (event) => event.preventDefault());
+	sortSelect.addEventListener("change", render);
+	moreButton.addEventListener("click", () => {
+		limit += PAGE;
+		render();
+	});
+	document.addEventListener("click", (event) => {
+		const target = event.target as HTMLElement;
+		if (target.closest("[data-clear]")) return clearAll();
+		const chip = target.closest<HTMLButtonElement>("[data-chip]");
+		if (!chip) return;
+		const { chip: name, value } = chip.dataset;
+		if (name === "q") (form.elements.namedItem("q") as HTMLInputElement).value = "";
+		else form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach((input) => {
+			if (input.value === value) input.checked = false;
+			if (input.type === "radio" && input.value === "") input.checked = true;
+		});
+		render();
+	});
+
+	/* Below 1100px the filter panel is a sheet: from the left on the iPad, from the bottom on phones. */
+	wireDialog(dialog);
+	document.querySelector("[data-open-filters]")?.addEventListener("click", () => openDialog(dialog));
+	const desktop = window.matchMedia("(min-width: 1101px)");
+	desktop.addEventListener("change", () => {
+		if (desktop.matches && dialog.open) void closeDialog(dialog);
+	});
+
+	fromUrl();
+	render();
+</script>
+
+<style>
+	.shop__head {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 32rem);
+		align-items: end;
+		gap: var(--s-4) var(--s-7);
+		padding-block: var(--s-5) var(--s-5);
+	}
+
+	.shop__tabs {
+		border-block: 1px solid var(--rule);
+	}
+
+	.shop__tabs ul {
+		display: flex;
+		gap: var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.shop__tabs a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 3rem;
+		white-space: nowrap;
+		font-family: var(--font-display);
+		font-stretch: 75%;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.03em;
+		text-decoration: none;
+		color: var(--muted);
+		border-bottom: 2px solid transparent;
+	}
+
+	.shop__tabs a:hover {
+		color: var(--ink);
+	}
+
+	.shop__tabs a[aria-current="page"] {
+		color: var(--cobalt);
+		border-bottom-color: var(--cobalt);
+	}
+
+	.shop__layout {
+		display: grid;
+		grid-template-columns: 15rem minmax(0, 1fr);
+		gap: var(--s-6);
+		align-items: start;
+		padding-block: var(--s-5) var(--section);
+	}
+
+	/* Laptop: the dialog is a static sidebar, always visible */
+	@media (min-width: 1101px) {
+		.filters {
+			position: sticky;
+			top: calc(var(--header-h) + 3.5rem);
+			display: block;
+			width: auto;
+			height: auto;
+			max-height: calc(100dvh - 9rem);
+			overflow-y: auto;
+			border: 1px solid var(--rule);
+			border-radius: var(--r-2);
+			background: var(--paper);
+			box-shadow: none;
+			transform: none;
+			scrollbar-width: thin;
+		}
+
+		.filters__head,
+		.filters__foot {
+			display: none;
+		}
+
+		.filters .sheet__body {
+			padding: var(--s-4);
+			overflow: visible;
+		}
+
+		.toolbar__filter {
+			display: none !important;
+		}
+	}
+
+	.filters__search {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 2.75rem;
+		padding: 0 var(--s-3);
+		border: 1px solid var(--rule-strong);
+		border-radius: var(--r-pill);
+		background: var(--bone);
+	}
+
+	.filters__search:focus-within {
+		outline: 2px solid var(--cobalt);
+	}
+
+	.filters__search input {
+		width: 100%;
+		min-height: 2.5rem;
+		border: 0;
+		background: transparent;
+	}
+
+	.filters__search input:focus-visible {
+		outline: none;
+	}
+
+	.fgroup {
+		margin: var(--s-4) 0 0;
+		padding: var(--s-4) 0 0;
+		border: 0;
+		border-top: 1px solid var(--rule);
+	}
+
+	.fgroup__title {
+		padding: 0;
+		margin-bottom: var(--s-2);
+		font-family: var(--font-display);
+		font-stretch: 75%;
+		font-weight: 800;
+		font-size: var(--step-0);
+		letter-spacing: 0.03em;
+		text-transform: uppercase;
+	}
+
+	.fgroup .check {
+		min-height: 2.25rem;
+		font-size: var(--step--1);
+	}
+
+	.swatches {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.swatch {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 50%;
+		cursor: pointer;
+	}
+
+	.swatch input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.swatch__dot {
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: 50%;
+		background: var(--dot);
+		box-shadow: inset 0 0 0 1px rgb(20 20 20 / 0.25);
+		pointer-events: none;
+	}
+
+	.swatch input:checked + .swatch__dot {
+		box-shadow:
+			0 0 0 2px var(--paper),
+			0 0 0 4px var(--cobalt);
+	}
+
+	.swatch input:focus-visible + .swatch__dot {
+		outline: 2px solid var(--cobalt);
+		outline-offset: 4px;
+	}
+
+	.sizes {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.size {
+		position: relative;
+	}
+
+	.size input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.size span {
+		display: grid;
+		place-items: center;
+		min-width: 3rem;
+		min-height: 2.5rem;
+		padding: 0 var(--s-2);
+		border: 1.5px solid var(--rule-strong);
+		border-radius: var(--r-1);
+		font-weight: 600;
+		font-size: var(--step--1);
+		pointer-events: none;
+	}
+
+	.size input:checked + span {
+		background: var(--ink);
+		border-color: var(--ink);
+		color: var(--bone);
+	}
+
+	.size input:focus-visible + span {
+		outline: 2px solid var(--cobalt);
+		outline-offset: 2px;
+	}
+
+	.filters__foot {
+		display: grid;
+		grid-template-columns: 1fr 2fr;
+		gap: var(--s-3);
+	}
+
+	.toolbar {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		margin-bottom: var(--s-3);
+	}
+
+	.toolbar__count {
+		margin-right: auto;
+		font-family: var(--font-body);
+		font-stretch: 100%;
+		font-weight: 600;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.toolbar__n {
+		font-weight: 700;
+	}
+
+	.toolbar__sort {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 2.75rem;
+		padding: 0 var(--s-3);
+		border: 1.5px solid var(--rule-strong);
+		border-radius: var(--r-pill);
+		background: var(--paper);
+		font-family: var(--font-display);
+		font-stretch: 75%;
+		font-weight: 800;
+		font-size: var(--step--1);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+
+	.toolbar__sort :global(.toolbar__sort-icon) {
+		display: none;
+	}
+
+	.toolbar__sort select {
+		min-height: 2.5rem;
+		border: 0;
+		background: transparent;
+		font-family: var(--font-body);
+		font-size: var(--step--1);
+		font-weight: 600;
+		text-transform: none;
+		letter-spacing: 0;
+		cursor: pointer;
+	}
+
+	.toolbar__sort:focus-within {
+		outline: 2px solid var(--cobalt);
+	}
+
+	.toolbar__sort select:focus-visible {
+		outline: none;
+	}
+
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: 0 0 var(--s-4);
+		padding: 0;
+		list-style: none;
+	}
+
+	.chips:empty {
+		display: none;
+	}
+
+	.chips :global(.chip) {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 2.5rem;
+		padding: 0 var(--s-3);
+		border: 1px solid var(--cobalt);
+		border-radius: var(--r-pill);
+		background: var(--cobalt-mist);
+		color: var(--cobalt-deep);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	.chips :global(.chip--clear) {
+		border-color: transparent;
+		background: none;
+		text-decoration: underline;
+		color: var(--ink);
+	}
+
+	.shop__grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.shop__grid :global([data-card][hidden]) {
+		display: none;
+	}
+
+	.empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		padding: var(--s-8) var(--s-4);
+		text-align: center;
+		border: 1px dashed var(--rule-strong);
+		border-radius: var(--r-2);
+	}
+
+	.empty[hidden] {
+		display: none;
+	}
+
+	.empty__title {
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: var(--step-2);
+		text-transform: uppercase;
+	}
+
+	.more {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		margin-top: var(--s-7);
+	}
+
+	.more__btn[hidden] {
+		display: none;
+	}
+
+	@media (max-width: 1100px) {
+		.shop__layout {
+			grid-template-columns: 1fr;
+		}
+
+		.shop__head {
+			grid-template-columns: 1fr;
+		}
+
+		.filters {
+			width: min(26rem, 92vw);
+		}
+	}
+
+	@media (max-width: 700px) {
+		.shop__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.shop__head {
+			padding-block: var(--s-4);
+		}
+
+		.shop__head .lede {
+			font-size: var(--step-0);
+		}
+
+		.toolbar {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.toolbar__count {
+			grid-column: 1 / -1;
+			grid-row: 2;
+		}
+
+		.toolbar__filter,
+		.toolbar__sort {
+			justify-content: center;
+			width: 100%;
+			border-radius: var(--r-2);
+			border-color: transparent;
+			background: var(--bone-deep);
+			color: var(--ink);
+		}
+
+		.toolbar__sort-label {
+			display: none;
+		}
+
+		.toolbar__sort :global(.toolbar__sort-icon) {
+			display: block;
+		}
+
+		.filters {
+			width: 100vw;
+		}
+	}
+</style>

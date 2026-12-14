@@ -1,0 +1,154 @@
+---
+import { breadcrumbNode, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import ShopView from "../../components/ShopView.astro";
+import { CATEGORIES, type Category, productsIn } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { href } from "@showcase/seo";
+import { productPath } from "../../lib/catalog";
+import { rupiah } from "../../lib/shipping";
+
+export function getStaticPaths() {
+	return CATEGORIES.map((category) => ({ params: { id: category.id }, props: { category } }));
+}
+
+interface Props {
+	category: Category;
+}
+
+const { category } = Astro.props;
+const products = productsIn(category.id);
+const path = `/category/${category.id}/`;
+const min = Math.min(...products.map((product) => product.price));
+const max = Math.max(...products.map((product) => product.price));
+const title = `${category.label} for ${category.ages.toLowerCase()}`;
+const description = `${category.blurb} ${products.length} pieces from ${rupiah(min)}, sized ${category.ages.toLowerCase()}.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Collection", path: "/shop/" },
+	{ name: category.label, path },
+];
+const others = CATEGORIES.filter((entry) => entry.id !== category.id);
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: category.label, description, hasBreadcrumb: true }),
+		breadcrumbNode(path, crumbs),
+		itemListNode(
+			path,
+			products.map((product) => ({ name: product.name, path: productPath(product) })),
+			category.label,
+		),
+	]}
+>
+	<main id="main">
+		<section class="cat-hero wrap">
+			<div class="cat-hero__copy">
+				<Breadcrumbs crumbs={crumbs} />
+				<h1>{category.label}</h1>
+				<p class="lede">{category.blurb}</p>
+				<dl class="cat-facts">
+					<div><dt>Ages</dt><dd>{category.ages}</dd></div>
+					<div><dt>Prices</dt><dd>{rupiah(min)} to {rupiah(max)}</dd></div>
+					<div><dt>Pieces</dt><dd>{products.length}</dd></div>
+				</dl>
+				<a class="link-arrow" href={href("/size-finder/")}><Icon name="ruler" size={18} /> Not sure of the size? Use the size finder</a>
+			</div>
+			<Photo class="cat-hero__photo" src={category.image} alt="" position={category.position} ratio="16/10" sizes="(min-width: 48rem) 50vw, 100vw" eager widths={[600, 900, 1200]} />
+		</section>
+
+		<div class="wrap">
+			<ShopView products={products} heading={category.short} lockCategory />
+
+			<nav class="other-cats" aria-label="Other categories">
+				<h2>Other categories</h2>
+				<ul>
+					{
+						others.map((entry) => (
+							<li>
+								<a class="chip" href={href(`/category/${entry.id}/`)}>
+									{entry.label}
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</nav>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.cat-hero {
+		display: grid;
+		gap: var(--s-5);
+		align-items: center;
+		padding-block: var(--s-5) var(--s-7);
+	}
+
+	@media (min-width: 48rem) {
+		.cat-hero {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--s-7);
+		}
+	}
+
+	.cat-hero__copy {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+	}
+
+	.cat-hero h1 {
+		font-size: var(--step-5);
+	}
+
+	.cat-hero :global(.cat-hero__photo) {
+		border-radius: var(--r-3);
+	}
+
+	.cat-facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3) var(--s-6);
+		margin: 0;
+	}
+
+	.cat-facts dt {
+		font-size: var(--step--2);
+		font-weight: 800;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--blue);
+	}
+
+	.cat-facts dd {
+		margin: 0;
+		font-weight: 700;
+	}
+
+	.other-cats {
+		margin-top: var(--section);
+	}
+
+	.other-cats h2 {
+		font-size: var(--step-2);
+		margin-bottom: var(--s-4);
+	}
+
+	.other-cats ul {
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.other-cats .chip {
+		min-height: 2.75rem;
+	}
+</style>

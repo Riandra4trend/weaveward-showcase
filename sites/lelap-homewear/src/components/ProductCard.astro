@@ -1,0 +1,101 @@
+---
+import { href } from "@showcase/seo";
+import { Image } from "astro:assets";
+import { photo } from "../data/photos";
+import { CATEGORIES, LOW_STOCK, type Product, productPath, sizeFilterTokens } from "../data/products";
+import { rupiah } from "../lib/pricing";
+import Icon from "./Icon.astro";
+
+interface Props {
+	product: Product;
+	sizes?: string;
+	eager?: boolean;
+	/** Heading level for the product name inside lists that already have a heading. */
+	headingLevel?: "h2" | "h3" | "h4";
+	hidden?: boolean;
+}
+
+const {
+	product,
+	sizes = "(max-width: 700px) 46vw, (max-width: 1100px) 31vw, 300px",
+	eager = false,
+	headingLevel = "h3",
+	hidden = false,
+} = Astro.props;
+const image = product.images[0];
+const src = photo(image.src);
+const Heading = headingLevel;
+const discount = product.compareAt ? Math.round((1 - product.price / product.compareAt) * 100) : 0;
+const category = CATEGORIES.find((entry) => entry.id === product.category);
+const search = [product.name, product.short, category?.label, category?.local, product.fabric, ...product.colors.map((c) => `${c.name} ${c.family}`), product.nursing ? "busui nursing zip menyusui" : "", product.sizes.join(" ")]
+	.join(" ")
+	.toLowerCase();
+const sold = product.sold >= 1000 ? `${(product.sold / 1000).toFixed(1).replace(".0", "")}k sold` : `${product.sold} sold`;
+---
+
+<article
+	class="card"
+	data-card
+	data-sku={product.sku}
+	data-category={product.category}
+	data-sizes={sizeFilterTokens(product).join("|")}
+	data-colors={product.colors.map((c) => c.family).join("|")}
+	data-fabric={product.fabric}
+	data-amount={product.price}
+	data-added={product.addedOn}
+	data-sold={product.sold}
+	data-rating={product.rating}
+	data-nursing={product.nursing ? "1" : "0"}
+	data-sale={product.compareAt ? "1" : "0"}
+	data-name={product.name}
+	data-search={search}
+	hidden={hidden}
+>
+	<div class="card__media">
+		<Image
+			src={src}
+			alt={image.alt}
+			widths={[320, 480, 640].filter((w) => w <= src.width)}
+			sizes={sizes}
+			width={640}
+			loading={eager ? "eager" : "lazy"}
+			decoding="async"
+			style={`object-position: ${image.position ?? "50% 30%"}`}
+		/>
+		<div class="card__badges">
+			{discount > 0 && <span class="badge badge--blush">{discount}% off</span>}
+			{product.stock < LOW_STOCK && <span class="badge badge--dark">Low stock</span>}
+			{product.nursing && <span class="badge badge--plum">Busui zip</span>}
+			{product.collections.includes("new") && !discount && <span class="badge">New</span>}
+		</div>
+		<button class="wish-btn" type="button" data-wish={product.sku} data-name={product.name} aria-pressed="false" aria-label={`Save ${product.name} to wishlist`}>
+			<Icon name="heart" size={20} />
+		</button>
+	</div>
+	<a class="card__link" href={href(productPath(product))}>
+		<Heading class="card__name">{product.name}</Heading>
+	</a>
+	<div class="card__meta">
+		<span class="card__price" data-price={product.price}>{rupiah(product.price)}</span>
+		{product.compareAt && <span class="card__was" data-price={product.compareAt}>{rupiah(product.compareAt)}</span>}
+	</div>
+	<div class="card__sub">
+		<span class="card__swatches" role="img" aria-label={`Colours: ${product.colors.map((c) => c.name).join(", ")}`}>
+			{product.colors.map((color) => <span class="swatch-dot" style={`background:${color.hex}`} />)}
+		</span>
+		<span class="stars"><Icon name="star" size={13} filled /> {product.rating.toFixed(1)}</span>
+		<span>{sold}</span>
+	</div>
+</article>
+
+<style>
+	.card__name {
+		font-family: var(--font-body);
+		font-variation-settings: normal;
+		color: var(--ink);
+	}
+
+	.card__swatches[aria-label] {
+		cursor: default;
+	}
+</style>

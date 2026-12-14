@@ -1,0 +1,35 @@
+---
+import { breadcrumbNode, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Listing from "../../components/Listing.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { BEST_SELLERS } from "../../data/products";
+import { productPath } from "../../lib/catalog";
+
+const path = "/best-selling/";
+const top = BEST_SELLERS[0];
+const title = "Best Selling Rayon Sets, Kulot and Hommy Pants";
+const description = `Rayana's best sellers ranked by units sold. ${top.name} leads with ${top.sold.toLocaleString("id-ID")} pieces sold, followed by our rayon sets and kulot.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Best Selling", path },
+];
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(path, BEST_SELLERS.map((p) => ({ name: p.name, path: productPath(p) })), "Best selling, ranked by units sold"),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main" class="container">
+		<header class="page-head">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1>Best selling</h1>
+			<p class="lede">
+				Ranked by units sold since launch. The {top.name} is our most reordered piece with {top.sold.toLocaleString("id-ID")} sold; the top five are restocked every week.
+			</p>
+		</header>
+		<Listing products={BEST_SELLERS} defaultSort="best" showSold ranked />
+	</main>
+</BaseLayout>

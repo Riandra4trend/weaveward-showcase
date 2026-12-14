@@ -1,0 +1,252 @@
+---
+import { MEASURING_TIPS, SIZE_CHART } from "../data/sizing";
+
+interface Props {
+	/** A unique prefix so the guide can appear in a dialog and inline on one page. */
+	id: string;
+	headingLevel?: 2 | 3;
+	/** On a product page the result can select the recommended size. */
+	selectable?: boolean;
+}
+
+const { id, headingLevel = 2, selectable = false } = Astro.props;
+const Heading = `h${headingLevel}` as "h2" | "h3";
+const range = ([min, max]: [number, number]) => `${min} to ${max}`;
+---
+
+<div class="sg" data-size-guide={id}>
+	<div class="sg__table-wrap" tabindex="0" role="region" aria-label="Size chart in centimetres">
+		<table class="sg__table">
+			<caption class="visually-hidden">GERAK body measurements and garment sizes in centimetres</caption>
+			<thead>
+				<tr>
+					<th scope="col">Size</th>
+					<th scope="col">Chest</th>
+					<th scope="col">Waist</th>
+					<th scope="col">Hip</th>
+					<th scope="col">Tee width</th>
+					<th scope="col">Tee length</th>
+					<th scope="col">Pants inseam</th>
+					<th scope="col">Height</th>
+				</tr>
+			</thead>
+			<tbody>
+				{
+					SIZE_CHART.map((row) => (
+						<tr data-size-row={row.size}>
+							<th scope="row">{row.size}</th>
+							<td>{range(row.chest)}</td>
+							<td>{range(row.waist)}</td>
+							<td>{range(row.hip)}</td>
+							<td>{row.teeWidth}</td>
+							<td>{row.teeLength}</td>
+							<td>{row.inseam}</td>
+							<td>{row.height}</td>
+						</tr>
+					))
+				}
+			</tbody>
+		</table>
+	</div>
+
+	<div class="sg__grid">
+		<form class="sg__form" novalidate data-sg-form>
+			<Heading class="sg__h">Find your size</Heading>
+			<p class="muted">Enter one or more body measurements in centimetres.</p>
+			<div class="sg__fields">
+				<div class="field">
+					<label for={`${id}-chest`}>Chest</label>
+					<input class="input" id={`${id}-chest`} name="chest" inputmode="decimal" placeholder="e.g. 98" aria-describedby={`${id}-error`} />
+				</div>
+				<div class="field">
+					<label for={`${id}-waist`}>Waist</label>
+					<input class="input" id={`${id}-waist`} name="waist" inputmode="decimal" placeholder="e.g. 76" aria-describedby={`${id}-error`} />
+				</div>
+				<div class="field">
+					<label for={`${id}-hip`}>Hip</label>
+					<input class="input" id={`${id}-hip`} name="hip" inputmode="decimal" placeholder="e.g. 96" aria-describedby={`${id}-error`} />
+				</div>
+			</div>
+			<p class="field__error" id={`${id}-error`} data-sg-error></p>
+			<button class="btn btn--cobalt" type="submit">Show my size</button>
+			<div class="sg__result" data-sg-result aria-live="polite" hidden>
+				<p>Your GERAK size: <strong data-sg-size></strong></p>
+				<p class="muted" data-sg-note></p>
+				{selectable && <button class="btn btn--outline btn--small" type="button" data-sg-select>Select this size</button>}
+			</div>
+		</form>
+		<div class="sg__tips">
+			<Heading class="sg__h">How to measure</Heading>
+			<ul>
+				{MEASURING_TIPS.map((tip) => <li>{tip}</li>)}
+			</ul>
+		</div>
+	</div>
+</div>
+
+<script>
+	import { recommendSize } from "../data/sizing";
+
+	for (const root of document.querySelectorAll<HTMLElement>("[data-size-guide]")) {
+		const form = root.querySelector<HTMLFormElement>("[data-sg-form]")!;
+		const error = root.querySelector<HTMLElement>("[data-sg-error]")!;
+		const result = root.querySelector<HTMLElement>("[data-sg-result]")!;
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const fields = ["chest", "waist", "hip"] as const;
+			const values: Partial<Record<(typeof fields)[number], number>> = {};
+			let invalid: HTMLInputElement | null = null;
+			for (const name of fields) {
+				const input = form.elements.namedItem(name) as HTMLInputElement;
+				const raw = input.value.trim().replace(",", ".");
+				input.removeAttribute("aria-invalid");
+				if (!raw) continue;
+				const value = Number(raw);
+				if (!Number.isFinite(value) || value < 50 || value > 160) {
+					input.setAttribute("aria-invalid", "true");
+					invalid ??= input;
+					continue;
+				}
+				values[name] = value;
+			}
+			root.querySelectorAll("[data-size-row]").forEach((row) => row.classList.remove("is-match"));
+			if (invalid) {
+				error.textContent = "Enter measurements between 50 and 160 cm.";
+				result.hidden = true;
+				invalid.focus();
+				return;
+			}
+			if (!Object.keys(values).length) {
+				error.textContent = "Enter at least one measurement, such as your waist.";
+				result.hidden = true;
+				(form.elements.namedItem("chest") as HTMLInputElement).focus();
+				return;
+			}
+			error.textContent = "";
+			const size = recommendSize(values);
+			result.hidden = false;
+			root.querySelector("[data-sg-size]")!.textContent = size ?? "larger than XXXL";
+			root.querySelector("[data-sg-note]")!.textContent = size
+				? "Between two sizes? Take the larger for joggers and oversized tees."
+				: "Message us on WhatsApp and we will check the garment measurements with you.";
+			const select = root.querySelector<HTMLButtonElement>("[data-sg-select]");
+			if (select) {
+				select.hidden = !size;
+				select.dataset.size = size ?? "";
+			}
+			if (size) root.querySelector(`[data-size-row="${size}"]`)?.classList.add("is-match");
+		});
+	}
+</script>
+
+<style>
+	.sg {
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	.sg__table-wrap {
+		overflow-x: auto;
+		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+		background: var(--paper);
+	}
+
+	.sg__table {
+		width: 100%;
+		min-width: 40rem;
+		border-collapse: collapse;
+		font-size: var(--step--1);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.sg__table th,
+	.sg__table td {
+		padding: 0.6rem 0.75rem;
+		text-align: left;
+		border-bottom: 1px solid var(--rule);
+		white-space: nowrap;
+	}
+
+	.sg__table thead th {
+		font-family: var(--font-display);
+		font-stretch: 75%;
+		font-weight: 800;
+		text-transform: uppercase;
+		letter-spacing: 0.03em;
+		background: var(--bone-deep);
+	}
+
+	.sg__table tbody th {
+		font-weight: 800;
+		color: var(--cobalt);
+	}
+
+	.sg__table tr:global(.is-match) {
+		background: var(--lime);
+	}
+
+	.sg__table tr:global(.is-match) th {
+		color: var(--ink);
+	}
+
+	.sg__grid {
+		display: grid;
+		grid-template-columns: 1.2fr 1fr;
+		gap: var(--s-6);
+	}
+
+	.sg__form {
+		display: grid;
+		gap: var(--s-3);
+		justify-items: start;
+	}
+
+	.sg__h {
+		font-family: var(--font-display);
+		font-stretch: 80%;
+		font-weight: 800;
+		font-size: var(--step-1);
+		text-transform: uppercase;
+	}
+
+	.sg__fields {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-3);
+		width: 100%;
+	}
+
+	.sg__result {
+		display: grid;
+		gap: var(--s-2);
+		justify-items: start;
+		width: 100%;
+		padding: var(--s-4);
+		border-radius: var(--r-2);
+		background: var(--cobalt-mist);
+	}
+
+	.sg__result[hidden] {
+		display: none;
+	}
+
+	.sg__result strong {
+		font-size: var(--step-2);
+		color: var(--cobalt);
+	}
+
+	.sg__tips ul {
+		display: grid;
+		gap: var(--s-2);
+		margin-top: var(--s-3);
+		padding-left: 1.1rem;
+		font-size: var(--step--1);
+	}
+
+	@media (max-width: 760px) {
+		.sg__grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

@@ -1,0 +1,286 @@
+---
+import { breadcrumbNode, formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { COLLABS, type Collab, PRODUCTS } from "../../data/products";
+import { productPath } from "../../lib/catalog";
+
+export function getStaticPaths() {
+	return COLLABS.map((collab) => ({ params: { slug: collab.slug }, props: { collab } }));
+}
+
+interface Props {
+	collab: Collab;
+}
+
+const { collab } = Astro.props;
+const path = `/collaboration/${collab.slug}/`;
+const products = PRODUCTS.filter((p) => p.collab === collab.slug);
+const prices = products.map((p) => p.price);
+const other = COLLABS.find((c) => c.slug !== collab.slug)!;
+const title = `${collab.name}: ${collab.title} Capsule`;
+const description = `${collab.dek} ${products.length} pieces from ${formatRupiah(Math.min(...prices))}.`.slice(0, 158);
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: collab.name, path },
+];
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(path, products.map((p) => ({ name: p.name, path: productPath(p) })), `${collab.name}, ${collab.title}`),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<section class="hero">
+			<div class="hero-photo">
+				<Photo src={collab.hero} alt={collab.heroAlt} ratio="auto" position="50% 40%" sizes="(min-width: 1024px) 50vw, 100vw" widths={[480, 800, 1200, 1600]} eager class="fill" />
+			</div>
+			<div class="hero-copy">
+				<Breadcrumbs crumbs={crumbs} class="light-crumbs" />
+				<p class="eyebrow">Capsule collection, {collab.launched}</p>
+				<h1>{collab.name}</h1>
+				<p class="capsule-title">{collab.title}</p>
+				<p class="dek">{collab.dek}</p>
+				<dl class="facts">
+					<div><dt>Pieces</dt><dd>{products.length}</dd></div>
+					<div><dt>From</dt><dd>{formatRupiah(Math.min(...prices))}</dd></div>
+					<div><dt>Partner</dt><dd>{collab.partner}</dd></div>
+				</dl>
+				<a class="btn btn--light" href="#capsule-pieces">Shop the capsule</a>
+			</div>
+		</section>
+
+		<section class="container story" aria-labelledby="story-title">
+			<div class="story-text">
+				<h2 id="story-title">How {collab.title} came together</h2>
+				{collab.story.map((paragraph) => <p>{paragraph}</p>)}
+			</div>
+			<figure class="quote">
+				<Photo src={collab.second} alt={collab.secondAlt} ratio="4/5" position="50% 30%" sizes="(min-width: 1024px) 30vw, 90vw" widths={[400, 700]} />
+				<blockquote>
+					<p>"{collab.quote}"</p>
+				</blockquote>
+				<figcaption>{collab.partner}, {collab.partnerRole}</figcaption>
+			</figure>
+		</section>
+
+		<section class="container pieces" id="capsule-pieces" aria-labelledby="pieces-title">
+			<div class="section-head">
+				<div>
+					<h2 id="pieces-title">The {collab.title} pieces</h2>
+					<p>Small run, sewn in Bekasi. When a size sells out it will not be remade.</p>
+				</div>
+			</div>
+			<div class="grid">
+				{products.map((product) => <ProductCard product={product} />)}
+			</div>
+		</section>
+
+		<section class="container next">
+			<a class="next-card" href={href(`/collaboration/${other.slug}/`)}>
+				<span class="eyebrow">Also in collaboration</span>
+				<span class="next-title">{other.name}: {other.title}</span>
+				<span class="muted">{other.dek}</span>
+				<Icon name="arrow-right" size={24} />
+			</a>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.hero {
+		display: grid;
+		background: var(--ink);
+		color: var(--cream);
+	}
+
+	@media (min-width: 1024px) {
+		.hero {
+			grid-template-columns: 1fr 1fr;
+			min-height: min(78vh, 44rem);
+		}
+	}
+
+	.hero-photo {
+		position: relative;
+		min-height: 22rem;
+	}
+
+	@media (min-width: 744px) and (max-width: 1023px) {
+		.hero-photo {
+			min-height: 30rem;
+		}
+	}
+
+	.hero-photo :global(.fill) {
+		position: absolute;
+		inset: 0;
+		aspect-ratio: auto !important;
+	}
+
+	.hero-copy {
+		display: grid;
+		align-content: center;
+		justify-items: start;
+		gap: 0.9rem;
+		padding: clamp(1.5rem, 1rem + 3vw, 4rem);
+	}
+
+	.hero-copy .eyebrow {
+		color: #f0b89c;
+	}
+
+	.hero-copy :global(.light-crumbs ol),
+	.hero-copy :global(.light-crumbs a),
+	.hero-copy :global(.light-crumbs [aria-current]) {
+		color: #e9ddd0;
+	}
+
+	.capsule-title {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-style: italic;
+		color: #f0b89c;
+	}
+
+	.dek {
+		max-width: 46ch;
+		color: #e9ddd0;
+	}
+
+	.facts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 1.5rem 2.5rem;
+		margin: 0.5rem 0;
+	}
+
+	.facts dt {
+		font-size: 0.8125rem;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: #cdbcab;
+	}
+
+	.facts dd {
+		margin: 0;
+		font-weight: 600;
+	}
+
+	:global(.btn--light) {
+		background: var(--cream) !important;
+		border-color: var(--cream) !important;
+		color: var(--clay-deep) !important;
+	}
+
+	.story {
+		display: grid;
+		gap: 2rem;
+		padding-block: clamp(2.5rem, 2rem + 3vw, 5rem);
+	}
+
+	@media (min-width: 1024px) {
+		.story {
+			grid-template-columns: 1.3fr 1fr;
+			gap: 5rem;
+			align-items: center;
+		}
+	}
+
+	.story-text {
+		display: grid;
+		gap: 1rem;
+		font-size: var(--step-1);
+		color: var(--ink-soft);
+	}
+
+	.story-text h2 {
+		color: var(--ink);
+	}
+
+	.quote {
+		display: grid;
+		gap: 1rem;
+		margin: 0;
+		max-width: 28rem;
+	}
+
+	.quote :global(.photo) {
+		border-radius: var(--radius);
+	}
+
+	blockquote {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-style: italic;
+		line-height: 1.3;
+		color: var(--clay-deep);
+	}
+
+	figcaption {
+		font-size: 0.9375rem;
+		color: var(--muted);
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1.75rem 0.85rem;
+	}
+
+	@media (min-width: 744px) {
+		.grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 2rem 1.25rem;
+		}
+	}
+
+	@media (min-width: 1200px) {
+		.grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	.next {
+		padding-top: clamp(2.5rem, 2rem + 3vw, 4rem);
+	}
+
+	.next-card {
+		position: relative;
+		display: grid;
+		gap: 0.4rem;
+		padding: clamp(1.25rem, 1rem + 2vw, 2.5rem);
+		padding-right: 4rem;
+		border-radius: var(--radius);
+		background: var(--sand);
+		color: var(--ink);
+		text-decoration: none;
+	}
+
+	.next-card .eyebrow {
+		color: var(--clay-deep);
+	}
+
+	.next-card:hover {
+		background: var(--sand-deep);
+		color: var(--ink);
+	}
+
+	.next-title {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+	}
+
+	.next-card :global(.icon) {
+		position: absolute;
+		right: 1.5rem;
+		top: 50%;
+		color: var(--clay);
+	}
+</style>

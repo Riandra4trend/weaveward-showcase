@@ -1,0 +1,59 @@
+---
+import { breadcrumbNode, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Listing from "../../components/Listing.astro";
+import { BRANDS } from "../../data/brands";
+import { PRODUCTS, productPath } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/shop/";
+const title = "Shop all Indonesian labels";
+const description = `Shop all ${PRODUCTS.length} pieces from ${BRANDS.length} Indonesian labels: bags, sandals, heels, wedges, mukena and scarves. Filter by label, price and pre-order.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Shop all", path },
+];
+const sorted = [...PRODUCTS].sort((a, b) => b.popularity - a.popularity);
+
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		sorted.map((p) => ({ name: p.name, path: productPath(p) })),
+		"All pieces",
+	),
+];
+
+const DEPT_COPY: Record<string, { title: string; intro: string }> = {
+	women: { title: "Women", intro: "Bags, sandals, heels, wedges, mukena and scarves for women from eight Indonesian labels." },
+	men: { title: "Men", intro: "Leather sandals and slides from Lawang in Solo, and Danu's Garut cowhide messenger." },
+	kids: { title: "Kids", intro: "Soft shoes and embroidered hijab for children from Tunas in Malang, sized by age and foot length." },
+};
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap">
+		<header class="page-head" data-dept-copy={JSON.stringify(DEPT_COPY)}>
+			<h1 data-dept-title>Shop all labels</h1>
+			<p data-dept-intro>
+				{PRODUCTS.length} pieces from {BRANDS.length} Indonesian labels, priced Rp 79.000 to Rp 789.000. Every order earns Kurasi Points, and standard shipping is free
+				from Rp 350.000.
+			</p>
+		</header>
+		<Listing products={sorted} label="All pieces" />
+	</main>
+</BaseLayout>
+
+<script>
+	const head = document.querySelector<HTMLElement>("[data-dept-copy]");
+	const dept = new URLSearchParams(location.search).get("dept");
+	if (head && dept) {
+		const copy = (JSON.parse(head.dataset.deptCopy ?? "{}") as Record<string, { title: string; intro: string }>)[dept];
+		if (copy && !dept.includes(",")) {
+			head.querySelector("[data-dept-title]")!.textContent = copy.title;
+			head.querySelector("[data-dept-intro]")!.textContent = copy.intro;
+		}
+	}
+</script>

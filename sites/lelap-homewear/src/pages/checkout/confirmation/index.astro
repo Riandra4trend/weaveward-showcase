@@ -1,0 +1,267 @@
+---
+import { breadcrumbNode, DEMO_NOTICE, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const path = "/checkout/confirmation/";
+const title = "Order Confirmation";
+const description = "Your Lelap order summary with delivery and payment details. This is a demo store, so nothing was ordered and nothing was paid.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Checkout", path: "/checkout/" },
+	{ name: "Confirmation", path },
+];
+---
+
+<BaseLayout title={title} description={description} noindex jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}>
+	<main id="main" class="page">
+		<div class="container container--narrow">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="confirm-head">
+				<span class="confirm-head__icon" data-icon><Icon name="check" size={34} /></span>
+				<p class="eyebrow" data-number></p>
+				<h1 data-title>Order confirmation</h1>
+				<p class="lead" data-lead>Place an order at checkout to see its confirmation here.</p>
+			</header>
+
+			<p class="notice notice--blush demo-notice">
+				<Icon name="info" size={20} />
+				<span><strong>Nothing was ordered or paid.</strong> {DEMO_NOTICE}</span>
+			</p>
+
+			<div class="confirm" data-confirm hidden>
+				<section class="confirm__grid" aria-label="Order details">
+					<div class="box">
+						<h2>Delivery</h2>
+						<p data-ship-name></p>
+						<p class="muted" data-ship-address></p>
+						<p data-ship-courier></p>
+					</div>
+					<div class="box">
+						<h2>Payment</h2>
+						<p data-pay-method></p>
+						<p data-pay-status></p>
+						<p class="muted" data-pay-contact></p>
+					</div>
+				</section>
+
+				<section class="box" aria-labelledby="items-title">
+					<h2 id="items-title">Items</h2>
+					<ul class="items" data-items></ul>
+					<dl class="sum">
+						<div><dt data-sum-pieces>Subtotal</dt><dd data-sum-subtotal></dd></div>
+						<div data-sum-discount-row><dt data-sum-discount-label>Discount</dt><dd data-sum-discount></dd></div>
+						<div><dt>Shipping</dt><dd data-sum-shipping></dd></div>
+						<div data-sum-fee-row><dt>COD fee</dt><dd data-sum-fee></dd></div>
+						<div class="sum__total"><dt>Total</dt><dd data-sum-total></dd></div>
+					</dl>
+				</section>
+
+				<div class="confirm__actions">
+					<a class="btn" href={href("/track/")}>Track this order</a>
+					<a class="btn btn--outline" data-pay-link href={href("/checkout/payment/")} hidden>Go to payment</a>
+					<a class="btn btn--outline" href={href("/shop/")}>Continue shopping</a>
+				</div>
+			</div>
+
+			<div class="empty" data-none hidden>
+				<div class="empty__icon"><Icon name="box" size={28} /></div>
+				<h2>No recent order on this device</h2>
+				<p>Orders placed in this browser appear here and on the tracking page.</p>
+				<div class="empty__actions"><a class="btn" href={href("/shop/")}>Browse available items</a></div>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.confirm-head {
+		display: grid;
+		justify-items: center;
+		gap: 0.5rem;
+		text-align: center;
+		margin: 1rem 0 1.25rem;
+	}
+
+	.confirm-head__icon {
+		width: 68px;
+		height: 68px;
+		display: grid;
+		place-items: center;
+		border-radius: 999px;
+		background: var(--success-soft);
+		color: var(--success);
+	}
+
+	.confirm-head__icon.is-waiting {
+		background: var(--blush);
+		color: var(--blush-deep);
+	}
+
+	.demo-notice {
+		margin-bottom: 1.25rem;
+	}
+
+	.confirm {
+		display: grid;
+		gap: 1rem;
+	}
+
+	.confirm__grid {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1rem;
+	}
+
+	.box {
+		display: grid;
+		gap: 0.4rem;
+		align-content: start;
+		padding: 1.25rem 1.4rem;
+		border-radius: var(--radius-l);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+
+	.box h2 {
+		font-size: 1.2rem;
+		margin-bottom: 0.2rem;
+	}
+
+	.items {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 0.75rem;
+	}
+
+	.items :global(li) {
+		display: grid;
+		grid-template-columns: 56px 1fr auto;
+		gap: 0.75rem;
+		align-items: center;
+		font-size: 0.92rem;
+	}
+
+	.items :global(img) {
+		width: 56px;
+		aspect-ratio: 4 / 5;
+		object-fit: cover;
+		border-radius: 6px;
+		background: var(--lavender);
+	}
+
+	.items :global(.muted) {
+		display: block;
+		font-size: 0.82rem;
+	}
+
+	.sum {
+		display: grid;
+		gap: 0.4rem;
+		margin: 0.75rem 0 0;
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--line);
+	}
+
+	.sum div {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
+	.sum dd {
+		margin: 0;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+
+	.sum__total {
+		font-size: 1.1rem;
+		padding-top: 0.5rem;
+		border-top: 1px solid var(--line);
+	}
+
+	.sum__total dd {
+		color: var(--plum-deep);
+		font-weight: 800;
+	}
+
+	.confirm__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+		justify-content: center;
+		margin-top: 0.5rem;
+	}
+
+	@media (max-width: 700px) {
+		.confirm__grid {
+			grid-template-columns: 1fr;
+		}
+
+		.confirm__actions .btn {
+			flex: 1 1 100%;
+		}
+	}
+</style>
+
+<script>
+	import { paymentLabel } from "../../../lib/orders";
+	import { formatMoney } from "../../../lib/pricing";
+	import { escapeHtml, KEYS, onStore, readOrder } from "../../../lib/store";
+
+	const $ = (selector: string) => document.querySelector<HTMLElement>(selector)!;
+	const render = () => {
+		const order = readOrder();
+		$("[data-confirm]").hidden = !order;
+		$("[data-none]").hidden = Boolean(order);
+		$("[data-icon]").hidden = !order;
+		if (!order) {
+			$("[data-title]").textContent = "Order confirmation";
+			$("[data-lead]").textContent = "Place an order at checkout to see its confirmation here.";
+			$("[data-number]").textContent = "";
+			return;
+		}
+		const waiting = order.status === "awaiting-payment";
+		const first = order.name.split(" ")[0];
+		$("[data-icon]").classList.toggle("is-waiting", waiting);
+		$("[data-number]").textContent = `Order ${order.number}`;
+		$("[data-title]").textContent = waiting ? "Waiting for your payment" : order.method === "cod" ? `Thank you, ${first}. Your COD order is in` : `Thank you, ${first}. Payment received`;
+		$("[data-lead]").textContent = waiting
+			? `Your order is reserved until the payment window closes. Pay ${formatMoney(order.total)} by ${paymentLabel(order)} to send it to packing.`
+			: `We have sent the details to ${order.email} and WhatsApp. ${order.courier} should arrive ${order.arrival}.`;
+		$("[data-ship-name]").textContent = `${order.name}, ${order.phone}`;
+		$("[data-ship-address]").textContent = `${order.address}, ${order.city} ${order.postcode}, ${order.country}`;
+		$("[data-ship-courier]").textContent = `${order.courier}, arriving ${order.arrival}`;
+		$("[data-pay-method]").textContent = paymentLabel(order);
+		$("[data-pay-status]").innerHTML = waiting
+			? `<span class="badge badge--blush">Awaiting payment</span>`
+			: order.method === "cod"
+				? `<span class="badge badge--plum">Pay ${escapeHtml(formatMoney(order.total))} in cash on delivery</span>`
+				: `<span class="badge badge--success">Paid ${escapeHtml(new Date(order.paidAt ?? order.placedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}</span>`;
+		$("[data-pay-contact]").textContent = `Receipt sent to ${order.email}`;
+		const items = $("[data-items]");
+		items.innerHTML = order.lines
+			.map(
+				(line) => `<li><img src="${line.thumb}" alt="" width="56" height="70" loading="lazy" />
+				<span><strong>${escapeHtml(line.name)}</strong><span class="muted">${escapeHtml(line.color)}, ${escapeHtml(line.size)} · ${line.qty} × ${formatMoney(line.unit)}</span></span>
+				<span>${formatMoney(line.unit * line.qty)}</span></li>`,
+			)
+			.join("");
+		$("[data-sum-pieces]").textContent = `Subtotal, ${order.pieces} pieces at ${order.tier} prices`;
+		$("[data-sum-subtotal]").textContent = formatMoney(order.subtotal);
+		$("[data-sum-discount-row]").hidden = order.discount === 0;
+		$("[data-sum-discount]").textContent = `minus ${formatMoney(order.discount)}`;
+		$("[data-sum-discount-label]").textContent = order.tier === "Eceran" ? "Promo code" : `${order.tier} discount`;
+		$("[data-sum-shipping]").textContent = order.shipping ? formatMoney(order.shipping) : "Free";
+		$("[data-sum-fee-row]").hidden = order.fee === 0;
+		$("[data-sum-fee]").textContent = formatMoney(order.fee);
+		$("[data-sum-total]").textContent = formatMoney(order.total);
+		$("[data-pay-link]").hidden = !waiting;
+	};
+	onStore([KEYS.order], render);
+	render();
+</script>

@@ -1,0 +1,41 @@
+---
+import { breadcrumbNode, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import ShopView from "../../components/ShopView.astro";
+import { PRODUCTS, productPath } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { rupiah } from "../../lib/pricing";
+
+const path = "/shop/";
+const title = "Available Items: Daster, Pajamas and Kulot";
+const min = Math.min(...PRODUCTS.map((p) => p.price));
+const max = Math.max(...PRODUCTS.map((p) => p.price));
+const description = `All ${PRODUCTS.length} Lelap pieces in stock, from ${rupiah(min)} to ${rupiah(max)}: filter daster, pajama sets, busui and kulot by size, colour, fabric and price.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Available items", path },
+];
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+		breadcrumbNode(path, crumbs),
+		itemListNode(path, PRODUCTS.map((p) => ({ name: p.name, path: productPath(p) })), "Available items"),
+	]}
+>
+	<main id="main" class="page">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="page-head">
+				<h1>Available items</h1>
+				<p>
+					{PRODUCTS.length} pieces ready to ship from Denpasar, priced {rupiah(min)} to {rupiah(max)} at retail. Add 6 or more pieces in any mix and reseller prices apply in your bag.
+				</p>
+			</header>
+			<ShopView products={PRODUCTS} label="all products" />
+		</div>
+	</main>
+</BaseLayout>

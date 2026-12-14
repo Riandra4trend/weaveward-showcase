@@ -1,0 +1,82 @@
+---
+interface Props {
+	/** ISO date-time the countdown ends at. */
+	until: string;
+	label: string;
+}
+
+const { until, label } = Astro.props;
+---
+
+<p class="countdown" data-countdown={until}>
+	<span class="countdown__label">{label}</span>
+	<span class="countdown__cells" role="timer" aria-live="off">
+		<span><strong data-unit="d">0</strong> days</span>
+		<span><strong data-unit="h">00</strong> hrs</span>
+		<span><strong data-unit="m">00</strong> min</span>
+		<span><strong data-unit="s">00</strong> sec</span>
+	</span>
+</p>
+
+<style>
+	.countdown {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem 0.9rem;
+	}
+
+	.countdown__label {
+		font-weight: 800;
+		color: var(--plum-deep);
+	}
+
+	.countdown__cells {
+		display: flex;
+		gap: 0.4rem;
+	}
+
+	.countdown__cells > span {
+		display: grid;
+		justify-items: center;
+		min-width: 54px;
+		padding: 0.35rem 0.45rem;
+		border-radius: var(--radius-s);
+		background: var(--white);
+		border: 1px solid var(--line);
+		font-size: 0.7rem;
+		font-weight: 700;
+		color: var(--muted);
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+
+	.countdown__cells strong {
+		font-family: var(--font-display);
+		font-size: 1.35rem;
+		line-height: 1.1;
+		color: var(--plum-deep);
+		font-variant-numeric: tabular-nums;
+	}
+</style>
+
+<script>
+	for (const node of document.querySelectorAll<HTMLElement>("[data-countdown]")) {
+		const end = new Date(node.dataset.countdown ?? "").getTime();
+		const set = (unit: string, value: number, pad = true) => {
+			const cell = node.querySelector(`[data-unit="${unit}"]`);
+			if (cell) cell.textContent = pad ? String(value).padStart(2, "0") : String(value);
+		};
+		const tick = () => {
+			const left = Math.max(0, end - Date.now());
+			set("d", Math.floor(left / 86_400_000), false);
+			set("h", Math.floor(left / 3_600_000) % 24);
+			set("m", Math.floor(left / 60_000) % 60);
+			set("s", Math.floor(left / 1000) % 60);
+			if (left === 0) window.clearInterval(timer);
+		};
+		const timer = window.setInterval(tick, 1000);
+		tick();
+	}
+</script>

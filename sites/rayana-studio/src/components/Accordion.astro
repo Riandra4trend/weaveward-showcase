@@ -1,0 +1,128 @@
+---
+import Icon from "./Icon.astro";
+
+export interface AccordionItem {
+	id: string;
+	title: string;
+	body?: string;
+	list?: string[];
+	/** Trusted markup built from site data, such as an ordered list of steps. */
+	html?: string;
+	open?: boolean;
+}
+
+interface Props {
+	items: AccordionItem[];
+	headingLevel?: 2 | 3 | 4;
+	class?: string;
+}
+
+const { items, headingLevel = 3, class: className } = Astro.props;
+const Heading = `h${headingLevel}` as "h2" | "h3" | "h4";
+---
+
+<div class:list={["accordion", className]}>
+	{
+		items.map((item) => (
+			<div class="item" id={item.id}>
+				<Heading class="heading">
+					<button class="trigger" type="button" aria-expanded={item.open ? "true" : "false"} aria-controls={`${item.id}-panel`} data-accordion-trigger>
+						<span>{item.title}</span>
+						<Icon name="plus" size={20} />
+					</button>
+				</Heading>
+				<div class="panel" id={`${item.id}-panel`} hidden={!item.open}>
+					<div class="content">
+						{item.body && <p>{item.body}</p>}
+						{item.list && (
+							<ul>
+								{item.list.map((entry) => (
+									<li>{entry}</li>
+								))}
+							</ul>
+						)}
+						{item.html && <Fragment set:html={item.html} />}
+					</div>
+				</div>
+			</div>
+		))
+	}
+</div>
+
+<script>
+	if (!document.documentElement.dataset.accordionWired) {
+		document.documentElement.dataset.accordionWired = "true";
+		const setOpen = (trigger: HTMLButtonElement, open: boolean) => {
+			trigger.setAttribute("aria-expanded", String(open));
+			const panel = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
+			if (panel) panel.hidden = !open;
+		};
+		document.addEventListener("click", (event) => {
+			const trigger = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-accordion-trigger]");
+			if (trigger) setOpen(trigger, trigger.getAttribute("aria-expanded") !== "true");
+		});
+		/* A deep link such as /help/#returns expands the matching item. */
+		const openFromHash = () => {
+			if (!location.hash) return;
+			const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+			const trigger = target?.querySelector<HTMLButtonElement>(":scope > .heading [data-accordion-trigger]");
+			if (trigger) setOpen(trigger, true);
+		};
+		openFromHash();
+		window.addEventListener("hashchange", openFromHash);
+	}
+</script>
+
+<style>
+	.item {
+		border-bottom: 1px solid var(--line);
+	}
+
+	.heading {
+		font-family: var(--font-body);
+		font-size: 1rem;
+		font-weight: 600;
+		letter-spacing: 0;
+	}
+
+	.trigger {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		width: 100%;
+		min-height: 3.25rem;
+		padding: 0.6rem 0;
+		border: 0;
+		background: none;
+		font-weight: 600;
+		text-align: left;
+	}
+
+	.trigger :global(.icon) {
+		flex: none;
+		color: var(--clay);
+		transition: transform 0.2s var(--ease);
+	}
+
+	.trigger[aria-expanded="true"] :global(.icon) {
+		transform: rotate(45deg);
+	}
+
+	.content {
+		display: grid;
+		gap: 0.6rem;
+		padding-bottom: 1.1rem;
+		color: var(--ink-soft);
+	}
+
+	.content ul,
+	.content :global(ol) {
+		margin: 0;
+		padding-left: 1.2rem;
+	}
+
+	.content li + li {
+		margin-top: 0.3rem;
+	}
+</style>

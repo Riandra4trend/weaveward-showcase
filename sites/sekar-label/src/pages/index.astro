@@ -1,0 +1,773 @@
+---
+import { formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import CollectionStory from "../components/CollectionStory.astro";
+import Icon from "../components/Icon.astro";
+import Photo from "../components/Photo.astro";
+import ProductCard from "../components/ProductCard.astro";
+import Wordmark from "../components/Wordmark.astro";
+import { COLLECTIONS } from "../data/collections";
+import { SESSIONS, hostById } from "../data/live";
+import { categoryPath } from "../data/nav";
+import { CATEGORIES, PRODUCTS, productBySlug, productPath, type Product } from "../data/products";
+import { POLICY, SITE } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const title = "Sekar Label | Printed hijab designed in Bandung";
+const description =
+	"Printed voal and satin squares, pashmina, instant bergo and inner from a Bandung studio, with live drops at 10.00, 15.00 and 20.00 WIB and shipping across Indonesia.";
+
+const [kebunTeh, melatiSenja, bragaTegel] = COLLECTIONS;
+const pick = (slugs: string[]) => slugs.map((slug) => productBySlug(slug)).filter((product): product is Product => Boolean(product));
+
+const storyProducts = {
+	"kebun-teh": pick(["kebun-teh-printed-pashmina", "kebun-malam-printed-satin-square", "daun-muda-plisket-pashmina"]),
+	"melati-senja": pick(["melati-senja-printed-voal-square", "taman-sari-printed-voal-square", "senja-ceruty-babydoll-pashmina"]),
+	"braga-tegel": pick(["braga-marmer-printed-voal-square", "braga-tegel-printed-voal-square", "braga-warna-printed-satin-square"]),
+};
+
+const strip = [
+	{ src: "pashmina-kebunteh", alt: "Kebun Teh printed pashmina in teal with copper leaf curls", position: "50% 30%", product: "kebun-teh-printed-pashmina" },
+	{ src: "voal-rose", alt: "Melati Senja printed voal square in rose", position: "50% 25%", product: "melati-senja-printed-voal-square" },
+	{ src: "voal-tegel", alt: "Braga Tegel printed voal in seven tile colours", position: "50% 20%", product: "braga-tegel-printed-voal-square" },
+	{ src: "voal-peach", alt: "Polos voal square in peach with a gold brooch", position: "50% 22%", product: "polos-voal-square" },
+];
+
+const categoryTiles = [
+	{ id: "voal", src: "voal-melati", position: "50% 30%" },
+	{ id: "satin", src: "satin-bandana", position: "50% 25%" },
+	{ id: "pashmina", src: "pashmina-rose-2", position: "50% 30%" },
+	{ id: "bergo", src: "bergo-black", position: "50% 25%" },
+	{ id: "inner", src: "inner-beige", position: "50% 30%" },
+	{ id: "kecil", src: "kecil-black", position: "50% 25%" },
+].map((tile) => ({ ...tile, category: CATEGORIES.find((category) => category.id === tile.id)! }));
+
+const kecil = PRODUCTS.filter((product) => product.category === "kecil");
+const quotes = [
+	{ product: productBySlug("kebun-teh-printed-pashmina")!, review: productBySlug("kebun-teh-printed-pashmina")!.reviews[1] },
+	{ product: productBySlug("embun-jersey-bergo")!, review: productBySlug("embun-jersey-bergo")!.reviews[0] },
+	{ product: productBySlug("melati-senja-printed-voal-square")!, review: productBySlug("melati-senja-printed-voal-square")!.reviews[0] },
+];
+
+const nextSession = SESSIONS.find((session) => session.start === "2026-12-14T15:00:00+07:00") ?? SESSIONS[0];
+const featured = [...storyProducts["kebun-teh"], ...storyProducts["melati-senja"], ...storyProducts["braga-tegel"]];
+const sessionData = SESSIONS.map((session) => ({ start: session.start, minutes: session.minutes, title: session.title, host: hostById(session.host)?.name ?? "" }));
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[
+		webPageNode({ path: "/", name: title, description }),
+		itemListNode(
+			"/",
+			featured.map((product) => ({ name: product.name, path: productPath(product) })),
+			"New motif collections",
+		),
+	]}
+>
+	<main id="main">
+		<section class="intro" aria-labelledby="home-title">
+			<div class="wrap intro__inner">
+				<h1 id="home-title" class="intro__title">
+					<Wordmark size="lg" />
+					<span class="visually-hidden">: printed hijab designed in Bandung</span>
+				</h1>
+				<p class="intro__text">
+					The December collection is here. Kebun Teh brings tea leaves and fern curls from the estates south of Bandung onto ceruty and satin, drawn in our
+					studio and printed in runs of 300.
+				</p>
+			</div>
+		</section>
+
+		<section class="strip" aria-label="December 2026 collection">
+			<ul class="strip__grid">
+				{
+					strip.map((panel, index) => {
+						const product = productBySlug(panel.product)!;
+						return (
+							<li class="strip__panel">
+								<a href={href(productPath(product))} class="strip__link">
+									<Photo
+										src={panel.src}
+										alt={panel.alt}
+										ratio="3/4"
+										position={panel.position}
+										sizes="(min-width: 48rem) 25vw, 50vw"
+										widths={[400, 640, 960]}
+										eager={index < 2}
+									/>
+									<span class="strip__label">
+										<span>{product.name}</span>
+										<span class="strip__price" data-price={product.price}>{formatRupiah(product.price)}</span>
+									</span>
+								</a>
+							</li>
+						);
+					})
+				}
+			</ul>
+			<div class="wrap corner-labels strip__corners">
+				<span>www.{SITE.domain}</span>
+				<span>2026 Collection</span>
+			</div>
+		</section>
+
+		<section class="facts" aria-label="Shopping at Sekar Label">
+			<ul class="wrap facts__list">
+				<li>
+					<Icon name="tag" size={20} />
+					<span><strong>From {formatRupiah(35_000)}</strong> inner, squares from {formatRupiah(59_000)}</span>
+				</li>
+				<li>
+					<Icon name="truck" size={20} />
+					<span><strong>Free shipping</strong> over {formatRupiah(POLICY.freeShippingThreshold)}, same day in Bandung and Jakarta</span>
+				</li>
+				<li>
+					<Icon name="live" size={20} />
+					<span><strong>Live drops daily</strong> at 10.00, 15.00 and 20.00 WIB</span>
+				</li>
+				<li>
+					<Icon name="return" size={20} />
+					<span><strong>{POLICY.returnDays}-day exchanges</strong> on unworn pieces</span>
+				</li>
+			</ul>
+		</section>
+
+		<CollectionStory collection={kebunTeh} variant="a" headingLevel={2} products={storyProducts["kebun-teh"]} />
+		<CollectionStory collection={melatiSenja} variant="b" headingLevel={2} products={storyProducts["melati-senja"]} />
+
+		<section class="live-band" aria-labelledby="live-title">
+			<div class="wrap live-band__inner">
+				<div class="live-band__photo">
+					<Photo src="live-host" alt="Teh Dinda, our evening host, smiling at the ring light before a live drop" ratio="4/5" position="55% 30%" sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 40vw, 90vw" />
+					<span class="badge badge--live live-band__badge" data-live-badge hidden><span class="live-band__pulse" aria-hidden="true"></span>On air</span>
+				</div>
+				<div class="live-band__copy">
+					<p class="eyebrow eyebrow--rose">Live drops</p>
+					<h2 id="live-title" class="live-band__title">Three lives a day, straight from the studio</h2>
+					<p class="lede">
+						We drop new colourways and last pieces on our live at 10.00, 15.00 and 20.00 WIB, on this site, TikTok and Instagram. The host reads out the code
+						<strong>{POLICY.promo.code}</strong> for {POLICY.promo.percent}% off the pieces in your bag.
+					</p>
+					<div class="live-band__next" data-next-session data-sessions={JSON.stringify(sessionData)}>
+						<p class="eyebrow eyebrow--muted" data-next-label>Next live</p>
+						<p class="live-band__session" data-next-title>{nextSession.title}</p>
+						<p class="muted" data-next-meta>Today at 15.00 WIB with {hostById(nextSession.host)?.name}</p>
+						<p class="live-band__countdown" aria-live="off" data-next-countdown></p>
+					</div>
+					<div class="live-band__actions">
+						<a class="btn" href={href("/live/")}>See the week's schedule</a>
+						<a class="btn btn--ghost" href={href("/shop/")}>Shop what's on air</a>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="section categories" aria-labelledby="cat-title">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow eyebrow--rose">Category</p>
+						<h2 id="cat-title">Find your fabric</h2>
+					</div>
+					<a class="link-arrow" href={href("/shop/")}><span>Shop all {PRODUCTS.length} pieces</span><Icon name="arrow-right" size={18} /></a>
+				</div>
+				<ul class="categories__grid">
+					{
+						categoryTiles.map((tile) => (
+							<li>
+								<a class="cat-tile" href={href(tile.id === "kecil" ? "/sekar-kecil/" : categoryPath(tile.id))}>
+									<Photo src={tile.src} alt="" ratio="4/5" position={tile.position} sizes="(min-width: 64rem) 15vw, (min-width: 48rem) 30vw, 45vw" widths={[320, 480, 640]} />
+									<span class="cat-tile__label">
+										<span class="cat-tile__name">{tile.category.label}</span>
+										<span class="cat-tile__count">{PRODUCTS.filter((product) => product.category === tile.id).length} pieces</span>
+									</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<CollectionStory collection={bragaTegel} variant="a" headingLevel={2} products={storyProducts["braga-tegel"]} />
+
+		<section class="kecil-band" aria-labelledby="kecil-title">
+			<div class="wrap kecil-band__inner">
+				<div class="kecil-band__copy">
+					<p class="script kecil-band__script">Sekar Kecil</p>
+					<h2 id="kecil-title">Hijab for girls who climb trees</h2>
+					<p>
+						Our girls' line comes in soft cotton jersey and light voal, sized by age from 2 to 12 years, with no pins and no hard parts. Every piece is hemmed by a
+						sewing group of mothers in Cigadung, five minutes from the studio. From {formatRupiah(49_000)}.
+					</p>
+					<a class="btn btn--ink" href={href("/sekar-kecil/")}>Shop Sekar Kecil</a>
+				</div>
+				<ul class="kecil-band__cards product-grid">
+					{
+						kecil.slice(0, 2).map((product) => (
+							<li>
+								<ProductCard product={product} headingLevel={3} sizes="(min-width: 64rem) 20vw, 45vw" />
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section quotes" aria-labelledby="quotes-title">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<p class="eyebrow eyebrow--rose">From the comments</p>
+						<h2 id="quotes-title">Worn in Bandung, Riyadh and Doha</h2>
+					</div>
+				</div>
+				<ul class="quotes__list">
+					{
+						quotes.map(({ product, review }) => (
+							<li class="quote">
+								<p class="quote__stars" role="img" aria-label={`${review.rating} out of 5 stars`}>
+									{Array.from({ length: 5 }, (_, index) => (
+										<Icon name="star" size={16} filled={index < review.rating} />
+									))}
+								</p>
+								<blockquote>
+									<p>{review.body}</p>
+								</blockquote>
+								<p class="quote__by">
+									{review.author}, {review.city}
+								</p>
+								<a class="quote__product" href={href(productPath(product))}>
+									{product.name}
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="export-band" aria-labelledby="export-title">
+			<div class="wrap export-band__inner">
+				<div>
+					<p class="eyebrow">Export and reseller</p>
+					<h2 id="export-title">Buying for a boutique in Riyadh, Jeddah or Doha?</h2>
+				</div>
+				<p>
+					Our squares ship by air cargo in mixed cartons of 120 pieces, with reseller pricing from 12 pieces and wholesale from 60. Switch the currency in the
+					header to see guide prices in SAR or QAR.
+				</p>
+				<a class="btn btn--ghost" href={href("/wholesale/")}>Export and reseller terms</a>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	interface SessionData {
+		start: string;
+		minutes: number;
+		title: string;
+		host: string;
+	}
+
+	const box = document.querySelector<HTMLElement>("[data-next-session]");
+	const label = box?.querySelector<HTMLElement>("[data-next-label]");
+	const titleNode = box?.querySelector<HTMLElement>("[data-next-title]");
+	const meta = box?.querySelector<HTMLElement>("[data-next-meta]");
+	const countdown = box?.querySelector<HTMLElement>("[data-next-countdown]");
+	const badge = document.querySelector<HTMLElement>("[data-live-badge]");
+	const sessions: SessionData[] = box ? JSON.parse(box.dataset.sessions ?? "[]") : [];
+	const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+	const day = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "short", timeZone: "Asia/Jakarta" });
+	const pad = (value: number) => String(value).padStart(2, "0");
+
+	const tick = () => {
+		if (!box || !label || !titleNode || !meta || !countdown) return;
+		const now = Date.now();
+		const onAir = sessions.find((session) => {
+			const start = new Date(session.start).getTime();
+			return now >= start && now < start + session.minutes * 60_000;
+		});
+		const next = sessions.find((session) => new Date(session.start).getTime() > now);
+		const current = onAir ?? next;
+		if (badge) badge.hidden = !onAir;
+		if (!current) {
+			label.textContent = "This week's lives have finished";
+			titleNode.textContent = "The new schedule is posted every Sunday evening";
+			meta.textContent = "";
+			countdown.textContent = "";
+			return;
+		}
+		const start = new Date(current.start);
+		titleNode.textContent = current.title;
+		meta.textContent = `${day.format(start)} at ${time.format(start).replace(":", ".")} WIB with ${current.host}`;
+		if (onAir) {
+			label.textContent = "On air now";
+			countdown.textContent = "Watch now and use code SEKARLIVE";
+			return;
+		}
+		label.textContent = "Next live";
+		const seconds = Math.max(0, Math.round((start.getTime() - now) / 1000));
+		const hours = Math.floor(seconds / 3600);
+		countdown.textContent = `Starts in ${pad(hours)}:${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}`;
+	};
+	tick();
+	window.setInterval(tick, 1000);
+</script>
+
+<style>
+	.intro {
+		background: var(--paper-light);
+	}
+
+	.intro__inner {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		padding-block: var(--s-6) var(--s-6);
+		text-align: center;
+	}
+
+	.intro__title {
+		font-family: var(--font-script);
+		font-weight: 400;
+		line-height: 1;
+	}
+
+	.intro__text {
+		max-width: 34rem;
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.strip__grid {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.strip__link {
+		position: relative;
+		display: block;
+		color: var(--paper-light);
+		text-decoration: none;
+	}
+
+	.strip__link :global(.photo) {
+		aspect-ratio: 3 / 4;
+	}
+
+	.strip__link :global(img) {
+		transition: transform 1.2s var(--ease-out);
+	}
+
+	.strip__label {
+		position: absolute;
+		left: var(--s-4);
+		right: var(--s-4);
+		bottom: var(--s-4);
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--s-1) var(--s-3);
+		padding: var(--s-2) var(--s-3);
+		background: rgb(21 56 54 / 0.82);
+		border-radius: var(--r-1);
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		opacity: 0;
+		transform: translateY(6px);
+		transition:
+			opacity var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+
+	.strip__link:hover .strip__label,
+	.strip__link:focus-visible .strip__label {
+		opacity: 1;
+		transform: none;
+	}
+
+	.strip__link:hover :global(img) {
+		transform: scale(1.03);
+	}
+
+	.strip__corners {
+		padding-block: var(--s-4);
+	}
+
+	.facts {
+		border-block: 1px solid var(--rule);
+		background: var(--paper-light);
+	}
+
+	.facts__list {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--s-4);
+		margin: 0 auto;
+		padding-block: var(--s-4);
+		list-style: none;
+		font-size: var(--step--1);
+	}
+
+	.facts__list li {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+	}
+
+	.facts__list :global(.icon) {
+		flex: none;
+		margin-top: 2px;
+		color: var(--teal);
+	}
+
+	.facts__list strong {
+		display: block;
+		font-weight: 600;
+	}
+
+	.live-band {
+		background: var(--teal);
+		color: var(--paper-light);
+		padding-block: var(--section);
+	}
+
+	.live-band__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		gap: var(--s-8);
+		align-items: center;
+	}
+
+	.live-band__photo {
+		position: relative;
+		max-width: 28rem;
+	}
+
+	.live-band__photo :global(.photo) {
+		border-radius: var(--r-2);
+	}
+
+	.live-band__badge {
+		position: absolute;
+		top: var(--s-3);
+		left: var(--s-3);
+	}
+
+	.live-band__pulse {
+		display: inline-block;
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background: var(--paper-light);
+	}
+
+	.live-band .eyebrow--rose {
+		color: var(--rose-light);
+	}
+
+	.live-band__copy {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+	}
+
+	.live-band__title {
+		font-size: var(--step-5);
+		max-width: 14ch;
+	}
+
+	.live-band .lede {
+		color: var(--paper-light);
+	}
+
+	.live-band__next {
+		display: grid;
+		gap: var(--s-1);
+		padding: var(--s-4) var(--s-5);
+		border: 1px solid rgb(251 248 243 / 0.3);
+		border-radius: var(--r-2);
+		min-width: min(100%, 24rem);
+	}
+
+	.live-band__next .eyebrow--muted,
+	.live-band__next .muted {
+		color: var(--rose-light);
+	}
+
+	.live-band__session {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1.15;
+	}
+
+	.live-band__countdown {
+		font-variant-numeric: tabular-nums;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+	}
+
+	.live-band__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	.live-band :global(.btn) {
+		--btn-bg: var(--paper-light);
+		--btn-fg: var(--teal);
+		--btn-bd: var(--paper-light);
+	}
+
+	.live-band :global(.btn--ghost) {
+		--btn-bg: transparent;
+		--btn-fg: var(--paper-light);
+		--btn-bd: rgb(251 248 243 / 0.6);
+	}
+
+	.live-band :global(.btn:hover) {
+		--btn-bg: var(--rose-light);
+		--btn-fg: var(--ink);
+		--btn-bd: var(--rose-light);
+	}
+
+	.live-band :global(:focus-visible) {
+		outline-color: var(--rose-light);
+	}
+
+	.categories__grid {
+		display: grid;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.cat-tile {
+		position: relative;
+		display: block;
+		text-decoration: none;
+		border-radius: var(--r-1);
+		overflow: hidden;
+	}
+
+	.cat-tile :global(img) {
+		transition: transform 900ms var(--ease-out);
+	}
+
+	.cat-tile:hover :global(img) {
+		transform: scale(1.04);
+	}
+
+	.cat-tile__label {
+		position: absolute;
+		inset: auto 0 0;
+		display: grid;
+		padding: var(--s-6) var(--s-3) var(--s-3);
+		background: linear-gradient(to top, rgb(21 56 54 / 0.85), rgb(21 56 54 / 0));
+		color: var(--paper-light);
+	}
+
+	.cat-tile__name {
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		line-height: 1.15;
+	}
+
+	.cat-tile__count {
+		font-size: var(--step--2);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+
+	.kecil-band {
+		background: var(--rose-pale);
+		padding-block: var(--section);
+	}
+
+	.kecil-band__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		gap: var(--s-8);
+		align-items: center;
+	}
+
+	.kecil-band__copy {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+		max-width: 30rem;
+	}
+
+	.kecil-band__script {
+		font-size: var(--step-4);
+		color: var(--rose-text);
+	}
+
+	.kecil-band h2 {
+		font-size: var(--step-4);
+	}
+
+	.kecil-band__cards {
+		--cols: 2;
+	}
+
+	.quotes__list {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.quote {
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		padding: var(--s-5);
+		border-top: 2px solid var(--teal);
+		background: var(--paper-light);
+	}
+
+	.quote__stars {
+		display: flex;
+		gap: 2px;
+		color: var(--rose-text);
+	}
+
+	.quote blockquote {
+		margin: 0;
+		font-family: var(--font-display);
+		font-size: var(--step-1);
+		line-height: 1.4;
+	}
+
+	.quote__by {
+		font-weight: 600;
+		font-size: var(--step--1);
+	}
+
+	.quote__product {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+		min-height: 1.5rem;
+	}
+
+	.export-band {
+		background: var(--paper-deep);
+		padding-block: var(--s-8);
+	}
+
+	.export-band__inner {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) auto;
+		gap: var(--s-6);
+		align-items: center;
+	}
+
+	.export-band h2 {
+		font-size: var(--step-3);
+		margin-top: var(--s-2);
+	}
+
+	@media (max-width: 63.99rem) {
+		.facts__list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.live-band__inner,
+		.kecil-band__inner {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--s-6);
+		}
+
+		.categories__grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+
+		.quotes__list {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.quotes__list .quote:last-child {
+			grid-column: 1 / -1;
+		}
+
+		.export-band__inner {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.export-band__inner .btn {
+			grid-column: 1 / -1;
+			justify-self: start;
+		}
+	}
+
+	@media (max-width: 47.99rem) {
+		.intro__inner {
+			padding-block: var(--s-5);
+		}
+
+		.strip__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.strip__label {
+			display: none;
+		}
+
+		.facts__list {
+			grid-template-columns: 1fr;
+			gap: var(--s-3);
+		}
+
+		.live-band__inner,
+		.kecil-band__inner {
+			grid-template-columns: 1fr;
+		}
+
+		.live-band__photo {
+			max-width: none;
+		}
+
+		.live-band__photo :global(.photo) {
+			aspect-ratio: 4 / 3 !important;
+		}
+
+		.categories__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.quotes__list {
+			display: grid;
+			grid-auto-flow: column;
+			grid-auto-columns: 85%;
+			grid-template-columns: none;
+			overflow-x: auto;
+			scroll-snap-type: x mandatory;
+			padding-bottom: var(--s-2);
+		}
+
+		.quotes__list .quote {
+			scroll-snap-align: start;
+		}
+
+		.quotes__list .quote:last-child {
+			grid-column: auto;
+		}
+
+		.export-band__inner {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

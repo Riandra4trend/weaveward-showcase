@@ -1,0 +1,209 @@
+---
+import { ALL_SIZE, BODY, GARMENT } from "../data/sizing";
+
+interface Props {
+	/** Which garment chart to show first. */
+	chart?: keyof typeof GARMENT;
+	/** Unique prefix so the guide can appear twice on one page. */
+	id: string;
+	headingLevel?: 2 | 3;
+}
+
+const { chart, id, headingLevel = 3 } = Astro.props;
+const Heading = `h${headingLevel}` as "h2" | "h3";
+const charts = chart ? [chart] : (["set", "top", "bottom", "allsize"] as const);
+const TITLES = { set: "Rayon sets and one-sets", top: "Blouses", bottom: "Kulot", allsize: "Hommy pants and tunics (all size and jumbo)" };
+---
+
+<div class="guide" data-size-guide>
+	<form class="finder" data-finder novalidate>
+		<Heading class="finder-title">Find your size</Heading>
+		<p class="muted">Measure around the fullest part of your bust and hips, in centimetres, over a thin inner.</p>
+		<div class="finder-fields">
+			<div class="field">
+				<label for={`${id}-bust`}>Bust (cm)</label>
+				<input class="input" id={`${id}-bust`} name="bust" type="number" inputmode="numeric" min="70" max="140" placeholder="for example 92" />
+			</div>
+			<div class="field">
+				<label for={`${id}-hip`}>Hips (cm)</label>
+				<input class="input" id={`${id}-hip`} name="hip" type="number" inputmode="numeric" min="75" max="150" placeholder="for example 100" />
+			</div>
+			<button class="btn" type="submit">Suggest a size</button>
+		</div>
+		<p class="result" aria-live="polite" data-finder-result></p>
+	</form>
+
+	<Heading class="table-title">Body measurements (cm)</Heading>
+	<div class="table-wrap" tabindex="0" role="region" aria-label="Body measurements by size">
+		<table>
+			<thead>
+				<tr><th scope="col">Size</th><th scope="col">Bust</th><th scope="col">Waist</th><th scope="col">Hips</th></tr>
+			</thead>
+			<tbody>
+				{
+					BODY.map((row) => (
+						<tr>
+							<th scope="row">{row.size}</th>
+							<td>{row.bust[0]} to {row.bust[1]}</td>
+							<td>{row.waist[0]} to {row.waist[1]}</td>
+							<td>{row.hip[0]} to {row.hip[1]}</td>
+						</tr>
+					))
+				}
+				{
+					ALL_SIZE.map((row) => (
+						<tr>
+							<th scope="row">{row.size}</th>
+							<td>{row.bust[0]} to {row.bust[1]}</td>
+							<td>{row.waist[0]} to {row.waist[1]}</td>
+							<td>{row.hip[0]} to {row.hip[1]}</td>
+						</tr>
+					))
+				}
+			</tbody>
+		</table>
+	</div>
+
+	{
+		charts.map((key) => (
+			<>
+				<Heading class="table-title">Garment measurements: {TITLES[key]} (cm)</Heading>
+				<div class="table-wrap" tabindex="0" role="region" aria-label={`Garment measurements for ${TITLES[key]}`}>
+					<table>
+						<thead>
+							<tr>
+								{GARMENT[key].headers.map((header) => (
+									<th scope="col">{header}</th>
+								))}
+							</tr>
+						</thead>
+						<tbody>
+							{GARMENT[key].rows.map((row) => (
+								<tr>
+									{row.map((cell, index) => (index === 0 ? <th scope="row">{cell}</th> : <td>{cell}</td>))}
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			</>
+		))
+	}
+	<p class="muted small">Garments are measured flat and doubled; allow 1 to 2 cm either way. Waists are given unstretched to fully stretched.</p>
+</div>
+
+<script>
+	import { suggestSize } from "../data/sizing";
+
+	document.querySelectorAll<HTMLFormElement>("[data-finder]").forEach((form) => {
+		const result = form.querySelector<HTMLElement>("[data-finder-result]")!;
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const bust = Number((form.elements.namedItem("bust") as HTMLInputElement).value);
+			const hip = Number((form.elements.namedItem("hip") as HTMLInputElement).value);
+			if (!bust || !hip || bust < 70 || hip < 75) {
+				result.textContent = "Enter both measurements in centimetres, for example bust 92 and hips 100.";
+				result.classList.add("is-error");
+				return;
+			}
+			result.classList.remove("is-error");
+			const size = suggestSize(bust, hip);
+			if (!size) {
+				result.textContent = "Those measurements are above our jumbo size. Message us on WhatsApp and we will check which pieces have room.";
+				return;
+			}
+			const allSize = size === "Jumbo" ? "Jumbo" : ["S", "M", "L"].includes(size) ? "All size" : "Jumbo";
+			result.innerHTML = `Take <strong>${size}</strong> in sets, blouses and kulot, and <strong>${allSize}</strong> in hommy pants and tunics.`;
+			form.dispatchEvent(new CustomEvent("rayana:size-suggested", { bubbles: true, detail: { size, allSize } }));
+		});
+	});
+</script>
+
+<style>
+	.guide {
+		display: grid;
+		gap: 1rem;
+	}
+
+	.finder {
+		display: grid;
+		gap: 0.6rem;
+		padding: 1.1rem;
+		border-radius: var(--radius);
+		background: var(--linen);
+	}
+
+	.finder-title,
+	.table-title {
+		font-family: var(--font-body);
+		font-size: 1rem;
+		font-weight: 700;
+		letter-spacing: 0;
+	}
+
+	.table-title {
+		margin-top: 0.5rem;
+	}
+
+	.finder-fields {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.75rem;
+		align-items: end;
+	}
+
+	.finder-fields .btn {
+		grid-column: 1 / -1;
+	}
+
+	@media (min-width: 744px) {
+		.finder-fields {
+			grid-template-columns: 1fr 1fr auto;
+		}
+		.finder-fields .btn {
+			grid-column: auto;
+		}
+	}
+
+	.result:empty {
+		display: none;
+	}
+
+	.result.is-error {
+		color: var(--error);
+	}
+
+	.table-wrap {
+		overflow-x: auto;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-sm);
+	}
+
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 0.9375rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	th,
+	td {
+		padding: 0.55rem 0.75rem;
+		border-bottom: 1px solid var(--line);
+		text-align: left;
+		white-space: nowrap;
+	}
+
+	thead th {
+		background: var(--sand);
+		font-size: 0.8125rem;
+	}
+
+	tbody tr:last-child > * {
+		border-bottom: 0;
+	}
+
+	.small {
+		font-size: 0.875rem;
+	}
+</style>

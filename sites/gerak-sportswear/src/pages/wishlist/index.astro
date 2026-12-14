@@ -1,0 +1,101 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { PRODUCTS } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/wishlist/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Wishlist", path },
+];
+const picks = [...PRODUCTS].filter((p) => p.isNew).slice(0, 4);
+const description = "Your GERAK wishlist: pieces you saved with the heart, kept on this device, with sizes in stock and one tap to add each to your bag.";
+const jsonLd = [webPageNode({ path, name: "Wishlist", description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title="Wishlist" description={description} jsonLd={jsonLd} noindex>
+	<main id="main" class="wrap wish">
+		<Breadcrumbs crumbs={crumbs} />
+		<header class="page-head wish__head">
+			<h1 class="page-title">Wishlist</h1>
+			<p class="lede" data-lede>Tap the heart on any piece to save it here. Your wishlist stays on this device.</p>
+		</header>
+		<h2 class="visually-hidden">Saved pieces</h2>
+		<div class="grid" data-wish-grid></div>
+		<div class="wish__empty" data-empty hidden>
+			<Icon name="heart" size={40} />
+			<p class="wish__empty-title">Nothing saved yet</p>
+			<a class="btn" href={href("/shop/")}>Browse all products</a>
+		</div>
+		<section class="wish__picks" aria-labelledby="picks-title">
+			<h2 id="picks-title" class="wish__h">New this month</h2>
+			<div class="grid">
+				{picks.map((product) => <ProductCard product={product} />)}
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import { cardHtml, wireCards } from "../../lib/cards";
+	import { itemBySku, onWishChange, readWish } from "../../lib/store";
+
+	const grid = document.querySelector<HTMLElement>("[data-wish-grid]")!;
+	const empty = document.querySelector<HTMLElement>("[data-empty]")!;
+	const lede = document.querySelector<HTMLElement>("[data-lede]")!;
+
+	function render(): void {
+		const items = readWish().map(itemBySku).filter((item) => item !== undefined);
+		grid.innerHTML = items.map(cardHtml).join("");
+		empty.hidden = items.length > 0;
+		lede.textContent = items.length
+			? `${items.length} saved ${items.length === 1 ? "piece" : "pieces"}. Tap the heart again to remove one; open a piece to choose your size.`
+			: "Tap the heart on any piece to save it here. Your wishlist stays on this device.";
+		wireCards();
+	}
+
+	onWishChange(render);
+	render();
+</script>
+
+<style>
+	.wish__empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		padding: var(--s-7) var(--s-4);
+		border: 1px dashed var(--rule-strong);
+		border-radius: var(--r-2);
+		text-align: center;
+	}
+
+	.wish__empty[hidden] {
+		display: none;
+	}
+
+	.wish__empty :global(.icon) {
+		color: var(--cobalt);
+	}
+
+	.wish__empty-title {
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: var(--step-2);
+		text-transform: uppercase;
+	}
+
+	.wish__picks {
+		padding-block: var(--section);
+	}
+
+	.wish__h {
+		margin-bottom: var(--s-5);
+		font-stretch: 112%;
+		font-size: var(--step-3);
+		text-transform: uppercase;
+		color: var(--cobalt);
+	}
+</style>

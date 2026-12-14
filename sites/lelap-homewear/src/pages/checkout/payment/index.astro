@@ -1,0 +1,570 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { BANKS, WALLETS } from "../../../lib/orders";
+
+const path = "/checkout/payment/";
+const title = "Payment";
+const description = "Pay for your Lelap order with QRIS, a bank virtual account, an e-wallet or a card. This demo simulates the payment; no money moves.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Checkout", path: "/checkout/" },
+	{ name: "Payment", path },
+];
+---
+
+<BaseLayout title={title} description={description} noindex jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}>
+	<main id="main" class="page">
+		<div class="container container--narrow">
+			<Breadcrumbs crumbs={crumbs} />
+
+			<h1 class="pay-h1" id="pay-title" data-pay-title>Payment</h1>
+			<div class="empty" data-none hidden>
+				<div class="empty__icon"><Icon name="card" size={28} /></div>
+				<h2>Nothing to pay right now</h2>
+				<p>Place an order at checkout and its payment step appears here.</p>
+				<div class="empty__actions">
+					<a class="btn" href={href("/shop/")}>Browse available items</a>
+					<a class="btn btn--outline" href={href("/track/")}>Track an order</a>
+				</div>
+			</div>
+
+			<section class="pay" data-pay hidden aria-labelledby="pay-title">
+				<header class="pay__head">
+					<p class="eyebrow" data-order-number></p>
+					<p class="pay__amount"><span data-amount></span><small data-amount-note></small></p>
+					<p class="pay__timer" data-timer-wrap>
+						<Icon name="clock" size={18} /> <span data-timer-label>Pay within</span> <strong role="timer" data-timer>15:00</strong>
+					</p>
+				</header>
+
+				<div class="pay__panel" data-panel></div>
+
+				<div class="pay__demo" data-demo>
+					<p><strong>Demo store.</strong> No payment provider is connected. Use the button to mark this order as paid and continue.</p>
+					<button class="btn" type="button" data-simulate>Simulate payment (demo)</button>
+				</div>
+
+				<details class="pay__change" data-change>
+					<summary>Change payment method</summary>
+					<form class="change" data-change-form>
+						<fieldset>
+							<legend class="visually-hidden">New payment method</legend>
+							<label class="check"><input type="radio" name="m" value="qris" /> <span>QRIS</span></label>
+							{BANKS.map((bank) => <label class="check"><input type="radio" name="m" value={`va:${bank}`} /> <span>{bank} virtual account</span></label>)}
+							{WALLETS.map((wallet) => <label class="check"><input type="radio" name="m" value={`ewallet:${wallet}`} /> <span>{wallet}</span></label>)}
+							<label class="check"><input type="radio" name="m" value="card" /> <span>Credit or debit card</span></label>
+						</fieldset>
+						<button class="btn btn--outline btn--small" type="submit">Use this method</button>
+					</form>
+				</details>
+
+				<p class="pay__help muted">Trouble paying? WhatsApp us on +62 21 0418 2201, Monday to Saturday 08.00 to 20.00 WITA.</p>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.pay-h1 {
+		text-align: center;
+		margin: 1rem 0 1.25rem;
+	}
+
+	.pay {
+		display: grid;
+		gap: 1.25rem;
+		margin-top: 0.75rem;
+	}
+
+	.pay__head {
+		display: grid;
+		gap: 0.45rem;
+		justify-items: center;
+		text-align: center;
+		padding: clamp(1.25rem, 3vw, 2rem);
+		border-radius: var(--radius-l);
+		background: var(--lavender);
+	}
+
+	.pay__amount {
+		display: grid;
+		font-family: var(--font-display);
+		font-size: clamp(2rem, 1.6rem + 1.6vw, 2.8rem);
+		color: var(--plum-deep);
+		line-height: 1.1;
+	}
+
+	.pay__amount small {
+		font-family: var(--font-body);
+		font-size: 0.85rem;
+		color: var(--muted);
+		margin-top: 0.3rem;
+	}
+
+	.pay__timer {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.4rem 0.9rem;
+		border-radius: 999px;
+		background: var(--white);
+		font-weight: 700;
+	}
+
+	.pay__timer strong {
+		font-variant-numeric: tabular-nums;
+		color: var(--blush-deep);
+	}
+
+	.pay__panel {
+		display: grid;
+		gap: 1rem;
+		padding: clamp(1.1rem, 3vw, 1.75rem);
+		border-radius: var(--radius-l);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+
+	.pay__panel :global(h2) {
+		font-size: 1.35rem;
+	}
+
+	.pay__panel :global(.qr) {
+		justify-self: center;
+		width: min(280px, 100%);
+		padding: 0.75rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--white);
+	}
+
+	.pay__panel :global(.qr__merchant) {
+		text-align: center;
+		font-weight: 800;
+		letter-spacing: 0.04em;
+	}
+
+	.pay__panel :global(.qr__meta) {
+		text-align: center;
+		font-size: 0.82rem;
+		color: var(--muted);
+	}
+
+	.pay__panel :global(ol.steps) {
+		margin: 0;
+		padding-left: 1.3rem;
+		display: grid;
+		gap: 0.35rem;
+	}
+
+	.pay__panel :global(.copy-row) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		flex-wrap: wrap;
+		padding: 0.85rem 1rem;
+		border-radius: var(--radius);
+		background: var(--paper);
+	}
+
+	.pay__panel :global(.copy-row span) {
+		display: grid;
+	}
+
+	.pay__panel :global(.copy-row small) {
+		color: var(--muted);
+		font-weight: 700;
+	}
+
+	.pay__panel :global(.copy-row strong) {
+		font-size: 1.3rem;
+		letter-spacing: 0.04em;
+		font-variant-numeric: tabular-nums;
+		word-break: break-all;
+	}
+
+	.pay__panel :global(.card-form) {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1rem;
+	}
+
+	.pay__panel :global(.card-form .field--wide) {
+		grid-column: 1 / -1;
+	}
+
+	.pay__panel :global(.otp) {
+		display: grid;
+		gap: 0.9rem;
+		padding: 1.1rem;
+		border-radius: var(--radius);
+		border: 1.5px dashed var(--plum-soft);
+		background: var(--lavender);
+	}
+
+	.pay__panel :global(.otp__bank) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		font-weight: 800;
+		color: var(--plum-deep);
+	}
+
+	.pay__panel :global(.otp input) {
+		letter-spacing: 0.5em;
+		font-size: 1.3rem;
+		text-align: center;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.pay__panel :global(.expired) {
+		display: grid;
+		gap: 0.75rem;
+		justify-items: center;
+		text-align: center;
+	}
+
+	.pay__demo {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		flex-wrap: wrap;
+		padding: 1rem 1.25rem;
+		border-radius: var(--radius);
+		background: var(--blush);
+		color: #4a2b30;
+	}
+
+	.pay__demo p {
+		flex: 1 1 260px;
+		font-size: 0.92rem;
+	}
+
+	.pay__change {
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--white);
+	}
+
+	.pay__change summary {
+		display: flex;
+		align-items: center;
+		min-height: 52px;
+		padding: 0 1.1rem;
+		font-weight: 800;
+		cursor: pointer;
+	}
+
+	.change {
+		display: grid;
+		gap: 0.75rem;
+		padding: 0 1.1rem 1.1rem;
+	}
+
+	.change fieldset {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: 0 1rem;
+	}
+
+	.change .btn {
+		justify-self: start;
+	}
+
+	.pay__help {
+		font-size: 0.88rem;
+		text-align: center;
+	}
+
+	@media (max-width: 700px) {
+		.change fieldset,
+		.pay__panel :global(.card-form) {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>
+
+<script>
+	import { href } from "@showcase/seo";
+	import qrcode from "qrcode-generator";
+	import { wireAccordions } from "../../../lib/accordion";
+	import { iconSvg } from "../../../lib/icons";
+	import {
+		BANKS,
+		cardBrand,
+		expiryValid,
+		groupDigits,
+		luhn,
+		METHOD_LABEL,
+		PAY_WINDOW,
+		paymentLabel,
+		vaInstructions,
+		vaNumber,
+		walletSteps,
+		type Bank,
+		type Wallet,
+	} from "../../../lib/orders";
+	import { formatMoney } from "../../../lib/pricing";
+	import { escapeHtml, KEYS, onStore, readOrder, saveOrder, type OrderRecord, type PaymentMethod } from "../../../lib/store";
+	import { toast } from "../../../lib/ui";
+
+	wireAccordions();
+	const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+	const panel = $("[data-panel]");
+	let timer = 0;
+
+	const qrSvg = (text: string) => {
+		const qr = qrcode(0, "M");
+		qr.addData(text);
+		qr.make();
+		const count = qr.getModuleCount();
+		let d = "";
+		for (let row = 0; row < count; row += 1) {
+			for (let col = 0; col < count; col += 1) if (qr.isDark(row, col)) d += `M${col + 4} ${row + 4}h1v1h-1z`;
+		}
+		return `<svg viewBox="0 0 ${count + 8} ${count + 8}" shape-rendering="crispEdges" role="img" aria-label="QRIS payment code"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#251D38"/></svg>`;
+	};
+
+	const copyButton = (value: string, label: string) =>
+		`<button class="btn btn--outline btn--small" type="button" data-copy="${escapeHtml(value)}" aria-label="Copy ${escapeHtml(label)}">${iconSvg("copy", 16)} Copy</button>`;
+
+	const markPaid = (order: OrderRecord, last4 = "") => {
+		saveOrder({ ...order, status: "paid", paidAt: new Date().toISOString(), cardLast4: last4 || order.cardLast4 });
+		location.assign(href("/checkout/confirmation/"));
+	};
+
+	const renderExpired = (order: OrderRecord) => {
+		window.clearInterval(timer);
+		$("[data-timer-label]").textContent = "Expired";
+		$("[data-timer]").textContent = "00:00";
+		$("[data-demo]").hidden = true;
+		$("[data-pay-title]").textContent = "Payment time ran out";
+		panel.innerHTML = `<div class="expired">
+			<span class="empty__icon">${iconSvg("clock", 28)}</span>
+			<h2>This ${escapeHtml(paymentLabel(order))} request has expired</h2>
+			<p class="muted">Your pieces are still reserved for 2 hours. Get a new code with the same method, or choose another method below.</p>
+			<button class="btn" type="button" data-renew>Get a new ${order.method === "qris" ? "QR code" : order.method === "va" ? "virtual account" : "payment request"}</button>
+		</div>`;
+		panel.querySelector("[data-renew]")!.addEventListener("click", () => {
+			if (order.method === "cod") return;
+			saveOrder({ ...order, expiresAt: new Date(Date.now() + PAY_WINDOW[order.method] * 60_000).toISOString() });
+		});
+		$<HTMLDetailsElement>("[data-change]").open = true;
+	};
+
+	const startTimer = (order: OrderRecord) => {
+		window.clearInterval(timer);
+		const end = order.expiresAt ? new Date(order.expiresAt).getTime() : 0;
+		const tick = () => {
+			const left = Math.max(0, end - Date.now());
+			const h = Math.floor(left / 3_600_000);
+			const m = Math.floor(left / 60_000) % 60;
+			const s = Math.floor(left / 1000) % 60;
+			$("[data-timer]").textContent = `${h ? `${String(h).padStart(2, "0")}:` : ""}${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+			if (left === 0) renderExpired(order);
+			return left;
+		};
+		if (tick() > 0) timer = window.setInterval(tick, 1000);
+	};
+
+	const renderQris = (order: OrderRecord) => {
+		const payload = `00020101021226650014ID.CO.QRIS.WWW0215LELAPHOMEWEAR520453995303360540${order.total}5802ID5913LELAP HOMEWEAR6008DENPASAR62${order.number.length + 4}05${order.number.length}${order.number}6304DEMO`;
+		panel.innerHTML = `<h2>Scan to pay with QRIS</h2>
+			<div class="qr">${qrSvg(payload)}</div>
+			<p class="qr__merchant">LELAP HOMEWEAR, DENPASAR</p>
+			<p class="qr__meta">NMID: sample for this demo · Amount ${formatMoney(order.total)}</p>
+			<ol class="steps">
+				<li>Open any banking or e-wallet app that supports QRIS: BCA mobile, Livin', BRImo, GoPay, OVO, DANA or ShopeePay</li>
+				<li>Choose Scan or Pay, then point the camera at the code. On this phone, take a screenshot and upload it in the app</li>
+				<li>Check that the merchant is LELAP HOMEWEAR and the amount is ${formatMoney(order.total)}</li>
+				<li>Confirm with your PIN. This page moves on once the payment lands</li>
+			</ol>`;
+	};
+
+	const renderVa = (order: OrderRecord) => {
+		const bank = order.provider as Bank;
+		const va = order.vaNumber;
+		const steps = vaInstructions(bank, va);
+		panel.innerHTML = `<h2>${bank} virtual account</h2>
+			<div class="copy-row"><span><small>Virtual account number</small><strong>${groupDigits(va)}</strong></span>${copyButton(va, "virtual account number")}</div>
+			<div class="copy-row"><span><small>Exact amount</small><strong>${formatMoney(order.total)}</strong></span>${copyButton(String(order.total), "amount")}</div>
+			<p class="muted">Account name shows as LELAP HOMEWEAR. Pay the exact amount; ${bank} checks it automatically.</p>
+			<div class="accordion">${steps
+				.map(
+					(group, index) => `<div class="accordion__item">
+						<h3 class="accordion__heading"><button class="accordion__trigger" type="button" aria-expanded="${index === 0}" aria-controls="va-${index}" data-accordion-trigger><span>${escapeHtml(group.title)}</span>${iconSvg("plus", 20)}</button></h3>
+						<div class="accordion__panel" id="va-${index}" ${index === 0 ? "" : "hidden"}><ol class="steps">${group.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol></div>
+					</div>`,
+				)
+				.join("")}</div>`;
+	};
+
+	const renderWallet = (order: OrderRecord) => {
+		const wallet = order.provider as Wallet;
+		const step = walletSteps(wallet, order.phone);
+		const push = wallet === "OVO";
+		panel.innerHTML = `<h2>${escapeHtml(step.title)}</h2>
+			${push ? `<p class="notice">${iconSvg("phone", 18)}<span>Payment request sent to ${escapeHtml(order.phone)}. It stays open for 10 minutes.</span></p>` : `<button class="btn btn--block" type="button" data-open-wallet>${iconSvg("wallet", 18)} Open ${wallet}</button><div class="qr">${qrSvg(`${wallet.toUpperCase()}://pay?merchant=LELAP&order=${order.number}&amount=${order.total}`)}</div><p class="qr__meta">On another phone? Scan this code with ${wallet}.</p>`}
+			<ol class="steps">${step.steps.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ol>
+			${push ? `<button class="btn btn--outline" type="button" data-resend>Resend the OVO request</button>` : ""}`;
+		panel.querySelector("[data-open-wallet]")?.addEventListener("click", () => toast(`In a live store this opens ${wallet} with the payment ready. Use the demo button below instead.`, { timeout: 5200 }));
+		panel.querySelector("[data-resend]")?.addEventListener("click", () => toast(`A new OVO request was sent to ${order.phone} (demo).`));
+	};
+
+	const renderCard = (order: OrderRecord) => {
+		$("[data-demo]").hidden = true;
+		panel.innerHTML = `<h2>Card details</h2>
+			<form class="card-form" data-card-form novalidate>
+				<div class="field field--wide">
+					<label for="cc-number">Card number</label>
+					<input class="input" id="cc-number" autocomplete="cc-number" inputmode="numeric" placeholder="4111 1111 1111 1111" aria-describedby="cc-number-error cc-brand" />
+					<p class="hint" id="cc-brand">Visa, Mastercard or JCB. Try the test number 4111 1111 1111 1111.</p>
+					<p class="field-error" id="cc-number-error"></p>
+				</div>
+				<div class="field">
+					<label for="cc-exp">Expiry (MM/YY)</label>
+					<input class="input" id="cc-exp" autocomplete="cc-exp" inputmode="numeric" placeholder="08/29" aria-describedby="cc-exp-error" />
+					<p class="field-error" id="cc-exp-error"></p>
+				</div>
+				<div class="field">
+					<label for="cc-cvc">CVV</label>
+					<input class="input" id="cc-cvc" autocomplete="cc-csc" inputmode="numeric" placeholder="123" maxlength="4" aria-describedby="cc-cvc-error" />
+					<p class="field-error" id="cc-cvc-error"></p>
+				</div>
+				<div class="field field--wide">
+					<label for="cc-name">Name on card</label>
+					<input class="input" id="cc-name" autocomplete="cc-name" aria-describedby="cc-name-error" />
+					<p class="field-error" id="cc-name-error"></p>
+				</div>
+				<button class="btn field--wide" type="submit">Continue to verification</button>
+			</form>
+			<div class="otp" data-otp hidden>
+				<p class="otp__bank"><span>Verify with your bank</span>${iconSvg("lock", 18)}</p>
+				<p>Your card issuer sent a 6-digit code by SMS to the number on file. Amount: <strong>${formatMoney(order.total)}</strong> to LELAP HOMEWEAR.</p>
+				<form class="field" data-otp-form novalidate>
+					<label for="otp-code">One-time code</label>
+					<input class="input" id="otp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-describedby="otp-hint otp-error" />
+					<p class="hint" id="otp-hint">Demo: any 6 digits will do.</p>
+					<p class="field-error" id="otp-error"></p>
+					<button class="btn" type="submit">Verify and pay (demo)</button>
+				</form>
+			</div>`;
+		const cardForm = panel.querySelector<HTMLFormElement>("[data-card-form]")!;
+		const number = panel.querySelector<HTMLInputElement>("#cc-number")!;
+		const exp = panel.querySelector<HTMLInputElement>("#cc-exp")!;
+		number.addEventListener("input", () => {
+			const digits = number.value.replace(/\D/g, "").slice(0, 19);
+			number.value = digits.replace(/(\d{4})(?=\d)/g, "$1 ");
+			const brand = cardBrand(digits);
+			panel.querySelector("#cc-brand")!.textContent = brand ? `${brand} card` : "Visa, Mastercard or JCB. Try the test number 4111 1111 1111 1111.";
+		});
+		exp.addEventListener("input", () => {
+			const digits = exp.value.replace(/\D/g, "").slice(0, 4);
+			exp.value = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+		});
+		const setError = (id: string, message: string) => {
+			panel.querySelector(`#${id}-error`)!.textContent = message;
+			const input = panel.querySelector<HTMLInputElement>(`#${id}`)!;
+			input.setAttribute("aria-invalid", String(Boolean(message)));
+			input.closest(".field")?.classList.toggle("has-error", Boolean(message));
+			return !message;
+		};
+		let last4 = "";
+		cardForm.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const digits = number.value.replace(/\D/g, "");
+			const checks = [
+				setError("cc-number", !digits ? "Enter the card number." : !luhn(digits) ? "This card number is not valid. Check the digits." : !cardBrand(digits) ? "We accept Visa, Mastercard and JCB." : ""),
+				setError("cc-exp", !exp.value ? "Enter the expiry date." : !expiryValid(exp.value) ? "This card has expired or the date is not MM/YY." : ""),
+				setError("cc-cvc", /^\d{3,4}$/.test(panel.querySelector<HTMLInputElement>("#cc-cvc")!.value) ? "" : "Enter the 3 or 4 digits on the back."),
+				setError("cc-name", panel.querySelector<HTMLInputElement>("#cc-name")!.value.trim().length >= 3 ? "" : "Enter the name as printed on the card."),
+			];
+			if (checks.includes(false)) {
+				panel.querySelector<HTMLInputElement>('[aria-invalid="true"]')?.focus();
+				return;
+			}
+			last4 = digits.slice(-4);
+			cardForm.hidden = true;
+			const otp = panel.querySelector<HTMLElement>("[data-otp]")!;
+			otp.hidden = false;
+			panel.querySelector("h2")!.textContent = `Card ending ${last4}`;
+			panel.querySelector<HTMLInputElement>("#otp-code")!.focus();
+		});
+		panel.querySelector<HTMLFormElement>("[data-otp-form]")!.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const code = panel.querySelector<HTMLInputElement>("#otp-code")!.value.trim();
+			if (setError("otp-code", /^\d{6}$/.test(code) ? "" : "Enter the 6-digit code.")) markPaid(order, last4);
+		});
+	};
+
+	const render = () => {
+		const order = readOrder();
+		const none = !order || order.status !== "awaiting-payment" || order.method === "cod";
+		$("[data-none]").hidden = !none;
+		$("[data-pay]").hidden = none;
+		if (none || !order) {
+			$("[data-pay-title]").textContent = "No order waiting for payment";
+			if (order && order.status !== "awaiting-payment") location.replace(href("/checkout/confirmation/"));
+			return;
+		}
+		$("[data-order-number]").textContent = `Order ${order.number} · ${METHOD_LABEL[order.method]}`;
+		$("[data-pay-title]").textContent = "Complete your payment";
+		$("[data-amount]").textContent = formatMoney(order.total);
+		$("[data-amount-note]").textContent =
+			order.currency !== "IDR" ? `About ${formatMoney(order.total, order.currency)}. Charged in rupiah.` : `${order.pieces} pieces, ${order.courier} to ${order.city}`;
+		$("[data-timer-label]").textContent = "Pay within";
+		$("[data-demo]").hidden = false;
+		$<HTMLDetailsElement>("[data-change]").open = false;
+		if (order.method === "qris") renderQris(order);
+		else if (order.method === "va") renderVa(order);
+		else if (order.method === "ewallet") renderWallet(order);
+		else renderCard(order);
+		const current = order.method === "va" ? `va:${order.provider}` : order.method === "ewallet" ? `ewallet:${order.provider}` : order.method;
+		for (const input of document.querySelectorAll<HTMLInputElement>('input[name="m"]')) input.checked = input.value === current;
+		startTimer(order);
+	};
+
+	panel.addEventListener("click", async (event) => {
+		const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-copy]");
+		if (!button) return;
+		try {
+			await navigator.clipboard.writeText(button.dataset.copy ?? "");
+			toast("Copied");
+		} catch {
+			toast(`Copy failed. Select and copy: ${button.dataset.copy}`);
+		}
+	});
+
+	$("[data-simulate]").addEventListener("click", () => {
+		const order = readOrder();
+		if (order) markPaid(order);
+	});
+
+	$<HTMLFormElement>("[data-change-form]").addEventListener("submit", (event) => {
+		event.preventDefault();
+		const order = readOrder();
+		const value = document.querySelector<HTMLInputElement>('input[name="m"]:checked')?.value;
+		if (!order || !value) return;
+		const [m, provider = ""] = value.split(":");
+		const method = m as Exclude<PaymentMethod, "cod">;
+		saveOrder({
+			...order,
+			method,
+			provider,
+			vaNumber: method === "va" && BANKS.includes(provider as Bank) ? vaNumber(provider as Bank, order.number) : "",
+			expiresAt: new Date(Date.now() + PAY_WINDOW[method] * 60_000).toISOString(),
+		});
+		toast(`Payment method changed to ${method === "va" ? `${provider} virtual account` : method === "ewallet" ? provider : METHOD_LABEL[method]}`);
+	});
+
+	onStore([KEYS.order], render);
+	render();
+</script>

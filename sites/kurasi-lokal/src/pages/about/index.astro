@@ -1,0 +1,321 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import BrandMark from "../../components/BrandMark.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import { BRANDS } from "../../data/brands";
+import { STORY } from "../../data/about";
+import { PRODUCTS } from "../../data/products";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/about/";
+const title = "About Kurasi, a home for Indonesian labels";
+const description = `Kurasi is a Jakarta marketplace founded in ${SITE.founded} for premium Indonesian accessory labels. Meet the nine workshops and how our buyers choose them.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "About", path },
+];
+const jsonLd = [webPageNode({ type: "AboutPage", path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+const cities = [...new Set(BRANDS.map((b) => b.city))];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main">
+		<section class="wrap about-hero">
+			<div>
+				<p class="eyebrow">About Kurasi</p>
+				<h1>Indonesian labels, chosen with care</h1>
+				<p class="lede">{STORY.intro}</p>
+			</div>
+			<Photo src="lookbook-crossbody" alt="A woman in a white lace dress holding two leather crossbody bags against a peach backdrop" ratio="4/5" position="50% 30%" sizes="(max-width: 1023px) 100vw, 40vw" widths={[480, 800]} eager class="about-hero__photo" />
+		</section>
+
+		<section class="wrap section about-story">
+			<div class="prose">
+				{STORY.paragraphs.map((p) => <p>{p}</p>)}
+			</div>
+			<ul class="about-nums">
+				<li><strong>{BRANDS.length}</strong><span>labels</span></li>
+				<li><strong>{cities.length}</strong><span>cities</span></li>
+				<li><strong>{PRODUCTS.length}</strong><span>pieces in the shop</span></li>
+				<li><strong>{SITE.founded}</strong><span>founded in Jakarta</span></li>
+			</ul>
+		</section>
+
+		<section class="section section--tint" aria-labelledby="checks-title">
+			<div class="wrap">
+				<h2 id="checks-title" class="about-h2">Five checks before a label goes live</h2>
+				<ol class="checks">
+					{
+						STORY.checks.map((check, i) => (
+							<li>
+								<span class="checks__n">{i + 1}</span>
+								<h3>{check.title}</h3>
+								<p>{check.text}</p>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="wrap section" aria-labelledby="labels-title">
+			<div class="section-head">
+				<div>
+					<h2 id="labels-title" class="about-h2">Our labels and where they work</h2>
+					<p>From Garut's tanneries to the sandal workshops of Bogor.</p>
+				</div>
+				<a class="link-arrow" href={href("/brands/")}>All brands <Icon name="arrow-right" size={18} /></a>
+			</div>
+			<ul class="labels">
+				{
+					BRANDS.map((brand) => (
+						<li>
+							<a href={href(`/brands/${brand.slug}/`)}>
+								<BrandMark brand={brand} />
+								<span>
+									<strong>{brand.name}</strong>
+									<span class="muted">
+										<Icon name="pin" size={14} /> {brand.city}, since {brand.founded}
+									</span>
+									<span class="muted">{brand.craft}</span>
+								</span>
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="wrap section section--flush-top" aria-labelledby="team-title">
+			<h2 id="team-title" class="about-h2">The team</h2>
+			<ul class="team">
+				{
+					STORY.team.map((person) => (
+						<li>
+							<span class="team__initials" aria-hidden="true">
+								{person.name
+									.split(" ")
+									.map((part) => part[0])
+									.join("")}
+							</span>
+							<strong>{person.name}</strong>
+							<span class="muted">{person.role}</span>
+						</li>
+					))
+				}
+			</ul>
+			<p class="about-contact muted">
+				Kurasi studio: {SITE.address.streetAddress}, {SITE.address.addressLocality} {SITE.address.postalCode}. {SITE.email}, {SITE.telephone}.
+			</p>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.about-hero {
+		display: grid;
+		grid-template-columns: 1.2fr 1fr;
+		gap: var(--s-7);
+		align-items: center;
+		padding-block: var(--s-6);
+	}
+
+	.about-hero h1 {
+		font-size: var(--step-5);
+		margin-block: var(--s-3) var(--s-4);
+	}
+
+	.about-hero :global(.about-hero__photo) {
+		border-radius: var(--r-3);
+		max-height: 34rem;
+	}
+
+	.about-story {
+		display: grid;
+		grid-template-columns: 1.4fr 1fr;
+		gap: var(--s-7);
+		align-items: start;
+	}
+
+	.about-nums {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: var(--s-3);
+		padding: 0;
+		list-style: none;
+	}
+
+	.about-nums li {
+		display: grid;
+		padding: var(--s-5);
+		border-radius: var(--r-2);
+		background: var(--card);
+		border: 1px solid var(--rule);
+	}
+
+	.about-nums strong {
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		color: var(--navy);
+		line-height: 1.1;
+	}
+
+	.about-h2 {
+		font-size: var(--step-3);
+		margin-bottom: var(--s-5);
+	}
+
+	.checks {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: var(--s-4);
+		padding: 0;
+		list-style: none;
+	}
+
+	.checks li {
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		padding: var(--s-5);
+		border-radius: var(--r-2);
+		background: var(--card);
+	}
+
+	.checks__n {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		color: var(--brass-text);
+		line-height: 1;
+	}
+
+	.checks h3 {
+		font-family: var(--font-ui);
+		font-size: var(--step-0);
+		font-weight: 700;
+		letter-spacing: 0;
+	}
+
+	.checks p {
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.labels {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-3);
+		padding: 0;
+		list-style: none;
+	}
+
+	.labels a {
+		display: flex;
+		gap: var(--s-4);
+		align-items: center;
+		padding: var(--s-3);
+		border-radius: var(--r-2);
+		text-decoration: none;
+		font-size: var(--step--1);
+	}
+
+	.labels a:hover {
+		background: var(--card);
+	}
+
+	.labels a > span:last-child {
+		display: grid;
+	}
+
+	.labels :global(.muted svg) {
+		display: inline;
+		vertical-align: -0.1em;
+	}
+
+	.team {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--s-4);
+		padding: 0;
+		list-style: none;
+	}
+
+	.team li {
+		display: grid;
+		gap: var(--s-1);
+		justify-items: start;
+		font-size: var(--step--1);
+	}
+
+	.team__initials {
+		display: grid;
+		place-items: center;
+		width: 4rem;
+		height: 4rem;
+		margin-bottom: var(--s-2);
+		border-radius: 50%;
+		background: var(--navy);
+		color: var(--brass-light);
+		font-family: var(--font-display);
+		font-size: 1.375rem;
+	}
+
+	.about-contact {
+		margin-top: var(--s-6);
+		font-size: var(--step--1);
+	}
+
+	@media (max-width: 1023px) {
+		.about-hero {
+			grid-template-columns: 1fr 0.8fr;
+			gap: var(--s-5);
+		}
+
+		.about-story {
+			grid-template-columns: 1fr;
+		}
+
+		/* Three checks on the first row, two wider ones on the second. */
+		.checks {
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+		}
+
+		.checks > li {
+			grid-column: span 2;
+		}
+
+		.checks > li:nth-child(n + 4) {
+			grid-column: span 3;
+		}
+
+		.labels {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.team {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 700px) {
+		.about-hero {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (max-width: 600px) {
+		.checks,
+		.labels {
+			grid-template-columns: 1fr;
+		}
+
+		.checks > li,
+		.checks > li:nth-child(n + 4) {
+			grid-column: auto;
+		}
+	}
+</style>

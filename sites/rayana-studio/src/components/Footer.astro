@@ -1,0 +1,247 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { CATEGORIES, COLLABS } from "../data/products";
+import { BOUTIQUES, COURIER_LABELS, PAYMENT_LABELS, SITE } from "../data/site";
+import Icon from "./Icon.astro";
+---
+
+<footer class="site-footer">
+	<div class="container">
+		<div class="top">
+			<div class="brand">
+				<a class="wordmark" href={href("/")}>RAYANA</a>
+				<p>{SITE.description}</p>
+				<ul class="contact">
+					<li><Icon name="whatsapp" size={18} /> WhatsApp {SITE.whatsapp}</li>
+					<li><Icon name="mail" size={18} /> <a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
+					<li><Icon name="clock" size={18} /> Customer care 08.00 to 21.00 WIB, every day</li>
+				</ul>
+			</div>
+			<nav class="cols" aria-label="Footer">
+				<div>
+					<h2>Shop</h2>
+					<ul>
+						<li><a href={href("/shop/")}>Available items</a></li>
+						<li><a href={href("/best-selling/")}>Best selling</a></li>
+						<li><a href={href("/sale/")}>Last chance to buy</a></li>
+						{
+							CATEGORIES.map((category) => (
+								<li>
+									<a href={href(`/category/${category.id}/`)}>{category.label}</a>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+				<div>
+					<h2>Help</h2>
+					<ul>
+						<li><a href={href("/help/")}>FAQ</a></li>
+						<li><a href={href("/help/#size-guide")}>Size guide</a></li>
+						<li><a href={href("/help/#shipping")}>Shipping and couriers</a></li>
+						<li><a href={href("/help/#returns")}>Returns and exchanges</a></li>
+						<li><a href={href("/track/")}>Track my order</a></li>
+						<li><a href={href("/wishlist/")}>Wishlist</a></li>
+					</ul>
+				</div>
+				<div>
+					<h2>Rayana</h2>
+					<ul>
+						<li><a href={href("/about/")}>About the workshop</a></li>
+						<li><a href={href("/stores/")}>Store locator</a></li>
+						{
+							COLLABS.map((collab) => (
+								<li>
+									<a href={href(`/collaboration/${collab.slug}/`)}>{collab.name}</a>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+				<div>
+					<h2>Stores</h2>
+					<ul>
+						{
+							BOUTIQUES.map((store) => (
+								<li>
+									<a href={href(`/stores/#${store.slug}`)}>{store.city}</a>
+									<span>{store.streetAddress}</span>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</nav>
+		</div>
+		<div class="labels">
+			<div>
+				<h2>Pay with</h2>
+				<ul>{PAYMENT_LABELS.map((label) => <li>{label}</li>)}</ul>
+			</div>
+			<div>
+				<h2>Shipped by</h2>
+				<ul>{COURIER_LABELS.map((label) => <li>{label}</li>)}</ul>
+			</div>
+		</div>
+		<div class="bottom">
+			<p class="demo">{DEMO_NOTICE}</p>
+			<p>© 2026 {SITE.legalName}, Bekasi. Photos from Pexels.</p>
+		</div>
+	</div>
+</footer>
+
+<style>
+	.site-footer {
+		margin-top: clamp(3rem, 2rem + 4vw, 6rem);
+		padding-block: clamp(2.5rem, 2rem + 3vw, 4.5rem) 2rem;
+		background: var(--ink);
+		color: #e9ddd0;
+	}
+
+	.site-footer a {
+		color: #f6eee4;
+		text-decoration: none;
+	}
+
+	.site-footer a:hover {
+		color: #f0b89c;
+		text-decoration: underline;
+	}
+
+	.top {
+		display: grid;
+		gap: 2.5rem;
+	}
+
+	@media (min-width: 1024px) {
+		.top {
+			grid-template-columns: minmax(16rem, 1fr) 2.4fr;
+			gap: 4rem;
+		}
+	}
+
+	.wordmark {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		font-family: var(--font-display);
+		font-size: 1.4rem;
+		font-weight: 600;
+		letter-spacing: 0.34em;
+	}
+
+	.brand > p {
+		margin-top: 0.75rem;
+		max-width: 38ch;
+		color: #cdbcab;
+	}
+
+	.contact {
+		display: grid;
+		gap: 0.6rem;
+		margin: 1.25rem 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.9375rem;
+	}
+
+	.contact li {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
+
+	.contact :global(.icon) {
+		flex: none;
+		color: #f0b89c;
+	}
+
+	.cols {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 2rem 1.5rem;
+	}
+
+	@media (min-width: 744px) {
+		.cols {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	h2 {
+		margin-bottom: 0.75rem;
+		font-family: var(--font-body);
+		font-size: 0.8125rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: #f0b89c;
+	}
+
+	.cols ul {
+		display: grid;
+		gap: 0.1rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.cols a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.5rem;
+	}
+
+	.cols span {
+		display: block;
+		margin-bottom: 0.5rem;
+		font-size: 0.875rem;
+		color: #cdbcab;
+	}
+
+	.labels {
+		display: grid;
+		gap: 1.5rem;
+		margin-top: 2.5rem;
+		padding-top: 2rem;
+		border-top: 1px solid rgb(233 221 208 / 0.18);
+	}
+
+	@media (min-width: 1024px) {
+		.labels {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.labels ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.labels li {
+		padding: 0.25rem 0.6rem;
+		border: 1px solid rgb(233 221 208 / 0.3);
+		border-radius: 4px;
+		font-size: 0.8125rem;
+		font-weight: 600;
+	}
+
+	.bottom {
+		display: grid;
+		gap: 0.75rem;
+		margin-top: 2rem;
+		padding-top: 1.5rem;
+		border-top: 1px solid rgb(233 221 208 / 0.18);
+		font-size: 0.875rem;
+		color: #cdbcab;
+	}
+
+	.demo {
+		max-width: 80ch;
+		color: #e9ddd0;
+	}
+</style>

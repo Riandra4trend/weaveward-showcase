@@ -1,0 +1,621 @@
+---
+/**
+ * The size guide: how to measure, the bergo and Sekar Kecil charts, square sizes and a finder.
+ * `dialog` renders its own trigger and a bottom sheet for product pages; `inline` renders the
+ * same content in the flow of a page such as Help.
+ */
+import { BERGO_SIZES, GIRL_SIZES, SQUARE_SIZES } from "../data/sizing";
+import Icon from "./Icon.astro";
+
+interface Props {
+	mode: "dialog" | "inline";
+	kind?: "bergo" | "girls" | "all";
+	/** Level of the guide's top headings; sub-headings use the next level. The dialog title is always an h2. */
+	headingLevel?: 2 | 3;
+	/** Text of the button that opens the dialog. */
+	triggerLabel?: string;
+	/** Sizes on sale on the current product page; the finder offers "Select size" only for these. */
+	available?: string[];
+	class?: string;
+}
+
+const { mode, kind = "all", headingLevel = 2, triggerLabel = "Size guide", available, class: className } = Astro.props;
+const dialog = mode === "dialog";
+const level = dialog ? 3 : headingLevel;
+const H = `h${level}` as "h2" | "h3";
+const Sub = `h${level + 1}` as "h3" | "h4";
+const Outer = dialog ? "dialog" : "div";
+const uid = dialog ? "sg-dialog" : "sg-inline";
+const showBergo = kind !== "girls";
+const showGirls = kind !== "bergo";
+const showSquares = kind === "all";
+const range = (pair: [number, number]) => `${pair[0]} to ${pair[1]} cm`;
+const outerAttrs = dialog
+	? { class: "modal modal--sheet sg-dialog", id: "size-guide-dialog", "aria-labelledby": "size-guide-title", "data-size-guide-dialog": "" }
+	: { class: "sg-inline" };
+---
+
+{
+	dialog && (
+		<button class:list={["sg-trigger", className]} type="button" aria-haspopup="dialog" aria-controls="size-guide-dialog" data-size-guide-open>
+			<Icon name="ruler" size={18} />
+			<span>{triggerLabel}</span>
+		</button>
+	)
+}
+
+<Outer {...outerAttrs}>
+	{
+		dialog && (
+			<div class="dialog-head">
+				<h2 id="size-guide-title">Size guide</h2>
+				<button class="icon-btn" type="button" aria-label="Close the size guide" data-close>
+					<Icon name="close" size={22} />
+				</button>
+			</div>
+		)
+	}
+	<div class:list={["sg", dialog ? "sg--dialog" : "sg--inline", !dialog && className]} data-size-guide data-mode={mode} data-available={available?.join("|")}>
+		<div class="sg__col">
+			<section class="sg__block" aria-labelledby={`${uid}-measure`}>
+				<H id={`${uid}-measure`} class="sg__title">How to measure</H>
+				<p class="sg__lede">Use a soft tape measure and keep it snug, not tight. Measure twice and use the larger number.</p>
+				<div class="sg__figures">
+					{
+						showBergo && (
+							<figure class="sg__figure">
+								<svg viewBox="0 0 160 170" width="120" height="128" role="img" aria-labelledby={`${uid}-face-fig`}>
+									<title id={`${uid}-face-fig`}>Tape measure loop around the face, from the hairline down past the ears and under the chin</title>
+									<path class="sg__line" d="M50 150c0-12 6-20 12-24M110 150c0-12-6-20-12-24" />
+									<ellipse class="sg__line" cx="80" cy="78" rx="40" ry="52" />
+									<path class="sg__soft" d="M64 72h10M86 72h10M80 80v12l-4 3M70 106c6 4 14 4 20 0" />
+									<ellipse class="sg__tape" cx="80" cy="82" rx="49" ry="66" />
+									<circle class="sg__dot" cx="80" cy="16" r="3.5" />
+									<text class="sg__label" x="132" y="40">tape</text>
+								</svg>
+								<figcaption>
+									<strong>Bergo: face circumference.</strong> Start at the hairline in the middle of your forehead, run the tape down in front of the ears, under the chin and back up to the start.
+								</figcaption>
+							</figure>
+						)
+					}
+					{
+						showGirls && (
+							<figure class="sg__figure">
+								<svg viewBox="0 0 160 170" width="120" height="128" role="img" aria-labelledby={`${uid}-head-fig`}>
+									<title id={`${uid}-head-fig`}>Tape measure around the widest part of the head, just above the eyebrows and ears</title>
+									<path class="sg__line" d="M56 150c0-10 5-17 10-21M104 150c0-10-5-17-10-21" />
+									<ellipse class="sg__line" cx="80" cy="80" rx="44" ry="52" />
+									<path class="sg__soft" d="M66 82h8M86 82h8M80 90v8M72 110c5 3 11 3 16 0" />
+									<path class="sg__tape" d="M32 66c10 12 86 12 96 0" />
+									<path class="sg__tape sg__tape--back" d="M32 66c10-12 86-12 96 0" />
+									<text class="sg__label" x="128" y="58">tape</text>
+								</svg>
+								<figcaption>
+									<strong>Sekar Kecil: head circumference.</strong> Wrap the tape around the widest part of your daughter's head, just above the eyebrows and the tops of the ears.
+								</figcaption>
+							</figure>
+						)
+					}
+				</div>
+			</section>
+
+			<section class="sg__block sg__finder" aria-labelledby={`${uid}-finder`}>
+				<H id={`${uid}-finder`} class="sg__title">Find your size</H>
+				{
+					showBergo && (
+						<form class="sg-form" data-sg-form data-kind="bergo" novalidate>
+							<div class="field">
+								<label for={`${uid}-face`}>Face circumference for a bergo, in cm</label>
+								<div class="sg-form__row">
+									<input
+										class="input"
+										id={`${uid}-face`}
+										name="face"
+										type="number"
+										inputmode="decimal"
+										min="45"
+										max="66"
+										step="0.5"
+										autocomplete="off"
+										aria-describedby={`${uid}-face-hint ${uid}-face-error`}
+									/>
+									<button class="btn btn--sm" type="submit">Find my size</button>
+								</div>
+								<p class="field-hint" id={`${uid}-face-hint`}>Most adults measure between 50 and 62 cm. Between two sizes, the larger one gives more room.</p>
+								<p class="field-error" id={`${uid}-face-error`} data-sg-error aria-live="polite" />
+							</div>
+							<div class="sg-result" data-sg-result aria-live="polite" hidden>
+								<p data-sg-text />
+								{dialog && <button class="btn btn--rose btn--sm" type="button" data-sg-select hidden />}
+							</div>
+						</form>
+					)
+				}
+				{
+					showGirls && (
+						<form class="sg-form" data-sg-form data-kind="girls" novalidate>
+							<div class="field">
+								<label for={`${uid}-head`}>Head circumference for Sekar Kecil, in cm</label>
+								<div class="sg-form__row">
+									<input
+										class="input"
+										id={`${uid}-head`}
+										name="head"
+										type="number"
+										inputmode="decimal"
+										min="42"
+										max="58"
+										step="0.5"
+										autocomplete="off"
+										aria-describedby={`${uid}-head-hint ${uid}-head-error`}
+									/>
+									<button class="btn btn--sm" type="submit">Find her size</button>
+								</div>
+								<p class="field-hint" id={`${uid}-head-hint`}>Girls from 2 to 12 usually measure 46 to 55 cm. Growing fast? Size up.</p>
+								<p class="field-error" id={`${uid}-head-error`} data-sg-error aria-live="polite" />
+							</div>
+							<div class="sg-result" data-sg-result aria-live="polite" hidden>
+								<p data-sg-text />
+								{dialog && <button class="btn btn--rose btn--sm" type="button" data-sg-select hidden />}
+							</div>
+						</form>
+					)
+				}
+			</section>
+		</div>
+
+		<div class="sg__col">
+			{
+				showBergo && (
+					<section class="sg__block" aria-labelledby={`${uid}-bergo`}>
+						<H id={`${uid}-bergo`} class="sg__title">Bergo sizes</H>
+						<div class="sg__table-wrap" tabindex="0" role="region" aria-label="Bergo size table">
+							<table class="sg__table">
+								<caption class="visually-hidden">Bergo sizes by face circumference, front and back length and typical height</caption>
+								<thead>
+									<tr>
+										<th scope="col">Size</th>
+										<th scope="col">Face</th>
+										<th scope="col">Front</th>
+										<th scope="col">Back</th>
+										<th scope="col">Typical height</th>
+									</tr>
+								</thead>
+								<tbody>
+									{BERGO_SIZES.map((row) => (
+										<tr>
+											<th scope="row">{row.size}</th>
+											<td>{range(row.face)}</td>
+											<td>{row.front} cm</td>
+											<td>{row.back} cm</td>
+											<td>{row.height}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+						<p class="sg__note">Front and back lengths are measured from the top of the padded brow. Jersey stretches about 2 cm at the face.</p>
+					</section>
+				)
+			}
+			{
+				showGirls && (
+					<section class="sg__block" aria-labelledby={`${uid}-girls`}>
+						<H id={`${uid}-girls`} class="sg__title">Sekar Kecil sizes</H>
+						<div class="sg__table-wrap" tabindex="0" role="region" aria-label="Sekar Kecil size table">
+							<table class="sg__table">
+								<caption class="visually-hidden">Sekar Kecil sizes by age, head circumference, front length and typical height</caption>
+								<thead>
+									<tr>
+										<th scope="col">Age size</th>
+										<th scope="col">Head</th>
+										<th scope="col">Front</th>
+										<th scope="col">Typical height</th>
+									</tr>
+								</thead>
+								<tbody>
+									{GIRL_SIZES.map((row) => (
+										<tr>
+											<th scope="row">{row.size}</th>
+											<td>{range(row.head)}</td>
+											<td>{row.front} cm</td>
+											<td>{row.height}</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+						<p class="sg__note">Ages are a starting point; head size decides. Every girls' piece has a soft stretch chin with no pins.</p>
+					</section>
+				)
+			}
+			{
+				showSquares && (
+					<section class="sg__block" aria-labelledby={`${uid}-squares`}>
+						<H id={`${uid}-squares`} class="sg__title">Squares and pashmina</H>
+						<p class="sg__lede">Squares and pashmina are one size. Pick the size by the style you wear most.</p>
+						<dl class="sg__squares">
+							{SQUARE_SIZES.map((entry) => (
+								<div>
+									<dt>{entry.size}</dt>
+									<dd>{entry.use}</dd>
+								</div>
+							))}
+						</dl>
+					</section>
+				)
+			}
+			{
+				!dialog && (
+					<div class="sg__help">
+						<Sub class="sg__subtitle">Still between sizes?</Sub>
+						<p>Send us your measurement on WhatsApp during studio hours and a stylist will suggest a size, or try one on live during the 15.00 styling session.</p>
+					</div>
+				)
+			}
+		</div>
+	</div>
+</Outer>
+
+<script>
+	import { bergoFor, girlFor } from "../data/sizing";
+	import { closeDialog, openDialog, wireDialog } from "../lib/ui";
+
+	const dialog = document.querySelector<HTMLDialogElement>("[data-size-guide-dialog]");
+	if (dialog) {
+		wireDialog(dialog);
+		/* Any button marked data-size-guide-open opens the sheet; the browser returns focus to it on close. */
+		document.addEventListener("click", (event) => {
+			const opener = (event.target as HTMLElement).closest("[data-size-guide-open]");
+			if (opener) openDialog(dialog);
+		});
+	}
+
+	const LIMITS = {
+		bergo: { min: 45, max: 66, what: "face circumference", label: "bergo" },
+		girls: { min: 42, max: 58, what: "head circumference", label: "Sekar Kecil" },
+	} as const;
+
+	document.querySelectorAll<HTMLElement>("[data-size-guide]").forEach((root) => {
+		const available = root.dataset.available ? root.dataset.available.split("|") : null;
+		root.querySelectorAll<HTMLFormElement>("[data-sg-form]").forEach((form) => {
+			const kind = form.dataset.kind === "girls" ? "girls" : "bergo";
+			const limits = LIMITS[kind];
+			const input = form.querySelector<HTMLInputElement>("input")!;
+			const error = form.querySelector<HTMLElement>("[data-sg-error]")!;
+			const result = form.querySelector<HTMLElement>("[data-sg-result]")!;
+			const text = form.querySelector<HTMLElement>("[data-sg-text]")!;
+			const select = form.querySelector<HTMLButtonElement>("[data-sg-select]");
+
+			const fail = (message: string) => {
+				error.textContent = message;
+				input.setAttribute("aria-invalid", "true");
+				result.hidden = true;
+				input.focus();
+			};
+
+			form.addEventListener("submit", (event) => {
+				event.preventDefault();
+				const raw = input.value.trim().replace(",", ".");
+				if (!raw) return fail(`Enter the ${limits.what} in centimetres, for example ${kind === "bergo" ? "55" : "50"}.`);
+				const value = Number(raw);
+				if (!Number.isFinite(value)) return fail("Use numbers only, for example 54 or 54.5.");
+				if (value < limits.min || value > limits.max) {
+					return fail(`${value} cm is outside the ${limits.label} range of ${limits.min} to ${limits.max} cm. Check the tape sits as in the drawing and measure again.`);
+				}
+				const match = kind === "bergo" ? bergoFor(value) : girlFor(value);
+				if (!match) return fail("We could not match that measurement. Measure again or ask us on WhatsApp.");
+				error.textContent = "";
+				input.removeAttribute("aria-invalid");
+				const detail =
+					"face" in match
+						? `Size ${match.size}: face ${match.face[0]} to ${match.face[1]} cm, front ${match.front} cm, back ${match.back} cm, typical height ${match.height.toLowerCase()}.`
+						: `Size ${match.size}: head ${match.head[0]} to ${match.head[1]} cm, front ${match.front} cm, typical height ${match.height}.`;
+				text.textContent = `We suggest ${detail}`;
+				result.hidden = false;
+				if (select) {
+					const onSale = !available || available.includes(match.size);
+					select.hidden = !available || !onSale;
+					select.textContent = `Select size ${match.size}`;
+					select.dataset.size = match.size;
+					if (available && !onSale) text.textContent += ` Size ${match.size} is sold out in this piece; turn on a restock alert during the live or choose another style.`;
+				}
+			});
+
+			input.addEventListener("input", () => {
+				if (input.getAttribute("aria-invalid") === "true") {
+					input.removeAttribute("aria-invalid");
+					error.textContent = "";
+				}
+			});
+
+			select?.addEventListener("click", () => {
+				const size = select.dataset.size;
+				if (!size) return;
+				window.dispatchEvent(new CustomEvent<string>("sekar:select-size", { detail: size }));
+				const host = form.closest("dialog");
+				if (host) void closeDialog(host);
+			});
+		});
+	});
+</script>
+
+<style>
+	.sg-trigger {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 2.75rem;
+		padding: 0 var(--s-1);
+		border: 0;
+		background: none;
+		color: var(--teal);
+		font-size: var(--step--1);
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 0.25em;
+	}
+
+	.sg-trigger:hover {
+		color: var(--teal-deep);
+	}
+
+	/* The dialog is rendered through a dynamic tag, so it is styled globally by its unique class. */
+	:global(dialog.modal.sg-dialog) {
+		overflow: hidden;
+	}
+
+	@media (min-width: 48rem) {
+		:global(dialog.modal.sg-dialog) {
+			width: min(58rem, calc(100vw - 2rem));
+		}
+	}
+
+	:global(dialog.sg-dialog[open]) {
+		display: flex;
+		flex-direction: column;
+	}
+
+	:global(dialog.sg-dialog .dialog-head) {
+		flex: none;
+	}
+
+	.sg {
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	.sg--dialog {
+		flex: 1 1 auto;
+		min-height: 0;
+		padding: var(--s-5);
+		overflow-y: auto;
+		overscroll-behavior: contain;
+	}
+
+	@media (min-width: 48rem) {
+		.sg {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: var(--s-6) var(--s-7);
+		}
+	}
+
+	.sg__col {
+		display: grid;
+		gap: var(--s-6);
+		align-content: start;
+		min-width: 0;
+	}
+
+	.sg__block {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+
+	.sg__title {
+		font-family: var(--font-ui);
+		font-size: var(--step--1);
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	.sg__subtitle {
+		font-size: var(--step-1);
+	}
+
+	.sg__lede,
+	.sg__note {
+		color: var(--ink-soft);
+		font-size: var(--step--1);
+	}
+
+	.sg__figures {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.sg__figure {
+		display: grid;
+		grid-template-columns: 6.5rem minmax(0, 1fr);
+		gap: var(--s-4);
+		align-items: center;
+		margin: 0;
+		padding: var(--s-3);
+		border-radius: var(--r-2);
+		background: var(--paper-light);
+		border: 1px solid var(--rule);
+	}
+
+	.sg__figure svg {
+		width: 100%;
+		height: auto;
+	}
+
+	.sg__figure figcaption {
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.sg__figure strong {
+		color: var(--ink);
+	}
+
+	.sg__line {
+		fill: var(--card);
+		stroke: var(--ink-soft);
+		stroke-width: 2;
+	}
+
+	.sg__soft {
+		fill: none;
+		stroke: var(--ink-muted);
+		stroke-width: 1.6;
+		stroke-linecap: round;
+	}
+
+	.sg__tape {
+		fill: none;
+		stroke: var(--rose-text);
+		stroke-width: 2.4;
+		stroke-dasharray: 6 4;
+	}
+
+	.sg__tape--back {
+		opacity: 0.4;
+	}
+
+	.sg__dot {
+		fill: var(--rose-text);
+	}
+
+	.sg__label {
+		fill: var(--rose-text);
+		font-family: var(--font-ui);
+		font-size: 12px;
+		font-weight: 700;
+	}
+
+	.sg-form {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-4);
+		border-radius: var(--r-2);
+		background: var(--teal-mist);
+	}
+
+	.sg-form + .sg-form {
+		margin-top: var(--s-2);
+	}
+
+	.sg-form__row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.sg-form__row .input {
+		flex: 1 1 8rem;
+		min-width: 0;
+		background: var(--paper-light);
+	}
+
+	.sg-form__row .btn {
+		min-height: 3rem;
+	}
+
+	.sg-result {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-3) var(--s-4);
+		border-left: 3px solid var(--teal);
+		background: var(--paper-light);
+		font-size: var(--step--1);
+	}
+
+	.sg-result[hidden] {
+		display: none;
+	}
+
+	.sg-result .btn {
+		justify-self: start;
+	}
+
+	.sg-result .btn[hidden] {
+		display: none;
+	}
+
+	.sg__table-wrap {
+		overflow-x: auto;
+		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+		background: var(--paper-light);
+	}
+
+	.sg__table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: var(--step--1);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.sg__table th,
+	.sg__table td {
+		padding: var(--s-2) var(--s-3);
+		text-align: left;
+		white-space: nowrap;
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.sg__table thead th {
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--ink-muted);
+		background: var(--paper-deep);
+	}
+
+	.sg__table tbody tr:last-child > * {
+		border-bottom: 0;
+	}
+
+	.sg__table tbody th {
+		font-weight: 700;
+	}
+
+	.sg__squares {
+		display: grid;
+		margin: 0;
+		border-top: 1px solid var(--rule);
+	}
+
+	.sg__squares div {
+		display: grid;
+		grid-template-columns: minmax(7rem, 2fr) minmax(0, 5fr);
+		gap: var(--s-3);
+		padding: var(--s-2) 0;
+		border-bottom: 1px solid var(--rule);
+		font-size: var(--step--1);
+	}
+
+	.sg__squares dt {
+		font-weight: 700;
+	}
+
+	.sg__squares dd {
+		margin: 0;
+		color: var(--ink-soft);
+	}
+
+	.sg__help {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-4) var(--s-5);
+		border-radius: var(--r-2);
+		background: var(--rose-pale);
+		font-size: var(--step--1);
+	}
+</style>

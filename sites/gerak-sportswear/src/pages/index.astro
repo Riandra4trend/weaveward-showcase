@@ -1,0 +1,514 @@
+---
+import { formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import Icon from "../components/Icon.astro";
+import Photo from "../components/Photo.astro";
+import ProductCard from "../components/ProductCard.astro";
+import { EVENTS, WEEKLY_RUNS } from "../data/community";
+import { CATEGORIES, COLORS, PRODUCTS, productBySlug } from "../data/products";
+import { POLICY, SITE, WHOLESALE_TIERS } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { productPath } from "../lib/catalog";
+
+const newArrivals = [...PRODUCTS].filter((p) => p.isNew).sort((a, b) => b.added.localeCompare(a.added)).slice(0, 8);
+const hero = productBySlug("harian-training-pants")!;
+const categories = CATEGORIES.map((category) => {
+	const items = PRODUCTS.filter((p) => p.category === category.id);
+	return { ...category, count: items.length, from: Math.min(...items.map((p) => p.price)) };
+});
+const nextEvent = EVENTS[0];
+const eventDate = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Jakarta" }).format(new Date(nextEvent.start));
+
+const description =
+	"GERAK makes training pants, joggers, running shorts, track jackets, windbreakers, tees and jerseys in Tasikmalaya, from Rp 49.000, with team wholesale packs.";
+const jsonLd = [
+	webPageNode({ path: "/", name: `${SITE.name}, activewear made in Tasikmalaya`, description }),
+	itemListNode(
+		"/",
+		newArrivals.map((p) => ({ name: p.name, path: productPath(p) })),
+		"New arrivals",
+	),
+];
+---
+
+<BaseLayout title="GERAK | Training Pants and Activewear from Tasikmalaya" description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<section class="hero" aria-labelledby="hero-title">
+			<h1 id="hero-title" class="hero__type display">
+				<span>Made in</span>
+				<span>Tasik</span>
+				<span>to move</span>
+			</h1>
+			<a class="pill hero__cta" href={href("/shop/")}>Shop now</a>
+			<p class="hero__sub wrap">
+				Training pants, joggers, running shorts, track jackets, windbreakers, tees and jerseys from {formatRupiah(49_000)}, sewn in our
+				Tasikmalaya workshop and shipped across Indonesia.
+			</p>
+		</section>
+
+		<section class="facts" aria-label="Shopping with GERAK">
+			<ul class="wrap facts__list">
+				<li><Icon name="truck" /><span><strong>Free shipping</strong> from {formatRupiah(POLICY.freeShippingThreshold)}</span></li>
+				<li><Icon name="cash" /><span><strong>COD</strong> up to {formatRupiah(POLICY.codLimit)}</span></li>
+				<li><Icon name="return" /><span><strong>Free size exchange</strong> within {POLICY.returnDays} days</span></li>
+				<li><Icon name="users" /><span><strong>Wholesale</strong> from 12 pieces, {WHOLESALE_TIERS[0].percent}% off</span></li>
+			</ul>
+		</section>
+
+		<section class="section wrap" aria-labelledby="new-title">
+			<div class="head">
+				<h2 id="new-title" class="head__title">New arrivals</h2>
+				<a class="link-arrow" href={href("/new-arrivals/")}>View all <Icon name="arrow-right" size={18} /></a>
+			</div>
+			<div class="grid home-new">
+				{newArrivals.map((product) => <ProductCard product={product} />)}
+			</div>
+		</section>
+
+		<section class="cats" aria-labelledby="cats-title">
+			<div class="wrap">
+				<h2 id="cats-title" class="head__title">Shop by category</h2>
+				<ul class="cats__list">
+					{
+						categories.map((category) => (
+							<li>
+								<a href={href(`/shop/${category.id}/`)}>
+									<span class="cats__name">{category.label}</span>
+									<span class="cats__blurb">{category.blurb}</span>
+									<span class="cats__meta">
+										{category.count} styles, from {formatRupiah(category.from)}
+									</span>
+									<Icon name="arrow-up-right" size={28} class="cats__arrow" />
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section wrap best" aria-labelledby="best-title">
+			<a class="best__media" href={href(productPath(hero))} tabindex="-1" aria-hidden="true">
+				<Photo src="tp-grey" alt="" ratio="4/5" position="50% 40%" sizes="(max-width: 700px) 100vw, 45vw" widths={[480, 800, 1200]} />
+			</a>
+			<div class="best__text">
+				<p class="eyebrow">Best seller since 2017</p>
+				<h2 id="best-title" class="best__title">The Harian training pants</h2>
+				<p class="lede">
+					{hero.short}. Rated {hero.rating} from {hero.reviewCount.toLocaleString("en-US")} reviews, in {hero.variants.length} colours and sizes S to XXXL.
+				</p>
+				<p class="price best__price">
+					<span class="price__was"><span class="visually-hidden">Was </span>{formatRupiah(hero.compareAt!)}</span>
+					<span class="price__now"><span class="visually-hidden">Now </span>{formatRupiah(hero.price)}</span>
+				</p>
+				<ul class="best__swatches" aria-label="Colours">
+					{
+						hero.variants.map((variant) => (
+							<li>
+								<span style={`--dot: ${COLORS[variant.color]}`} />
+								{variant.color}
+							</li>
+						))
+					}
+				</ul>
+				<a class="btn" href={href(productPath(hero))}>Choose your size</a>
+			</div>
+		</section>
+
+		<section class="club" aria-labelledby="club-title">
+			<div class="wrap club__grid">
+				<div class="club__media">
+					<Photo src="co-runclub" alt="GERAK Run Club members in matching green tees running together down a city road" ratio="4/5" position="50% 40%" sizes="(max-width: 700px) 100vw, 40vw" />
+				</div>
+				<div class="club__text">
+					<p class="eyebrow club__eyebrow">Community</p>
+					<h2 id="club-title" class="club__title">Run with us, kit your team</h2>
+					<p>
+						GERAK Run Club meets {WEEKLY_RUNS.length} times a week in Tasikmalaya and Jakarta, free for everyone. Next up:
+						<strong>{nextEvent.name}</strong>, {eventDate}, at {nextEvent.place}.
+					</p>
+					<ul class="club__runs">
+						{
+							WEEKLY_RUNS.slice(0, 3).map((run) => (
+								<li>
+									<strong>{run.day} {run.time}</strong>
+									<span>
+										{run.place}, {run.distance}
+									</span>
+								</li>
+							))
+						}
+					</ul>
+					<div class="club__actions">
+						<a class="btn btn--lime" href={href("/community/")}>See runs and events</a>
+						<a class="btn btn--outline club__team" href={href("/wholesale/")}>Start a team order</a>
+					</div>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.hero {
+		position: relative;
+		display: grid;
+		align-content: center;
+		min-height: calc(100dvh - 7.5rem);
+		padding-block: var(--s-7) var(--s-6);
+		overflow: hidden;
+	}
+
+	.hero__type {
+		display: grid;
+		justify-items: center;
+		font-size: clamp(3.5rem, 15.6vw, 15rem);
+		text-align: center;
+		white-space: nowrap;
+	}
+
+	.hero__cta {
+		position: absolute;
+		left: 50%;
+		top: calc(50% - 1.5rem);
+		transform: translate(-50%, -50%);
+		box-shadow: 0 0 0 6px var(--bone);
+	}
+
+	.hero__sub {
+		margin-top: var(--s-6);
+		max-width: 44rem;
+		text-align: center;
+		color: var(--ink-soft);
+		font-size: var(--step-1);
+	}
+
+	.facts {
+		border-block: 1px solid var(--rule);
+		background: var(--paper);
+	}
+
+	.facts__list {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: var(--s-4);
+		padding-block: var(--s-4);
+		list-style: none;
+		font-size: var(--step--1);
+	}
+
+	.facts__list li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+
+	.facts__list :global(.icon) {
+		flex: none;
+		color: var(--cobalt);
+	}
+
+	.head {
+		display: flex;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--s-4);
+		margin-bottom: var(--s-5);
+	}
+
+	.head__title {
+		font-weight: 900;
+		font-stretch: 125%;
+		font-size: var(--step-3);
+		text-transform: uppercase;
+		color: var(--cobalt);
+	}
+
+	.cats {
+		padding-block: var(--section);
+		background: var(--cobalt);
+		color: var(--bone);
+	}
+
+	.cats .head__title {
+		color: var(--bone);
+	}
+
+	.cats__list {
+		margin-top: var(--s-5);
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid rgb(242 239 230 / 0.35);
+	}
+
+	.cats__list li {
+		border-bottom: 1px solid rgb(242 239 230 / 0.35);
+	}
+
+	.cats__list a {
+		display: grid;
+		grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.6fr) auto auto;
+		align-items: center;
+		gap: var(--s-5);
+		padding-block: var(--s-4);
+		text-decoration: none;
+		transition: color var(--dur-1);
+	}
+
+	.cats__list a:hover {
+		color: var(--lime);
+	}
+
+	.cats__list a:focus-visible {
+		outline-color: var(--lime);
+	}
+
+	.cats__name {
+		font-family: var(--font-display);
+		font-weight: 900;
+		font-stretch: 112%;
+		font-size: var(--step-3);
+		text-transform: uppercase;
+		line-height: 1;
+	}
+
+	.cats__blurb {
+		font-size: var(--step--1);
+		opacity: 0.9;
+	}
+
+	.cats__meta {
+		font-family: var(--font-display);
+		font-stretch: 75%;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.03em;
+		white-space: nowrap;
+	}
+
+	.cats__list a :global(.cats__arrow) {
+		transition: transform var(--dur-2) var(--ease-out);
+	}
+
+	.cats__list a:hover :global(.cats__arrow) {
+		transform: translate(3px, -3px);
+	}
+
+	.best {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-7);
+		align-items: center;
+	}
+
+	.best__media :global(.photo) {
+		border-radius: var(--r-1);
+	}
+
+	.best__text {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+	}
+
+	.best__title {
+		font-weight: 900;
+		font-stretch: 125%;
+		font-size: var(--step-4);
+		text-transform: uppercase;
+		color: var(--cobalt);
+		line-height: 0.92;
+	}
+
+	.best__price {
+		font-size: var(--step-2);
+	}
+
+	.best__swatches {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-4);
+		padding: 0;
+		list-style: none;
+		font-size: var(--step--1);
+	}
+
+	.best__swatches li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.best__swatches span {
+		width: 1.25rem;
+		height: 1.25rem;
+		border-radius: 50%;
+		background: var(--dot);
+		box-shadow: inset 0 0 0 1px rgb(20 20 20 / 0.25);
+	}
+
+	.club {
+		background: var(--ink);
+		color: var(--bone);
+		padding-block: var(--section);
+	}
+
+	.club__grid {
+		display: grid;
+		grid-template-columns: 0.9fr 1.1fr;
+		gap: var(--s-7);
+		align-items: center;
+	}
+
+	.club__text {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.club__eyebrow {
+		color: var(--lime);
+	}
+
+	.club__title {
+		font-weight: 900;
+		font-stretch: 125%;
+		font-size: var(--step-4);
+		text-transform: uppercase;
+		line-height: 0.92;
+		color: var(--lime);
+	}
+
+	.club__runs {
+		display: grid;
+		gap: var(--s-2);
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid rgb(242 239 230 / 0.25);
+	}
+
+	.club__runs li {
+		display: grid;
+		grid-template-columns: 12rem 1fr;
+		gap: var(--s-3);
+		padding-block: var(--s-3);
+		border-bottom: 1px solid rgb(242 239 230 / 0.25);
+		font-size: var(--step--1);
+	}
+
+	.club__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	.club__team {
+		color: var(--bone);
+		border-color: var(--bone);
+	}
+
+	.club__team:hover {
+		background: var(--bone);
+		color: var(--ink);
+		border-color: var(--bone);
+	}
+
+	.club :global(:focus-visible) {
+		outline-color: var(--lime);
+	}
+
+	@media (max-width: 1100px) and (min-width: 701px) {
+		.home-new :global(.card:nth-child(n + 7)) {
+			display: none;
+		}
+	}
+
+	@media (max-width: 1100px) {
+		.hero {
+			min-height: auto;
+			padding-block: var(--s-9) var(--s-8);
+		}
+
+		.hero__cta {
+			position: static;
+			justify-self: center;
+			margin-top: var(--s-6);
+			transform: none;
+		}
+
+		.facts__list {
+			grid-template-columns: repeat(2, 1fr);
+		}
+
+		.cats__list a {
+			grid-template-columns: 1fr auto auto;
+		}
+
+		.cats__blurb {
+			display: none;
+		}
+
+		.best {
+			gap: var(--s-6);
+		}
+
+		.club__grid {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--s-6);
+		}
+
+		.club__runs li {
+			grid-template-columns: 1fr;
+			gap: 0;
+		}
+	}
+
+	@media (max-width: 760px) {
+		.hero {
+			padding-block: var(--s-8) var(--s-6);
+		}
+
+		.hero__type {
+			font-size: 16.4vw;
+		}
+
+		.hero__sub {
+			font-size: var(--step-0);
+		}
+
+		.facts__list {
+			gap: var(--s-3);
+		}
+
+		.facts__list li {
+			align-items: flex-start;
+		}
+
+		.cats__list a {
+			grid-template-columns: 1fr auto;
+			gap: var(--s-1) var(--s-3);
+		}
+
+		.cats__meta {
+			grid-row: 2;
+			font-size: var(--step--1);
+			opacity: 0.9;
+		}
+
+		.cats__list a :global(.cats__arrow) {
+			grid-row: 1 / span 2;
+			grid-column: 2;
+		}
+
+		.cats__name {
+			font-size: var(--step-2);
+		}
+
+		.best,
+		.club__grid {
+			grid-template-columns: 1fr;
+		}
+
+		.club__media {
+			max-width: 26rem;
+		}
+	}
+</style>

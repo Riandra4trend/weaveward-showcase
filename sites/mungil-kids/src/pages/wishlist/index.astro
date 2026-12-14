@@ -1,0 +1,212 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { PRODUCTS } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/wishlist/";
+const description = "Pieces you saved at Mungil, with sizes and stock. Add them to your bag in one tap or share the list with family before a baby shower.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Wishlist", path },
+];
+---
+
+<BaseLayout title="Your wishlist" description={description} noindex jsonLd={[webPageNode({ path, name: "Wishlist", description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}>
+	<main id="main" class="wrap wish" data-wishlist>
+		<div class="page-head">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1>Wishlist <span class="wish__count" data-count></span></h1>
+			<p class="lede">Saved on this device. Tap the heart on any piece to add or remove it.</p>
+		</div>
+
+		<section class="wish-empty" data-empty hidden aria-labelledby="wish-empty-title">
+			<Icon name="heart" size={40} />
+			<h2 id="wish-empty-title">Nothing saved yet</h2>
+			<p class="muted">Tap the heart on a piece you love and it waits here, sizes and all. Handy for a baby shower list.</p>
+			<div class="wish-empty__actions">
+				<a class="btn" href={href("/shop/")}>Browse the collection</a>
+				<a class="btn btn--ghost" href={href("/newborn-checklist/")}>Newborn checklist</a>
+			</div>
+		</section>
+
+		<div class="wish-tools" data-tools hidden>
+			<button class="btn btn--ghost btn--small" type="button" data-share><Icon name="copy" size={18} /> Copy list for family</button>
+		</div>
+
+		<ul class="wish-grid" data-grid>
+			{
+				PRODUCTS.map((product) => {
+					const sizes = product.sizes.filter((size) => !product.soldOut.includes(size));
+					return (
+						<li data-wish-item={product.sku} hidden>
+							<ProductCard product={product} headingLevel="h2" />
+							<form class="wish-add" data-add-form>
+								{sizes.length > 1 ? (
+									<>
+										<label class="visually-hidden" for={`wish-size-${product.sku}`}>
+											Size for {product.name}
+										</label>
+										<select class="select" id={`wish-size-${product.sku}`} name="size" required>
+											<option value="">Size</option>
+											{sizes.map((size) => (
+												<option value={size}>{size}</option>
+											))}
+										</select>
+									</>
+								) : (
+									<input type="hidden" name="size" value={sizes[0] ?? "One size"} />
+								)}
+								{product.variants && <input type="hidden" name="variant" value={product.variants[0]?.label} />}
+								<button class="btn btn--small" type="submit" disabled={!sizes.length}>
+									<Icon name="bag" size={16} /> Add
+								</button>
+							</form>
+						</li>
+					);
+				})
+			}
+		</ul>
+	</main>
+</BaseLayout>
+
+<script>
+	import { addToBag, itemBySku, readWishlist, rupiah, subscribe } from "../../lib/store";
+	import { toast } from "../../lib/ui";
+
+	const root = document.querySelector<HTMLElement>("[data-wishlist]");
+	if (root) {
+		const grid = root.querySelector<HTMLUListElement>("[data-grid]")!;
+		const items = Array.from(grid.querySelectorAll<HTMLLIElement>("[data-wish-item]"));
+		const render = () => {
+			const list = readWishlist();
+			const order = new Map(list.map((sku, index) => [sku, index]));
+			[...items].sort((a, b) => (order.get(a.dataset.wishItem!) ?? 999) - (order.get(b.dataset.wishItem!) ?? 999)).forEach((item) => grid.append(item));
+			items.forEach((item) => (item.hidden = !order.has(item.dataset.wishItem!)));
+			root.querySelector<HTMLElement>("[data-empty]")!.hidden = list.length > 0;
+			root.querySelector<HTMLElement>("[data-tools]")!.hidden = list.length === 0;
+			root.querySelector<HTMLElement>("[data-count]")!.textContent = list.length ? `(${list.length})` : "";
+		};
+		root.querySelectorAll<HTMLFormElement>("[data-add-form]").forEach((form) =>
+			form.addEventListener("submit", (event) => {
+				event.preventDefault();
+				const sku = form.closest<HTMLElement>("[data-wish-item]")!.dataset.wishItem!;
+				const data = new FormData(form);
+				const size = String(data.get("size") ?? "");
+				const select = form.querySelector<HTMLSelectElement>("select");
+				if (!size) {
+					select?.setAttribute("aria-invalid", "true");
+					select?.focus();
+					toast("Choose a size first");
+					return;
+				}
+				select?.setAttribute("aria-invalid", "false");
+				addToBag({ sku, size, variant: String(data.get("variant") ?? "") });
+			}),
+		);
+		root.querySelector("[data-share]")?.addEventListener("click", async () => {
+			const text = readWishlist()
+				.map((sku) => itemBySku(sku))
+				.filter((item) => item !== undefined)
+				.map((item) => `${item.name}, ${rupiah(item.price)}: ${new URL(item.url, window.location.origin).href}`)
+				.join("\n");
+			try {
+				await navigator.clipboard.writeText(`My Mungil wishlist\n${text}`);
+				toast("Wishlist copied. Paste it into WhatsApp for family.");
+			} catch {
+				toast("Copy is not available in this browser.");
+			}
+		});
+		subscribe(render);
+	}
+</script>
+
+<style>
+	.page-head h1 {
+		display: flex;
+		align-items: baseline;
+		gap: var(--s-3);
+	}
+
+	.wish__count {
+		font-family: var(--font-ui);
+		font-size: var(--step-1);
+		color: var(--ink-muted);
+	}
+
+	.wish-empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		max-width: 34rem;
+		margin: 0 auto;
+		padding: var(--s-7) var(--s-5);
+		text-align: center;
+	}
+
+	.wish-empty > :global(.icon) {
+		color: var(--blue);
+	}
+
+	.wish-empty h2 {
+		font-size: var(--step-3);
+	}
+
+	.wish-empty__actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+
+	.wish-tools {
+		margin-bottom: var(--s-5);
+	}
+
+	.wish-grid {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-6) var(--s-3);
+	}
+
+	@media (min-width: 48rem) {
+		.wish-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--s-6) var(--s-4);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.wish-grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	.wish-grid > li {
+		display: grid;
+		align-content: start;
+		gap: var(--s-3);
+	}
+
+	.wish-add {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: var(--s-2);
+		position: relative;
+		z-index: 2;
+	}
+
+	.wish-add .select {
+		min-height: 2.75rem;
+		font-size: var(--step--1);
+		padding-left: var(--s-3);
+	}
+
+	.wish-add:has(input[name="size"]) .btn {
+		grid-column: 1 / -1;
+	}
+</style>

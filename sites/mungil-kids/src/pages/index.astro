@@ -1,0 +1,347 @@
+---
+import { href, itemListNode, webPageNode } from "@showcase/seo";
+import Icon from "../components/Icon.astro";
+import Photo from "../components/Photo.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import StorySection from "../components/StorySection.astro";
+import { CATEGORIES, PRODUCTS, productBySlug } from "../data/products";
+import { POLICY, SEASON, SITE } from "../data/site";
+import { STORIES, STRIP } from "../data/stories";
+import { productPath, socialImage } from "../lib/catalog";
+import { rupiah } from "../lib/shipping";
+
+const title = "Mungil | Baby and kidswear in bamboo and cotton, Jakarta";
+const description = "Swaddles, sleepwear, pajamas, rompers, jumpers and toddler sets in soft cotton and bamboo, sized by age from newborn to 6 years. From Rp 69.000.";
+
+const featured = STORIES.flatMap((story) => story.picks)
+	.map((slug) => productBySlug(slug))
+	.filter((product) => product !== undefined);
+const ogImage = await socialImage(PRODUCTS[1]!.images[0]!);
+
+const facts = [
+	{ icon: "baby", text: "Sized by age, newborn to 6 years" },
+	{ icon: "truck", text: `Free regular shipping from ${rupiah(POLICY.freeShippingThreshold)}` },
+	{ icon: "return", text: `${POLICY.exchangeDays}-day free size exchange` },
+	{ icon: "clock", text: "Paid before 14:00, shipped today" },
+] as const;
+
+const tools = [
+	{ icon: "ruler", title: "Size finder", body: "Enter age, height and weight and we tell you the Mungil size, with room to grow.", path: "/size-finder/", cta: "Find a size" },
+	{ icon: "gift", title: "Gift box builder", body: "Pick three pieces, choose a wrap and write the card. Three pieces are 10% off.", path: "/gift-box/", cta: "Build a box" },
+	{ icon: "list", title: "Newborn checklist", body: "What to pack and how many: the clothing list our customers wish they had at 36 weeks.", path: "/newborn-checklist/", cta: "Open the list" },
+] as const;
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	image={ogImage}
+	imageAlt="Newborn wrapped in a milk white bamboo stretch swaddle"
+	jsonLd={[
+		webPageNode({ path: "/", name: title, description }),
+		itemListNode(
+			"/",
+			featured.map((product) => ({ name: product.name, path: productPath(product) })),
+			`${SEASON.label} ${SEASON.year}`,
+		),
+	]}
+>
+	<main id="main">
+		<section class="intro" aria-labelledby="intro-title">
+			<h1 id="intro-title" class="intro__mark">Mungil<span class="visually-hidden">: baby and kidswear from Jakarta Barat</span></h1>
+			<p class="intro__text">{SEASON.intro}</p>
+			<ul class="intro__facts">
+				{
+					facts.map((fact) => (
+						<li>
+							<Icon name={fact.icon} size={18} />
+							{fact.text}
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="strip" aria-label={`${SEASON.label} ${SEASON.year}`}>
+			<div class="strip__photos">
+				{STRIP.map((shot, index) => <Photo src={shot.src} alt={shot.alt} position={shot.position} ratio="3/4" sizes="25vw" eager={index === 0} widths={[300, 480, 720]} />)}
+			</div>
+			<div class="strip__bar">
+				<span>{SITE.domain}</span>
+				<a href={href("/shop/")}>{SEASON.year} collection, shop all <Icon name="arrow-right" size={16} /></a>
+			</div>
+		</section>
+
+		{STORIES.slice(0, 2).map((story) => <StorySection story={story} />)}
+
+		<section class="wrap section--tight categories" aria-labelledby="cat-title">
+			<div class="section-head">
+				<div>
+					<span class="eyebrow">Shop by category</span>
+					<h2 id="cat-title">Everything for 0 to 6 years</h2>
+				</div>
+				<a class="link-arrow" href={href("/shop/")}>Shop all {PRODUCTS.length} pieces <Icon name="arrow-right" size={18} /></a>
+			</div>
+			<ul class="cat-grid">
+				{
+					CATEGORIES.map((category) => (
+						<li>
+							<a class="cat-tile" href={href(`/category/${category.id}/`)}>
+								<Photo src={category.image} alt="" position={category.position} ratio="4/5" sizes="(min-width: 64rem) 15vw, (min-width: 48rem) 30vw, 45vw" widths={[300, 500]} />
+								<span class="cat-tile__label">{category.short}</span>
+								<span class="cat-tile__ages">{category.ages}</span>
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		{STORIES.slice(2).map((story) => <StorySection story={story} />)}
+
+		<section class="tools" aria-labelledby="tools-title">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<span class="eyebrow">Shopping for a little one</span>
+						<h2 id="tools-title">Three helpers, made by parents on our team</h2>
+					</div>
+				</div>
+				<ul class="tool-grid">
+					{
+						tools.map((tool) => (
+							<li class="tool">
+								<span class="tool__icon">
+									<Icon name={tool.icon} size={26} />
+								</span>
+								<h3>{tool.title}</h3>
+								<p>{tool.body}</p>
+								<a class="link-arrow" href={href(tool.path)}>
+									{tool.cta} <Icon name="arrow-right" size={18} />
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="wrap studio" aria-labelledby="studio-title">
+			<Photo class="studio__photo" src="ed-folding" alt="A seamstress folding small cotton garments at a white table" position="50% 40%" ratio="4/5" sizes="(min-width: 48rem) 40vw, 100vw" widths={[500, 800]} />
+			<div class="studio__copy">
+				<span class="eyebrow">From our Kembangan studio</span>
+				<h2 id="studio-title">Washed soft, folded by hand, sent the same day</h2>
+				<p>
+					Mungil started in 2019 at a kitchen table in Kembangan, Jakarta Barat, when our founder could not find a swaddle that stayed cool in a room without air conditioning. Today a team of fourteen cuts, sews, washes and packs every piece in the same neighbourhood.
+				</p>
+				<p>
+					Every garment is washed once before it ships, so it arrives soft and pre-shrunk. Orders paid before 14:00 WIB leave the studio the same working day, and Jakarta orders can arrive the same day with GoSend or GrabExpress.
+				</p>
+				<a class="btn btn--ghost" href={href("/about/")}>About Mungil</a>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.intro {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		padding: var(--s-6) var(--gutter) var(--s-5);
+		text-align: center;
+	}
+
+	.intro__mark {
+		font-family: var(--font-script);
+		font-variation-settings: normal;
+		font-size: clamp(3.5rem, 2.4rem + 4vw, 6rem);
+		font-weight: 600;
+		line-height: 1;
+		letter-spacing: 0;
+		color: var(--blue);
+	}
+
+	.intro__text {
+		max-width: 34rem;
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.intro__facts {
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-2) var(--s-5);
+		margin-top: var(--s-2);
+		font-size: var(--step--2);
+		font-weight: 800;
+		color: var(--ink);
+	}
+
+	.intro__facts li {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.intro__facts :global(.icon) {
+		color: var(--blue);
+	}
+
+	.strip__photos {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+	}
+
+	.strip__bar {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: var(--s-3);
+		padding: var(--s-2) var(--gutter);
+		font-size: var(--step--2);
+		font-weight: 800;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		background: var(--milk-deep);
+	}
+
+	.strip__bar a {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-height: 2.75rem;
+		text-decoration: none;
+	}
+
+	.cat-grid {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: var(--s-4);
+	}
+
+	@media (min-width: 48rem) {
+		.cat-grid {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.cat-grid {
+			grid-template-columns: repeat(6, 1fr);
+		}
+	}
+
+	.cat-tile {
+		display: grid;
+		gap: 2px;
+		text-decoration: none;
+	}
+
+	.cat-tile :global(.photo) {
+		border-radius: var(--r-3);
+		margin-bottom: var(--s-2);
+	}
+
+	.cat-tile :global(img) {
+		transition: transform 0.8s var(--ease-out);
+	}
+
+	.cat-tile:hover :global(img) {
+		transform: scale(1.04);
+	}
+
+	.cat-tile__label {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-size: var(--step-1);
+	}
+
+	.cat-tile__ages {
+		font-size: var(--step--2);
+		font-weight: 700;
+		color: var(--ink-muted);
+	}
+
+	.tools {
+		margin-top: var(--s-6);
+		padding-block: var(--section);
+		background: var(--butter-soft);
+	}
+
+	.tool-grid {
+		list-style: none;
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	@media (min-width: 48rem) {
+		.tool-grid {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+
+	.tool {
+		display: grid;
+		align-content: start;
+		gap: var(--s-3);
+		padding: var(--s-5);
+		border-radius: var(--r-3);
+		background: var(--milk);
+	}
+
+	.tool__icon {
+		display: grid;
+		place-items: center;
+		width: 3.25rem;
+		height: 3.25rem;
+		border-radius: var(--r-pill);
+		background: var(--blue);
+		color: var(--milk);
+	}
+
+	.tool h3 {
+		font-size: var(--step-2);
+	}
+
+	.tool p {
+		color: var(--ink-soft);
+		font-size: var(--step--1);
+	}
+
+	.studio {
+		display: grid;
+		gap: var(--s-6);
+		align-items: center;
+		padding-top: var(--section);
+	}
+
+	@media (min-width: 48rem) {
+		.studio {
+			grid-template-columns: 5fr 6fr;
+			gap: var(--s-8);
+		}
+	}
+
+	.studio :global(.studio__photo) {
+		border-radius: var(--r-3);
+	}
+
+	.studio__copy {
+		display: grid;
+		justify-items: start;
+		gap: var(--s-4);
+		max-width: 34rem;
+	}
+
+	.studio__copy h2 {
+		font-size: var(--step-4);
+	}
+
+	.studio__copy p {
+		color: var(--ink-soft);
+	}
+</style>

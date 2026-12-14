@@ -1,0 +1,45 @@
+---
+import { breadcrumbNode, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import ShopView from "../../components/ShopView.astro";
+import { PRODUCTS } from "../../data/products";
+import { POLICY } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { productPath } from "../../lib/catalog";
+import { rupiah } from "../../lib/shipping";
+
+const path = "/shop/";
+const title = "The collection: swaddles, pajamas, rompers and sets";
+const description = `All ${PRODUCTS.length} Mungil pieces for newborns to 6 year olds, from ${rupiah(69000)}. Filter by age size, colour, fabric and price.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Collection", path },
+];
+const min = Math.min(...PRODUCTS.map((product) => product.price));
+const max = Math.max(...PRODUCTS.map((product) => product.price));
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: "The Mungil collection", description, hasBreadcrumb: true }),
+		breadcrumbNode(path, crumbs),
+		itemListNode(
+			path,
+			PRODUCTS.map((product) => ({ name: product.name, path: productPath(product) })),
+			"The Mungil collection",
+		),
+	]}
+>
+	<main id="main" class="wrap">
+		<div class="page-head">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1>The collection</h1>
+			<p class="lede">
+				{PRODUCTS.length} pieces in bamboo and cotton, sized by age from newborn to 6 years, from {rupiah(min)} to {rupiah(max)}. Every piece is washed soft before it ships, with free regular shipping from {rupiah(POLICY.freeShippingThreshold)} and a {POLICY.exchangeDays}-day size exchange.
+			</p>
+		</div>
+		<ShopView products={PRODUCTS} heading="All pieces" />
+	</main>
+</BaseLayout>

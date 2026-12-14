@@ -1,0 +1,232 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { CATEGORIES } from "../data/products";
+import { SELLERS } from "../data/sellers";
+import { SITE } from "../data/site";
+import { COURIERS } from "../lib/shipping";
+import Mark from "./Mark.astro";
+
+const payments = ["QRIS", "BCA Virtual Account", "Mandiri Virtual Account", "BNI Virtual Account", "BRI Virtual Account", "GoPay", "OVO", "DANA", "ShopeePay", "Visa and Mastercard", "COD on Java"];
+const year = 2026;
+---
+
+<footer class="site-footer">
+	<div class="wrap site-footer__grid">
+		<div class="site-footer__brand">
+			<a class="site-footer__mark" href={href("/")} aria-label="Busana Raya, home">
+				<Mark size={34} />
+				<span>Busana Raya</span>
+			</a>
+			<p>{SITE.tagline}</p>
+			<address>
+				{SITE.address.streetAddress}<br />
+				{SITE.address.addressLocality} {SITE.address.postalCode}, {SITE.address.addressRegion}<br />
+				<a href={`mailto:${SITE.email}`}>{SITE.email}</a><br />
+				<a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a>
+			</address>
+			<p class="site-footer__hours">{SITE.hours}</p>
+		</div>
+		<nav aria-labelledby="f-shop">
+			<h2 id="f-shop">Shop</h2>
+			<ul>
+				<li><a href={href("/shop/")}>All products</a></li>
+				{CATEGORIES.map((category) => <li><a href={href(`/category/${category.id}/`)}>{category.label}</a></li>)}
+			</ul>
+		</nav>
+		<nav aria-labelledby="f-sellers">
+			<h2 id="f-sellers">Sellers</h2>
+			<ul>
+				<li><a href={href("/sellers/")}>Seller directory</a></li>
+				{SELLERS.slice(0, 6).map((seller) => <li><a href={href(`/sellers/${seller.slug}/`)}>{seller.name}</a></li>)}
+			</ul>
+		</nav>
+		<nav aria-labelledby="f-help">
+			<h2 id="f-help">Help</h2>
+			<ul>
+				<li><a href={href("/help/")}>Help and FAQ</a></li>
+				<li><a href={href("/help/#size-guide")}>Size guide</a></li>
+				<li><a href={href("/help/#returns")}>Returns</a></li>
+				<li><a href={href("/track/")}>Track an order</a></li>
+				<li><a href={href("/grosir/")}>Grosir prices</a></li>
+				<li><a href={href("/member/")}>Raya Member</a></li>
+				<li><a href={href("/journal/")}>Raya Journal</a></li>
+				<li><a href={href("/about/")}>About Busana Raya</a></li>
+			</ul>
+		</nav>
+		<div class="site-footer__methods">
+			<h2>Payment</h2>
+			<ul class="pills">{payments.map((label) => <li>{label}</li>)}</ul>
+			<h2>Couriers</h2>
+			<ul class="pills">{COURIERS.map((courier) => <li>{courier.name}</li>)}</ul>
+		</div>
+	</div>
+	<div class="site-footer__base">
+		<div class="wrap">
+			<p class="site-footer__notice">{DEMO_NOTICE}</p>
+			<p>&copy; {year} Busana Raya. Sellers are independent shops; Busana Raya handles payment, packing checks and delivery from Gudang Raya, Sragen.</p>
+		</div>
+	</div>
+</footer>
+
+<style>
+	.site-footer {
+		margin-top: clamp(40px, 6vw, 72px);
+		background: var(--emerald-ink);
+		color: #e7f1ec;
+	}
+
+	.site-footer__grid {
+		display: grid;
+		grid-template-columns: 1.4fr repeat(3, 1fr) 1.4fr;
+		gap: 32px;
+		padding-block: clamp(36px, 5vw, 56px);
+	}
+
+	.site-footer a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.site-footer a:hover {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.site-footer__mark {
+		display: inline-flex;
+		align-items: center;
+		gap: 10px;
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 1;
+		font-size: 1.5rem;
+		font-weight: 700;
+		color: #fff;
+	}
+
+	.site-footer__mark :global(svg rect) {
+		fill: #12855f;
+	}
+
+	.site-footer__brand > p {
+		margin-top: 12px;
+		max-width: 34ch;
+	}
+
+	address a {
+		display: inline-block;
+		padding-block: 3px;
+	}
+
+	address {
+		margin-top: 16px;
+		font-style: normal;
+		font-size: 0.92rem;
+		line-height: 1.8;
+	}
+
+	.site-footer__hours {
+		margin-top: 10px;
+		font-size: 0.86rem;
+		color: #b9d3c7;
+	}
+
+	.site-footer h2 {
+		margin-bottom: 12px;
+		font-size: 0.8rem;
+		font-weight: 800;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--saffron);
+	}
+
+	.site-footer nav ul {
+		list-style: none;
+		display: grid;
+		gap: 2px;
+		font-size: 0.92rem;
+	}
+
+	.site-footer nav a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 32px;
+	}
+
+	.site-footer__methods h2 + .pills {
+		margin-bottom: 20px;
+	}
+
+	.pills {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		list-style: none;
+	}
+
+	.pills li {
+		padding: 4px 10px;
+		border: 1px solid rgb(255 255 255 / 22%);
+		border-radius: 6px;
+		font-size: 0.78rem;
+		font-weight: 600;
+	}
+
+	.site-footer__base {
+		border-top: 1px solid rgb(255 255 255 / 14%);
+		padding-block: 20px 28px;
+		font-size: 0.84rem;
+		color: #b9d3c7;
+	}
+
+	.site-footer__base p + p {
+		margin-top: 8px;
+	}
+
+	.site-footer__notice {
+		color: #fff;
+		font-weight: 600;
+	}
+
+	@media (max-width: 1100px) {
+		.site-footer__grid {
+			grid-template-columns: repeat(3, 1fr);
+		}
+		.site-footer__brand,
+		.site-footer__methods {
+			grid-column: span 3;
+		}
+		.site-footer__methods {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			column-gap: 32px;
+		}
+		.site-footer__methods h2:nth-of-type(2) {
+			grid-column: 2;
+			grid-row: 1;
+		}
+		.site-footer__methods .pills:nth-of-type(2) {
+			grid-column: 2;
+			grid-row: 2;
+		}
+	}
+
+	@media (max-width: 640px) {
+		.site-footer__grid {
+			grid-template-columns: 1fr 1fr;
+			gap: 28px 20px;
+		}
+		.site-footer__brand,
+		.site-footer__methods {
+			grid-column: span 2;
+		}
+		.site-footer__methods {
+			display: block;
+		}
+		nav[aria-labelledby="f-help"] {
+			grid-column: span 2;
+		}
+		nav[aria-labelledby="f-help"] ul {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+</style>

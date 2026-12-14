@@ -1,0 +1,309 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Photo from "../../components/Photo.astro";
+import { STORY } from "../../data/community";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/about/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "About", path },
+];
+const processPhotos = [
+	{ src: "jg-stack", alt: "Folded fleece joggers in grey, cocoa and black fresh off the cutting table", position: "50% 50%" },
+	{ src: "ab-sew", alt: "A seamstress guiding yellow jersey fabric through an overlock machine in the workshop", position: "50% 40%" },
+	{ src: "ab-print", alt: "A printer lifting a freshly screen printed tee from the press in the print room", position: "40% 60%" },
+];
+const description = "GERAK started in 2017 in Tawang, Tasikmalaya, making training pants. Today 42 people cut, sew and print our activewear for 600 resellers and teams.";
+const jsonLd = [webPageNode({ type: "AboutPage", path, name: "About GERAK", description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title="About the Tasikmalaya Workshop" description={description} jsonLd={jsonLd}>
+	<main id="main" class="about">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+		</div>
+		<header class="about__hero wrap">
+			<h1 class="display about__type"><span>Sewn in</span> <span>Tasik</span></h1>
+			<p class="lede about__intro">{STORY.intro}</p>
+		</header>
+
+		<section class="wrap about__story" aria-labelledby="story-title">
+			<div class="about__photo">
+				<Photo src="ab-sew" alt="A seamstress in the GERAK workshop feeding yellow jersey fabric through an overlock machine" ratio="4/5" position="50% 40%" sizes="(max-width: 700px) 100vw, 42vw" eager />
+			</div>
+			<div class="about__text">
+				<h2 id="story-title" class="about__h">Our story</h2>
+				<div class="prose">
+					{STORY.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+				</div>
+				<p class="muted">{SITE.address.streetAddress}, {SITE.address.addressLocality} {SITE.address.postalCode}, {SITE.address.addressRegion}. Founded {SITE.founded}.</p>
+			</div>
+		</section>
+
+		<section class="numbers" aria-labelledby="numbers-title">
+			<div class="wrap">
+				<h2 id="numbers-title" class="visually-hidden">GERAK in numbers</h2>
+				<ul class="numbers__list">
+					{
+						STORY.numbers.map((item) => (
+							<li>
+								<strong>{item.value}</strong>
+								<span>{item.label}</span>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="wrap section" aria-labelledby="process-title">
+			<h2 id="process-title" class="about__h">From roll to parcel</h2>
+			<ol class="process">
+				{
+					STORY.process.map((step, index) => (
+						<li>
+							<Photo src={processPhotos[index].src} alt={processPhotos[index].alt} ratio="4/3" position={processPhotos[index].position} sizes="(max-width: 700px) 100vw, 30vw" />
+							<p class="process__n">0{index + 1}</p>
+							<h3 class="process__title">{step.title}</h3>
+							<p>{step.text}</p>
+						</li>
+					))
+				}
+			</ol>
+		</section>
+
+		<section class="principles" aria-labelledby="principles-title">
+			<div class="wrap">
+				<h2 id="principles-title" class="about__h about__h--light">What we promise</h2>
+				<ul class="principles__list">
+					{
+						STORY.principles.map((item) => (
+							<li>
+								<h3>{item.title}</h3>
+								<p>{item.text}</p>
+							</li>
+						))
+					}
+				</ul>
+				<div class="principles__cta">
+					<a class="btn btn--lime" href={href("/community/")}>Meet the community</a>
+					<a class="btn btn--outline principles__btn" href={href("/wholesale/")}>Order for your team</a>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.about__hero {
+		padding-block: var(--s-6) var(--s-7);
+	}
+
+	.about__type {
+		font-size: clamp(3rem, 13vw, 13rem);
+	}
+
+	.about__type span {
+		display: block;
+	}
+
+	.about__intro {
+		margin-top: var(--s-6);
+		max-width: 46rem;
+		font-size: var(--step-2);
+		line-height: 1.35;
+		color: var(--ink);
+	}
+
+	.about__story {
+		display: grid;
+		grid-template-columns: 1fr 1.1fr;
+		gap: var(--s-7);
+		align-items: center;
+		padding-bottom: var(--section);
+	}
+
+	.about__photo :global(.photo) {
+		border-radius: var(--r-1);
+	}
+
+	.about__text {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.about__h {
+		font-stretch: 125%;
+		font-weight: 900;
+		font-size: var(--step-4);
+		text-transform: uppercase;
+		color: var(--cobalt);
+		line-height: 0.92;
+	}
+
+	.about__h--light {
+		color: var(--lime);
+	}
+
+	.numbers {
+		background: var(--cobalt);
+		color: var(--bone);
+		padding-block: var(--s-7);
+	}
+
+	.numbers__list {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: var(--s-5);
+		padding: 0;
+		list-style: none;
+	}
+
+	.numbers__list li {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.numbers__list strong {
+		font-family: var(--font-display);
+		font-weight: 900;
+		font-stretch: 125%;
+		font-size: var(--step-5);
+		line-height: 0.9;
+		color: var(--lime);
+	}
+
+	.process {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-5);
+		margin-top: var(--s-6);
+		padding: 0;
+		list-style: none;
+	}
+
+	.process li {
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+	}
+
+	.process li :global(.photo) {
+		margin-bottom: var(--s-3);
+		border-radius: var(--r-1);
+	}
+
+	.process__n {
+		font-family: var(--font-display);
+		font-weight: 900;
+		font-stretch: 125%;
+		font-size: var(--step-2);
+		color: var(--cobalt);
+	}
+
+	.process__title {
+		font-stretch: 100%;
+		font-size: var(--step-1);
+		text-transform: uppercase;
+	}
+
+	.principles {
+		padding-block: var(--section);
+		background: var(--ink);
+		color: var(--bone);
+	}
+
+	.principles__list {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: var(--s-5);
+		margin-top: var(--s-6);
+		padding: 0;
+		list-style: none;
+	}
+
+	.principles__list li {
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		padding-top: var(--s-4);
+		border-top: 2px solid var(--lime);
+	}
+
+	.principles__list h3 {
+		font-stretch: 100%;
+		font-size: var(--step-1);
+		text-transform: uppercase;
+	}
+
+	.principles__cta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		margin-top: var(--s-7);
+	}
+
+	.principles__btn {
+		color: var(--bone);
+		border-color: var(--bone);
+	}
+
+	.principles__btn:hover {
+		background: var(--bone);
+		color: var(--ink);
+		border-color: var(--bone);
+	}
+
+	.principles :global(:focus-visible) {
+		outline-color: var(--lime);
+	}
+
+	@media (max-width: 1100px) {
+		.about__story {
+			gap: var(--s-6);
+		}
+
+		.numbers__list,
+		.principles__list {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.process {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.process li:last-child {
+			grid-column: 1 / -1;
+			grid-template-columns: 1fr 1fr;
+			column-gap: var(--s-5);
+		}
+
+		.process li:last-child :global(.photo) {
+			grid-row: span 4;
+			margin: 0;
+		}
+	}
+
+	@media (max-width: 700px) {
+		.about__story,
+		.process {
+			grid-template-columns: 1fr;
+		}
+
+		.about__intro {
+			font-size: var(--step-1);
+		}
+
+		.process li:last-child {
+			grid-template-columns: 1fr;
+		}
+
+		.process li:last-child :global(.photo) {
+			grid-row: auto;
+			margin-bottom: var(--s-3);
+		}
+	}
+</style>

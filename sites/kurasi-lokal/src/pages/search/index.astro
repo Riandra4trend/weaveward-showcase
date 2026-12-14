@@ -1,0 +1,151 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Listing from "../../components/Listing.astro";
+import { BRANDS } from "../../data/brands";
+import { PRODUCTS } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/search/";
+const title = "Search bags, sandals, mukena and labels";
+const description = "Search every piece and label on Kurasi by name, type, colour or label, then narrow the results by price, department and pre-order.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Search", path },
+];
+const jsonLd = [webPageNode({ type: "SearchResultsPage", path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+const POPULAR = ["tote", "wedge", "mukena", "crossbody", "pashmina", "silk", "leather", "kids"];
+const sorted = [...PRODUCTS].sort((a, b) => b.popularity - a.popularity);
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap">
+		<header class="page-head search-head">
+			<h1 data-search-title>Search</h1>
+			<form class="search-form" role="search" action={href("/search/")} method="get">
+				<label class="visually-hidden" for="search-q">Search products or labels</label>
+				<input class="input" id="search-q" type="search" name="q" placeholder="Try tote, wedge or a label name" />
+				<button class="btn" type="submit">Search</button>
+			</form>
+			<div class="popular">
+				<span class="muted">Popular:</span>
+				<ul>
+					{
+						POPULAR.map((term) => (
+							<li>
+								<a href={href(`/search/?q=${encodeURIComponent(term)}`)}>{term}</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+			<div class="label-hits" data-label-hits hidden>
+				<h2>Labels</h2>
+				<ul>
+					{
+						BRANDS.map((brand) => (
+							<li data-label={`${brand.name} ${brand.city} ${brand.craft}`.toLowerCase()} hidden>
+								<a href={href(`/brands/${brand.slug}/`)}>
+									<strong>{brand.name}</strong>
+									<span class="muted">
+										{brand.craft}, {brand.city}
+									</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</header>
+		<Listing products={sorted} search label="Search results" />
+	</main>
+</BaseLayout>
+
+<script>
+	const q = (new URLSearchParams(location.search).get("q") ?? "").trim();
+	const input = document.querySelector<HTMLInputElement>("#search-q");
+	if (input) input.value = q;
+	if (q) {
+		const title = document.querySelector("[data-search-title]");
+		if (title) title.textContent = `Results for "${q}"`;
+		document.title = `Results for ${q} | Kurasi`;
+		const tokens = q.toLowerCase().split(/\s+/);
+		let hits = 0;
+		for (const item of document.querySelectorAll<HTMLElement>("[data-label]")) {
+			const match = tokens.every((token) => item.dataset.label?.includes(token));
+			item.hidden = !match;
+			if (match) hits += 1;
+		}
+		const box = document.querySelector<HTMLElement>("[data-label-hits]");
+		if (box) box.hidden = hits === 0;
+	}
+</script>
+
+<style>
+	.search-head {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.search-form {
+		display: flex;
+		gap: var(--s-2);
+		max-width: 40rem;
+	}
+
+	.search-form .input {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.popular {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+	}
+
+	.popular ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.popular a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		padding: 0 var(--s-3);
+		border: 1px solid var(--rule);
+		border-radius: var(--r-pill);
+		background: var(--card);
+		text-decoration: none;
+	}
+
+	.label-hits h2 {
+		font-size: var(--step-1);
+		margin-bottom: var(--s-2);
+	}
+
+	.label-hits ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		padding: 0;
+		list-style: none;
+	}
+
+	.label-hits a {
+		display: grid;
+		padding: var(--s-3) var(--s-4);
+		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+		background: var(--card);
+		text-decoration: none;
+		font-size: var(--step--1);
+	}
+</style>

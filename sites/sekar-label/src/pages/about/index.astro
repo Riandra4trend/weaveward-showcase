@@ -1,0 +1,723 @@
+---
+import { breadcrumbNode, href, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import { COLLECTIONS } from "../../data/collections";
+import { HOSTS } from "../../data/live";
+import { photo } from "../../data/photos";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/about/";
+const title = "About the studio in Cihapit, Bandung";
+const description =
+	"Sekar Label began in a Cihapit home kitchen in 2021. Now 14 people draw, print small runs, sell live daily and ship to resellers in Riyadh, Jeddah and Doha.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "About", path },
+];
+const image = photo("studio-designer").src;
+
+const timeline = [
+	{ year: "2021", text: "Nadia Rahmawati prints her first twenty voal squares from a sketch drawn at the kitchen table in Cihapit and sells them on a phone propped against a rice jar, live, on the first evening" },
+	{ year: "2022", text: "Fikri Ardiansyah joins as our first print designer, and the daily 20.00 live becomes the place new colourways drop" },
+	{ year: "2023", text: "The studio moves two streets over to Jalan Cihapit No. 18, with a cutting table, a photo corner and a packing room" },
+	{ year: "2024", text: "A boutique in Doha places the first export order, followed by resellers in Riyadh and Jeddah" },
+	{ year: "2026", text: "Fourteen people, three lives a day and a new motif collection every month, plus Sekar Kecil for girls" },
+];
+
+const numbers = [
+	{ value: "2021", label: "Founded in a home kitchen in Cihapit" },
+	{ value: "14", label: "People in the studio, from drawing to packing" },
+	{ value: "300", label: "Pieces per printed colourway, never reprinted" },
+	{ value: "3", label: "Lives a day, at 10.00, 15.00 and 20.00 WIB" },
+	{ value: "3", label: "Export cities: Riyadh, Jeddah and Doha" },
+];
+
+const team = [
+	{ name: "Nadia Rahmawati", role: "Founder and lead designer", bio: "Started Sekar Label at her kitchen table. Still draws the first sketch of every collection by hand, and still answers some of the comments on the 20.00 live herself." },
+	{ name: "Fikri Ardiansyah", role: "Print designer", bio: "Trained in textile design in Bandung. Turns sketchbooks into repeats, proofs every colourway under ring lights and drew the jasmine of Melati Senja." },
+	...HOSTS.map((host) => ({ name: host.name, role: `Live host, ${host.role.toLowerCase()}`, bio: host.bio })),
+	{ name: "Teh Imas", role: "Sewing lead", bio: "Runs the finishing room: baby roll hems, laser-cut edges and the final check of every piece before it is folded into its sleeve." },
+];
+const initials = (name: string) =>
+	name
+		.split(" ")
+		.filter((part) => !["Teh", "Kak"].includes(part))
+		.map((part) => part.charAt(0))
+		.join("")
+		.slice(0, 2);
+
+const steps = [
+	{ title: "Draw by hand", text: "Every motif starts as a pencil and watercolour sketch from a real place: tea rows, wedding kitchens, shophouse floors. Final lines are inked with a brush and scanned.", photo: "studio-paint", alt: "An illustrator painting a motif by hand onto fabric at a bright studio desk" },
+	{ title: "Choose the cloth and colour", text: "Each repeat is proofed on four weights of voal, satin and ceruty, and the colours are matched under daylight and under the ring lights we use on the live.", photo: "studio-swatch", alt: "Fabric swatches and colour proofs laid out on a studio desk" },
+	{ title: "Fold test on a real head", text: "The repeat is printed on paper, folded into a square and pinned on, to see exactly what shows above the forehead and under the chin.", photo: "studio-designer", alt: "A designer holding up a length of printed fabric in the studio" },
+	{ title: "Print a small run", text: "Each colourway is printed once in Bandung, in a run of 300 pieces, then hemmed by hand or laser cut. When it sells out, we draw something new.", photo: null, alt: "" },
+	{ title: "Check, fold and pack", text: "Teh Imas's team checks every piece, folds it into a sleeve with its care card and packs orders paid before 15.00 WIB for collection the same day.", photo: "studio-packing", alt: "A team member packing a parcel at the studio packing table" },
+];
+
+const principles = [
+	{ icon: "pen", title: "We draw our own motifs", text: "Every print on our squares and pashmina is drawn in the studio. We do not buy stock patterns or copy other labels." },
+	{ icon: "scissors", title: "Small runs, never reprinted", text: "300 pieces per colourway keeps waste low and makes each print something you will not see on everyone at the office." },
+	{ icon: "live", title: "Show it before you buy it", text: "Every piece is folded, pinned and compared on camera, under the same light, so the colour you see on the live is the colour you get." },
+	{ icon: "heart", title: "Pay the people who sew fairly", text: "Our girls' line is finished by a neighbourhood sewing group paid per piece at a rate we publish, with hours they set around school." },
+	{ icon: "info", title: "Tell the truth about colour", text: "Screens differ, so we photograph every colourway in daylight and say plainly when a shade runs warmer or cooler than it looks." },
+] as const;
+
+const jsonLd = [
+	webPageNode({ type: "AboutPage", path, name: title, description, image, hasBreadcrumb: true, mainEntity: nodeId("/", "organization") }),
+	breadcrumbNode(path, crumbs),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={image} imageAlt="A designer holding up a length of printed fabric in the Sekar Label studio">
+	<main id="main">
+		<header class="hero paper-grain">
+			<div class="wrap">
+				<Breadcrumbs crumbs={crumbs} />
+			</div>
+			<div class="wrap hero__grid">
+				<div class="hero__text">
+					<p class="corner-labels hero__labels">
+						<span class="script hero__script">Sekar Label</span>
+						<span>Since {SITE.founded}</span>
+					</p>
+					<h1 class="display hero__title">From a kitchen table in Cihapit to a studio of fourteen</h1>
+					<p class="lede">
+						Sekar Label is a printed-hijab label in Bandung. We draw our own motifs, print them in small runs, show every piece live on camera and send them from Jalan Cihapit to doorsteps across Indonesia and to resellers in Riyadh, Jeddah and Doha.
+					</p>
+				</div>
+				<div class="hero__media">
+					<Photo src="studio-designer" alt="A designer holding up a length of printed fabric in the Sekar Label studio" ratio="4/5" position="50% 35%" sizes="(min-width: 64rem) 38vw, (min-width: 48rem) 44vw, 100vw" widths={[480, 800, 1200]} eager />
+					<p class="corner-labels hero__foot">
+						<span>{SITE.address.streetAddress}, {SITE.address.addressLocality}</span>
+						<span>&copy; 2026</span>
+					</p>
+				</div>
+			</div>
+		</header>
+
+		<section class="wrap section story" aria-labelledby="story-title">
+			<div class="story__head">
+				<span class="eyebrow eyebrow--rose">Our story</span>
+				<h2 id="story-title" class="display story__title">It started with twenty squares and a rice jar</h2>
+			</div>
+			<div class="prose story__body">
+				<p>
+					In 2021 Nadia Rahmawati was drawing flowers in the evenings at her mother's house in Cihapit, a quiet neighbourhood of old Dutch-era houses in the middle of Bandung. A friend with a small printing workshop offered to put one of the drawings on voal. Twenty squares came back. Nadia propped her phone against a rice jar on the kitchen counter, went live and sold all twenty before the rice was cooked.
+				</p>
+				<p>
+					That is still how we work. The drawings are ours: Nadia and our print designer Fikri Ardiansyah sketch every motif from a real place in West Java, and nothing is bought from a pattern library. Each colourway is printed once, in a run of 300, and when it sells out we draw something new. Selling live has been part of the label from the first day, and today three hosts go on air from the studio at 10.00, 15.00 and 20.00 WIB.
+				</p>
+				<p>
+					The studio on Jalan Cihapit now holds fourteen people: two designers, three live hosts, a finishing room led by Teh Imas, a small photo corner and the packing team who get every order paid before 15.00 WIB out of the door the same day. Since 2024 our squares have also travelled further, to boutiques and resellers in Riyadh, Jeddah and Doha who sell them to their own customers at home.
+				</p>
+			</div>
+			<ol class="timeline" aria-label="Sekar Label through the years">
+				{
+					timeline.map((entry) => (
+						<li>
+							<span class="timeline__year">{entry.year}</span>
+							<p>{entry.text}</p>
+						</li>
+					))
+				}
+			</ol>
+		</section>
+
+		<section class="numbers" aria-labelledby="numbers-title">
+			<div class="wrap">
+				<h2 id="numbers-title" class="visually-hidden">Sekar Label in numbers</h2>
+				<ul class="numbers__list">
+					{
+						numbers.map((item) => (
+							<li>
+								<span class="numbers__value">{item.value}</span>
+								<span class="numbers__label">{item.label}</span>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="wrap section" aria-labelledby="team-title">
+			<div class="section-head">
+				<div>
+					<span class="eyebrow eyebrow--rose">The studio</span>
+					<h2 id="team-title">The people behind the prints</h2>
+				</div>
+				<p class="muted team__note">Six of the fourteen, the ones you are most likely to meet on the live or in a motif story.</p>
+			</div>
+			<ul class="team">
+				{
+					team.map((person) => (
+						<li class="person">
+							<span class="person__mark" aria-hidden="true">
+								{initials(person.name)}
+							</span>
+							<h3 class="person__name">{person.name}</h3>
+							<p class="eyebrow eyebrow--muted">{person.role}</p>
+							<p class="person__bio">{person.bio}</p>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="making paper-grain" aria-labelledby="making-title">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<span class="eyebrow eyebrow--rose">How a print is made</span>
+						<h2 id="making-title">Five steps, about six weeks</h2>
+					</div>
+					<a class="link-arrow" href={href("/motif-stories/")}>
+						Read the motif stories <Icon name="arrow-right" size={18} />
+					</a>
+				</div>
+				<ol class="steps">
+					{
+						steps.map((step, index) => (
+							<li class:list={["step", { "step--text": !step.photo }]}>
+								{step.photo ? (
+									<Photo src={step.photo} alt={step.alt} ratio="3/4" position="50% 40%" sizes="(min-width: 64rem) 18vw, (min-width: 48rem) 30vw, 40vw" widths={[320, 560, 800]} reveal />
+								) : (
+									<div class="step__panel" aria-hidden="true">
+										<span class="step__big">300</span>
+										<span class="step__small">per colourway</span>
+									</div>
+								)}
+								<div class="step__text">
+									<span class="step__num">{String(index + 1).padStart(2, "0")}</span>
+									<h3 class="step__title">{step.title}</h3>
+									<p>{step.text}</p>
+								</div>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="wrap section" aria-labelledby="principles-title">
+			<div class="principles__grid">
+				<div class="principles__head">
+					<span class="eyebrow eyebrow--rose">What we hold to</span>
+					<h2 id="principles-title" class="display principles__title">Five principles, written on the studio wall</h2>
+					<p class="muted">We do not carry certifications or press quotes on this page. These are the promises we can keep ourselves, and you can hold us to them on any live.</p>
+				</div>
+				<ol class="principles">
+					{
+						principles.map((item) => (
+							<li>
+								<span class="principles__icon">
+									<Icon name={item.icon} size={22} />
+								</span>
+								<div>
+									<h3>{item.title}</h3>
+									<p>{item.text}</p>
+								</div>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="visit" aria-labelledby="visit-title">
+			<div class="wrap visit__grid">
+				<div>
+					<p class="script visit__script" aria-hidden="true">Mampir, yuk</p>
+					<h2 id="visit-title" class="display visit__title">Visit or pick up in Cihapit</h2>
+				</div>
+				<div class="visit__text">
+					<p>{SITE.address.streetAddress}, {SITE.address.addressLocality} {SITE.address.postalCode}, {SITE.address.addressRegion}</p>
+					<p>{SITE.studioHours}. Message us on WhatsApp at {SITE.whatsapp} after you order and we will have your parcel ready at the front desk.</p>
+					<div class="visit__links">
+						<a class="btn btn--light" href={href("/collections/")}>See the {COLLECTIONS[0].name} collection</a>
+						<a class="link-arrow visit__link" href={href("/wholesale/")}>
+							Export and reseller enquiries <Icon name="arrow-right" size={18} />
+						</a>
+					</div>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.hero {
+		padding-block: var(--s-5) var(--s-8);
+	}
+
+	.hero__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+		gap: var(--s-8);
+		align-items: end;
+		margin-top: var(--s-5);
+	}
+
+	.hero__text {
+		display: grid;
+		gap: var(--s-5);
+		min-width: 0;
+	}
+
+	.hero__labels {
+		padding-bottom: var(--s-3);
+		border-bottom: 1px solid var(--rule-strong);
+	}
+
+	.hero__script {
+		font-size: 1.75rem;
+		font-weight: 400;
+		letter-spacing: 0;
+		text-transform: none;
+	}
+
+	.hero__title {
+		font-size: var(--step-6);
+		line-height: 0.9;
+		overflow-wrap: break-word;
+	}
+
+	.hero__media {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+
+	.hero__foot {
+		color: var(--ink-soft);
+	}
+
+	.story {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		gap: var(--s-6) var(--s-8);
+	}
+
+	.story__title {
+		margin-top: var(--s-3);
+		font-size: var(--step-4);
+	}
+
+	.story__body {
+		max-width: 40rem;
+		color: var(--ink-soft);
+		line-height: 1.75;
+	}
+
+	.timeline {
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: var(--s-5);
+		margin: var(--s-6) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.timeline li {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding-top: var(--s-4);
+		border-top: 2px solid var(--teal);
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.timeline__year {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		line-height: 1;
+		color: var(--teal);
+	}
+
+	.numbers {
+		background: var(--teal);
+		color: var(--paper-light);
+		padding-block: var(--s-8);
+	}
+
+	.numbers__list {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.numbers__list li {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding-left: var(--s-4);
+		border-left: 1px solid rgb(251 248 243 / 0.3);
+	}
+
+	.numbers__value {
+		font-family: var(--font-display);
+		font-size: var(--step-5);
+		line-height: 1;
+	}
+
+	.numbers__label {
+		font-size: var(--step--1);
+		color: var(--rose-light);
+	}
+
+	.team__note {
+		max-width: 24rem;
+		font-size: var(--step--1);
+	}
+
+	.team {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-7) var(--s-6);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.person {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+	}
+
+	.person__mark {
+		display: grid;
+		place-items: center;
+		width: 4rem;
+		height: 4rem;
+		margin-bottom: var(--s-2);
+		border-radius: 50%;
+		background: var(--teal-mist);
+		color: var(--teal);
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		letter-spacing: 0.02em;
+	}
+
+	.person__name {
+		font-size: var(--step-2);
+	}
+
+	.person__bio {
+		color: var(--ink-soft);
+		font-size: var(--step--1);
+		line-height: 1.6;
+	}
+
+	.making {
+		padding-block: var(--section);
+	}
+
+	.steps {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.step {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+	}
+
+	.step:nth-child(even) {
+		margin-top: var(--s-8);
+	}
+
+	.step__panel {
+		display: grid;
+		place-content: center;
+		justify-items: center;
+		aspect-ratio: 3 / 4;
+		border-radius: var(--r-1);
+		background: var(--rose);
+		color: var(--ink);
+	}
+
+	.step__big {
+		font-family: var(--font-display);
+		font-size: var(--step-6);
+		line-height: 1;
+	}
+
+	.step__small {
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+	}
+
+	.step__text {
+		display: grid;
+		gap: var(--s-2);
+		color: var(--ink-soft);
+		font-size: var(--step--1);
+		line-height: 1.6;
+	}
+
+	.step__num {
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		color: var(--rose-text);
+	}
+
+	.step__title {
+		font-family: var(--font-ui);
+		font-size: var(--step-0);
+		font-weight: 700;
+		color: var(--ink);
+	}
+
+	.principles__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		gap: var(--s-8);
+		align-items: start;
+	}
+
+	.principles__head {
+		position: sticky;
+		top: calc(var(--header-h) + var(--s-6));
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.principles__title {
+		font-size: var(--step-4);
+	}
+
+	.principles {
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.principles li {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: var(--s-5);
+		padding-block: var(--s-5);
+		border-top: 1px solid var(--rule);
+	}
+
+	.principles li:last-child {
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.principles__icon {
+		display: grid;
+		place-items: center;
+		width: 3rem;
+		height: 3rem;
+		border-radius: 50%;
+		background: var(--rose-pale);
+		color: var(--rose-text);
+	}
+
+	.principles h3 {
+		font-size: var(--step-2);
+	}
+
+	.principles p {
+		margin-top: var(--s-2);
+		color: var(--ink-soft);
+	}
+
+	.visit {
+		background: var(--teal-deep);
+		color: var(--paper-light);
+		padding-block: var(--s-9);
+	}
+
+	.visit__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--s-8);
+		align-items: end;
+	}
+
+	.visit__script {
+		font-size: 2.5rem;
+		color: var(--rose-light);
+	}
+
+	.visit__title {
+		margin-top: var(--s-3);
+		font-size: var(--step-5);
+		color: var(--paper-light);
+	}
+
+	.visit__text {
+		display: grid;
+		gap: var(--s-4);
+		color: var(--paper);
+	}
+
+	.visit__links {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-4) var(--s-6);
+		margin-top: var(--s-2);
+	}
+
+	.visit__link {
+		color: var(--paper-light);
+	}
+
+	@media (max-width: 63.99rem) {
+		.hero__grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: var(--s-6);
+		}
+
+		.hero__title {
+			font-size: var(--step-5);
+		}
+
+		.story {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.timeline {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+
+		.numbers__list {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			row-gap: var(--s-6);
+		}
+
+		.team {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.steps {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			row-gap: var(--s-7);
+		}
+
+		.step:nth-child(even) {
+			margin-top: 0;
+		}
+
+		.step:nth-child(3n + 2) {
+			margin-top: var(--s-7);
+		}
+
+		.principles__grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-5);
+		}
+
+		.principles__head {
+			position: static;
+		}
+
+		.visit__grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-5);
+		}
+	}
+
+	@media (max-width: 47.99rem) {
+		.hero {
+			padding-bottom: var(--s-6);
+		}
+
+		.hero__grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.hero__title {
+			font-size: clamp(2.5rem, 0.8rem + 9vw, 3.5rem);
+		}
+
+		.timeline {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 0;
+		}
+
+		.timeline li {
+			grid-template-columns: 4.5rem minmax(0, 1fr);
+			gap: var(--s-3);
+			padding-block: var(--s-3);
+			border-top-width: 1px;
+		}
+
+		.timeline__year {
+			font-size: var(--step-2);
+		}
+
+		.numbers__list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.numbers__list li:first-child {
+			grid-column: 1 / -1;
+		}
+
+		.team {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-5);
+		}
+
+		.person {
+			grid-template-columns: 3.5rem minmax(0, 1fr);
+			column-gap: var(--s-4);
+		}
+
+		.person__mark {
+			grid-row: span 2;
+			width: 3.5rem;
+			height: 3.5rem;
+			margin: 0;
+			font-size: var(--step-1);
+		}
+
+		.person__bio {
+			grid-column: 1 / -1;
+		}
+
+		.steps {
+			grid-template-columns: minmax(0, 1fr);
+			row-gap: var(--s-6);
+		}
+
+		.step,
+		.step:nth-child(3n + 2) {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+			margin-top: 0;
+			align-items: start;
+		}
+
+		.step__big {
+			font-size: var(--step-5);
+		}
+
+		.principles li {
+			gap: var(--s-4);
+		}
+
+		.visit__links .btn {
+			flex: 1 1 100%;
+		}
+	}
+</style>

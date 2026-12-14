@@ -1,0 +1,624 @@
+---
+import { breadcrumbNode, DEMO_NOTICE, faqNode, href, webPageNode } from "@showcase/seo";
+import Accordion from "../../components/Accordion.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import { FAQ } from "../../data/faq";
+import { CATEGORIES, productBySlug } from "../../data/products";
+import { SITE, TIERS } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { rupiah, tierPrice } from "../../lib/pricing";
+import { COUNTRIES } from "../../lib/shipping";
+
+const path = "/reseller-programme/";
+const title = "Reseller and Grosir Programme: Tier Prices";
+const description = `Sell Lelap homewear: ${TIERS[1].discount}% off from ${TIERS[1].min} pieces, ${TIERS[2].discount}% off from ${TIERS[2].min}, ${TIERS[3].discount}% for city agents. Mix any products, plain packaging, free photos.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Reseller programme", path },
+];
+const examples = ["piyama-katun-lavender", "daster-kenanga-paisley", "daster-busui-renda", "kulot-rayon-krem"].map((slug) => productBySlug(slug)!);
+const faq = FAQ.find((group) => group.id === "reseller-faq")!;
+const steps = [
+	{ icon: "bag" as const, title: "Fill a bag", text: "Mix any daster, pajamas, busui, kulot or baby pieces. Tier prices apply from 6 pieces, no account needed." },
+	{ icon: "truck" as const, title: "Ship to you or your buyer", text: "Plain polybag, no invoice inside. Put your buyer's address at checkout to dropship." },
+	{ icon: "sparkle" as const, title: "Post and sell", text: "Grosir and agent resellers get product photos and captions for their own shop." },
+];
+const calcProducts = examples.map((p) => ({ slug: p.slug, name: p.name, price: p.price }));
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[
+		webPageNode({ path, name: title, description, hasBreadcrumb: true }),
+		breadcrumbNode(path, crumbs),
+		faqNode(path, faq.items.map((item) => ({ question: item.question, answer: item.answer }))),
+	]}
+>
+	<main id="main" class="page">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="rp-hero">
+				<div class="rp-hero__copy">
+					<p class="eyebrow">Reseller and grosir</p>
+					<h1>Sell Lelap in your city</h1>
+					<p class="lead">
+						No membership fee and no minimum per style. Prices drop automatically in your bag from {TIERS[1].min} pieces, and city agents get the best price by application.
+					</p>
+					<div class="rp-hero__actions">
+						<a class="btn" href="#apply">Apply as a reseller</a>
+						<a class="btn btn--outline" href={href("/resellers/")}>See resellers near you</a>
+					</div>
+				</div>
+				<Photo src="reseller-rack" alt="Pastel shirts and dresses hanging on a clothes rail" ratio="4/3" position="50% 45%" sizes="(max-width: 700px) 100vw, 45vw" widths={[480, 800, 1100]} eager class="rp-hero__photo" />
+			</header>
+
+			<section class="section rp-tiers" aria-labelledby="tiers-title">
+				<h2 id="tiers-title">Tier prices</h2>
+				<ul class="tier-cards">
+					{
+						TIERS.map((tier) => (
+							<li class:list={["tier-card", { "tier-card--agen": !tier.automatic }]}>
+								<p class="tier-card__name">{tier.name}</p>
+								<p class="tier-card__en">{tier.english}</p>
+								<p class="tier-card__off">{tier.discount ? `${tier.discount}% off` : "List price"}</p>
+								<p class="tier-card__min">{tier.automatic ? (tier.min === 1 ? "1 to 5 pieces" : `From ${tier.min} pieces, any mix`) : `${tier.min} pieces a month`}</p>
+								<ul>{tier.perks.map((perk) => <li>{perk}</li>)}</ul>
+								<span class="badge">{tier.automatic ? "Automatic in the bag" : "By application"}</span>
+							</li>
+						))
+					}
+				</ul>
+				<div class="table-wrap" tabindex="0" role="region" aria-label="Tier price table">
+					<table class="table">
+						<caption>Price per piece by tier</caption>
+						<thead>
+							<tr>
+								<th scope="col">Product</th>
+								{TIERS.map((tier) => <th scope="col">{tier.name} {tier.automatic ? `(${tier.min}+)` : ""}</th>)}
+							</tr>
+						</thead>
+						<tbody>
+							{
+								examples.map((p) => (
+									<tr>
+										<th scope="row">
+											<a class="link" href={href(`/products/${p.slug}/`)}>{p.name}</a>
+										</th>
+										{TIERS.map((tier) => (
+											<td data-price={tierPrice(p.price, tier.discount)}>{rupiah(tierPrice(p.price, tier.discount))}</td>
+										))}
+									</tr>
+								))
+							}
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section class="rp-steps" aria-labelledby="steps-title">
+				<h2 id="steps-title">How it works</h2>
+				<ol>
+					{
+						steps.map((step) => (
+							<li>
+								<span class="rp-steps__icon"><Icon name={step.icon} size={24} /></span>
+								<h3>{step.title}</h3>
+								<p>{step.text}</p>
+							</li>
+						))
+					}
+				</ol>
+			</section>
+
+			<section class="section calc" aria-labelledby="calc-title">
+				<div class="calc__intro">
+					<h2 id="calc-title">Margin calculator</h2>
+					<p class="muted">See your price per piece and your margin if you sell at our retail price.</p>
+				</div>
+				<form class="calc__form" data-calc novalidate>
+					<div class="field">
+						<label for="calc-product">Product</label>
+						<select class="select" id="calc-product">
+							{calcProducts.map((p) => <option value={p.price}>{p.name}</option>)}
+						</select>
+					</div>
+					<div class="field">
+						<label for="calc-qty">Pieces per order</label>
+						<input class="input" id="calc-qty" type="number" min="1" max="500" value="24" inputmode="numeric" />
+					</div>
+					<div class="field">
+						<label for="calc-agent">Pricing</label>
+						<select class="select" id="calc-agent">
+							<option value="auto">Automatic tier</option>
+							<option value="agen">City agent (27%)</option>
+						</select>
+					</div>
+				</form>
+				<dl class="calc__out" aria-live="polite" data-calc-out>
+					<div><dt>Tier</dt><dd data-c-tier></dd></div>
+					<div><dt>Your price per piece</dt><dd data-c-unit></dd></div>
+					<div><dt>Order total</dt><dd data-c-total></dd></div>
+					<div><dt>Margin at retail price</dt><dd data-c-margin></dd></div>
+				</dl>
+			</section>
+
+			<section class="section apply" id="apply" aria-labelledby="apply-title">
+				<div class="apply__intro">
+					<h2 id="apply-title">Apply as a reseller</h2>
+					<p>Tell us how you sell. Nadia from our reseller team replies on WhatsApp within one working day with a welcome pack, photo folder and, for city agents, a locator listing.</p>
+					<p class="muted">Questions first? Email {SITE.resellerEmail}.</p>
+				</div>
+				<form class="apply__form" data-apply novalidate>
+					<div class="field">
+						<label for="ap-name">Full name (required)</label>
+						<input class="input" id="ap-name" name="name" autocomplete="name" aria-describedby="ap-name-error" />
+						<p class="field-error" id="ap-name-error"></p>
+					</div>
+					<div class="field">
+						<label for="ap-shop">Shop name (optional)</label>
+						<input class="input" id="ap-shop" name="shop" autocomplete="organization" />
+					</div>
+					<div class="field">
+						<label for="ap-phone">WhatsApp number (required)</label>
+						<input class="input" id="ap-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" aria-describedby="ap-phone-error" />
+						<p class="field-error" id="ap-phone-error"></p>
+					</div>
+					<div class="field">
+						<label for="ap-email">Email (required)</label>
+						<input class="input" id="ap-email" name="email" type="email" autocomplete="email" aria-describedby="ap-email-error" />
+						<p class="field-error" id="ap-email-error"></p>
+					</div>
+					<div class="field">
+						<label for="ap-country">Country</label>
+						<select class="select" id="ap-country" name="country">
+							{COUNTRIES.map((country) => <option>{country}</option>)}
+						</select>
+					</div>
+					<div class="field">
+						<label for="ap-city">City (required)</label>
+						<input class="input" id="ap-city" name="city" autocomplete="address-level2" aria-describedby="ap-city-error" />
+						<p class="field-error" id="ap-city-error"></p>
+					</div>
+					<fieldset class="field field--wide" aria-describedby="ap-channels-error">
+						<legend class="label">Where do you sell? (choose at least one)</legend>
+						<div class="checks">
+							{["WhatsApp and family groups", "Instagram or TikTok", "Online marketplace", "Market stall or shop", "Office or community"].map((channel) => (
+								<label class="check"><input type="checkbox" name="channels" value={channel} /> <span>{channel}</span></label>
+							))}
+						</div>
+						<p class="field-error" id="ap-channels-error"></p>
+					</fieldset>
+					<div class="field">
+						<label for="ap-volume">Expected pieces per month (required)</label>
+						<select class="select" id="ap-volume" name="volume" aria-describedby="ap-volume-error">
+							<option value="">Choose a range</option>
+							<option value="reseller">6 to 23 pieces (Reseller)</option>
+							<option value="grosir">24 to 119 pieces (Grosir)</option>
+							<option value="agen">120 or more (City agent)</option>
+						</select>
+						<p class="field-error" id="ap-volume-error"></p>
+					</div>
+					<fieldset class="field">
+						<legend class="label">Most interested in</legend>
+						<div class="checks checks--tight">
+							{CATEGORIES.map((category) => (
+								<label class="check"><input type="checkbox" name="interest" value={category.label} /> <span>{category.label}</span></label>
+							))}
+						</div>
+					</fieldset>
+					<div class="field field--wide">
+						<label for="ap-note">Anything else (optional)</label>
+						<textarea class="textarea" id="ap-note" name="note" rows="3" maxlength="500" placeholder="For example: I sell to mothers in my area and want to start with busui pieces."></textarea>
+					</div>
+					<div class="field field--wide">
+						<label class="check"><input type="checkbox" name="terms" id="ap-terms" aria-describedby="ap-terms-error" /> <span>I agree to sell at or above the Lelap retail price online and to use the product photos only for Lelap pieces.</span></label>
+						<p class="field-error" id="ap-terms-error"></p>
+					</div>
+					<p class="field-error field--wide" data-apply-error role="alert"></p>
+					<button class="btn field--wide" type="submit">Send application</button>
+				</form>
+				<div class="apply__done" data-apply-done hidden tabindex="-1">
+					<span class="empty__icon"><Icon name="check" size={28} /></span>
+					<h3 data-done-title>Application received</h3>
+					<p data-done-text></p>
+					<p class="notice notice--blush"><Icon name="info" size={18} /><span><strong>Nothing was submitted.</strong> {DEMO_NOTICE}</span></p>
+					<button class="btn btn--outline" type="button" data-apply-again>Send another application</button>
+				</div>
+			</section>
+
+			<section class="section rp-faq" aria-labelledby="rp-faq-title">
+				<h2 id="rp-faq-title">Reseller questions</h2>
+				<Accordion items={faq.items.map((item) => ({ id: `rp-${item.id}`, title: item.question, body: item.answer }))} />
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.rp-hero {
+		display: grid;
+		grid-template-columns: 1fr 1.05fr;
+		gap: clamp(1.5rem, 4vw, 3.5rem);
+		align-items: center;
+		margin-top: 1rem;
+	}
+
+	.rp-hero__copy {
+		display: grid;
+		gap: 1rem;
+	}
+
+	.rp-hero__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+	}
+
+	.rp-hero :global(.rp-hero__photo) {
+		border-radius: var(--radius-l);
+	}
+
+	.rp-tiers {
+		display: grid;
+		gap: 1.25rem;
+	}
+
+	.tier-cards {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 1rem;
+	}
+
+	.tier-card {
+		display: grid;
+		gap: 0.35rem;
+		align-content: start;
+		padding: 1.25rem;
+		border-radius: var(--radius-l);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+
+	.tier-card--agen {
+		background: var(--plum);
+		color: var(--white);
+		border-color: var(--plum);
+	}
+
+	.tier-card__name {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-size: 1.6rem;
+		color: var(--plum-deep);
+		line-height: 1.1;
+	}
+
+	.tier-card--agen .tier-card__name {
+		color: var(--white);
+	}
+
+	.tier-card__en {
+		font-size: 0.82rem;
+		font-weight: 800;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+
+	.tier-card--agen .tier-card__en,
+	.tier-card--agen .tier-card__min {
+		color: #ece6f6;
+	}
+
+	.tier-card__off {
+		font-size: 1.3rem;
+		font-weight: 800;
+		color: var(--blush-deep);
+	}
+
+	.tier-card--agen .tier-card__off {
+		color: #f6dfda;
+	}
+
+	.tier-card__min {
+		font-weight: 700;
+		color: var(--muted);
+	}
+
+	.tier-card ul {
+		margin: 0.3rem 0 0.5rem;
+		padding-left: 1.1rem;
+		font-size: 0.9rem;
+		display: grid;
+		gap: 0.25rem;
+	}
+
+	.tier-card .badge {
+		justify-self: start;
+		background: var(--lavender);
+	}
+
+	.table caption {
+		text-align: left;
+		padding: 0.75rem 0.8rem;
+		font-weight: 800;
+		color: var(--plum-deep);
+	}
+
+	/* product names are the row's navigation: keep each a full 24px tap target */
+	.table th[scope="row"] .link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 1.75rem;
+	}
+
+	.rp-steps ol {
+		list-style: none;
+		margin: 1rem 0 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 1rem;
+	}
+
+	.rp-steps li {
+		display: grid;
+		gap: 0.5rem;
+		align-content: start;
+		padding: 1.25rem;
+		border-radius: var(--radius-l);
+		background: var(--lavender);
+	}
+
+	.rp-steps__icon {
+		width: 48px;
+		height: 48px;
+		display: grid;
+		place-items: center;
+		border-radius: 999px;
+		background: var(--white);
+		color: var(--plum);
+	}
+
+	.calc {
+		display: grid;
+		grid-template-columns: 1fr 1.2fr 1fr;
+		gap: 1.25rem 2rem;
+		align-items: start;
+	}
+
+	.calc__intro {
+		display: grid;
+		gap: 0.5rem;
+	}
+
+	.calc__form {
+		display: grid;
+		gap: 0.75rem;
+	}
+
+	.calc__out {
+		display: grid;
+		gap: 0.5rem;
+		margin: 0;
+		padding: 1.25rem;
+		border-radius: var(--radius-l);
+		background: var(--plum);
+		color: var(--white);
+	}
+
+	.calc__out div {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
+	.calc__out dt {
+		color: #ece6f6;
+	}
+
+	.calc__out dd {
+		margin: 0;
+		font-weight: 800;
+	}
+
+	.apply {
+		display: grid;
+		grid-template-columns: 0.8fr 1.4fr;
+		gap: clamp(1.5rem, 4vw, 3rem);
+		align-items: start;
+	}
+
+	.apply__intro {
+		display: grid;
+		gap: 0.75rem;
+		position: sticky;
+		top: calc(var(--header-h) + 1rem);
+	}
+
+	.apply__form,
+	.apply__done {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1rem;
+		padding: clamp(1.1rem, 3vw, 1.75rem);
+		border-radius: var(--radius-l);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+
+	.apply__done {
+		grid-template-columns: 1fr;
+		justify-items: start;
+		gap: 0.75rem;
+	}
+
+	.apply__done .empty__icon {
+		width: 56px;
+		height: 56px;
+		display: grid;
+		place-items: center;
+		border-radius: 999px;
+		background: var(--success-soft);
+		color: var(--success);
+	}
+
+	fieldset.field {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-width: 0;
+	}
+
+	.field--wide {
+		grid-column: 1 / -1;
+	}
+
+	.checks {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0 1rem;
+	}
+
+	.checks--tight {
+		grid-template-columns: 1fr;
+	}
+
+	.checks .check {
+		min-height: 40px;
+		padding-block: 0.4rem;
+	}
+
+	.rp-faq {
+		max-width: 860px;
+	}
+
+	.rp-faq h2 {
+		margin-bottom: 0.75rem;
+	}
+
+	@media (max-width: 1100px) {
+		.tier-cards {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.calc {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.calc__intro {
+			grid-column: 1 / -1;
+		}
+
+		.apply {
+			grid-template-columns: 1fr;
+		}
+
+		.apply__intro {
+			position: static;
+		}
+	}
+
+	@media (max-width: 700px) {
+		.rp-hero,
+		.calc,
+		.rp-steps ol {
+			grid-template-columns: 1fr;
+		}
+
+		.tier-cards {
+			grid-template-columns: 1fr;
+		}
+
+		.apply__form,
+		.checks {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>
+
+<script>
+	import { TIERS } from "../../data/site";
+	import { tierFor, tierPrice } from "../../lib/pricing";
+	import { money, onStore, KEYS } from "../../lib/store";
+
+	/* margin calculator */
+	const calc = document.querySelector<HTMLFormElement>("[data-calc]")!;
+	const out = (key: string, value: string) => (document.querySelector<HTMLElement>(`[data-c-${key}]`)!.textContent = value);
+	const runCalc = () => {
+		const price = Number(calc.querySelector<HTMLSelectElement>("#calc-product")!.value);
+		const qtyInput = calc.querySelector<HTMLInputElement>("#calc-qty")!;
+		const qty = Math.min(500, Math.max(1, Math.round(Number(qtyInput.value) || 1)));
+		const agent = calc.querySelector<HTMLSelectElement>("#calc-agent")!.value === "agen";
+		const tier = agent ? TIERS[3] : tierFor(qty);
+		const unit = tierPrice(price, tier.discount);
+		out("tier", `${tier.name}${tier.discount ? `, ${tier.discount}% off` : ""}`);
+		out("unit", money(unit));
+		out("total", money(unit * qty));
+		out("margin", tier.discount ? `${money((price - unit) * qty)} (${money(price - unit)} a piece)` : "None at retail price");
+	};
+	calc.addEventListener("input", runCalc);
+	calc.addEventListener("change", runCalc);
+	onStore([KEYS.currency], runCalc);
+	runCalc();
+
+	/* application form */
+	const form = document.querySelector<HTMLFormElement>("[data-apply]")!;
+	const done = document.querySelector<HTMLElement>("[data-apply-done]")!;
+	const value = (id: string) => (form.querySelector<HTMLInputElement>(`#${id}`)?.value ?? "").trim();
+	const setError = (id: string, message: string) => {
+		const error = form.querySelector<HTMLElement>(`#${id}-error`);
+		if (error) error.textContent = message;
+		const input = form.querySelector<HTMLElement>(`#${id}`);
+		input?.setAttribute("aria-invalid", String(Boolean(message)));
+		input?.closest(".field")?.classList.toggle("has-error", Boolean(message));
+		return !message;
+	};
+	const rules: Record<string, () => string> = {
+		"ap-name": () => (value("ap-name").length < 3 ? "Enter your full name." : ""),
+		"ap-phone": () => (/^(\+?\d{2,3}|0)\d{8,12}$/.test(value("ap-phone").replace(/[\s-]/g, "")) ? "" : "Enter a WhatsApp number such as 0812 3456 7890 or +60 12 345 6789."),
+		"ap-email": () => (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value("ap-email")) ? "" : "Enter an email address such as nama@email.com."),
+		"ap-city": () => (value("ap-city").length < 3 ? "Enter the city you sell in." : ""),
+		"ap-volume": () => (value("ap-volume") ? "" : "Choose how many pieces you expect to sell each month."),
+	};
+	for (const id of Object.keys(rules)) {
+		form.querySelector(`#${id}`)?.addEventListener("blur", () => value(id) && setError(id, rules[id]()));
+		form.querySelector(`#${id}`)?.addEventListener("input", () => form.querySelector(`#${id}`)?.getAttribute("aria-invalid") === "true" && setError(id, rules[id]()));
+	}
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const results = Object.entries(rules).map(([id, rule]) => setError(id, rule()));
+		const channels = form.querySelectorAll('input[name="channels"]:checked').length;
+		const channelError = channels ? "" : "Choose at least one place where you sell.";
+		form.querySelector("#ap-channels-error")!.textContent = channelError;
+		const terms = form.querySelector<HTMLInputElement>("#ap-terms")!;
+		const termsOk = setError("ap-terms", terms.checked ? "" : "Please agree to the reseller terms.");
+		const summary = form.querySelector<HTMLElement>("[data-apply-error]")!;
+		if (results.includes(false) || channelError || !termsOk) {
+			summary.textContent = "Please fix the highlighted fields.";
+			(form.querySelector<HTMLElement>('[aria-invalid="true"]') ?? form.querySelector<HTMLElement>('input[name="channels"]'))?.focus();
+			return;
+		}
+		summary.textContent = "";
+		const volume = form.querySelector<HTMLSelectElement>("#ap-volume")!;
+		const reference = `RS-${String(Math.floor(10000 + Math.random() * 89999))}`;
+		document.querySelector<HTMLElement>("[data-done-title]")!.textContent = `Application ${reference} received`;
+		document.querySelector<HTMLElement>("[data-done-text]")!.textContent =
+			`Thank you, ${value("ap-name").split(" ")[0]}. We will message ${value("ap-phone")} within one working day about the ${volume.selectedOptions[0].textContent?.replace(/.*\((.*)\)/, "$1")} tier in ${value("ap-city")}.`;
+		form.hidden = true;
+		done.hidden = false;
+		done.focus();
+	});
+	document.querySelector("[data-apply-again]")?.addEventListener("click", () => {
+		form.reset();
+		form.hidden = false;
+		done.hidden = true;
+		form.querySelector<HTMLInputElement>("#ap-name")?.focus();
+	});
+</script>

@@ -1,0 +1,196 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { CATEGORIES, PRODUCTS } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { POPULAR_SEARCHES } from "../../lib/search";
+
+const path = "/search/";
+const description = "Search every Mungil swaddle, sleepsuit, pajama set, romper, jumper and toddler set by name, fabric, colour or age, in English or Bahasa Indonesia.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Search", path },
+];
+const popular = [...PRODUCTS].sort((a, b) => b.reviewCount - a.reviewCount);
+---
+
+<BaseLayout title="Search the collection" description={description} noindex jsonLd={[webPageNode({ type: "SearchResultsPage", path, name: "Search", description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}>
+	<main id="main" class="wrap search" data-search>
+		<div class="page-head">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1 data-heading>Search</h1>
+			<form class="search-bar" action={href("/search/")} method="get" role="search" data-form>
+				<label class="visually-hidden" for="q">Search the collection</label>
+				<Icon name="search" size={22} />
+				<input class="search-bar__input" id="q" type="search" name="q" placeholder="Try bedong, bamboo pajama or 2Y" autocomplete="off" />
+				<button class="btn" type="submit">Search</button>
+			</form>
+			<p class="search-status" aria-live="polite" data-status>Search by piece, fabric, colour or size, in English or Bahasa Indonesia.</p>
+		</div>
+
+		<div class="search-suggest" data-suggest>
+			<p class="eyebrow">Popular searches</p>
+			<ul class="search-chips">
+				{
+					POPULAR_SEARCHES.map((term) => (
+						<li>
+							<a class="chip" href={`${href("/search/")}?q=${encodeURIComponent(term)}`}>
+								{term}
+							</a>
+						</li>
+					))
+				}
+				{
+					CATEGORIES.map((category) => (
+						<li>
+							<a class="chip" href={href(`/category/${category.id}/`)}>
+								{category.label}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+
+		<h2 class="search-sub" data-sub>Most loved pieces</h2>
+		<ul class="search-grid" data-grid>
+			{
+				popular.map((product, index) => (
+					<li data-result={product.sku} hidden={index >= 8}>
+						<ProductCard product={product} headingLevel="h3" />
+					</li>
+				))
+			}
+		</ul>
+	</main>
+</BaseLayout>
+
+<script>
+	import { searchCatalog } from "../../lib/search";
+	import { catalog } from "../../lib/store";
+
+	const root = document.querySelector<HTMLElement>("[data-search]");
+	if (root) {
+		const input = root.querySelector<HTMLInputElement>("#q")!;
+		const grid = root.querySelector<HTMLUListElement>("[data-grid]")!;
+		const status = root.querySelector<HTMLElement>("[data-status]")!;
+		const sub = root.querySelector<HTMLElement>("[data-sub]")!;
+		const heading = root.querySelector<HTMLElement>("[data-heading]")!;
+		const items = Array.from(grid.querySelectorAll<HTMLLIElement>("[data-result]"));
+		const original = [...items];
+
+		const run = (query: string) => {
+			const trimmed = query.trim();
+			if (!trimmed) {
+				original.forEach((item, index) => {
+					grid.append(item);
+					item.hidden = index >= 8;
+				});
+				heading.textContent = "Search";
+				sub.textContent = "Most loved pieces";
+				status.textContent = "Search by piece, fabric, colour or size, in English or Bahasa Indonesia.";
+				return;
+			}
+			const hits = searchCatalog(catalog(), trimmed);
+			const order = new Map(hits.map((hit, index) => [hit.sku, index]));
+			[...items].sort((a, b) => (order.get(a.dataset.result!) ?? 999) - (order.get(b.dataset.result!) ?? 999)).forEach((item) => grid.append(item));
+			items.forEach((item) => (item.hidden = !order.has(item.dataset.result!)));
+			heading.textContent = `Results for "${trimmed}"`;
+			document.title = `Results for "${trimmed}" | Mungil`;
+			if (hits.length) {
+				status.textContent = `${hits.length} ${hits.length === 1 ? "piece matches" : "pieces match"} "${trimmed}".`;
+				sub.textContent = `${hits.length} ${hits.length === 1 ? "piece" : "pieces"}`;
+			} else {
+				status.textContent = `Nothing matches "${trimmed}". Try a broader word such as swaddle, pajama or romper, or one of the searches below.`;
+				sub.textContent = "You might like";
+				original.slice(0, 4).forEach((item) => {
+					item.hidden = false;
+					grid.append(item);
+				});
+			}
+		};
+
+		const params = new URLSearchParams(window.location.search);
+		input.value = params.get("q") ?? "";
+		run(input.value);
+		root.querySelector<HTMLFormElement>("[data-form]")!.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const query = input.value.trim();
+			history.replaceState(null, "", query ? `?q=${encodeURIComponent(query)}` : window.location.pathname);
+			run(query);
+		});
+	}
+</script>
+
+<style>
+	.search-bar {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		max-width: 44rem;
+		margin-top: var(--s-5);
+		padding: var(--s-1) var(--s-1) var(--s-1) var(--s-4);
+		border: 1.5px solid var(--rule-strong);
+		border-radius: var(--r-pill);
+		background: var(--white);
+	}
+
+	.search-bar:focus-within {
+		border-color: var(--blue);
+		box-shadow: 0 0 0 3px var(--blue-mist);
+	}
+
+	.search-bar__input {
+		flex: 1;
+		min-width: 0;
+		min-height: 2.75rem;
+		border: 0;
+		background: transparent;
+		font-size: var(--step-1);
+		outline: none;
+	}
+
+	.search-status {
+		margin-top: var(--s-3);
+		color: var(--ink-soft);
+	}
+
+	.search-chips {
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: var(--s-3);
+	}
+
+	.search-chips .chip {
+		min-height: 2.75rem;
+	}
+
+	.search-sub {
+		margin-block: var(--s-7) var(--s-5);
+		font-size: var(--step-3);
+	}
+
+	.search-grid {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-5) var(--s-3);
+	}
+
+	@media (min-width: 48rem) {
+		.search-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--s-6) var(--s-4);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.search-grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+</style>

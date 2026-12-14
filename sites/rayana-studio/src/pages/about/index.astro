@@ -1,0 +1,319 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Photo from "../../components/Photo.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { STORY } from "../../data/story";
+
+const path = "/about/";
+const title = "About Rayana, a Rayon Workshop in Bekasi";
+const description = "How Rayana makes rayon sets, kulot and blouses: 38 tailors in Bekasi Timur, every roll washed before cutting, small batches and sizes from S to jumbo.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "About", path },
+];
+const jsonLd = [webPageNode({ type: "AboutPage", path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<div class="container">
+			<header class="page-head head">
+				<Breadcrumbs crumbs={crumbs} />
+				<p class="eyebrow">About Rayana</p>
+				<h1>Sewn in Bekasi, one whole garment per tailor</h1>
+				<p class="lede">{STORY.intro}</p>
+			</header>
+		</div>
+
+		<section class="container story" aria-labelledby="story-title">
+			<Photo src="work-machine" alt="An overlock machine threaded with white spools in the workshop" ratio="4/5" sizes="(min-width: 1024px) 40vw, 100vw" widths={[480, 800, 1200]} eager class="story-photo" />
+			<div class="story-text">
+				<h2 id="story-title">From a garage to a workshop</h2>
+				{STORY.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+			</div>
+		</section>
+
+		<section class="numbers" aria-label="Rayana in numbers">
+			<ul class="container">
+				{
+					STORY.numbers.map((item) => (
+						<li>
+							<strong>{item.value}</strong>
+							<span>{item.label}</span>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="container process" aria-labelledby="process-title">
+			<div class="section-head">
+				<div>
+					<h2 id="process-title">How a Rayana piece is made</h2>
+					<p>Four steps, all under one roof on Jalan Cut Meutia.</p>
+				</div>
+			</div>
+			<div class="process-grid">
+				<Photo src="fabric-rolls" alt="Rolls of undyed fabric resting on a workshop table" ratio="3/2" sizes="(min-width: 1024px) 45vw, 100vw" widths={[480, 800, 1200]} class="process-photo" />
+				<ol class="steps">
+					{
+						STORY.process.map((step) => (
+							<li>
+								<h3>{step.title}</h3>
+								<p>{step.text}</p>
+							</li>
+						))
+					}
+				</ol>
+			</div>
+		</section>
+
+		<section class="container principles" aria-labelledby="principles-title">
+			<h2 id="principles-title">What we hold to</h2>
+			<ul>
+				{
+					STORY.principles.map((item) => (
+						<li>
+							<h3>{item.title}</h3>
+							<p>{item.text}</p>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="container team" aria-labelledby="team-title">
+			<h2 id="team-title">Who you will meet</h2>
+			<ul>
+				{
+					STORY.team.map((person) => (
+						<li>
+							<span class="initials" aria-hidden="true">{person.name.split(" ").map((part) => part[0]).slice(-2).join("")}</span>
+							<span>
+								<strong>{person.name}</strong>
+								<span class="muted">{person.role}</span>
+							</span>
+						</li>
+					))
+				}
+			</ul>
+			<div class="cta">
+				<a class="btn" href={href("/shop/")}>Shop available items</a>
+				<a class="btn btn--outline" href={href("/stores/")}>Visit the workshop store</a>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.head h1 {
+		max-width: 20ch;
+	}
+
+	.story {
+		display: grid;
+		gap: 2rem;
+		align-items: center;
+		padding-block: 1.5rem clamp(2.5rem, 2rem + 3vw, 4.5rem);
+	}
+
+	@media (min-width: 1024px) {
+		.story {
+			grid-template-columns: 0.8fr 1fr;
+			gap: 4.5rem;
+		}
+	}
+
+	@media (min-width: 744px) and (max-width: 1023px) {
+		.story {
+			grid-template-columns: 0.9fr 1fr;
+			align-items: start;
+		}
+	}
+
+	.story :global(.story-photo),
+	.process :global(.process-photo) {
+		border-radius: var(--radius);
+	}
+
+	.story-text {
+		display: grid;
+		gap: 1rem;
+		color: var(--ink-soft);
+		font-size: var(--step-1);
+	}
+
+	.story-text h2 {
+		color: var(--ink);
+	}
+
+	.numbers {
+		padding-block: 2.5rem;
+		background: var(--clay);
+		color: var(--cream);
+	}
+
+	.numbers ul {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1.5rem;
+		margin: 0 auto;
+		list-style: none;
+	}
+
+	@media (min-width: 1024px) {
+		.numbers ul {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	.numbers strong {
+		display: block;
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		font-weight: 500;
+		line-height: 1.1;
+	}
+
+	.numbers span {
+		font-size: 0.9375rem;
+	}
+
+	.process {
+		padding-top: clamp(2.5rem, 2rem + 3vw, 4.5rem);
+	}
+
+	.process-grid {
+		display: grid;
+		gap: 2rem;
+		align-items: start;
+	}
+
+	@media (min-width: 1024px) {
+		.process-grid {
+			grid-template-columns: 1fr 1fr;
+			gap: 4rem;
+		}
+	}
+
+	.steps {
+		display: grid;
+		gap: 1.25rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		counter-reset: step;
+	}
+
+	.steps li {
+		display: grid;
+		grid-template-columns: 2.5rem 1fr;
+		gap: 0.25rem 1rem;
+		counter-increment: step;
+	}
+
+	.steps li::before {
+		content: counter(step);
+		grid-row: span 2;
+		display: grid;
+		place-items: center;
+		width: 2.5rem;
+		height: 2.5rem;
+		border-radius: 999px;
+		background: var(--sand);
+		color: var(--clay-deep);
+		font-family: var(--font-display);
+		font-size: 1.25rem;
+	}
+
+	.steps h3 {
+		align-self: center;
+	}
+
+	.steps p {
+		color: var(--ink-soft);
+	}
+
+	.principles,
+	.team {
+		padding-top: clamp(2.5rem, 2rem + 3vw, 4.5rem);
+	}
+
+	.principles ul {
+		display: grid;
+		gap: 1rem;
+		margin: 1.25rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	@media (min-width: 744px) {
+		.principles ul {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 1200px) {
+		.principles ul {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	.principles li {
+		display: grid;
+		align-content: start;
+		gap: 0.5rem;
+		padding: 1.25rem;
+		border-radius: var(--radius);
+		background: var(--linen);
+	}
+
+	.principles p {
+		color: var(--ink-soft);
+	}
+
+	.team ul {
+		display: grid;
+		gap: 1rem;
+		margin: 1.25rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	@media (min-width: 744px) {
+		.team ul {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	.team li {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+	}
+
+	.team li > span:last-child {
+		display: grid;
+	}
+
+	.initials {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 3.25rem;
+		height: 3.25rem;
+		border-radius: 999px;
+		background: var(--clay-pale);
+		color: var(--clay-deep);
+		font-family: var(--font-display);
+		font-size: 1.2rem;
+	}
+
+	.cta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+		margin-top: 2rem;
+	}
+</style>

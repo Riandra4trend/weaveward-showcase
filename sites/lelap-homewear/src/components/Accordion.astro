@@ -1,0 +1,53 @@
+---
+import Icon from "./Icon.astro";
+
+export interface AccordionItem {
+	id: string;
+	title: string;
+	body?: string;
+	list?: string[];
+	/** Trusted markup from the site's own data, for tables or links. */
+	html?: string;
+	open?: boolean;
+}
+
+interface Props {
+	items: AccordionItem[];
+	headingLevel?: 2 | 3;
+	class?: string;
+}
+
+const { items, headingLevel = 3, class: className } = Astro.props;
+const Heading = `h${headingLevel}` as "h2" | "h3";
+---
+
+<div class:list={["accordion", className]}>
+	{
+		items.map((item) => (
+			<div class="accordion__item" id={item.id}>
+				<Heading class="accordion__heading">
+					<button class="accordion__trigger" type="button" aria-expanded={item.open ? "true" : "false"} aria-controls={`${item.id}-panel`} data-accordion-trigger>
+						<span>{item.title}</span>
+						<Icon name="plus" size={20} />
+					</button>
+				</Heading>
+				<div class="accordion__panel" id={`${item.id}-panel`} hidden={!item.open}>
+					{item.body && <p>{item.body}</p>}
+					{item.list && (
+						<ul>
+							{item.list.map((entry) => (
+								<li>{entry}</li>
+							))}
+						</ul>
+					)}
+					{item.html && <Fragment set:html={item.html} />}
+				</div>
+			</div>
+		))
+	}
+</div>
+
+<script>
+	import { wireAccordions } from "../lib/accordion";
+	wireAccordions();
+</script>

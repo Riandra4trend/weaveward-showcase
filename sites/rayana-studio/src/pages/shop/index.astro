@@ -1,0 +1,37 @@
+---
+import { breadcrumbNode, formatRupiah, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Listing from "../../components/Listing.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { CATEGORIES, PRODUCTS } from "../../data/products";
+import { POLICY } from "../../data/site";
+import { productPath } from "../../lib/catalog";
+
+const path = "/shop/";
+const title = "Available Items: Rayon Sets, Kulot, Blouses and Tunics";
+const description = `All ${PRODUCTS.length} Rayana pieces in stock: rayon sets, kulot, hommy pants, one-sets, blouses and tunics from ${formatRupiah(89_000)}. Filter by size, colour and price.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Available Items", path },
+];
+const prices = PRODUCTS.map((p) => p.price);
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(path, PRODUCTS.map((p) => ({ name: p.name, path: productPath(p) })), "Available items"),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main" class="container">
+		<header class="page-head">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1>Available items</h1>
+			<p class="lede">
+				{PRODUCTS.length} pieces across {CATEGORIES.length} categories, from {formatRupiah(Math.min(...prices))} to {formatRupiah(Math.max(...prices))}. Every piece is in stock at our
+				Bekasi workshop and ships within a day; standard shipping is free from {formatRupiah(POLICY.freeShippingThreshold)}.
+			</p>
+		</header>
+		<Listing products={PRODUCTS} />
+	</main>
+</BaseLayout>

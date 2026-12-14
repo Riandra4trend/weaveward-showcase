@@ -1,0 +1,408 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import { CHECKLIST, CHECKLIST_COUNT } from "../../data/checklist";
+import { productBySlug } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { productPath } from "../../lib/catalog";
+import { rupiah } from "../../lib/shipping";
+
+const path = "/newborn-checklist/";
+const description = `The Mungil newborn checklist: ${CHECKLIST_COUNT} things to have ready, from the hospital bag to swaddles and sleepsuits, with how many of each and what to skip.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Newborn", path: "/newborn/" },
+	{ name: "Newborn checklist", path },
+];
+const listItems = CHECKLIST.flatMap((group) => group.items.map((item) => ({ name: `${item.name} (${item.quantity})`, path: item.product ? `/products/${item.product}/` : (item.category ?? path) })));
+---
+
+<BaseLayout
+	title="Newborn checklist: what to buy and how many"
+	description={description}
+	jsonLd={[webPageNode({ path, name: "Newborn checklist", description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs), itemListNode(path, listItems, "Newborn checklist")]}
+>
+	<main id="main" class="wrap nc" data-checklist>
+		<section class="nc-hero">
+			<div class="nc-hero__copy">
+				<Breadcrumbs crumbs={crumbs} />
+				<h1>The newborn checklist</h1>
+				<p class="lede">
+					{CHECKLIST_COUNT} things to have ready before your baby arrives, with how many of each. Written by the parents on our team, for Indonesian homes and hospitals. Tick items off as you go: your list is saved on this device.
+				</p>
+				<div class="nc-due">
+					<label for="due-date">Due date</label>
+					<input class="input" type="date" id="due-date" data-due />
+					<p class="nc-due__text" data-due-text aria-live="polite">Add your due date to see when to pack the hospital bag.</p>
+				</div>
+			</div>
+			<Photo class="nc-hero__photo" src="ed-neutral" alt="Soft neutral baby clothes and a knitted blanket laid out together" position="50% 50%" ratio="4/5" sizes="(min-width: 48rem) 36vw, 100vw" eager widths={[500, 800]} />
+		</section>
+
+		<div class="nc-bar">
+			<div class="nc-progress">
+				<p><strong data-done>0</strong> of {CHECKLIST_COUNT} ready</p>
+				<span class="nc-meter" aria-hidden="true"><span data-meter></span></span>
+			</div>
+			<div class="nc-actions">
+				<label class="checkbox small"><input type="checkbox" data-hide-done /> <span>Hide what is ready</span></label>
+				<button class="btn btn--ghost btn--small" type="button" data-print><Icon name="printer" size={18} /> Print</button>
+				<button class="btn btn--ghost btn--small" type="button" data-reset>Start over</button>
+			</div>
+		</div>
+
+		<div class="nc-groups">
+			{
+				CHECKLIST.map((group) => (
+					<section class="nc-group" aria-labelledby={`g-${group.id}`}>
+						<div class="nc-group__head">
+							<h2 id={`g-${group.id}`}>{group.title}</h2>
+							<p class="muted small">{group.intro}</p>
+						</div>
+						<ul class="nc-items">
+							{group.items.map((item) => {
+								const product = item.product ? productBySlug(item.product) : undefined;
+								return (
+									<li class="nc-item" data-item={item.id}>
+										<label class="nc-item__check">
+											<input type="checkbox" value={item.id} />
+											<span class="nc-item__text">
+												<span class="nc-item__name">
+													{item.name} <span class="nc-item__qty">{item.quantity}</span>
+												</span>
+												<span class="nc-item__note">{item.note}</span>
+											</span>
+										</label>
+										{product ? (
+											<a class="nc-item__link" href={href(productPath(product))}>
+												{product.name}, {rupiah(product.price)}
+											</a>
+										) : item.category ? (
+											<a class="nc-item__link" href={href(item.category)}>
+												Shop Mungil
+											</a>
+										) : (
+											<span class="nc-item__other">Not made by Mungil</span>
+										)}
+									</li>
+								);
+							})}
+						</ul>
+					</section>
+				))
+			}
+		</div>
+
+		<section class="nc-cta panel panel--milk" aria-labelledby="nc-cta">
+			<h2 id="nc-cta">Shopping for someone else?</h2>
+			<p>Three pieces from this list make a lovely gift box, 10% off, wrapped and with a handwritten card.</p>
+			<a class="btn" href={href("/gift-box/")}><Icon name="gift" size={18} /> Build a gift box</a>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	const KEY = "mungil:checklist:v1";
+	const root = document.querySelector<HTMLElement>("[data-checklist]");
+	if (root) {
+		const boxes = Array.from(root.querySelectorAll<HTMLInputElement>(".nc-item input[type=checkbox]"));
+		const due = root.querySelector<HTMLInputElement>("[data-due]")!;
+		const hide = root.querySelector<HTMLInputElement>("[data-hide-done]")!;
+		const read = (): { done: string[]; due: string; hide: boolean } => {
+			try {
+				return { done: [], due: "", hide: false, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
+			} catch {
+				return { done: [], due: "", hide: false };
+			}
+		};
+		const write = () => localStorage.setItem(KEY, JSON.stringify({ done: boxes.filter((box) => box.checked).map((box) => box.value), due: due.value, hide: hide.checked }));
+
+		const render = () => {
+			const done = boxes.filter((box) => box.checked).length;
+			root.querySelector<HTMLElement>("[data-done]")!.textContent = String(done);
+			root.querySelector<HTMLElement>("[data-meter]")!.style.width = `${(done / boxes.length) * 100}%`;
+			boxes.forEach((box) => {
+				const item = box.closest<HTMLElement>(".nc-item")!;
+				item.classList.toggle("is-done", box.checked);
+				item.hidden = hide.checked && box.checked;
+			});
+			const text = root.querySelector<HTMLElement>("[data-due-text]")!;
+			if (!due.value) {
+				text.textContent = "Add your due date to see when to pack the hospital bag.";
+				return;
+			}
+			const dueDate = new Date(`${due.value}T12:00:00`);
+			const days = Math.round((dueDate.getTime() - Date.now()) / 86400000);
+			const week = 40 - Math.ceil(days / 7);
+			if (days < 0) text.textContent = "Your due date has passed: welcome to the world, little one. Everything left on the list can wait.";
+			else if (week >= 36) text.textContent = `${days} days to go, week ${week}. Time to pack the hospital bag now.`;
+			else {
+				const packBy = new Date(dueDate.getTime() - 28 * 86400000);
+				text.textContent = `${days} days to go, about week ${Math.max(1, week)}. Pack the hospital bag by ${packBy.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.`;
+			}
+		};
+
+		const state = read();
+		boxes.forEach((box) => (box.checked = state.done.includes(box.value)));
+		due.value = state.due;
+		hide.checked = state.hide;
+		boxes.forEach((box) => box.addEventListener("change", () => (write(), render())));
+		due.addEventListener("change", () => (write(), render()));
+		hide.addEventListener("change", () => (write(), render()));
+		root.querySelector("[data-print]")?.addEventListener("click", () => window.print());
+		root.querySelector("[data-reset]")?.addEventListener("click", () => {
+			boxes.forEach((box) => (box.checked = false));
+			hide.checked = false;
+			write();
+			render();
+		});
+		render();
+	}
+</script>
+
+<style>
+	.nc-hero {
+		display: grid;
+		gap: var(--s-5);
+		align-items: center;
+		padding-block: var(--s-5) var(--s-6);
+	}
+
+	@media (min-width: 48rem) {
+		.nc-hero {
+			grid-template-columns: 1.4fr 1fr;
+			gap: var(--s-7);
+		}
+	}
+
+	.nc-hero__copy {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.nc-hero h1 {
+		font-size: var(--step-5);
+	}
+
+	.nc-hero :global(.nc-hero__photo) {
+		border-radius: var(--r-3);
+		max-height: 34rem;
+	}
+
+	.nc-due {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+		padding: var(--s-4);
+		border-radius: var(--r-2);
+		background: var(--butter-soft);
+	}
+
+	.nc-due label {
+		font-weight: 800;
+	}
+
+	.nc-due input {
+		max-width: 14rem;
+	}
+
+	.nc-due__text {
+		grid-column: 1 / -1;
+		font-size: var(--step--1);
+		font-weight: 700;
+	}
+
+	.nc-bar {
+		position: sticky;
+		top: var(--header-h);
+		z-index: 5;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		padding: var(--s-3) 0;
+		background: var(--milk);
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.nc-progress {
+		display: grid;
+		gap: var(--s-1);
+		min-width: 12rem;
+		flex: 1;
+	}
+
+	.nc-meter {
+		display: block;
+		height: 8px;
+		max-width: 22rem;
+		border-radius: var(--r-pill);
+		background: var(--milk-shade);
+		overflow: hidden;
+	}
+
+	.nc-meter span {
+		display: block;
+		height: 100%;
+		width: 0;
+		border-radius: inherit;
+		background: var(--blue);
+		transition: width var(--dur-3) var(--ease-out);
+	}
+
+	.nc-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.nc-groups {
+		display: grid;
+		gap: var(--s-7);
+		margin-top: var(--s-6);
+	}
+
+	.nc-group {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	@media (min-width: 64rem) {
+		.nc-group {
+			grid-template-columns: 16rem 1fr;
+			gap: var(--s-7);
+		}
+	}
+
+	.nc-group__head h2 {
+		font-size: var(--step-3);
+		margin-bottom: var(--s-2);
+	}
+
+	.nc-items {
+		list-style: none;
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.nc-item {
+		display: grid;
+		gap: var(--s-1) var(--s-4);
+		padding: var(--s-3) var(--s-4);
+		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+		background: var(--white);
+	}
+
+	@media (min-width: 48rem) {
+		.nc-item {
+			grid-template-columns: 1fr auto;
+			align-items: center;
+		}
+	}
+
+	.nc-item.is-done {
+		background: var(--success-soft);
+		border-color: transparent;
+	}
+
+	.nc-item__check {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		cursor: pointer;
+	}
+
+	.nc-item__check input {
+		width: 1.35rem;
+		height: 1.35rem;
+		margin-top: 0.15rem;
+		accent-color: var(--blue);
+		flex: none;
+	}
+
+	.nc-item__text {
+		display: grid;
+	}
+
+	.nc-item__name {
+		font-weight: 800;
+	}
+
+	.nc-item.is-done .nc-item__name {
+		text-decoration: line-through;
+		text-decoration-color: var(--success);
+	}
+
+	.nc-item__qty {
+		display: inline-block;
+		margin-left: var(--s-1);
+		padding: 0 0.5rem;
+		border-radius: var(--r-pill);
+		background: var(--butter);
+		font-size: var(--step--2);
+		font-weight: 800;
+		vertical-align: middle;
+	}
+
+	.nc-item__note {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.nc-item__link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		padding-left: calc(1.35rem + var(--s-3));
+		font-size: var(--step--1);
+		font-weight: 800;
+		color: var(--blue);
+	}
+
+	.nc-item__other {
+		padding-left: calc(1.35rem + var(--s-3));
+		font-size: var(--step--2);
+		font-weight: 700;
+		color: var(--ink-muted);
+	}
+
+	@media (min-width: 48rem) {
+		.nc-item__link,
+		.nc-item__other {
+			padding-left: 0;
+			text-align: right;
+		}
+	}
+
+	.nc-cta {
+		display: grid;
+		gap: var(--s-3);
+		justify-items: start;
+		margin-top: var(--s-8);
+	}
+
+	.nc-cta h2 {
+		font-size: var(--step-3);
+	}
+
+	@media print {
+		:global(.site-header),
+		:global(.site-footer),
+		.nc-actions,
+		.nc-cta,
+		.nc-due,
+		:global(.nc-hero__photo) {
+			display: none !important;
+		}
+
+		.nc-bar {
+			position: static;
+		}
+	}
+</style>

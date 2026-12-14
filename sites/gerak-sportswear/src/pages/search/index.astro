@@ -1,0 +1,203 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { CATEGORIES } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/search/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Search", path },
+];
+const suggestions = ["training pants", "jogger", "windbreaker", "jersey", "shorts", "lime", "cap", "3-pack"];
+const description = "Search the GERAK catalogue by name, colour, fabric or category: training pants, joggers, running shorts, jackets, tees, jerseys and caps.";
+const jsonLd = [webPageNode({ type: "SearchResultsPage", path, name: "Search", description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title="Search the Catalogue" description={description} jsonLd={jsonLd}>
+	<main id="main" class="wrap srch">
+		<Breadcrumbs crumbs={crumbs} />
+		<header class="page-head">
+			<h1 class="page-title" data-title>Search</h1>
+			<form class="srch__form" action={href("/search/")} method="get" role="search" data-search>
+				<label class="visually-hidden" for="q">Search products</label>
+				<Icon name="search" />
+				<input id="q" name="q" type="search" placeholder="Training pants, lime, jersey..." autocomplete="off" />
+				<button class="btn" type="submit">Search</button>
+			</form>
+			<ul class="srch__suggest" aria-label="Popular searches">
+				{suggestions.map((term) => <li><a class="chip-link" href={`${href("/search/")}?q=${encodeURIComponent(term)}`}>{term}</a></li>)}
+			</ul>
+		</header>
+		<h2 class="visually-hidden">Results</h2>
+		<p class="srch__count" data-count aria-live="polite"></p>
+		<div class="grid srch__grid" data-results></div>
+		<div class="srch__none" data-none hidden>
+			<h2 class="srch__h">Nothing matches that search</h2>
+			<p class="muted">Check the spelling, try a shorter word, or start from a category.</p>
+			<ul class="srch__cats">
+				{CATEGORIES.map((category) => <li><a class="btn btn--outline btn--small" href={href(`/shop/${category.id}/`)}>{category.label}</a></li>)}
+			</ul>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { cardHtml, wireCards } from "../../lib/cards";
+	import { catalog } from "../../lib/store";
+
+	const input = document.querySelector<HTMLInputElement>("#q")!;
+	const results = document.querySelector<HTMLElement>("[data-results]")!;
+	const count = document.querySelector<HTMLElement>("[data-count]")!;
+	const none = document.querySelector<HTMLElement>("[data-none]")!;
+	const title = document.querySelector<HTMLElement>("[data-title]")!;
+
+	/** Every word must appear somewhere in the product's name, category, fabric, colours or description. */
+	function search(query: string) {
+		const words = query.toLowerCase().split(/\s+/).filter(Boolean).map((word) => word.replace(/s$/, ""));
+		return catalog()
+			.filter((item) => words.every((word) => item.keywords.includes(word)))
+			.sort((a, b) => {
+				const an = a.name.toLowerCase().includes(words[0] ?? "") ? 0 : 1;
+				const bn = b.name.toLowerCase().includes(words[0] ?? "") ? 0 : 1;
+				return an - bn || a.featured - b.featured;
+			});
+	}
+
+	function render(): void {
+		const query = (new URLSearchParams(location.search).get("q") ?? "").trim();
+		input.value = query;
+		if (!query) {
+			title.textContent = "Search";
+			count.textContent = "Type a product, colour or fabric, or pick a popular search.";
+			results.innerHTML = "";
+			none.hidden = true;
+			return;
+		}
+		const found = search(query);
+		title.textContent = `Results for "${query}"`;
+		document.title = `Results for "${query}" | GERAK`;
+		count.textContent = found.length ? `${found.length} ${found.length === 1 ? "piece matches" : "pieces match"} "${query}"` : "";
+		results.innerHTML = found.map(cardHtml).join("");
+		none.hidden = found.length > 0;
+		wireCards();
+	}
+
+	render();
+</script>
+
+<style>
+	.srch__form {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: var(--s-3);
+		max-width: 44rem;
+		margin-top: var(--s-5);
+		padding: var(--s-1) var(--s-1) var(--s-1) var(--s-4);
+		border: 1.5px solid var(--ink);
+		border-radius: var(--r-pill);
+		background: var(--paper);
+	}
+
+	.srch__form:focus-within {
+		outline: 2px solid var(--cobalt);
+		outline-offset: 2px;
+	}
+
+	.srch__form input {
+		min-height: 2.75rem;
+		border: 0;
+		background: transparent;
+		font-size: 1rem;
+	}
+
+	.srch__form input:focus-visible {
+		outline: none;
+	}
+
+	.srch__form .btn {
+		border-radius: var(--r-pill);
+	}
+
+	.srch__suggest {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: var(--s-4);
+		padding: 0;
+		list-style: none;
+	}
+
+	.chip-link {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.5rem;
+		padding: 0 var(--s-4);
+		border: 1px solid var(--rule-strong);
+		border-radius: var(--r-pill);
+		font-size: var(--step--1);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.chip-link:hover {
+		border-color: var(--cobalt);
+		color: var(--cobalt);
+	}
+
+	.srch__count {
+		margin-bottom: var(--s-4);
+		font-weight: 600;
+		color: var(--muted);
+	}
+
+	.srch__grid {
+		padding-bottom: var(--section);
+	}
+
+	.srch__grid:empty {
+		padding: 0;
+	}
+
+	.srch__none {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-6);
+		margin-bottom: var(--section);
+		border: 1px dashed var(--rule-strong);
+		border-radius: var(--r-2);
+	}
+
+	.srch__none[hidden] {
+		display: none;
+	}
+
+	.srch__h {
+		font-stretch: 100%;
+		font-size: var(--step-2);
+		text-transform: uppercase;
+	}
+
+	.srch__cats {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	@media (max-width: 700px) {
+		.srch__form {
+			grid-template-columns: auto 1fr;
+			border-radius: var(--r-2);
+			padding: var(--s-2) var(--s-2) var(--s-2) var(--s-3);
+		}
+
+		.srch__form .btn {
+			grid-column: 1 / -1;
+			border-radius: var(--r-2);
+		}
+	}
+</style>

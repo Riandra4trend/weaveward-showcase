@@ -1,0 +1,138 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Photo from "../../components/Photo.astro";
+import { ARTICLES, formatArticleDate } from "../../data/journal";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/journal/";
+const title = "The Kurasi Edit: trend reports and guides";
+const description = "Trend reports, fit guides and Ramadan edits from the Kurasi buying team: what Indonesia is carrying, wearing and pre-ordering this season.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "The Kurasi Edit", path },
+];
+const [lead, ...rest] = [...ARTICLES].sort((a, b) => b.date.localeCompare(a.date));
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		ARTICLES.map((a) => ({ name: a.title, path: `/journal/${a.slug}/` })),
+		"Articles",
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap journal">
+		<header class="page-head">
+			<h1>The Kurasi Edit</h1>
+			<p>Latest in Indonesian accessories, from our buyers in Jakarta and the workshops they visit.</p>
+		</header>
+		<a class="lead" href={href(`/journal/${lead.slug}/`)}>
+			<Photo src={lead.cover} alt={lead.coverAlt} ratio="16/10" position={lead.coverPosition} sizes="(max-width: 1023px) 100vw, 55vw" widths={[480, 800, 1200]} eager />
+			<div class="lead__text">
+				<p class="eyebrow">{lead.category}</p>
+				<h2>{lead.title}</h2>
+				<p>{lead.dek}</p>
+				<p class="muted lead__meta">{lead.author}, {lead.authorRole} · {formatArticleDate(lead.date)} · {lead.readMinutes} min read</p>
+				<span class="link-arrow">Read the report</span>
+			</div>
+		</a>
+		<ul class="list">
+			{
+				rest.map((article) => (
+					<li>
+						<a class="item" href={href(`/journal/${article.slug}/`)}>
+							<Photo src={article.cover} alt="" ratio="3/2" position={article.coverPosition} sizes="(max-width: 767px) 100vw, 30vw" widths={[360, 640]} />
+							<p class="eyebrow">{article.category}</p>
+							<h2>{article.title}</h2>
+							<p class="muted">{article.dek}</p>
+							<p class="muted item__meta">{formatArticleDate(article.date)} · {article.readMinutes} min read</p>
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</main>
+</BaseLayout>
+
+<style>
+	.journal {
+		padding-bottom: var(--section);
+	}
+
+	.lead {
+		display: grid;
+		grid-template-columns: 1.2fr 1fr;
+		gap: var(--s-6);
+		align-items: center;
+		margin-bottom: var(--s-7);
+		text-decoration: none;
+	}
+
+	.lead :global(.photo) {
+		border-radius: var(--r-3);
+	}
+
+	.lead__text {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.lead h2 {
+		font-size: var(--step-4);
+	}
+
+	.lead__meta,
+	.item__meta {
+		font-size: var(--step--2);
+	}
+
+	.lead:hover h2,
+	.item:hover h2 {
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+	}
+
+	.list {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-6) var(--s-5);
+		padding: 0;
+		list-style: none;
+	}
+
+	.item {
+		display: grid;
+		gap: var(--s-2);
+		text-decoration: none;
+	}
+
+	.item :global(.photo) {
+		border-radius: var(--r-2);
+		margin-bottom: var(--s-2);
+	}
+
+	.item h2 {
+		font-size: var(--step-2);
+	}
+
+	@media (max-width: 1023px) {
+		.lead {
+			grid-template-columns: 1fr;
+		}
+
+		.item h2 {
+			font-size: var(--step-1);
+		}
+	}
+
+	@media (max-width: 600px) {
+		.list {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

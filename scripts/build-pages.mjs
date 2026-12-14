@@ -32,11 +32,11 @@ const escape = (value) =>
 	String(value).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 
 const groups = [
-	{ category: "E-commerce", title: "E-commerce", intro: "Five shops, five products, five design languages." },
+	{ category: "E-commerce", title: "E-commerce", intro: "Twelve shops, from batik and babywear to coffee and electronics, each with its own design language." },
 	{ category: "Travel", title: "Travel booking", intro: "Hotel and tour marketplaces with honest prices and clear policies." },
 	{ category: "Business", title: "Business websites", intro: "Sites that book, quote, track and enrol, not just describe." },
 	{ category: "3D", title: "3D experiences", intro: "Products you can turn, configure and scroll through in real time." },
-	{ category: "Business app", title: "Business systems", intro: "Point of sale, CRM and order-to-cash, working in the browser." },
+	{ category: "Business app", title: "Business systems", intro: "Point of sale, CRM, order-to-cash and a parts shop with its back office, working in the browser." },
 ];
 
 const card = (project) => {

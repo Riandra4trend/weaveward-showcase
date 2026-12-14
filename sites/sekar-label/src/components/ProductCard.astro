@@ -1,0 +1,268 @@
+---
+import { href } from "@showcase/seo";
+import { Image } from "astro:assets";
+import { photo } from "../data/photos";
+import { CATEGORY_LABEL, colourFamilies, inStock, productPath, totalStock, type Product } from "../data/products";
+import Icon from "./Icon.astro";
+import Price from "./Price.astro";
+
+interface Props {
+	product: Product;
+	sizes?: string;
+	eager?: boolean;
+	headingLevel?: 2 | 3;
+	/** Data attributes used by client-side filters. */
+	filterable?: boolean;
+}
+
+const { product, sizes = "(min-width: 64rem) 22vw, (min-width: 48rem) 30vw, 46vw", eager = false, headingLevel = 3, filterable = false } = Astro.props;
+const Heading = `h${headingLevel}` as "h2" | "h3";
+const image = photo(product.images[0].src);
+const second = product.images[1] ? photo(product.images[1].src) : null;
+const stock = totalStock(product);
+const available = inStock(product);
+const low = available && stock <= 10;
+const status = !available ? "Sold out" : low ? "Low stock" : null;
+const shown = product.colours.slice(0, 5);
+const filterData = filterable
+	? {
+			"data-sku": product.sku,
+			"data-category": product.category,
+			"data-collection": product.collection ?? "",
+			"data-finish": product.finish,
+			"data-amount": String(product.price),
+			"data-colours": colourFamilies(product).join(" "),
+			"data-sizes": product.sizes.join("|"),
+			"data-instock": available ? "1" : "0",
+			"data-added": product.added,
+			"data-sold": String(product.sold),
+			"data-rating": String(product.rating),
+			"data-name": product.name,
+			"data-search": [product.name, CATEGORY_LABEL[product.category], product.motif ?? "", product.material, product.short, ...product.colours.map((c) => c.name)].join(" ").toLowerCase(),
+		}
+	: {};
+---
+
+<article class="card" {...filterData}>
+	<div class="card__media">
+		<a class="card__img" href={href(productPath(product))} tabindex="-1" aria-hidden="true">
+			<Image
+				src={image}
+				alt=""
+				widths={[320, 480, 720].filter((w) => w <= image.width)}
+				sizes={sizes}
+				width={720}
+				loading={eager ? "eager" : "lazy"}
+				fetchpriority={eager ? "high" : undefined}
+				style={`object-position: ${product.images[0].position ?? "50% 30%"}`}
+			/>
+			{
+				second && (
+					<Image
+						class="card__alt"
+						src={second}
+						alt=""
+						widths={[320, 480, 720].filter((w) => w <= second.width)}
+						sizes={sizes}
+						width={720}
+						loading="lazy"
+						style={`object-position: ${product.images[1]?.position ?? "50% 30%"}`}
+					/>
+				)
+			}
+		</a>
+		<div class="card__badges">
+			{product.badge && <span class:list={["badge", { "badge--live": product.badge === "Live drop", "badge--rose": product.badge === "Export favourite" }]}>{product.badge}</span>}
+			{status && <span class:list={["badge", status === "Sold out" ? "badge--ink" : "badge--paper"]}>{status}</span>}
+		</div>
+		<button class="icon-btn heart-btn card__heart" type="button" aria-pressed="false" aria-label={`Save ${product.name} to wishlist`} data-wish={product.sku} data-wish-name={product.name}>
+			<Icon name="heart" size={20} />
+		</button>
+	</div>
+	<div class="card__body">
+		<Heading class="card__name"><a href={href(productPath(product))}>{product.name}</a></Heading>
+		<p class="card__meta">{CATEGORY_LABEL[product.category]}</p>
+		<p class="card__price">
+			<Price value={product.price} />
+			{product.compareAt && <Price value={product.compareAt} class="price-was" label="was" />}
+		</p>
+		<div class="card__foot">
+			<ul class="card__swatches" aria-label={`${product.colours.length} ${product.colours.length === 1 ? "colour" : "colours"}`}>
+				{shown.map((colour) => <li class="swatch" style={`--swatch: ${colour.hex}`} title={colour.name} />)}
+				{product.colours.length > shown.length && <li class="card__more">+{product.colours.length - shown.length}</li>}
+			</ul>
+			<p class="card__rating">
+				<Icon name="star" size={14} filled />
+				<span>{product.rating.toFixed(1)}</span>
+				<span class="visually-hidden">out of 5 from</span>
+				<span class="muted">({product.reviewCount})</span>
+			</p>
+		</div>
+	</div>
+</article>
+
+<style>
+	.card {
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		min-width: 0;
+	}
+
+	.card__media {
+		position: relative;
+		aspect-ratio: 3 / 4;
+		overflow: hidden;
+		background: var(--card);
+		border-radius: var(--r-1);
+	}
+
+	.card__img {
+		display: block;
+		height: 100%;
+	}
+
+	.card__img :global(img) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition:
+			opacity var(--dur-3) var(--ease-out),
+			transform 900ms var(--ease-out);
+	}
+
+	.card__img :global(.card__alt) {
+		opacity: 0;
+	}
+
+	@media (hover: hover) {
+		.card:hover .card__img :global(img) {
+			transform: scale(1.03);
+		}
+
+		.card:hover .card__img :global(.card__alt) {
+			opacity: 1;
+		}
+	}
+
+	.card__badges {
+		position: absolute;
+		top: var(--s-2);
+		left: var(--s-2);
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1);
+		pointer-events: none;
+	}
+
+	.card__heart {
+		position: absolute;
+		right: var(--s-1);
+		bottom: var(--s-1);
+		background: rgb(251 248 243 / 0.85);
+	}
+
+	.card__heart:hover {
+		background: var(--paper-light);
+	}
+
+	.card__body {
+		display: grid;
+		gap: 0.2rem;
+	}
+
+	.card__name {
+		font-family: var(--font-ui);
+		font-size: var(--step--1);
+		font-weight: 600;
+		letter-spacing: 0.03em;
+		line-height: 1.3;
+		text-transform: uppercase;
+	}
+
+	.card__name a {
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+		min-height: 2.6em;
+		text-decoration: none;
+	}
+
+	.card__name a:hover {
+		text-decoration: underline;
+	}
+
+	.card__name a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+	}
+
+	.card {
+		position: relative;
+	}
+
+	.card__heart,
+	.card__img {
+		z-index: 1;
+	}
+
+	.card__meta {
+		font-size: var(--step--2);
+		color: var(--ink-muted);
+	}
+
+	.card__price {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		align-items: baseline;
+		font-size: var(--step--1);
+	}
+
+	.card__price :global(.price-was) {
+		font-size: var(--step--2);
+	}
+
+	.card__foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
+		margin-top: 0.15rem;
+	}
+
+	.card__swatches {
+		display: flex;
+		align-items: center;
+		gap: 0.3rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.card__swatches .swatch {
+		width: 0.75rem;
+		height: 0.75rem;
+	}
+
+	.card__more {
+		font-size: var(--step--2);
+		color: var(--ink-muted);
+	}
+
+	.card__rating {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+		font-size: var(--step--2);
+		color: var(--ink-soft);
+	}
+
+	.card__rating :global(.icon) {
+		color: var(--rose-text);
+	}
+</style>

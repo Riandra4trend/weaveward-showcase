@@ -1,0 +1,343 @@
+---
+import { breadcrumbNode, DEMO_NOTICE, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const path = "/checkout/confirmation/";
+const title = "Order confirmation";
+const description = "Your Busana Raya order number, payment and delivery details. This is a demo store: nothing was ordered, charged or shipped.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Checkout", path: "/checkout/" },
+	{ name: "Confirmation", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap--narrow confirm" data-confirm data-pay-url={href("/checkout/payment/")}>
+		<header class="confirm__hero">
+			<span class="confirm__tick" aria-hidden="true"><Icon name="check" size={34} /></span>
+			<div>
+				<p class="confirm__kicker" data-c="kicker">Order confirmation</p>
+				<h1 data-c="title">Order confirmation</h1>
+				<p data-c="lead"></p>
+			</div>
+		</header>
+
+		<div class="confirm__none" data-none hidden>
+			<p>We could not find an order placed on this device. Orders are kept in this browser only.</p>
+			<a class="btn btn--primary" href={href("/shop/")}>Go to the shop</a>
+		</div>
+
+		<div data-body hidden>
+
+			<p class="confirm__demo"><Icon name="info" size={20} /> <span><strong>Nothing was ordered or paid.</strong> {DEMO_NOTICE}</span></p>
+
+			<div class="confirm__grid">
+				<section class="confirm__card" aria-labelledby="c-details">
+					<h2 id="c-details">Order details</h2>
+					<dl class="facts">
+						<div><dt>Order number</dt><dd data-c="number"></dd></div>
+						<div><dt>Placed</dt><dd data-c="placed"></dd></div>
+						<div><dt>Payment</dt><dd data-c="payment"></dd></div>
+						<div><dt>Status</dt><dd data-c="status"></dd></div>
+					</dl>
+				</section>
+				<section class="confirm__card" aria-labelledby="c-delivery">
+					<h2 id="c-delivery">Delivery</h2>
+					<dl class="facts">
+						<div><dt>To</dt><dd data-c="to"></dd></div>
+						<div><dt>Address</dt><dd data-c="address"></dd></div>
+						<div><dt>Courier</dt><dd data-c="courier"></dd></div>
+						<div><dt>Estimated arrival</dt><dd data-c="eta"></dd></div>
+					</dl>
+				</section>
+			</div>
+
+			<section class="confirm__card" aria-labelledby="c-items">
+				<h2 id="c-items">Items</h2>
+				<ul class="confirm__lines" data-lines></ul>
+				<dl class="confirm__rows" data-rows></dl>
+			</section>
+
+			<section class="next" aria-labelledby="c-next">
+				<h2 id="c-next">What happens next</h2>
+				<ol>
+					<li><strong>Sellers pack your items.</strong> Each seller sends its pieces to Gudang Raya within one working day.</li>
+					<li><strong>We check and combine.</strong> Every item is counted and inspected, then packed into one parcel.</li>
+					<li><strong>The courier collects.</strong> You get the tracking number by email and WhatsApp the same day.</li>
+				</ol>
+			</section>
+
+			<div class="confirm__actions">
+				<a class="btn btn--primary" href={href("/track/")}>Track this order</a>
+				<a class="btn btn--ghost" href={href("/shop/")}>Continue shopping</a>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.confirm {
+		display: grid;
+		gap: 20px;
+		padding-top: 20px;
+	}
+
+	.confirm__none,
+	[data-body] {
+		display: grid;
+		gap: 20px;
+	}
+
+	.confirm__none[hidden],
+	[data-body][hidden] {
+		display: none;
+	}
+
+	.confirm__none {
+		justify-items: start;
+	}
+
+	.confirm__hero {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 18px;
+		align-items: center;
+		padding: clamp(20px, 3.5vw, 36px);
+		border-radius: var(--radius-lg);
+		background: var(--emerald);
+		color: #fff;
+	}
+
+	.confirm__hero.is-cod {
+		background: var(--plum);
+	}
+
+	.confirm__tick {
+		display: grid;
+		place-items: center;
+		width: 64px;
+		height: 64px;
+		border-radius: 999px;
+		background: var(--saffron);
+		color: var(--emerald-ink);
+	}
+
+	.confirm__kicker {
+		font-size: 0.82rem;
+		font-weight: 800;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: #f7d38a;
+	}
+
+	.confirm__hero h1 {
+		margin-top: 4px;
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-size: clamp(1.6rem, 1.1rem + 1.8vw, 2.4rem);
+	}
+
+	.confirm__hero p:last-child {
+		margin-top: 6px;
+		color: #e4f1ea;
+	}
+
+	.confirm__demo {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 10px;
+		padding: 14px 16px;
+		border: 2px dashed var(--saffron);
+		border-radius: var(--radius);
+		background: var(--saffron-tint);
+		color: #4f3400;
+	}
+
+	.confirm__grid {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 20px;
+	}
+
+	.confirm__card {
+		padding: 20px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
+	}
+
+	.confirm__card h2,
+	.next h2 {
+		margin-bottom: 12px;
+		font-size: 1.1rem;
+	}
+
+	.facts {
+		display: grid;
+		gap: 10px;
+		margin: 0;
+	}
+
+	.facts div {
+		display: grid;
+		grid-template-columns: 140px 1fr;
+		gap: 10px;
+	}
+
+	.facts dt {
+		color: var(--muted);
+	}
+
+	.facts dd {
+		margin: 0;
+		font-weight: 650;
+	}
+
+	.confirm__lines {
+		display: grid;
+		gap: 12px;
+		list-style: none;
+	}
+
+	.confirm__lines :global(li) {
+		display: grid;
+		grid-template-columns: 56px 1fr auto;
+		gap: 12px;
+		align-items: center;
+	}
+
+	.confirm__lines :global(img) {
+		width: 56px;
+		height: 74px;
+		object-fit: cover;
+		border-radius: 8px;
+	}
+
+	.confirm__lines :global(small) {
+		display: block;
+		color: var(--muted);
+	}
+
+	.confirm__lines :global(.link) {
+		display: inline-block;
+		padding-block: 3px;
+	}
+
+	.confirm__rows {
+		display: grid;
+		gap: 6px;
+		margin: 16px 0 0;
+		padding-top: 12px;
+		border-top: 1px solid var(--line);
+	}
+
+	.confirm__rows :global(div) {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.confirm__rows :global(dd) {
+		margin: 0;
+		font-weight: 650;
+	}
+
+	.confirm__rows :global(.is-total) {
+		padding-top: 8px;
+		border-top: 1px solid var(--line);
+		font-size: 1.1rem;
+	}
+
+	.next {
+		padding: 20px;
+		border-radius: var(--radius-lg);
+		background: var(--emerald-tint);
+	}
+
+	.next ol {
+		display: grid;
+		gap: 10px;
+		padding-left: 22px;
+	}
+
+	.confirm__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+
+	@media (max-width: 1100px) {
+		.facts div {
+			grid-template-columns: 1fr;
+			gap: 2px;
+		}
+	}
+
+	@media (max-width: 760px) {
+		.confirm__grid {
+			grid-template-columns: 1fr;
+		}
+		.confirm__hero {
+			grid-template-columns: 1fr;
+		}
+		.confirm__actions .btn {
+			flex: 1;
+		}
+	}
+</style>
+
+<script>
+	import { escapeHtml, onOrderChange, readOrder, rupiah } from "../../../lib/store";
+
+	const root = document.querySelector<HTMLElement>("[data-confirm]")!;
+	const set = (key: string, text: string) => root.querySelectorAll<HTMLElement>(`[data-c="${key}"]`).forEach((node) => (node.textContent = text));
+	const when = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+	const METHOD: Record<string, string> = { qris: "QRIS", va: "Virtual account", ewallet: "E-wallet", card: "Card", cod: "Cash on delivery" };
+
+	const render = () => {
+		const order = readOrder();
+		root.querySelector<HTMLElement>("[data-none]")!.hidden = !!order;
+		root.querySelector<HTMLElement>("[data-body]")!.hidden = !order;
+		if (!order) {
+			set("kicker", "Order confirmation");
+			set("title", "No recent order");
+			set("lead", "Place an order and its confirmation appears here.");
+			return;
+		}
+		if (order.status === "awaiting" || order.status === "expired") {
+			location.href = root.dataset.payUrl!;
+			return;
+		}
+		const cod = order.status === "cod";
+		const first = order.contact.name.split(" ")[0];
+		root.querySelector<HTMLElement>(".confirm__hero")!.classList.toggle("is-cod", cod);
+		set("kicker", cod ? "Order placed, pay on delivery" : "Payment received");
+		set("title", cod ? `Thank you, ${first}. Your COD order is placed` : `Thank you, ${first}. Your order is confirmed`);
+		set("lead", cod ? `Have ${rupiah(order.total)} ready in cash for the courier. We sent the details to ${order.contact.email}.` : `We sent the receipt to ${order.contact.email} and will WhatsApp the tracking number to ${order.contact.phone}.`);
+		set("number", order.number);
+		set("placed", when.format(new Date(order.placedAt)));
+		set("payment", `${METHOD[order.payment.method]}${order.payment.method === "qris" || order.payment.method === "cod" ? "" : `, ${order.payment.provider}`}`);
+		set("status", cod ? `Pay ${rupiah(order.total)} to the courier` : `Paid ${order.paidAt ? when.format(new Date(order.paidAt)) : ""}`);
+		set("to", `${order.contact.name}, ${order.contact.phone}`);
+		set("address", `${order.address.street}, ${order.address.city} ${order.address.postcode}${order.address.note ? ` (${order.address.note})` : ""}`);
+		set("courier", order.courier.name);
+		set("eta", order.courier.eta);
+		root.querySelector<HTMLElement>("[data-lines]")!.innerHTML = order.lines
+			.map((line) => `<li><img src="${line.thumb}" alt="" width="56" height="74"><span><a class="link" href="${line.url}">${escapeHtml(line.name)}</a><small>${escapeHtml(line.seller)} &middot; ${escapeHtml([line.color, line.size].join(", "))} &middot; ${line.qty} x ${rupiah(line.unit)}${line.tier ? `, ${escapeHtml(line.tier)} price` : ""}</small></span><strong>${rupiah(line.unit * line.qty)}</strong></li>`)
+			.join("");
+		const rows: [string, string, string?][] = [["Subtotal", rupiah(order.subtotal)]];
+		if (order.grosirSaving) rows.push(["Grosir savings included", rupiah(order.grosirSaving)]);
+		if (order.discount) rows.push([`Voucher ${order.voucher ?? ""}`, `- ${rupiah(order.discount)}`]);
+		rows.push([`Shipping, ${order.courier.name}`, rupiah(order.shipping)]);
+		if (order.shippingDiscount) rows.push(["Shipping voucher", `- ${rupiah(order.shippingDiscount)}`]);
+		rows.push([cod ? "Total due on delivery" : "Total paid", rupiah(order.total), "is-total"]);
+		root.querySelector<HTMLElement>("[data-rows]")!.innerHTML = rows.map(([label, amount, cls]) => `<div class="${cls ?? ""}"><dt>${escapeHtml(label)}</dt><dd>${amount}</dd></div>`).join("");
+	};
+
+	render();
+	onOrderChange(render);
+</script>

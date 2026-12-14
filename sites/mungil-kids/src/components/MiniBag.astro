@@ -1,0 +1,126 @@
+---
+import { href } from "@showcase/seo";
+import Icon from "./Icon.astro";
+---
+
+<dialog class="drawer drawer--right mini-bag" id="mini-bag" aria-labelledby="mini-bag-title">
+	<div class="dialog-head">
+		<h2 id="mini-bag-title">Added to your bag</h2>
+		<button class="icon-btn" type="button" aria-label="Close bag" data-close>
+			<Icon name="close" size={24} />
+		</button>
+	</div>
+	<div class="dialog-body">
+		<div class="mini-bag__ship" data-mini-ship></div>
+		<ul class="mini-bag__lines" data-mini-lines></ul>
+	</div>
+	<div class="mini-bag__foot">
+		<p class="sum-row sum-row--total"><span>Subtotal</span><span data-mini-total>Rp 0</span></p>
+		<p class="small muted">Shipping and payment are chosen at checkout.</p>
+		<a class="btn btn--block" href={href("/checkout/")}>Checkout</a>
+		<a class="btn btn--ghost btn--block" href={href("/cart/")}>View bag</a>
+	</div>
+</dialog>
+
+<script>
+	import { POLICY } from "../data/site";
+	import { boxPrice, escapeHtml, itemBySku, readBag, rupiah, totals, variantThumb, wrapFor } from "../lib/store";
+	import { openDialog } from "../lib/ui";
+
+	const dialog = document.getElementById("mini-bag") as HTMLDialogElement | null;
+	const lines = document.querySelector<HTMLUListElement>("[data-mini-lines]");
+	const total = document.querySelector<HTMLElement>("[data-mini-total]");
+	const ship = document.querySelector<HTMLElement>("[data-mini-ship]");
+
+	const render = () => {
+		if (!lines || !total || !ship) return;
+		const state = readBag();
+		const sum = totals(state);
+		const singles = state.lines.map((line) => {
+			const item = itemBySku(line.sku);
+			if (!item) return "";
+			const meta = [line.size, line.variant].filter(Boolean).join(", ");
+			return `<li class="mini-line"><img src="${variantThumb(item, line.variant)}" alt="" width="64" height="80" /><span><a href="${item.url}">${escapeHtml(item.name)}</a><small>${escapeHtml(meta)} &times; ${line.qty}</small></span><strong>${rupiah(item.price * line.qty)}</strong></li>`;
+		});
+		const boxes = state.boxes.map((box) => {
+			const first = itemBySku(box.items[0]?.sku ?? "");
+			return `<li class="mini-line"><img src="${first?.thumb ?? ""}" alt="" width="64" height="80" /><span><b>Gift box for ${escapeHtml(box.to || "a little one")}</b><small>${escapeHtml(wrapFor(box.wrap).label)}, 3 pieces</small></span><strong>${rupiah(boxPrice(box).total)}</strong></li>`;
+		});
+		lines.innerHTML = [...boxes, ...singles].join("");
+		total.textContent = rupiah(sum.subtotal - sum.discount);
+		const progress = Math.min(100, Math.round(((POLICY.freeShippingThreshold - sum.freeShippingLeft) / POLICY.freeShippingThreshold) * 100));
+		ship.innerHTML = sum.freeShippingLeft
+			? `<p>Add <strong>${rupiah(sum.freeShippingLeft)}</strong> more for free regular shipping.</p><span class="meter"><span style="width:${progress}%"></span></span>`
+			: `<p><strong>Free regular shipping unlocked.</strong></p><span class="meter"><span style="width:100%"></span></span>`;
+	};
+
+	window.addEventListener("mungil:added", () => {
+		render();
+		if (dialog && !document.body.dataset.noMiniBag) openDialog(dialog, dialog.querySelector<HTMLElement>(".btn"));
+	});
+</script>
+
+<style>
+	.mini-bag__lines {
+		list-style: none;
+		display: grid;
+		gap: var(--s-4);
+		margin-top: var(--s-5);
+	}
+
+	.mini-bag :global(.mini-line) {
+		display: grid;
+		grid-template-columns: 64px 1fr auto;
+		gap: var(--s-3);
+		align-items: center;
+		font-size: var(--step--1);
+	}
+
+	.mini-bag :global(.mini-line img) {
+		width: 64px;
+		height: 80px;
+		object-fit: cover;
+		border-radius: var(--r-1);
+	}
+
+	.mini-bag :global(.mini-line span) {
+		display: grid;
+		min-width: 0;
+	}
+
+	.mini-bag :global(.mini-line a) {
+		font-weight: 800;
+		text-decoration: none;
+	}
+
+	.mini-bag :global(.mini-line small) {
+		color: var(--ink-muted);
+	}
+
+	.mini-bag__ship {
+		font-size: var(--step--1);
+	}
+
+	.mini-bag :global(.meter) {
+		display: block;
+		height: 6px;
+		margin-top: var(--s-2);
+		border-radius: var(--r-pill);
+		background: var(--milk-shade);
+		overflow: hidden;
+	}
+
+	.mini-bag :global(.meter span) {
+		display: block;
+		height: 100%;
+		background: var(--blue);
+		border-radius: inherit;
+	}
+
+	.mini-bag__foot {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-4) var(--s-5) var(--s-5);
+		border-top: 1px solid var(--rule);
+	}
+</style>

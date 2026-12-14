@@ -1,0 +1,482 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import CollectionStory from "../../components/CollectionStory.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { COLLECTIONS, collectionBySlug, type Collection } from "../../data/collections";
+import { collectionPath, storyPath } from "../../data/nav";
+import { photo } from "../../data/photos";
+import { CATEGORY_LABEL, PRODUCTS, productPath } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export function getStaticPaths() {
+	return COLLECTIONS.map((collection) => ({ params: { slug: collection.slug } }));
+}
+
+const collection = collectionBySlug(Astro.params.slug) as Collection;
+const path = collectionPath(collection.slug);
+const products = PRODUCTS.filter((product) => product.collection === collection.slug);
+const printed = products.filter((product) => product.finish === "Printed");
+const others = COLLECTIONS.filter((entry) => entry.slug !== collection.slug);
+const categories = [...new Set(products.map((product) => CATEGORY_LABEL[product.category].toLowerCase()))];
+const heroPhoto = collection.photos[1];
+const image = photo(collection.photos[0].src).src;
+const [month] = collection.season.split(" ");
+const launch = new Date(`${collection.launch}T10:00:00+07:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
+
+const title = `${collection.name}, ${collection.season} collection`;
+const description = `${collection.name}, ${collection.season}. ${collection.subtitle}: ${products.length} hijab pieces drawn in Bandung, printed in runs of 300 per colourway.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Collections", path: "/collections/" },
+	{ name: collection.name, path },
+];
+
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, image, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		products.map((product) => ({ name: product.name, path: productPath(product), image: photo(product.images[0].src).src })),
+		`${collection.name} pieces`,
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={image} imageAlt={collection.photos[0].alt}>
+	<main id="main">
+		<header class="hero paper-grain">
+			<div class="wrap">
+				<Breadcrumbs crumbs={crumbs} />
+			</div>
+			<div class="wrap hero__grid">
+				<div class="hero__text">
+					<p class="eyebrow eyebrow--rose hero__eyebrow">{month} collection, launched {launch}</p>
+					<h1 class="display hero__title">{collection.name}</h1>
+					<p class="hero__subtitle">{collection.subtitle}</p>
+					<p class="lede">{collection.intro}</p>
+					<p class="hero__facts">
+						{products.length} pieces in {categories.join(", ")}. {printed.length} printed designs, each colourway a run of 300, never reprinted.
+					</p>
+					<div class="hero__palette">
+						<p class="eyebrow">Palette</p>
+						<ul class="palette">
+							{
+								collection.palette.map((colour) => (
+									<li class="palette__chip">
+										<span class="palette__dot" style={`--swatch: ${colour.hex}`} aria-hidden="true" />
+										<span class="palette__name">{colour.name}</span>
+										<span class="palette__hex">{colour.hex.toUpperCase()}</span>
+									</li>
+								))
+							}
+						</ul>
+					</div>
+					<div class="hero__actions">
+						<a class="btn" href="#collection-products">Shop all {products.length} pieces</a>
+						<a class="btn btn--ghost" href={href(storyPath(collection.slug))}>Read the motif story</a>
+					</div>
+				</div>
+				<div class="hero__media">
+					<Photo
+						src={heroPhoto.src}
+						alt={heroPhoto.alt}
+						ratio="4/5"
+						position={heroPhoto.position}
+						sizes="(min-width: 64rem) 42vw, (min-width: 48rem) 44vw, 100vw"
+						widths={[480, 800, 1200]}
+						eager
+					/>
+					<p class="corner-labels hero__labels">
+						<span>www.sekarlabel.example</span>
+						<span>&copy; 2026</span>
+					</p>
+				</div>
+			</div>
+		</header>
+
+		<CollectionStory collection={collection} variant="a" headingLevel={2} products={[]} shopHref="#collection-products" />
+
+		<section class="wrap section" id="collection-products" aria-labelledby="products-title">
+			<div class="section-head">
+				<div>
+					<span class="eyebrow eyebrow--rose">{collection.season}</span>
+					<h2 id="products-title">Every piece in {collection.name}</h2>
+				</div>
+				<a class="link-arrow" href={href("/shop/")}>
+					Shop everything <Icon name="arrow-right" size={18} />
+				</a>
+			</div>
+			<ul class:list={["product-grid", { "product-grid--three": products.length <= 3 || products.length === 5 }]}>
+				{
+					products.map((product) => (
+						<li>
+							<ProductCard product={product} headingLevel={3} />
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="band" aria-labelledby="band-title">
+			<div class="wrap band__grid">
+				<div class="band__text">
+					<p class="eyebrow band__eyebrow">Motif story</p>
+					<h2 id="band-title" class="display band__title">{collection.story.title}</h2>
+					<p class="band__dek">{collection.story.dek}</p>
+					<a class="btn btn--light" href={href(storyPath(collection.slug))}>
+						Read the story <Icon name="arrow-right" size={18} />
+					</a>
+				</div>
+				<figure class="band__quote">
+					<blockquote>
+						<p>{collection.story.designer.quote}</p>
+					</blockquote>
+					<figcaption>
+						<span class="script band__script">{collection.story.designer.name}</span>
+						<span>{collection.story.designer.role}</span>
+					</figcaption>
+				</figure>
+			</div>
+		</section>
+
+		<section class="wrap section" aria-labelledby="others-title">
+			<div class="section-head">
+				<div>
+					<span class="eyebrow eyebrow--rose">Also this year</span>
+					<h2 id="others-title">The other two collections</h2>
+				</div>
+				<a class="link-arrow" href={href("/collections/")}>
+					All collections <Icon name="arrow-right" size={18} />
+				</a>
+			</div>
+			<ul class="others">
+				{
+					others.map((other) => (
+						<li class="other">
+							<Photo
+								src={other.photos[0].src}
+								alt={other.photos[0].alt}
+								ratio="4/5"
+								position={other.photos[0].position}
+								sizes="(min-width: 48rem) 22vw, 100vw"
+								widths={[400, 640, 900]}
+								reveal
+							/>
+							<div class="other__text">
+								<p class="eyebrow eyebrow--muted">{other.season}</p>
+								<h3 class="display other__name">
+									<a href={href(collectionPath(other.slug))}>{other.name}</a>
+								</h3>
+								<p class="other__subtitle">{other.subtitle}</p>
+								<p class="muted">{other.intro}</p>
+								<span class="link-arrow" aria-hidden="true">
+									View the collection <Icon name="arrow-right" size={18} />
+								</span>
+							</div>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.hero {
+		padding-block: var(--s-5) var(--s-8);
+	}
+
+	.hero__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+		gap: var(--s-8);
+		align-items: end;
+	}
+
+	.hero__text {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+		min-width: 0;
+	}
+
+	.hero__eyebrow {
+		margin-top: var(--s-4);
+	}
+
+	.hero__title {
+		font-size: clamp(3.5rem, 0.8rem + 9.6vw, 12rem);
+		line-height: 0.84;
+		overflow-wrap: break-word;
+	}
+
+	.hero__subtitle {
+		font-weight: 300;
+		font-size: var(--step-2);
+		color: var(--ink-soft);
+	}
+
+	.hero__facts {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+		max-width: var(--measure);
+	}
+
+	.hero__palette {
+		display: grid;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+
+	.palette {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.palette__chip {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		min-height: 44px;
+		padding: var(--s-1) var(--s-4) var(--s-1) var(--s-2);
+		border: 1px solid var(--rule);
+		border-radius: var(--r-pill);
+		background: var(--paper-light);
+		font-size: var(--step--1);
+	}
+
+	.palette__dot {
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: 50%;
+		background: var(--swatch);
+		box-shadow: inset 0 0 0 1px rgb(29 31 30 / 0.15);
+	}
+
+	.palette__name {
+		font-weight: 600;
+	}
+
+	.palette__hex {
+		font-size: var(--step--2);
+		letter-spacing: 0.06em;
+		color: var(--ink-muted);
+	}
+
+	.hero__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		margin-top: var(--s-3);
+	}
+
+	.hero__media {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+
+	.hero__labels {
+		color: var(--ink-soft);
+	}
+
+	@media (min-width: 64rem) {
+		.product-grid--three {
+			--cols: 3;
+		}
+	}
+
+	.band {
+		background: var(--teal);
+		color: var(--paper-light);
+		padding-block: var(--section);
+	}
+
+	.band__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+		gap: var(--s-8);
+		align-items: center;
+	}
+
+	.band__text {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+	}
+
+	.band__eyebrow {
+		color: var(--rose-light);
+	}
+
+	.band__title {
+		font-size: var(--step-5);
+		color: var(--paper-light);
+	}
+
+	.band__dek {
+		font-size: var(--step-1);
+		line-height: 1.55;
+		max-width: var(--measure);
+		color: var(--paper);
+	}
+
+	.band__quote {
+		margin: 0;
+		padding-left: var(--s-6);
+		border-left: 1px solid rgb(251 248 243 / 0.35);
+	}
+
+	.band__quote blockquote {
+		margin: 0;
+		font-family: var(--font-display);
+		font-style: italic;
+		font-size: var(--step-2);
+		line-height: 1.35;
+	}
+
+	.band__quote figcaption {
+		display: grid;
+		gap: var(--s-1);
+		margin-top: var(--s-5);
+		font-size: var(--step--1);
+		color: var(--rose-light);
+	}
+
+	.band__script {
+		font-size: 2rem;
+		color: var(--paper-light);
+	}
+
+	.others {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-7);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.other {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+		gap: var(--s-5);
+		align-items: end;
+	}
+
+	.other__text {
+		display: grid;
+		gap: var(--s-3);
+		justify-items: start;
+	}
+
+	.other__name {
+		font-size: var(--step-4);
+	}
+
+	.other__name a {
+		text-decoration: none;
+	}
+
+	.other__name a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+	}
+
+	.other:hover .other__name a {
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.12em;
+	}
+
+	.other__subtitle {
+		font-weight: 300;
+		font-size: var(--step-1);
+	}
+
+	@media (max-width: 63.99rem) {
+		.hero__grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: var(--s-6);
+		}
+
+		.hero__title {
+			font-size: clamp(3.25rem, 0.6rem + 11vw, 7rem);
+		}
+
+		.band__grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-6);
+		}
+
+		.others {
+			gap: var(--s-6);
+		}
+
+		.other {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	@media (max-width: 47.99rem) {
+		.hero {
+			padding-bottom: var(--s-6);
+		}
+
+		.hero__grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.hero__media {
+			order: -1;
+			margin-inline: calc(-1 * var(--gutter));
+		}
+
+		.hero__labels {
+			padding-inline: var(--gutter);
+		}
+
+		.hero__eyebrow {
+			margin-top: var(--s-3);
+		}
+
+		.hero__title {
+			font-size: clamp(3rem, 0.4rem + 16vw, 4.75rem);
+		}
+
+		.hero__actions .btn {
+			flex: 1 1 100%;
+		}
+
+		.band__quote {
+			padding-left: var(--s-4);
+		}
+
+		.others {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.other {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+			gap: var(--s-4);
+			align-items: center;
+		}
+
+		.other__name {
+			font-size: var(--step-3);
+		}
+
+		.other__text .muted {
+			display: none;
+		}
+	}
+</style>

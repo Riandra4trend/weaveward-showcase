@@ -1,0 +1,138 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { PRODUCTS } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/wishlist/";
+const title = "Your wishlist";
+const description = "Pieces you saved on Busana Raya, kept on this device with current retail and grosir prices so you can come back and buy.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Wishlist", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap" data-wishlist>
+		<header class="page-head wish-head">
+			<div>
+				<h1>Your wishlist <span data-wish-total></span></h1>
+				<p>Saved on this device. Prices update automatically, including grosir tiers.</p>
+			</div>
+			<button class="btn btn--ghost" type="button" data-clear hidden>Clear wishlist</button>
+		</header>
+		<h2 class="visually-hidden">Saved pieces</h2>
+		<div class="wish-grid" data-grid>
+			{PRODUCTS.map((product) => <ProductCard product={product} hidden />)}
+		</div>
+		<section class="wish-empty" data-empty hidden aria-labelledby="wish-empty-title">
+			<span class="wish-empty__icon" aria-hidden="true"><Icon name="heart" size={36} /></span>
+			<h2 id="wish-empty-title" class="display">Nothing saved yet</h2>
+			<p class="muted">Tap the heart on any piece to keep it here while you compare sellers and grosir prices.</p>
+			<a class="btn btn--primary" href={href("/shop/")}>Start browsing</a>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.wish-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.wish-head h1 span {
+		font-family: var(--font-body);
+		font-size: 1rem;
+		color: var(--muted);
+	}
+
+	.wish-head [hidden] {
+		display: none;
+	}
+
+	.wish-grid {
+		display: grid;
+		grid-template-columns: repeat(5, minmax(0, 1fr));
+		gap: 30px 18px;
+	}
+
+	.wish-empty {
+		display: grid;
+		justify-items: center;
+		gap: 12px;
+		padding: 56px 20px;
+		border-radius: var(--radius-lg);
+		background: var(--plum-tint);
+		text-align: center;
+	}
+
+	.wish-empty[hidden] {
+		display: none;
+	}
+
+	.wish-empty__icon {
+		display: grid;
+		place-items: center;
+		width: 72px;
+		height: 72px;
+		border-radius: 999px;
+		background: #fff;
+		color: var(--plum);
+	}
+
+	.wish-empty h2 {
+		font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+		color: var(--plum-deep);
+	}
+
+	@media (max-width: 1279px) {
+		.wish-grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 1100px) {
+		.wish-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 760px) {
+		.wish-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 24px 12px;
+		}
+	}
+</style>
+
+<script>
+	import { clearWishlist, onWishChange, readWishlist } from "../../lib/store";
+
+	const root = document.querySelector<HTMLElement>("[data-wishlist]")!;
+	const grid = root.querySelector<HTMLElement>("[data-grid]")!;
+	const cards = Array.from(grid.querySelectorAll<HTMLElement>("[data-card]"));
+	const render = () => {
+		const list = readWishlist();
+		for (const card of cards) card.hidden = !list.includes(card.dataset.sku ?? "");
+		cards
+			.filter((card) => !card.hidden)
+			.sort((a, b) => list.indexOf(a.dataset.sku ?? "") - list.indexOf(b.dataset.sku ?? ""))
+			.forEach((card) => grid.append(card));
+		const count = cards.filter((card) => !card.hidden).length;
+		root.querySelector<HTMLElement>("[data-wish-total]")!.textContent = count ? `(${count})` : "";
+		root.querySelector<HTMLElement>("[data-empty]")!.hidden = count > 0;
+		root.querySelector<HTMLElement>("[data-clear]")!.hidden = count === 0;
+		grid.hidden = count === 0;
+	};
+	root.querySelector<HTMLButtonElement>("[data-clear]")!.addEventListener("click", clearWishlist);
+	render();
+	onWishChange(render);
+</script>

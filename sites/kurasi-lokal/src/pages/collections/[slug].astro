@@ -1,0 +1,235 @@
+---
+import { breadcrumbNode, formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Listing from "../../components/Listing.astro";
+import { brandName } from "../../data/brands";
+import { discountOf, PRODUCTS, type Product, productPath, shipWindow } from "../../data/products";
+import { POLICY } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+interface Collection {
+	slug: string;
+	title: string;
+	h1: string;
+	eyebrow: string;
+	description: string;
+	intro: string;
+	filter: (p: Product) => boolean;
+	sort: (a: Product, b: Product) => number;
+}
+
+const COLLECTIONS: Collection[] = [
+	{
+		slug: "pre-order",
+		title: "Pre-order: next batches from the workshops",
+		h1: "Pre-order",
+		eyebrow: "Reserve from the next batch",
+		description: "Pre-order bags, wedges, mukena and silk scarves from the next workshop batch, each with an estimated ship date between 11 and 22 January 2027.",
+		intro:
+			"Some pieces are made in batches. Pre-order to reserve one from the next batch: you pay in full now, and the estimated ship date is shown on every piece, in your bag and at checkout. If a batch runs more than seven days late, you can cancel for a full refund.",
+		filter: (p) => Boolean(p.preorder),
+		sort: (a, b) => (a.preorder?.from ?? "").localeCompare(b.preorder?.from ?? ""),
+	},
+	{
+		slug: "new-arrivals",
+		title: "New arrivals from Indonesian labels",
+		h1: "New arrivals",
+		eyebrow: "Added in the last few weeks",
+		description: "The newest bags, sandals, wedges, mukena and scarves on Kurasi, fresh from workshops in Garut, Bogor, Bandung, Yogyakarta and Malang.",
+		intro: "The newest pieces from our nine labels, added since November 2026. New pieces arrive from the workshops every week.",
+		filter: (p) => p.added >= "2026-11-15",
+		sort: (a, b) => b.added.localeCompare(a.added),
+	},
+	{
+		slug: "sale",
+		title: "Year-end sale: up to 30% off",
+		h1: "Year-end sale",
+		eyebrow: "Until 31 December 2026",
+		description: `Year-end sale at Kurasi: up to 30% off bags, sandals, heels, mukena and pashmina, plus ${POLICY.promo.percent}% off with ${POLICY.promo.code} on orders over Rp 250.000.`,
+		intro: `Sale prices hold until 31 December 2026 or while stock lasts. Add code ${POLICY.promo.code} in your bag for an extra ${POLICY.promo.percent}% off orders over ${formatRupiah(POLICY.promo.minimum)}, up to ${formatRupiah(POLICY.promo.cap)}.`,
+		filter: (p) => Boolean(p.compareAt),
+		sort: (a, b) => discountOf(b) - discountOf(a),
+	},
+	{
+		slug: "live",
+		title: "Kurasi Live prices",
+		h1: "Kurasi Live",
+		eyebrow: "Every Thursday, 19.00 WIB",
+		description: "Pieces our buyers tried on in Thursday's Kurasi Live studio session, at live prices that hold until the next session.",
+		intro: "Each Thursday at 19.00 WIB our buyers try pieces on with the labels in our Kemang studio. The live prices below hold until the next session starts.",
+		filter: (p) => Boolean(p.live),
+		sort: (a, b) => b.popularity - a.popularity,
+	},
+];
+
+export function getStaticPaths() {
+	return ["pre-order", "new-arrivals", "sale", "live"].map((slug) => ({ params: { slug } }));
+}
+
+const collection = COLLECTIONS.find((c) => c.slug === Astro.params.slug)!;
+const products = PRODUCTS.filter(collection.filter).sort(collection.sort);
+const path = `/collections/${collection.slug}/`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: collection.h1, path },
+];
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: collection.title, description: collection.description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		products.map((p) => ({ name: p.name, path: productPath(p) })),
+		collection.h1,
+	),
+];
+const isPreorder = collection.slug === "pre-order";
+---
+
+<BaseLayout title={collection.title} description={collection.description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap">
+		<header class:list={["col-head", { "col-head--pre": isPreorder }]}>
+			<div>
+				<p class="eyebrow">{collection.eyebrow}</p>
+				<h1>{collection.h1}</h1>
+				<p class="col-head__intro">{collection.intro}</p>
+			</div>
+			{
+				isPreorder && (
+					<div class="batches">
+						<h2>Estimated ship dates</h2>
+						<table>
+							<caption class="visually-hidden">Pre-order pieces and their estimated ship dates</caption>
+							<thead>
+								<tr>
+									<th scope="col">Piece</th>
+									<th scope="col">Batch</th>
+									<th scope="col">Ships</th>
+								</tr>
+							</thead>
+							<tbody>
+								{products.map((p) => (
+									<tr>
+										<th scope="row">
+											<a href={href(productPath(p))}>{p.name}</a>
+											<span class="muted">{brandName(p.brand)}</span>
+										</th>
+										<td>{p.preorder!.batch}</td>
+										<td class="batches__date">
+											<Icon name="calendar" size={16} /> {shipWindow(p.preorder!)}
+										</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</div>
+				)
+			}
+		</header>
+		<Listing products={products} label={collection.h1} groups={isPreorder ? ["category", "brand", "price"] : ["dept", "category", "brand", "type", "price", "avail"]} />
+	</main>
+</BaseLayout>
+
+<style>
+	.col-head {
+		display: grid;
+		gap: var(--s-5);
+		padding-block: var(--s-6) var(--s-4);
+	}
+
+	.col-head--pre {
+		grid-template-columns: 1fr 1.3fr;
+		align-items: start;
+	}
+
+	.col-head h1 {
+		font-size: var(--step-5);
+		margin-block: var(--s-2) var(--s-3);
+	}
+
+	.col-head__intro {
+		color: var(--ink-soft);
+		max-width: var(--measure);
+	}
+
+	.batches {
+		padding: var(--s-5);
+		border-radius: var(--r-2);
+		background: var(--card);
+		border: 1px solid var(--rule);
+	}
+
+	.batches h2 {
+		font-size: var(--step-2);
+		margin-bottom: var(--s-3);
+	}
+
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: var(--step--1);
+	}
+
+	th,
+	td {
+		padding: var(--s-2) var(--s-2) var(--s-2) 0;
+		border-bottom: 1px solid var(--rule);
+		text-align: left;
+		vertical-align: top;
+	}
+
+	thead th {
+		font-size: var(--step--2);
+		color: var(--ink-muted);
+		font-weight: 600;
+	}
+
+	tbody th {
+		display: grid;
+		font-weight: 600;
+	}
+
+	tbody th a {
+		min-height: 1.5rem;
+		padding-block: 0.125rem;
+		text-decoration: none;
+	}
+
+	tbody th a:hover {
+		text-decoration: underline;
+	}
+
+	tbody th .muted {
+		font-weight: 400;
+		font-size: var(--step--2);
+	}
+
+	.batches__date {
+		white-space: nowrap;
+		font-weight: 600;
+		color: var(--navy);
+	}
+
+	.batches__date :global(svg) {
+		display: inline;
+		vertical-align: -0.15em;
+	}
+
+	@media (max-width: 1023px) {
+		.col-head--pre {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (max-width: 600px) {
+		.batches {
+			padding: var(--s-4) var(--s-3);
+		}
+
+		thead th:nth-child(2),
+		tbody td:nth-child(2) {
+			display: none;
+		}
+	}
+</style>

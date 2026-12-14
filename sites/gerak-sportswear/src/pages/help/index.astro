@@ -1,0 +1,286 @@
+---
+import { breadcrumbNode, faqNode, formatRupiah, webPageNode } from "@showcase/seo";
+import Accordion from "../../components/Accordion.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import SizeGuide from "../../components/SizeGuide.astro";
+import { FAQ } from "../../data/faq";
+import { POLICY, SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { COURIERS, ZONE_LABEL, type Zone } from "../../lib/shipping";
+
+const path = "/help/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Help and FAQ", path },
+];
+const zones = Object.keys(ZONE_LABEL).map(Number) as Zone[];
+const facts = [
+	{ icon: "truck", title: "Shipping", text: `Free regular shipping from ${formatRupiah(POLICY.freeShippingThreshold)}. Same-day GoSend and GrabExpress in Jakarta.` },
+	{ icon: "return", title: "Returns", text: `Free size exchange and returns within ${POLICY.returnDays} days, unworn with the tag.` },
+	{ icon: "cash", title: "Payment", text: `QRIS, BCA, Mandiri, BNI and BRI VA, GoPay, OVO, DANA, ShopeePay, cards and COD up to ${formatRupiah(POLICY.codLimit)}.` },
+	{ icon: "clock", title: "Opening hours", text: SITE.hours },
+] as const;
+const description = "GERAK help: shipping prices by city, returns and size exchanges, payment methods, COD, team orders and a size guide that converts your measurements.";
+const jsonLd = [
+	webPageNode({ path, name: "Help and FAQ", description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	faqNode(
+		path,
+		FAQ.flatMap((group) => group.items),
+	),
+];
+const wa = SITE.whatsapp.replace(/\D/g, "");
+---
+
+<BaseLayout title="Help, FAQ and Size Guide" description={description} jsonLd={jsonLd}>
+	<main id="main" class="wrap help">
+		<Breadcrumbs crumbs={crumbs} />
+		<header class="page-head">
+			<h1 class="page-title">Help and FAQ</h1>
+			<p class="lede">Answers about shipping, returns, payment, sizing and team orders. Still stuck? WhatsApp {SITE.whatsapp}, Monday to Saturday 08.00 to 20.00 WIB.</p>
+		</header>
+
+		<ul class="facts">
+			{
+				facts.map((fact) => (
+					<li class="panel">
+						<Icon name={fact.icon} />
+						<h2 class="facts__title">{fact.title}</h2>
+						<p>{fact.text}</p>
+					</li>
+				))
+			}
+		</ul>
+
+		<div class="help__grid">
+			<nav class="help__toc" aria-label="Help topics">
+				<ul>
+					{FAQ.map((group) => <li><a href={`#${group.id}`}>{group.title}</a></li>)}
+					<li><a href="#size-guide">Size guide</a></li>
+					<li><a href="#rates">Shipping rates</a></li>
+				</ul>
+				<a class="btn btn--block help__wa" href={`https://wa.me/${wa}`}><Icon name="whatsapp" /> Chat on WhatsApp</a>
+			</nav>
+
+			<div class="help__main">
+				{
+					FAQ.map((group) => (
+						<section class="help__group" id={group.id} aria-labelledby={`${group.id}-title`}>
+							<h2 id={`${group.id}-title`} class="help__h">{group.title}</h2>
+							<Accordion items={group.items.map((item, index) => ({ id: `${group.id}-${index}`, title: item.question, body: item.answer, open: index === 0 }))} headingLevel={3} />
+						</section>
+					))
+				}
+
+				<section class="help__group" id="size-guide" aria-labelledby="sg-title">
+					<h2 id="sg-title" class="help__h">Size guide</h2>
+					<p class="help__intro">Body measurements in centimetres. Training pants, joggers and track jackets follow this chart; oversized tees run one size roomy by design.</p>
+					<SizeGuide id="help-sg" headingLevel={3} />
+				</section>
+
+				<section class="help__group" id="rates" aria-labelledby="rates-title">
+					<h2 id="rates-title" class="help__h">Shipping rates from Tasikmalaya</h2>
+					<p class="help__intro">Regular couriers are free on orders of {formatRupiah(POLICY.freeShippingThreshold)} or more. Days are working days after dispatch.</p>
+					<div class="rates" tabindex="0" role="region" aria-label="Shipping rates by region">
+						<table>
+							<caption class="visually-hidden">Shipping price and delivery days by courier and region</caption>
+							<thead>
+								<tr>
+									<th scope="col">Region</th>
+									{COURIERS.map((courier) => <th scope="col">{courier.name}</th>)}
+								</tr>
+							</thead>
+							<tbody>
+								{
+									zones.map((zone) => (
+										<tr>
+											<th scope="row">{ZONE_LABEL[zone]}</th>
+											{COURIERS.map((courier) => {
+												const rate = courier.rates[zone];
+												return <td>{rate ? <>{formatRupiah(rate.price)}<br /><span class="muted">{rate.days[1] === 0 ? "Same day" : rate.days[0] === rate.days[1] ? `${rate.days[0]} day` : `${rate.days[0]} to ${rate.days[1]} days`}</span></> : <span class="muted">Not available</span>}</td>;
+											})}
+										</tr>
+									))
+								}
+							</tbody>
+						</table>
+					</div>
+				</section>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.facts {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--s-3);
+		margin-bottom: var(--s-7);
+		padding: 0;
+		list-style: none;
+	}
+
+	.facts li {
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+	}
+
+	.facts li :global(.icon) {
+		color: var(--cobalt);
+	}
+
+	.facts__title {
+		font-stretch: 100%;
+		font-size: var(--step-1);
+		text-transform: uppercase;
+	}
+
+	.help__grid {
+		display: grid;
+		grid-template-columns: 15rem minmax(0, 1fr);
+		gap: var(--s-7);
+		align-items: start;
+		padding-bottom: var(--section);
+	}
+
+	.help__toc {
+		position: sticky;
+		top: calc(var(--header-h) + 4rem);
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.help__toc ul {
+		display: grid;
+		padding: 0;
+		list-style: none;
+		border-left: 2px solid var(--rule);
+	}
+
+	.help__toc a {
+		display: flex;
+		align-items: center;
+		min-height: 2.75rem;
+		padding-left: var(--s-4);
+		text-decoration: none;
+		font-weight: 600;
+	}
+
+	.help__toc a:hover {
+		color: var(--cobalt);
+	}
+
+	.help__wa {
+		text-transform: none;
+		font-stretch: 100%;
+		font-family: var(--font-body);
+	}
+
+	.help__main {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--s-8);
+		min-width: 0;
+	}
+
+	.help__group {
+		scroll-margin-top: calc(var(--header-h) + 4rem);
+	}
+
+	.help__h {
+		margin-bottom: var(--s-4);
+		font-stretch: 112%;
+		font-size: var(--step-3);
+		text-transform: uppercase;
+		color: var(--cobalt);
+	}
+
+	.help__intro {
+		margin-bottom: var(--s-5);
+		max-width: var(--measure);
+		color: var(--ink-soft);
+	}
+
+	.rates {
+		overflow-x: auto;
+		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+		background: var(--paper);
+	}
+
+	.rates table {
+		width: 100%;
+		min-width: 52rem;
+		border-collapse: collapse;
+		font-size: var(--step--1);
+	}
+
+	.rates th,
+	.rates td {
+		padding: 0.65rem 0.75rem;
+		text-align: left;
+		vertical-align: top;
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.rates thead th {
+		background: var(--bone-deep);
+		font-family: var(--font-display);
+		font-stretch: 75%;
+		font-weight: 800;
+		text-transform: uppercase;
+		white-space: nowrap;
+	}
+
+	.rates tbody th {
+		max-width: 14rem;
+		font-weight: 600;
+	}
+
+	@media (max-width: 1100px) {
+		.facts {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.help__grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-5);
+		}
+
+		.help__toc {
+			position: static;
+		}
+
+		.help__toc ul {
+			display: flex;
+			flex-wrap: wrap;
+			gap: var(--s-2);
+			border: 0;
+		}
+
+		.help__toc a {
+			padding: 0 var(--s-4);
+			border: 1px solid var(--rule-strong);
+			border-radius: var(--r-pill);
+		}
+
+		.help__wa {
+			justify-self: start;
+			width: auto;
+		}
+	}
+
+	@media (max-width: 700px) {
+		.facts {
+			grid-template-columns: 1fr;
+		}
+
+		.help__main {
+			gap: var(--s-7);
+		}
+	}
+</style>

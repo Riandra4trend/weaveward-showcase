@@ -1,0 +1,341 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/track/";
+const title = "Track My Order";
+const description = "Follow a Lelap order from payment to packing in Denpasar, courier pickup and delivery, with the courier waybill number and arrival window.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Track my order", path },
+];
+---
+
+<BaseLayout title={title} description={description} noindex jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}>
+	<main id="main" class="page">
+		<div class="container track-wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="page-head">
+				<h1>Track my order</h1>
+				<p>Your latest order on this device shows automatically. To look up another, enter its number with the email or WhatsApp number used at checkout.</p>
+			</header>
+
+			<div class="track">
+				<form class="lookup" data-lookup novalidate>
+					<h2>Find an order</h2>
+					<div class="field">
+						<label for="order-number">Order number</label>
+						<input class="input" id="order-number" name="number" placeholder="LLP-261214-4821" autocomplete="off" aria-describedby="order-number-error" />
+						<p class="field-error" id="order-number-error"></p>
+					</div>
+					<div class="field">
+						<label for="order-contact">Email or WhatsApp number</label>
+						<input class="input" id="order-contact" name="contact" autocomplete="email" aria-describedby="order-contact-error" />
+						<p class="field-error" id="order-contact-error"></p>
+					</div>
+					<button class="btn btn--block" type="submit">Track order</button>
+					<p class="field-error" data-lookup-error role="alert"></p>
+					<p class="muted lookup__help">Questions about a parcel? WhatsApp {SITE.whatsapp}, {SITE.hours}.</p>
+				</form>
+
+				<section class="result" data-result hidden aria-labelledby="result-title">
+					<header class="result__head">
+						<div>
+							<p class="eyebrow" data-r-number></p>
+							<h2 id="result-title" data-r-status></h2>
+							<p class="muted" data-r-summary></p>
+						</div>
+						<p class="result__awb"><small>Waybill</small><strong data-r-awb></strong></p>
+					</header>
+					<ol class="timeline" data-timeline></ol>
+					<dl class="result__facts">
+						<div><dt>Courier</dt><dd data-r-courier></dd></div>
+						<div><dt>Deliver to</dt><dd data-r-address></dd></div>
+						<div><dt>Payment</dt><dd data-r-payment></dd></div>
+						<div><dt>Items</dt><dd data-r-items></dd></div>
+					</dl>
+					<p class="result__actions">
+						<a class="btn btn--small" data-r-pay href={href("/checkout/payment/")} hidden>Pay now</a>
+						<a class="btn btn--outline btn--small" href={href("/checkout/confirmation/")}>View order details</a>
+					</p>
+				</section>
+
+				<div class="empty" data-none>
+					<div class="empty__icon"><Icon name="box" size={28} /></div>
+					<h2>No order on this device yet</h2>
+					<p>When you check out, your order and its delivery timeline appear here. Demo orders are stored only in this browser.</p>
+					<div class="empty__actions"><a class="btn" href={href("/shop/")}>Start shopping</a></div>
+				</div>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.track {
+		display: grid;
+		grid-template-columns: 340px minmax(0, 1fr);
+		gap: clamp(1.25rem, 3vw, 2.5rem);
+		align-items: start;
+	}
+
+	.lookup {
+		display: grid;
+		gap: 0.9rem;
+		padding: 1.4rem;
+		border-radius: var(--radius-l);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+
+	.lookup h2 {
+		font-size: 1.25rem;
+	}
+
+	.lookup__help {
+		font-size: 0.85rem;
+	}
+
+	.result {
+		display: grid;
+		gap: 1.25rem;
+		padding: clamp(1.25rem, 3vw, 1.75rem);
+		border-radius: var(--radius-l);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+
+	.result__head {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		flex-wrap: wrap;
+	}
+
+	.result__head h2 {
+		font-size: 1.5rem;
+	}
+
+	.result__awb {
+		display: grid;
+		padding: 0.6rem 0.9rem;
+		border-radius: var(--radius);
+		background: var(--lavender);
+		align-self: start;
+	}
+
+	.result__awb small {
+		font-weight: 700;
+		color: var(--muted);
+	}
+
+	.result__awb strong {
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.04em;
+	}
+
+	.timeline {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+	}
+
+	.timeline :global(li) {
+		position: relative;
+		display: grid;
+		grid-template-columns: 28px 1fr auto;
+		gap: 0 0.9rem;
+		padding-bottom: 1.25rem;
+	}
+
+	.timeline :global(li::before) {
+		content: "";
+		position: absolute;
+		left: 13px;
+		top: 26px;
+		bottom: 0;
+		width: 2px;
+		background: var(--line);
+	}
+
+	.timeline :global(li:last-child::before) {
+		display: none;
+	}
+
+	.timeline :global(li.is-done::before) {
+		background: var(--plum);
+	}
+
+	.timeline :global(.dot) {
+		width: 28px;
+		height: 28px;
+		display: grid;
+		place-items: center;
+		border-radius: 999px;
+		border: 2px solid var(--lavender-2);
+		background: var(--white);
+		color: var(--white);
+		z-index: 1;
+	}
+
+	.timeline :global(li.is-done .dot) {
+		background: var(--plum);
+		border-color: var(--plum);
+	}
+
+	.timeline :global(li.is-current .dot) {
+		border-color: var(--plum);
+		box-shadow: 0 0 0 5px rgb(91 74 139 / 0.18);
+	}
+
+	.timeline :global(strong) {
+		display: block;
+	}
+
+	.timeline :global(.muted) {
+		font-size: 0.88rem;
+	}
+
+	.timeline :global(time) {
+		font-size: 0.82rem;
+		color: var(--muted);
+		white-space: nowrap;
+		text-align: right;
+	}
+
+	.result__facts {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.75rem 1.5rem;
+		margin: 0;
+		padding-top: 1rem;
+		border-top: 1px solid var(--line);
+		font-size: 0.92rem;
+	}
+
+	.result__facts dt {
+		font-weight: 800;
+		color: var(--muted);
+		font-size: 0.8rem;
+		text-transform: uppercase;
+		letter-spacing: 0.08em;
+	}
+
+	.result__facts dd {
+		margin: 0.15rem 0 0;
+	}
+
+	.result__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	@media (max-width: 1100px) {
+		.track {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.lookup {
+			order: 2;
+		}
+	}
+
+	@media (max-width: 700px) {
+		.result__facts {
+			grid-template-columns: 1fr;
+		}
+
+		.timeline :global(li) {
+			grid-template-columns: 28px 1fr;
+		}
+
+		.timeline :global(time) {
+			grid-column: 2;
+			text-align: left;
+		}
+	}
+</style>
+
+<script>
+	import { iconSvg } from "../../lib/icons";
+	import { paymentLabel, timeline, waybill } from "../../lib/orders";
+	import { formatMoney } from "../../lib/pricing";
+	import { escapeHtml, KEYS, onStore, readOrder, type OrderRecord } from "../../lib/store";
+
+	const $ = (selector: string) => document.querySelector<HTMLElement>(selector)!;
+	const fmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+	const show = (order: OrderRecord | null) => {
+		$("[data-result]").hidden = !order;
+		$("[data-none]").hidden = Boolean(order);
+		if (!order) return;
+		const steps = timeline(order);
+		const waiting = order.status === "awaiting-payment";
+		const doneCount = steps.filter((step) => step.done).length;
+		const current = steps[Math.min(doneCount, steps.length - 1)];
+		$("[data-r-number]").textContent = `Order ${order.number}`;
+		$("[data-r-status]").textContent = waiting ? "Waiting for payment" : doneCount === steps.length ? "Delivered" : steps[doneCount - 1].label;
+		$("[data-r-summary]").textContent = waiting
+			? `Pay ${formatMoney(order.total)} by ${paymentLabel(order)} and we start packing.`
+			: doneCount === steps.length
+				? `Delivered to ${order.city}. Enjoy your new homewear.`
+				: `Next: ${current.label.toLowerCase()}. Expected arrival ${order.arrival}.`;
+		$("[data-r-awb]").textContent = waiting ? "Issued after payment" : waybill(order);
+		$("[data-timeline]").innerHTML = steps
+			.map((step, index) => {
+				const isCurrent = !step.done && (index === 0 || steps[index - 1].done);
+				return `<li class="${step.done ? "is-done" : ""}${isCurrent ? " is-current" : ""}">
+					<span class="dot">${step.done ? iconSvg("check", 16) : ""}</span>
+					<span><strong>${escapeHtml(step.label)}</strong><span class="muted">${escapeHtml(step.detail)}</span></span>
+					<time ${step.at ? `datetime="${step.at.toISOString()}"` : ""}>${step.at ? (step.done ? fmt.format(step.at) : `Expected ${fmt.format(step.at)}`) : "Pending"}</time>
+				</li>`;
+			})
+			.join("");
+		$("[data-r-courier]").textContent = `${order.courier}, ${order.arrival}`;
+		$("[data-r-address]").textContent = `${order.name}, ${order.address}, ${order.city} ${order.postcode}, ${order.country}`;
+		$("[data-r-payment]").textContent = `${paymentLabel(order)}, ${formatMoney(order.total)}${waiting ? " (unpaid)" : order.method === "cod" ? " (cash on delivery)" : " (paid)"}`;
+		$("[data-r-items]").textContent = order.lines.map((line) => `${line.qty} × ${line.name} (${line.size})`).join(", ");
+		$("[data-r-pay]").hidden = !waiting;
+	};
+
+	const form = document.querySelector<HTMLFormElement>("[data-lookup]")!;
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const number = form.querySelector<HTMLInputElement>("#order-number")!;
+		const contact = form.querySelector<HTMLInputElement>("#order-contact")!;
+		const errors = {
+			number: /^LLP-\d{6}-\d{4}$/i.test(number.value.trim()) ? "" : "Enter the order number, for example LLP-261214-4821.",
+			contact: contact.value.trim().length >= 5 ? "" : "Enter the email or WhatsApp number used at checkout.",
+		};
+		for (const [key, message] of Object.entries(errors)) {
+			const input = key === "number" ? number : contact;
+			form.querySelector(`#${input.id}-error`)!.textContent = message;
+			input.setAttribute("aria-invalid", String(Boolean(message)));
+		}
+		const lookupError = $("[data-lookup-error]");
+		lookupError.textContent = "";
+		if (errors.number || errors.contact) return;
+		const order = readOrder();
+		const value = contact.value.trim().toLowerCase();
+		const digits = value.replace(/\D/g, "");
+		const match =
+			order &&
+			order.number.toLowerCase() === number.value.trim().toLowerCase() &&
+			(order.email.toLowerCase() === value || (digits.length > 5 && order.phone.replace(/\D/g, "").endsWith(digits.slice(-8))));
+		if (!match) {
+			lookupError.textContent = `We could not find ${number.value.trim().toUpperCase()} with that contact on this device. Demo orders are stored only in the browser that placed them.`;
+			return;
+		}
+		show(order);
+		$("[data-result]").scrollIntoView({ behavior: "smooth", block: "start" });
+	});
+
+	const boot = () => show(readOrder());
+	onStore([KEYS.order], boot);
+	boot();
+</script>

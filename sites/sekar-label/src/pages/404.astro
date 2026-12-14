@@ -1,0 +1,189 @@
+---
+import { href, webPageNode } from "@showcase/seo";
+import Icon from "../components/Icon.astro";
+import Photo from "../components/Photo.astro";
+import { COLLECTIONS } from "../data/collections";
+import { collectionPath } from "../data/nav";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const title = "Page not found";
+const description = "This page has moved or never existed. Search the shop, browse the motif collections or check the live drop schedule at Sekar Label.";
+const links = [
+	{ label: "Shop every piece", note: "Squares, pashmina, bergo and inner", path: "/shop/" },
+	{ label: `${COLLECTIONS[0].name}, ${COLLECTIONS[0].season}`, note: COLLECTIONS[0].subtitle, path: collectionPath(COLLECTIONS[0].slug) },
+	{ label: "Live drops", note: "Daily at 10.00, 15.00 and 20.00 WIB", path: "/live/" },
+	{ label: "Help and FAQ", note: "Shipping, returns and the size guide", path: "/help/" },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={[webPageNode({ path: "/404/", name: title, description })]} noindex>
+	<main id="main" class="nf paper-grain">
+		<div class="wrap nf__grid">
+			<div class="nf__text">
+				<p class="corner-labels nf__labels">
+					<span class="script nf__script">Sekar Label</span>
+					<span>Error 404</span>
+				</p>
+				<p class="display nf__code" aria-hidden="true">404</p>
+				<h1 class="display nf__title">This page has slipped off the hanger</h1>
+				<p class="lede">The link may be old, or the piece may have sold out its run. Search for it, or start from one of these.</p>
+				<form class="nf__search" action={href("/search/")} method="get" role="search">
+					<label class="visually-hidden" for="nf-q">Search Sekar Label</label>
+					<input class="input" id="nf-q" name="q" type="search" placeholder="Try kebun teh, bergo or satin" autocomplete="off" />
+					<button class="btn" type="submit">
+						<Icon name="search" size={18} /> Search
+					</button>
+				</form>
+				<ul class="nf__links">
+					{
+						links.map((link) => (
+							<li>
+								<a href={href(link.path)}>
+									<span class="nf__label">{link.label}</span>
+									<span class="nf__note">{link.note}</span>
+									<Icon name="arrow-right" size={18} />
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+			<div class="nf__media">
+				<Photo src="voal-melati" alt="A printed voal square with jasmine motifs worn loosely over the shoulders" ratio="4/5" position="50% 30%" sizes="(min-width: 48rem) 38vw, 100vw" widths={[480, 800]} eager />
+				<p class="corner-labels nf__foot">
+					<span>www.sekarlabel.example</span>
+					<span>&copy; 2026</span>
+				</p>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.nf {
+		padding-block: var(--s-8) var(--section);
+	}
+
+	.nf__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+		gap: var(--s-8);
+		align-items: center;
+	}
+
+	.nf__text {
+		display: grid;
+		gap: var(--s-5);
+		min-width: 0;
+	}
+
+	.nf__labels {
+		padding-bottom: var(--s-3);
+		border-bottom: 1px solid var(--rule-strong);
+	}
+
+	.nf__script {
+		font-size: 1.6rem;
+		font-weight: 400;
+		letter-spacing: 0;
+		text-transform: none;
+	}
+
+	.nf__code {
+		font-size: clamp(5rem, 2rem + 12vw, 13rem);
+		line-height: 0.8;
+		color: var(--rose);
+	}
+
+	.nf__title {
+		font-size: var(--step-5);
+		max-width: 14ch;
+	}
+
+	.nf__search {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: var(--s-2);
+		max-width: 34rem;
+	}
+
+	.nf__links {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		margin: var(--s-3) 0 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--rule-strong);
+	}
+
+	.nf__links li {
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.nf__links a {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		column-gap: var(--s-3);
+		min-height: 44px;
+		padding: var(--s-4) var(--s-3) var(--s-4) 0;
+		text-decoration: none;
+	}
+
+	.nf__links a:hover .nf__label {
+		text-decoration: underline;
+	}
+
+	.nf__links :global(.icon) {
+		grid-column: 2;
+		grid-row: 1 / span 2;
+		color: var(--teal);
+	}
+
+	.nf__label {
+		font-weight: 700;
+	}
+
+	.nf__note {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.nf__media {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+
+	.nf__foot {
+		color: var(--ink-soft);
+	}
+
+	@media (max-width: 63.99rem) {
+		.nf__grid {
+			gap: var(--s-6);
+		}
+
+		.nf__links {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	@media (max-width: 47.99rem) {
+		.nf {
+			padding-top: var(--s-5);
+		}
+
+		.nf__grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.nf__media {
+			display: none;
+		}
+
+		.nf__title {
+			font-size: var(--step-4);
+		}
+	}
+</style>

@@ -1,0 +1,233 @@
+---
+import { breadcrumbNode, href, nodeId, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Photo from "../../components/Photo.astro";
+import { SITE } from "../../data/site";
+import { STORY } from "../../data/story";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/about/";
+const title = "About Lelap: Designed in Denpasar, Sewn in Solo";
+const description = "How a Denpasar daster seller became a homewear label with four partner workshops in Laweyan, Solo, nursing wear with hidden zips and 300 resellers.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "About", path },
+];
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[webPageNode({ type: "AboutPage", path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId("/", "organization") }), breadcrumbNode(path, crumbs)]}
+>
+	<main id="main" class="page">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="about-hero">
+				<div class="about-hero__copy">
+					<p class="eyebrow">About Lelap</p>
+					<h1>Designed in Denpasar, sewn in Solo</h1>
+					<p class="lead">{STORY.intro}</p>
+				</div>
+				<Photo src="about-seamstress" alt="Seamstress sewing a garment at a machine in a bright workshop" ratio="4/5" position="50% 35%" sizes="(max-width: 700px) 100vw, 40vw" widths={[480, 800, 1100]} eager class="about-hero__photo" />
+			</header>
+
+			<ul class="numbers">
+				{
+					STORY.numbers.map((item) => (
+						<li>
+							<strong>{item.value}</strong>
+							<span>{item.label}</span>
+						</li>
+					))
+				}
+			</ul>
+
+			<section class="story" aria-labelledby="story-title">
+				<Photo src="about-fabric" alt="Rolls of pink fabric stacked in a textile shop" ratio="3/4" position="50% 50%" sizes="(max-width: 700px) 100vw, 35vw" widths={[480, 800]} class="story__photo" />
+				<div class="story__text">
+					<h2 id="story-title">How we work</h2>
+					<div class="prose">{STORY.paragraphs.map((paragraph) => <p>{paragraph}</p>)}</div>
+				</div>
+			</section>
+
+			<section class="principles" aria-labelledby="principles-title">
+				<h2 id="principles-title">Four things we hold to</h2>
+				<ol>
+					{
+						STORY.principles.map((principle, index) => (
+							<li>
+								<span class="principles__num">0{index + 1}</span>
+								<h3>{principle.title}</h3>
+								<p>{principle.text}</p>
+							</li>
+						))
+					}
+				</ol>
+			</section>
+
+			<section class="team" aria-labelledby="team-title">
+				<div class="team__text">
+					<h2 id="team-title">The people behind the parcels</h2>
+					<ul>
+						{
+							STORY.team.map((person) => (
+								<li>
+									<strong>{person.name}</strong>
+									<span class="muted">{person.role}</span>
+								</li>
+							))
+						}
+					</ul>
+					<p class="muted">Visit by appointment: {SITE.address.streetAddress}, {SITE.address.addressLocality}. {SITE.hours}.</p>
+					<div class="team__actions">
+						<a class="btn" href={href("/reseller-programme/")}>Become a reseller</a>
+						<a class="btn btn--outline" href={href("/shop/")}>Shop the collection</a>
+					</div>
+				</div>
+				<Photo src="reseller-packing" alt="Woman packing folded clothes into a cardboard box" ratio="4/5" position="50% 40%" sizes="(max-width: 700px) 100vw, 35vw" widths={[480, 800]} class="team__photo" />
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.about-hero {
+		display: grid;
+		grid-template-columns: 1.2fr 1fr;
+		gap: clamp(1.5rem, 4vw, 4rem);
+		align-items: center;
+		margin: 1rem 0 2.5rem;
+	}
+
+	.about-hero__copy {
+		display: grid;
+		gap: 1rem;
+	}
+
+	.about-hero :global(.about-hero__photo),
+	.story :global(.story__photo),
+	.team :global(.team__photo) {
+		border-radius: var(--radius-l);
+	}
+
+	.numbers {
+		list-style: none;
+		margin: 0 0 clamp(3rem, 6vw, 5rem);
+		padding: 1.5rem;
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 1rem;
+		border-radius: var(--radius-l);
+		background: var(--plum);
+		color: var(--white);
+	}
+
+	.numbers li {
+		display: grid;
+		gap: 0.2rem;
+		text-align: center;
+	}
+
+	.numbers strong {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+		font-weight: 500;
+		line-height: 1;
+	}
+
+	.numbers span {
+		font-size: 0.9rem;
+		color: #ece6f6;
+	}
+
+	.story,
+	.team {
+		display: grid;
+		grid-template-columns: 1fr 1.3fr;
+		gap: clamp(1.5rem, 4vw, 4rem);
+		align-items: center;
+		margin-bottom: clamp(3rem, 6vw, 5rem);
+	}
+
+	.team {
+		grid-template-columns: 1.3fr 1fr;
+	}
+
+	.story__text,
+	.team__text {
+		display: grid;
+		gap: 1rem;
+	}
+
+	.principles {
+		margin-bottom: clamp(3rem, 6vw, 5rem);
+	}
+
+	.principles ol {
+		list-style: none;
+		margin: 1.25rem 0 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 1rem;
+	}
+
+	.principles li {
+		display: grid;
+		gap: 0.5rem;
+		align-content: start;
+		padding: 1.25rem;
+		border-radius: var(--radius-l);
+		background: var(--lavender);
+	}
+
+	.principles__num {
+		font-family: var(--font-display);
+		font-size: 1.6rem;
+		color: var(--plum);
+	}
+
+	.team ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.75rem 1.5rem;
+	}
+
+	.team li {
+		display: grid;
+	}
+
+	.team__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+	}
+
+	@media (max-width: 1100px) {
+		.principles ol {
+			grid-template-columns: repeat(2, 1fr);
+		}
+
+		.numbers {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (max-width: 700px) {
+		.about-hero,
+		.story,
+		.team {
+			grid-template-columns: 1fr;
+		}
+
+		.principles ol,
+		.team ul {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

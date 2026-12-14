@@ -1,0 +1,309 @@
+---
+import { breadcrumbNode, DEMO_NOTICE, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import { POINTS } from "../../../data/site";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const path = "/checkout/confirmation/";
+const title = "Order confirmation";
+const description = "Your Kurasi order confirmation with the order number, delivery, payment and points details. This demo store never takes an order or a payment.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Order confirmation", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap conf" data-conf data-credit-days={POINTS.creditDays}>
+		<h1 class="visually-hidden">Order confirmation</h1>
+		<section class="empty" data-none hidden aria-labelledby="none-title">
+			<Icon name="package" size={40} />
+			<h2 id="none-title">No recent order</h2>
+			<p>We could not find an order placed in this browser. Orders you place here appear on this page and on order tracking.</p>
+			<a class="btn" href={href("/shop/")}>Start shopping</a>
+		</section>
+
+		<div data-has hidden>
+			<header class="conf__head">
+				<span class="conf__icon" data-icon></span>
+				<div>
+					<p class="eyebrow" data-eyebrow>Order confirmed</p>
+					<h2 class="conf__title" data-title>Thank you</h2>
+					<p class="conf__lede" data-lede></p>
+				</div>
+			</header>
+			<p class="notice notice--brass conf__demo" role="note"><Icon name="info" size={20} /><span><strong>Nothing was ordered or paid.</strong> {DEMO_NOTICE}</span></p>
+
+			<div class="conf__layout">
+				<div class="conf__main">
+					<dl class="conf__facts panel">
+						<div><dt>Order number</dt><dd data-number></dd></div>
+						<div><dt>Placed</dt><dd data-placed></dd></div>
+						<div><dt>Payment</dt><dd data-payment></dd></div>
+						<div><dt>Courier</dt><dd data-courier></dd></div>
+						<div><dt>Estimated arrival</dt><dd data-arrival></dd></div>
+						<div><dt>Deliver to</dt><dd data-address></dd></div>
+					</dl>
+					<div class="panel conf__points" data-points-box>
+						<Icon name="coin" size={26} />
+						<div>
+							<p class="conf__points-title" data-points-title></p>
+							<p class="muted" data-points-text></p>
+						</div>
+					</div>
+					<div class="conf__actions">
+						<a class="btn" href={href("/orders/track/")}>Track this order</a>
+						<a class="btn btn--ghost" href={href("/shop/")}>Continue shopping</a>
+						<a class="btn btn--ghost" href={href("/checkout/payment/")} data-pay-link hidden>Go to payment</a>
+					</div>
+				</div>
+				<aside class="panel conf__summary" aria-labelledby="cs-title">
+					<h2 id="cs-title">Summary</h2>
+					<div data-lines></div>
+					<dl>
+						<div class="sum-row"><dt>Subtotal</dt><dd data-subtotal></dd></div>
+						<div class="sum-row" data-discount-row hidden><dt>Promo <span data-promo></span></dt><dd data-discount></dd></div>
+						<div class="sum-row"><dt>Shipping</dt><dd data-shipping></dd></div>
+						<div class="sum-row" data-cod-row hidden><dt>Cash on delivery fee</dt><dd data-cod></dd></div>
+						<div class="sum-row" data-redeem-row hidden><dt>Kurasi Points used</dt><dd data-redeem></dd></div>
+						<div class="sum-row sum-row--total"><dt>Total</dt><dd data-total></dd></div>
+					</dl>
+				</aside>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { iconSvg } from "../../../lib/icons";
+	import { escapeHtml, formatPoints, onOrderChange, readOrder, rupiah } from "../../../lib/store";
+
+	const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+	const root = $("[data-conf]");
+	const when = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+
+	const render = () => {
+		const order = readOrder();
+		$("[data-none]").hidden = Boolean(order);
+		$("[data-has]").hidden = !order;
+		if (!order) return;
+		const paid = order.status === "paid";
+		const cod = order.status === "cod";
+		const pre = order.lines.find((l) => l.preorder)?.preorder;
+		$("[data-icon]").innerHTML = iconSvg(paid || cod ? "check" : "clock", 28);
+		$("[data-icon]").classList.toggle("is-wait", !(paid || cod));
+		$("[data-eyebrow]").textContent = paid ? "Payment received" : cod ? "Order placed, pay on delivery" : "Waiting for payment";
+		$("[data-title]").textContent = paid || cod ? `Thank you, ${order.contact.name.split(" ")[0]}` : "Your order is waiting for payment";
+		$("[data-lede]").textContent = paid
+			? `We sent the details to ${order.contact.email}. ${pre ? `Your order ships with the pre-order batch, ${pre}.` : "The label packs your order today and hands it to the courier."}`
+			: cod
+				? `Please have ${rupiah(order.total)} in cash ready for the courier. We sent the details to ${order.contact.email}.`
+				: "Complete the payment before it expires to confirm your order.";
+		$("[data-pay-link]").hidden = paid || cod;
+		$("[data-number]").textContent = order.number;
+		$("[data-placed]").textContent = `${when.format(new Date(order.placedAt)).replace(":", ".")} WIB`;
+		$("[data-payment]").textContent = `${order.payment.label}${order.payment.cardLast4 ? ` ending ${order.payment.cardLast4}` : ""}${paid ? ", paid" : cod ? ", pay the courier" : ", not paid yet"}`;
+		$("[data-courier]").textContent = order.courier.name;
+		$("[data-arrival]").textContent = pre ? `After the batch ships, ${pre}` : order.courier.arrival;
+		$("[data-address]").innerHTML = `${escapeHtml(order.contact.name)}<br />${escapeHtml(order.address.street)}<br />${escapeHtml(order.address.city)} ${escapeHtml(order.address.postcode)}<br />${escapeHtml(order.contact.phone)}`;
+		const days = root.dataset.creditDays;
+		$("[data-points-title]").textContent = order.points ? `${formatPoints(order.points)} Kurasi Points on the way` : "Collect points next time";
+		$("[data-points-text]").textContent = order.points
+			? `Points are credited ${days} days after delivery, once the return window is clear. Each point is worth Rp 1.`
+			: "Register before your next order to earn 1% to 3% back in Kurasi Points.";
+		$("[data-lines]").innerHTML = `<ul class="conf-lines">${order.lines
+			.map(
+				(l) =>
+					`<li><img src="${l.thumb}" alt="" width="56" height="70" /><span><strong>${escapeHtml(l.name)}</strong><span class="muted">${escapeHtml(l.brandName)} · ${escapeHtml(l.colour)}${l.size === "One size" ? "" : ` · ${escapeHtml(l.size)}`} · Qty ${l.qty}</span>${l.preorder ? `<span class="conf-lines__pre">Pre-order, ships ${escapeHtml(l.preorder)}</span>` : ""}</span><span>${rupiah(l.price * l.qty)}</span></li>`,
+			)
+			.join("")}</ul>`;
+		$("[data-subtotal]").textContent = rupiah(order.subtotal);
+		$("[data-discount-row]").hidden = !order.discount;
+		$("[data-promo]").textContent = order.promo ?? "";
+		$("[data-discount]").textContent = `-${rupiah(order.discount)}`;
+		$("[data-shipping]").textContent = order.shipping ? rupiah(order.shipping) : "Free";
+		$("[data-cod-row]").hidden = !order.codFee;
+		$("[data-cod]").textContent = rupiah(order.codFee);
+		$("[data-redeem-row]").hidden = !order.pointsUsed;
+		$("[data-redeem]").textContent = `-${rupiah(order.pointsUsed ?? 0)}`;
+		$("[data-total]").textContent = rupiah(order.total);
+	};
+
+	render();
+	onOrderChange(render);
+</script>
+
+<style>
+	.conf {
+		padding-block: var(--s-6) var(--section);
+	}
+
+	.conf__head {
+		display: flex;
+		gap: var(--s-5);
+		align-items: flex-start;
+		margin-bottom: var(--s-5);
+	}
+
+	.conf__icon {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 3.5rem;
+		height: 3.5rem;
+		border-radius: 50%;
+		background: var(--success);
+		color: #fff;
+	}
+
+	.conf__icon.is-wait {
+		background: var(--brass);
+		color: var(--ink);
+	}
+
+	.conf__title {
+		font-size: var(--step-4);
+		margin-block: var(--s-1) var(--s-2);
+	}
+
+	.conf__lede {
+		color: var(--ink-soft);
+		max-width: 44rem;
+	}
+
+	.conf__demo {
+		margin-bottom: var(--s-5);
+	}
+
+	.conf__layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 24rem;
+		gap: var(--s-6);
+		align-items: start;
+	}
+
+	.conf__main {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.conf__facts {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-4);
+		margin: 0;
+	}
+
+	.conf__facts dt {
+		font-size: var(--step--2);
+		color: var(--ink-muted);
+	}
+
+	.conf__facts dd {
+		margin: 0;
+		font-weight: 600;
+		font-size: var(--step--1);
+	}
+
+	.conf__points {
+		display: flex;
+		gap: var(--s-4);
+		align-items: center;
+		background: var(--brass-pale);
+		border: 0;
+	}
+
+	.conf__points :global(svg) {
+		flex: none;
+		color: var(--brass-text);
+	}
+
+	.conf__points-title {
+		font-weight: 700;
+		font-size: var(--step-1);
+	}
+
+	.conf__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	.conf__summary {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.conf__summary h2 {
+		font-size: var(--step-2);
+	}
+
+	.conf__summary dl {
+		margin: 0;
+	}
+
+	:global(.conf-lines) {
+		display: grid;
+		gap: var(--s-3);
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+
+	:global(.conf-lines li) {
+		display: grid;
+		grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+		gap: var(--s-3);
+		font-size: var(--step--1);
+	}
+
+	:global(.conf-lines img) {
+		width: 3.5rem;
+		height: 4.375rem;
+		object-fit: cover;
+		border-radius: var(--r-1);
+		background: var(--frame);
+	}
+
+	:global(.conf-lines li > span:nth-child(2)) {
+		display: grid;
+	}
+
+	:global(.conf-lines__pre) {
+		color: var(--brass-text);
+		font-size: var(--step--2);
+		font-weight: 600;
+	}
+
+	@media (max-width: 1023px) {
+		.conf__layout {
+			grid-template-columns: 1fr;
+		}
+
+		.conf__facts {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 600px) {
+		.conf__head {
+			gap: var(--s-3);
+		}
+
+		.conf__icon {
+			width: 2.75rem;
+			height: 2.75rem;
+		}
+
+		.conf__title {
+			font-size: var(--step-3);
+		}
+
+		.conf__facts {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

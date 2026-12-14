@@ -1,0 +1,693 @@
+---
+import { href } from "@showcase/seo";
+import { CATEGORIES } from "../data/products";
+import { DEPARTMENTS, PROMO_BAR } from "../data/site";
+import Icon from "./Icon.astro";
+
+interface Props {
+	focused?: boolean;
+}
+
+const { focused = false } = Astro.props;
+const path = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ""), "") || "/";
+const current = (prefix: string) => (path.startsWith(prefix) ? "page" : undefined);
+
+const SHOP_LINKS = [
+	{ label: "New arrivals", path: "/collections/new-arrivals/" },
+	...CATEGORIES.map((c) => ({ label: c.label, path: `/category/${c.id}/` })),
+	{ label: "Pre-order", path: "/collections/pre-order/" },
+	{ label: "Year-end sale", path: "/collections/sale/" },
+	{ label: "Kurasi Points", path: "/membership/" },
+	{ label: "Journal", path: "/journal/" },
+];
+---
+
+<div class="promo">
+	<div class="wrap promo__inner">
+		<p><a href={href("/collections/sale/")}>{PROMO_BAR}</a></p>
+	</div>
+</div>
+<header class:list={["hdr", { "hdr--focused": focused }]}>
+	<div class="wrap hdr__top">
+		{
+			!focused && (
+				<button class="icon-btn hdr__menu" type="button" data-open="menu-drawer" aria-label="Open menu">
+					<Icon name="menu" size={22} />
+				</button>
+			)
+		}
+		<a class="hdr__logo" href={href("/")} aria-label="Kurasi home">
+			<span class="wordmark">Kurasi</span>
+		</a>
+		{
+			!focused && (
+				<nav class="hdr__depts" aria-label="Departments">
+					<ul>
+						{DEPARTMENTS.map((d) => (
+							<li>
+								<a href={href(`/shop/?dept=${d.id}`)} data-dept={d.id}>
+									{d.label}
+								</a>
+							</li>
+						))}
+						<li>
+							<a href={href("/brands/")} aria-current={current("/brands/")}>
+								Brands
+							</a>
+						</li>
+					</ul>
+				</nav>
+			)
+		}
+		{
+			!focused && (
+				<form class="hdr__search" role="search" action={href("/search/")} method="get">
+					<label class="visually-hidden" for="site-search">
+						Search products or labels
+					</label>
+					<input id="site-search" class="hdr__search-input" type="search" name="q" placeholder="Search products or labels" autocomplete="off" />
+					<button class="hdr__search-btn" type="submit" aria-label="Search">
+						<Icon name="search" size={18} />
+					</button>
+				</form>
+			)
+		}
+		<div class="hdr__actions">
+			{
+				focused ? (
+					<p class="hdr__secure">
+						<Icon name="lock" size={16} /> Secure checkout
+					</p>
+				) : (
+					<>
+						<a class="icon-btn hdr__wish" href={href("/wishlist/")} aria-label="Wishlist">
+							<Icon name="heart" size={22} />
+							<span class="hdr__count" data-wish-count hidden />
+						</a>
+						<a class="icon-btn hdr__bag" href={href("/cart/")} aria-label="Bag">
+							<Icon name="bag" size={22} />
+							<span class="hdr__count" data-bag-count hidden />
+						</a>
+						<span class="hdr__divider" aria-hidden="true" />
+						<a class="hdr__signin" href={href("/account/")} data-member-link>
+							Sign in
+						</a>
+						<a class="btn btn--brass btn--sm hdr__register" href={href("/account/?mode=register")} data-register-link>
+							Register
+						</a>
+						<a class="icon-btn hdr__account" href={href("/account/")} aria-label="Account">
+							<Icon name="user" size={22} />
+						</a>
+					</>
+				)
+			}
+		</div>
+	</div>
+	{
+		!focused && (
+			<nav class="hdr__cats" aria-label="Shop">
+				<div class="wrap">
+					<ul>
+						{SHOP_LINKS.map((link) => (
+							<li>
+								<a href={href(link.path)} aria-current={current(link.path)}>
+									{link.label}
+								</a>
+							</li>
+						))}
+					</ul>
+				</div>
+			</nav>
+		)
+	}
+</header>
+
+{
+	!focused && (
+		<>
+			<nav class="tabbar" aria-label="Quick links">
+				<a href={href("/")} aria-current={path === "/" ? "page" : undefined}>
+					<Icon name="home" size={22} />
+					<span>Home</span>
+				</a>
+				<button type="button" data-open="menu-drawer">
+					<Icon name="grid" size={22} />
+					<span>Categories</span>
+				</button>
+				<a href={href("/brands/")} aria-current={current("/brands/")}>
+					<Icon name="store" size={22} />
+					<span>Brands</span>
+				</a>
+				<a href={href("/wishlist/")} aria-current={current("/wishlist/")}>
+					<Icon name="heart" size={22} />
+					<span>Wishlist</span>
+				</a>
+				<a href={href("/account/")} aria-current={current("/account/")}>
+					<Icon name="user" size={22} />
+					<span>Account</span>
+				</a>
+			</nav>
+
+			<dialog class="sheet sheet--left" id="menu-drawer" aria-labelledby="menu-title">
+				<div class="sheet__inner">
+					<div class="sheet__head">
+						<h2 id="menu-title">Menu</h2>
+						<button class="icon-btn" type="button" data-close aria-label="Close menu">
+							<Icon name="close" />
+						</button>
+					</div>
+					<div class="sheet__body drawer">
+						<p class="drawer__label">Departments</p>
+						<ul class="drawer__depts">
+							{DEPARTMENTS.map((d) => (
+								<li>
+									<a href={href(`/shop/?dept=${d.id}`)}>{d.label}</a>
+								</li>
+							))}
+							<li>
+								<a href={href("/brands/")}>Brands</a>
+							</li>
+						</ul>
+						<p class="drawer__label">Shop</p>
+						<ul class="drawer__list">
+							<li>
+								<a href={href("/shop/")}>
+									Shop all <Icon name="chevron-right" size={18} />
+								</a>
+							</li>
+							{SHOP_LINKS.map((link) => (
+								<li>
+									<a href={href(link.path)}>
+										{link.label} <Icon name="chevron-right" size={18} />
+									</a>
+								</li>
+							))}
+						</ul>
+						<p class="drawer__label">Help</p>
+						<ul class="drawer__list">
+							<li>
+								<a href={href("/help/")}>
+									Help and FAQ <Icon name="chevron-right" size={18} />
+								</a>
+							</li>
+							<li>
+								<a href={href("/orders/track/")}>
+									Track an order <Icon name="chevron-right" size={18} />
+								</a>
+							</li>
+							<li>
+								<a href={href("/about/")}>
+									About Kurasi <Icon name="chevron-right" size={18} />
+								</a>
+							</li>
+						</ul>
+					</div>
+					<div class="sheet__foot">
+						<a class="btn btn--ghost" href={href("/account/")}>
+							Sign in
+						</a>
+						<a class="btn" href={href("/account/?mode=register")}>
+							Register
+						</a>
+					</div>
+				</div>
+			</dialog>
+		</>
+	)
+}
+
+<script>
+	import { onBagChange, onMemberChange, onWishlistChange, readBag, readMember, readWishlist, tierById, totals } from "../lib/store";
+
+	const setCount = (selector: string, count: number) => {
+		for (const badge of document.querySelectorAll<HTMLElement>(selector)) {
+			badge.textContent = count > 9 ? "9+" : String(count);
+			badge.hidden = count === 0;
+			const link = badge.parentElement;
+			const base = link?.classList.contains("hdr__bag") ? "Bag" : "Wishlist";
+			link?.setAttribute("aria-label", count ? `${base}, ${count} ${count === 1 ? "item" : "items"}` : base);
+		}
+	};
+	const syncBag = () => setCount("[data-bag-count]", totals(readBag()).count);
+	const syncWish = () => setCount("[data-wish-count]", readWishlist().length);
+	const syncMember = () => {
+		const member = readMember();
+		for (const link of document.querySelectorAll<HTMLElement>("[data-member-link]")) {
+			link.textContent = member ? `Hi, ${member.name.split(" ")[0]} · ${tierById(member.tier).name}` : "Sign in";
+		}
+		for (const link of document.querySelectorAll<HTMLElement>("[data-register-link]")) link.hidden = Boolean(member);
+	};
+	syncBag();
+	syncWish();
+	syncMember();
+	onBagChange(syncBag);
+	onWishlistChange(syncWish);
+	onMemberChange(syncMember);
+
+	/* Department tabs point at the shop with ?dept=; mark the active one there. */
+	const dept = new URLSearchParams(location.search).get("dept");
+	if (location.pathname.includes("/shop/") && dept) {
+		document.querySelector(`.hdr__depts a[data-dept="${CSS.escape(dept)}"]`)?.setAttribute("aria-current", "page");
+	}
+	const searchInput = document.querySelector<HTMLInputElement>("#site-search");
+	const q = new URLSearchParams(location.search).get("q");
+	if (searchInput && q) searchInput.value = q;
+</script>
+
+<style>
+	.promo {
+		background: var(--brass);
+		color: var(--ink);
+		font-size: var(--step--2);
+		font-weight: 500;
+		text-align: center;
+	}
+
+	.promo__inner {
+		padding-block: 0.4rem;
+	}
+
+	.promo a {
+		text-decoration: none;
+		display: inline-block;
+		padding-block: 0.2rem;
+	}
+
+	.promo a:hover {
+		text-decoration: underline;
+	}
+
+	.hdr {
+		position: sticky;
+		top: 0;
+		z-index: 50;
+		background: var(--navy);
+		color: var(--ivory);
+	}
+
+	.hdr__top {
+		display: grid;
+		grid-template-columns: auto auto 1fr minmax(16rem, 26rem) auto;
+		grid-template-areas: "logo depts gap search actions";
+		align-items: center;
+		column-gap: var(--s-5);
+		min-height: 4.25rem;
+	}
+
+	.hdr__menu {
+		grid-area: menu;
+		display: none;
+	}
+
+	.hdr__logo {
+		grid-area: logo;
+		text-decoration: none;
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+	}
+
+	.wordmark {
+		font-family: var(--font-display);
+		font-size: 1.875rem;
+		font-weight: 600;
+		letter-spacing: 0.02em;
+		line-height: 1;
+	}
+
+	.wordmark::after {
+		content: "";
+		display: inline-block;
+		width: 0.35rem;
+		height: 0.35rem;
+		margin-left: 0.15rem;
+		border-radius: 50%;
+		background: var(--brass);
+	}
+
+	.hdr__depts {
+		grid-area: depts;
+	}
+
+	.hdr__depts ul,
+	.hdr__cats ul {
+		display: flex;
+		gap: var(--s-1);
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+
+	.hdr__depts a {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		padding-inline: var(--s-3);
+		text-decoration: none;
+		font-weight: 500;
+		color: rgb(247 243 234 / 0.85);
+	}
+
+	.hdr__depts a:hover,
+	.hdr__depts a[aria-current] {
+		color: var(--ivory);
+	}
+
+	.hdr__depts a[aria-current] {
+		font-weight: 700;
+	}
+
+	.hdr__depts a[aria-current]::after {
+		content: "";
+		position: absolute;
+		left: 50%;
+		bottom: -0.7rem;
+		border: 6px solid transparent;
+		border-bottom-color: var(--brass);
+		transform: translateX(-50%);
+	}
+
+	.hdr__search {
+		grid-area: search;
+		position: relative;
+	}
+
+	.hdr__search-btn {
+		position: absolute;
+		left: 0;
+		top: 0;
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 100%;
+		padding: 0;
+		border: 0;
+		border-radius: var(--r-1) 0 0 var(--r-1);
+		background: none;
+		color: var(--ink-muted);
+		cursor: pointer;
+	}
+
+	.hdr__search-btn:hover {
+		color: var(--navy);
+	}
+
+	.hdr__search-input {
+		width: 100%;
+		min-height: 2.75rem;
+		padding: 0 1rem 0 2.75rem;
+		border: 1px solid transparent;
+		border-radius: var(--r-1);
+		background: var(--card);
+		color: var(--ink);
+		font-size: 0.9375rem;
+	}
+
+	.hdr__search-input::placeholder {
+		color: var(--ink-muted);
+	}
+
+	.hdr__search-input:focus-visible {
+		outline: 2px solid var(--brass);
+		outline-offset: 1px;
+	}
+
+	.hdr__actions {
+		grid-area: actions;
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+	}
+
+	.hdr__actions .icon-btn {
+		position: relative;
+	}
+
+	.hdr__actions .icon-btn:hover {
+		background: rgb(247 243 234 / 0.12);
+	}
+
+	.hdr__count {
+		position: absolute;
+		top: 0.2rem;
+		right: 0.1rem;
+		min-width: 1.15rem;
+		height: 1.15rem;
+		padding-inline: 0.25rem;
+		border-radius: var(--r-pill);
+		background: var(--brass);
+		color: var(--ink);
+		font-size: 0.6875rem;
+		font-weight: 700;
+		line-height: 1.15rem;
+		text-align: center;
+	}
+
+	.hdr__divider {
+		width: 1px;
+		height: 1.5rem;
+		margin-inline: var(--s-2);
+		background: rgb(247 243 234 / 0.3);
+	}
+
+	.hdr__signin {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		padding-inline: var(--s-3);
+		font-weight: 500;
+		text-decoration: none;
+		white-space: nowrap;
+	}
+
+	.hdr__signin:hover {
+		text-decoration: underline;
+	}
+
+	.hdr__account {
+		display: none !important;
+	}
+
+	.hdr__secure {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+	}
+
+	.hdr--focused .hdr__top {
+		grid-template-columns: auto 1fr;
+		grid-template-areas: "logo actions";
+	}
+
+	.hdr--focused .hdr__actions {
+		justify-content: end;
+	}
+
+	.hdr__cats {
+		background: var(--navy-deep);
+	}
+
+	.hdr__cats ul {
+		justify-content: space-between;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.hdr__cats ul::-webkit-scrollbar {
+		display: none;
+	}
+
+	.hdr__cats a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		padding-inline: var(--s-2);
+		font-size: var(--step--1);
+		font-weight: 500;
+		text-decoration: none;
+		white-space: nowrap;
+		color: rgb(247 243 234 / 0.88);
+	}
+
+	.hdr__cats a:hover,
+	.hdr__cats a[aria-current] {
+		color: var(--ivory);
+		text-decoration: underline;
+		text-decoration-color: var(--brass);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.5em;
+	}
+
+	/* Tab bar and drawer: phones only for the bar, the drawer serves iPad too */
+	.tabbar {
+		display: none;
+	}
+
+	.drawer__label {
+		margin: var(--s-5) 0 var(--s-2);
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--brass-text);
+	}
+
+	.drawer__label:first-child {
+		margin-top: 0;
+	}
+
+	.drawer__depts {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: var(--s-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.drawer__depts a {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		min-height: 3rem;
+		border: 1px solid var(--rule);
+		border-radius: var(--r-1);
+		background: var(--card);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.drawer__list {
+		padding: 0;
+		list-style: none;
+	}
+
+	.drawer__list a {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 3rem;
+		border-bottom: 1px solid var(--rule);
+		text-decoration: none;
+		font-weight: 500;
+	}
+
+	@media (max-width: 1180px) {
+		.hdr__top {
+			grid-template-columns: auto auto 1fr auto;
+			grid-template-areas:
+				"menu logo search actions"
+				"depts depts depts depts";
+			column-gap: var(--s-3);
+		}
+
+		.hdr__menu {
+			display: inline-grid;
+		}
+
+		.hdr__depts {
+			margin-inline: calc(var(--s-3) * -1);
+			padding-bottom: var(--s-1);
+		}
+
+		.hdr__depts a[aria-current]::after {
+			bottom: -0.25rem;
+		}
+
+		.hdr__signin,
+		.hdr__register,
+		.hdr__divider {
+			display: none !important;
+		}
+
+		.hdr__account {
+			display: inline-grid !important;
+		}
+
+		.hdr__cats {
+			display: none;
+		}
+	}
+
+	@media (max-width: 767px) {
+		.hdr__top {
+			grid-template-columns: auto 1fr auto;
+			grid-template-areas:
+				"menu logo actions"
+				"search search search"
+				"depts depts depts";
+			column-gap: var(--s-2);
+			min-height: 3.5rem;
+		}
+
+		.hdr__logo {
+			justify-self: start;
+		}
+
+		.wordmark {
+			font-size: 1.625rem;
+		}
+
+		.hdr__search {
+			padding-bottom: var(--s-2);
+		}
+
+		.hdr__depts ul {
+			justify-content: space-between;
+		}
+
+		.hdr__depts a {
+			padding-inline: var(--s-2);
+		}
+
+		.hdr__wish,
+		.hdr__account {
+			display: none !important;
+		}
+
+		.hdr {
+			position: relative;
+		}
+
+		.tabbar {
+			position: fixed;
+			inset: auto 0 0;
+			z-index: 60;
+			display: grid;
+			grid-template-columns: repeat(5, 1fr);
+			padding-bottom: env(safe-area-inset-bottom);
+			border-top: 1px solid var(--rule);
+			background: var(--card);
+			box-shadow: 0 -6px 20px -12px rgb(22 26 34 / 0.3);
+		}
+
+		.tabbar a,
+		.tabbar button {
+			display: grid;
+			justify-items: center;
+			gap: 0.1rem;
+			min-height: 3.5rem;
+			padding: 0.45rem 0 0.35rem;
+			border: 0;
+			background: none;
+			color: var(--ink-muted);
+			font-size: 0.6875rem;
+			font-weight: 500;
+			text-decoration: none;
+		}
+
+		.tabbar [aria-current] {
+			color: var(--navy);
+			font-weight: 700;
+		}
+
+		:global(body:not(.has-sticky-bar):not(.is-focused)) {
+			--bottom-bar: 3.6rem;
+		}
+
+		:global(body.has-sticky-bar) .tabbar {
+			display: none;
+		}
+	}
+</style>

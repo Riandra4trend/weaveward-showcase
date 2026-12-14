@@ -1,0 +1,994 @@
+---
+import { breadcrumbNode, formatRupiah, href, serializeJsonLd, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { COLORS, productBySlug, type Product, TOP_SIZES } from "../../data/products";
+import { POLICY, SITE, WHOLESALE_TIERS } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { CITIES } from "../../lib/shipping";
+
+const path = "/wholesale/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Community", path: "/community/" },
+	{ name: "Team orders and wholesale", path },
+];
+const tops = ["tim-custom-football-jersey", "sublim-printed-jersey", "lari-running-jersey", "pace-singlet", "polos-heavyweight-tee", "stadion-track-jacket", "kabut-packable-windbreaker"]
+	.map(productBySlug)
+	.filter((p): p is Product => Boolean(p));
+const bottoms = ["laju-7-inch-running-shorts", "laju-5-inch-running-shorts", "harian-training-pants", "abu-fleece-jogger"].map(productBySlug).filter((p): p is Product => Boolean(p));
+const kitData = {
+	tops: tops.map((p) => ({ slug: p.slug, name: p.name, price: p.price, colors: p.variants.map((v) => ({ id: v.id, name: v.color, hex: COLORS[v.color] })) })),
+	bottoms: bottoms.map((p) => ({ slug: p.slug, name: p.name, price: p.price })),
+	tiers: WHOLESALE_TIERS,
+	printPrice: POLICY.printPrice,
+	sizes: TOP_SIZES,
+};
+const description = "Order team kits and reseller packs from GERAK: jerseys with names and numbers, training sets and jackets from 12 pieces at 15% to 30% off, with a roster form.";
+const jsonLd = [
+	webPageNode({ path, name: "Team orders and wholesale", description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	{
+		"@type": "Offer",
+		name: "GERAK wholesale and team packs",
+		description: WHOLESALE_TIERS.map((tier) => `${tier.name}: ${tier.min} pieces or more, ${tier.percent}% off`).join("; "),
+		priceCurrency: "IDR",
+		eligibleQuantity: { "@type": "QuantitativeValue", minValue: 12, unitText: "pieces" },
+		seller: { "@type": "ClothingStore", name: SITE.name },
+	},
+];
+---
+
+<BaseLayout title="Team Orders and Wholesale Packs" description={description} jsonLd={jsonLd}>
+	<main id="main" class="wrap whs">
+		<Breadcrumbs crumbs={crumbs} />
+		<header class="page-head whs__head">
+			<h1 class="page-title">Team orders and wholesale</h1>
+			<p class="lede">
+				Kit a futsal team, a run club or a whole school from 12 pieces, or stock your shop as a reseller. Prices drop {WHOLESALE_TIERS.map((t) => `${t.percent}% from ${t.min}`).join(", ")} pieces, and
+				printed team kits take 7 to 10 working days.
+			</p>
+		</header>
+
+		<ul class="tiers">
+			{
+				WHOLESALE_TIERS.map((tier, index) => (
+					<li class:list={["tier", { "tier--mid": index === 1 }]}>
+						<p class="tier__name">{tier.name}</p>
+						<p class="tier__pct">-{tier.percent}%</p>
+						<p class="tier__range">{tier.max >= 300 ? `${tier.min}+ pieces` : `${tier.min} to ${tier.max} pieces`}</p>
+						<p>{tier.note}</p>
+					</li>
+				))
+			}
+		</ul>
+
+		<div class="whs__grid">
+			<form class="whs__form" novalidate data-team-form>
+				<div class="errsum notice notice--error" role="alert" tabindex="-1" data-errsum hidden>
+					<Icon name="alert" />
+					<div>
+						<p><strong>Please check <span data-err-n></span> before sending:</strong></p>
+						<ul data-err-list></ul>
+					</div>
+				</div>
+
+				<fieldset class="block">
+					<legend class="block__title"><span>1</span> Who is ordering</legend>
+					<div class="fields">
+						<div class="field field--wide">
+							<span class="field__label" id="kind-label">Order type</span>
+							<div class="kinds" role="radiogroup" aria-labelledby="kind-label">
+								<label class="kind"><input type="radio" name="kind" value="team" checked /> <span><strong>Team kit</strong><span class="muted">A roster with a name, number and size for each player</span></span></label>
+								<label class="kind"><input type="radio" name="kind" value="reseller" /> <span><strong>Reseller pack</strong><span class="muted">Plain pieces, a quantity per size</span></span></label>
+							</div>
+						</div>
+						<div class="field">
+							<label for="team">Team, club or shop name</label>
+							<input class="input" id="team" name="team" autocomplete="organization" aria-describedby="team-error" />
+							<p class="field__error" id="team-error" data-error="team"></p>
+						</div>
+						<div class="field">
+							<label for="contact">Contact person</label>
+							<input class="input" id="contact" name="contact" autocomplete="name" aria-describedby="contact-error" />
+							<p class="field__error" id="contact-error" data-error="contact"></p>
+						</div>
+						<div class="field">
+							<label for="wa">WhatsApp number</label>
+							<input class="input" id="wa" name="wa" type="tel" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" aria-describedby="wa-error" />
+							<p class="field__error" id="wa-error" data-error="wa"></p>
+						</div>
+						<div class="field">
+							<label for="t-email">Email</label>
+							<input class="input" id="t-email" name="email" type="email" autocomplete="email" aria-describedby="email-error" />
+							<p class="field__error" id="email-error" data-error="email"></p>
+						</div>
+						<div class="field">
+							<label for="t-city">Deliver to city</label>
+							<select class="select" id="t-city" name="city" aria-describedby="city-error">
+								<option value="">Choose a city</option>
+								{CITIES.map((city) => <option value={city.name}>{city.name}</option>)}
+							</select>
+							<p class="field__error" id="city-error" data-error="city"></p>
+						</div>
+						<div class="field">
+							<label for="needed">Needed by</label>
+							<input class="input" id="needed" name="needed" type="date" aria-describedby="needed-hint needed-error" />
+							<p class="field__hint" id="needed-hint">Printed kits need at least 10 working days</p>
+							<p class="field__error" id="needed-error" data-error="needed"></p>
+						</div>
+					</div>
+				</fieldset>
+
+				<fieldset class="block">
+					<legend class="block__title"><span>2</span> The kit</legend>
+					<div class="fields">
+						<div class="field">
+							<label for="top">Top</label>
+							<select class="select" id="top" name="top">
+								{tops.map((p) => <option value={p.slug}>{p.name}, {formatRupiah(p.price)}</option>)}
+							</select>
+						</div>
+						<div class="field">
+							<label for="colour">Colour</label>
+							<select class="select" id="colour" name="colour" data-colour></select>
+						</div>
+						<div class="field">
+							<label for="bottom">Bottoms</label>
+							<select class="select" id="bottom" name="bottom">
+								<option value="">No bottoms</option>
+								{bottoms.map((p) => <option value={p.slug}>{p.name}, {formatRupiah(p.price)}</option>)}
+							</select>
+						</div>
+						<div class="field print-opts" data-team-only>
+							<span class="field__label">Printing</span>
+							<label class="check"><input type="checkbox" name="printNames" checked /> Names on the back</label>
+							<label class="check"><input type="checkbox" name="printNumbers" checked /> Numbers front and back</label>
+							<label class="check"><input type="checkbox" name="printLogo" /> Team logo on the chest</label>
+						</div>
+					</div>
+				</fieldset>
+
+				<fieldset class="block" data-team-only>
+					<legend class="block__title"><span>3</span> Roster, one row per player</legend>
+					<p class="block__hint">Minimum 12 players. Names up to 12 letters; numbers 0 to 99, each used once.</p>
+					<div class="roster-wrap">
+						<table class="roster">
+							<caption class="visually-hidden">Players with name, number and sizes</caption>
+							<thead>
+								<tr>
+									<th scope="col">#</th>
+									<th scope="col">Name on back</th>
+									<th scope="col">Number</th>
+									<th scope="col">Top size</th>
+									<th scope="col" data-bottom-col>Bottom size</th>
+									<th scope="col"><span class="visually-hidden">Remove</span></th>
+								</tr>
+							</thead>
+							<tbody data-roster></tbody>
+						</table>
+					</div>
+					<div class="roster__tools">
+						<button class="btn btn--outline btn--small" type="button" data-add-row><Icon name="plus" size={18} /> Add player</button>
+						<button class="btn btn--outline btn--small" type="button" data-add-five>Add 5 players</button>
+						<button class="btn btn--small roster__sample" type="button" data-sample>Fill a sample team</button>
+					</div>
+					<p class="field__error" data-error="roster"></p>
+				</fieldset>
+
+				<fieldset class="block" data-reseller-only hidden>
+					<legend class="block__title"><span>3</span> Quantity per size</legend>
+					<p class="block__hint">Minimum 12 pieces across all sizes.</p>
+					<div class="qty-grid">
+						{
+							TOP_SIZES.map((size) => (
+								<div class="field">
+									<label for={`q-${size}`}>{size}</label>
+									<input class="input" id={`q-${size}`} name={`q-${size}`} type="number" min="0" max="300" inputmode="numeric" value="0" />
+								</div>
+							))
+						}
+					</div>
+					<p class="field__error" data-error="qty"></p>
+				</fieldset>
+
+				<fieldset class="block">
+					<legend class="block__title"><span>4</span> Anything else</legend>
+					<div class="field">
+						<label for="notes">Notes for our team (optional)</label>
+						<textarea class="textarea" id="notes" name="notes" maxlength="600" placeholder="Sponsor names, captain armband, delivery to a school address..."></textarea>
+					</div>
+				</fieldset>
+
+				<p class="notice notice--demo"><Icon name="info" /> <span>Demo form: sending creates a sample quote on this page only. Nothing is ordered, reserved or paid.</span></p>
+				<button class="btn btn--cobalt btn--block" type="submit">Send team order request</button>
+			</form>
+
+			<aside class="panel quote" aria-labelledby="quote-title">
+				<h2 id="quote-title" class="panel__title">Your estimate</h2>
+				<dl class="quote__rows" data-quote></dl>
+				<div class="quote__sizes">
+					<p class="quote__label">Size breakdown</p>
+					<ul data-breakdown></ul>
+				</div>
+				<p class="muted quote__note">Estimate before shipping. Final quote on WhatsApp within one working day.</p>
+			</aside>
+		</div>
+
+		<section class="done" data-done hidden aria-live="polite" tabindex="-1">
+			<span class="done__icon" aria-hidden="true"><Icon name="check" size={32} /></span>
+			<h2 class="done__title">Request sent: <span data-done-number></span></h2>
+			<p data-done-text></p>
+			<p class="notice notice--demo"><Icon name="info" /> <span>This is a demo. Nothing was ordered, reserved or paid, and no message was sent.</span></p>
+			<div class="done__actions">
+				<button class="btn" type="button" data-again>Start another request</button>
+				<a class="btn btn--outline" href={href("/community/")}>Back to community</a>
+			</div>
+		</section>
+
+		<script type="application/json" id="kit-data" set:html={serializeJsonLd(kitData)} />
+	</main>
+</BaseLayout>
+
+<script>
+	import { iconSvg } from "../../lib/icons";
+	import { escapeHtml, rupiah } from "../../lib/store";
+
+	interface KitData {
+		tops: { slug: string; name: string; price: number; colors: { id: string; name: string; hex: string }[] }[];
+		bottoms: { slug: string; name: string; price: number }[];
+		tiers: { id: string; name: string; min: number; max: number; percent: number; note: string }[];
+		printPrice: number;
+		sizes: string[];
+	}
+
+	const data = JSON.parse(document.getElementById("kit-data")!.textContent!) as KitData;
+	const form = document.querySelector<HTMLFormElement>("[data-team-form]")!;
+	const roster = document.querySelector<HTMLElement>("[data-roster]")!;
+	const colour = document.querySelector<HTMLSelectElement>("[data-colour]")!;
+	const errsum = document.querySelector<HTMLElement>("[data-errsum]")!;
+	const done = document.querySelector<HTMLElement>("[data-done]")!;
+	const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+	const checked = (name: string) => field(name).checked;
+	const kind = () => (form.elements.namedItem("kind") as RadioNodeList).value as "team" | "reseller";
+	const LOGO_PRICE = 25_000;
+	let rowId = 0;
+
+	const sizeOptions = (selected = "") =>
+		`<option value="">Size</option>${data.sizes.map((size) => `<option${size === selected ? " selected" : ""}>${size}</option>`).join("")}`;
+
+	function addRow(player: { name?: string; number?: string; top?: string; bottom?: string } = {}): void {
+		rowId += 1;
+		const id = rowId;
+		const tr = document.createElement("tr");
+		tr.dataset.row = String(id);
+		tr.innerHTML = `
+			<th scope="row" class="roster__n"></th>
+			<td><label class="roster__lbl" for="p-name-${id}">Player name</label><input class="input" id="p-name-${id}" data-cell="name" maxlength="12" autocomplete="off" value="${escapeHtml(player.name ?? "")}" /></td>
+			<td><label class="roster__lbl" for="p-num-${id}">Player number</label><input class="input roster__num" id="p-num-${id}" data-cell="number" inputmode="numeric" maxlength="2" autocomplete="off" value="${escapeHtml(player.number ?? "")}" /></td>
+			<td><label class="roster__lbl" for="p-top-${id}">Top size</label><select class="select" id="p-top-${id}" data-cell="top">${sizeOptions(player.top)}</select></td>
+			<td data-bottom-col><label class="roster__lbl" for="p-bottom-${id}">Bottom size</label><select class="select" id="p-bottom-${id}" data-cell="bottom">${sizeOptions(player.bottom)}</select></td>
+			<td><button class="icon-btn" type="button" data-remove-row aria-label="Remove player">${iconSvg("trash", 18)}</button></td>`;
+		roster.append(tr);
+	}
+
+	function numberRows(): void {
+		roster.querySelectorAll<HTMLElement>("tr").forEach((row, index) => {
+			row.querySelector(".roster__n")!.textContent = String(index + 1);
+			row.querySelector("[data-remove-row]")!.setAttribute("aria-label", `Remove player ${index + 1}`);
+		});
+	}
+
+	function paintColours(): void {
+		const top = data.tops.find((entry) => entry.slug === field("top").value)!;
+		colour.innerHTML = top.colors.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("");
+	}
+
+	function paintMode(): void {
+		const team = kind() === "team";
+		form.querySelectorAll<HTMLElement>("[data-team-only]").forEach((node) => (node.hidden = !team));
+		form.querySelectorAll<HTMLElement>("[data-reseller-only]").forEach((node) => (node.hidden = team));
+		const hasBottom = Boolean(field("bottom").value);
+		document.querySelectorAll<HTMLElement>("[data-bottom-col]").forEach((cell) => (cell.hidden = !hasBottom));
+	}
+
+	interface Player {
+		row: HTMLElement;
+		name: string;
+		number: string;
+		top: string;
+		bottom: string;
+	}
+
+	const players = (): Player[] =>
+		Array.from(roster.querySelectorAll<HTMLElement>("tr")).map((row) => ({
+			row,
+			name: (row.querySelector<HTMLInputElement>('[data-cell="name"]')!.value ?? "").trim(),
+			number: (row.querySelector<HTMLInputElement>('[data-cell="number"]')!.value ?? "").trim(),
+			top: row.querySelector<HTMLSelectElement>('[data-cell="top"]')!.value,
+			bottom: row.querySelector<HTMLSelectElement>('[data-cell="bottom"]')!.value,
+		}));
+
+	const filled = (player: Player) => Boolean(player.name || player.number || player.top || player.bottom);
+
+	/** Pieces per size and the price estimate with the tier discount. */
+	function estimate() {
+		const top = data.tops.find((entry) => entry.slug === field("top").value)!;
+		const bottom = data.bottoms.find((entry) => entry.slug === field("bottom").value);
+		const counts: Record<string, { top: number; bottom: number }> = Object.fromEntries(data.sizes.map((size) => [size, { top: 0, bottom: 0 }]));
+		let people = 0;
+		if (kind() === "team") {
+			for (const player of players().filter(filled)) {
+				people += 1;
+				if (player.top) counts[player.top].top += 1;
+				if (bottom && player.bottom) counts[player.bottom].bottom += 1;
+			}
+		} else {
+			for (const size of data.sizes) {
+				const qty = Math.max(0, Math.floor(Number(field(`q-${size}`).value) || 0));
+				counts[size].top = qty;
+				if (bottom) counts[size].bottom = qty;
+				people += qty;
+			}
+		}
+		const tops = people;
+		const bottoms = bottom ? people : 0;
+		const pieces = tops + bottoms;
+		const tier = [...data.tiers].reverse().find((entry) => pieces >= entry.min) ?? null;
+		const goods = tops * top.price + bottoms * (bottom?.price ?? 0);
+		const discount = tier ? Math.round((goods * tier.percent) / 100) : 0;
+		const team = kind() === "team";
+		const printUnits = team ? (checked("printNames") || checked("printNumbers") ? tops : 0) : 0;
+		const printFree = tier ? tier.id !== "reseller" : false;
+		const print = printFree ? 0 : printUnits * data.printPrice;
+		const logo = team && checked("printLogo") ? (tier?.id === "club" ? 0 : tops * LOGO_PRICE) : 0;
+		return { top, bottom, counts, people, pieces, tier, goods, discount, print, logo, total: goods - discount + print + logo };
+	}
+
+	function paintQuote(): void {
+		const q = estimate();
+		const rows: [string, string][] = [
+			[`${q.people} x ${q.top.name}`, rupiah(q.people * q.top.price)],
+			...(q.bottom ? ([[`${q.people} x ${q.bottom.name}`, rupiah(q.people * q.bottom.price)]] as [string, string][]) : []),
+			[q.tier ? `${q.tier.name}, ${q.tier.percent}% off` : `Pack price from 12 pieces`, q.tier ? `-${rupiah(q.discount)}` : `${Math.max(0, 12 - q.pieces)} to go`],
+		];
+		if (kind() === "team" && (checked("printNames") || checked("printNumbers"))) rows.push(["Name and number print", q.print ? rupiah(q.print) : q.tier ? "Free" : rupiah(0)]);
+		if (kind() === "team" && checked("printLogo")) rows.push(["Chest logo print", q.logo ? rupiah(q.logo) : "Free"]);
+		rows.push([`Estimate, ${q.pieces} pieces`, rupiah(q.total)]);
+		document.querySelector("[data-quote]")!.innerHTML = rows.map(([k, v], i) => `<div${i === rows.length - 1 ? ' class="is-total"' : ""}><dt>${escapeHtml(k)}</dt><dd>${v}</dd></div>`).join("");
+		document.querySelector("[data-breakdown]")!.innerHTML = data.sizes
+			.map((size) => `<li><span>${size}</span><strong>${q.counts[size].top}</strong>${q.bottom ? `<span class="muted">${q.counts[size].bottom} bottoms</span>` : ""}</li>`)
+			.join("");
+	}
+
+	/* ---------- Validation ---------- */
+	const problems: { id: string; message: string }[] = [];
+
+	function flag(input: HTMLElement | null, message: string, id?: string): void {
+		if (!input) return;
+		input.setAttribute("aria-invalid", "true");
+		problems.push({ id: id ?? input.id, message });
+	}
+
+	function setError(name: string, message: string): void {
+		const slot = form.querySelector<HTMLElement>(`[data-error="${name}"]`);
+		if (slot) slot.textContent = message;
+		const input = form.elements.namedItem(name);
+		if (message && input instanceof HTMLElement) flag(input, message);
+	}
+
+	function validate(): boolean {
+		problems.length = 0;
+		form.querySelectorAll("[aria-invalid]").forEach((node) => node.removeAttribute("aria-invalid"));
+		const v = (name: string) => field(name).value.trim();
+		setError("team", v("team").length < 2 ? "Enter the team, club or shop name" : "");
+		setError("contact", v("contact").length < 3 ? "Enter the contact person's name" : "");
+		setError("wa", !/^(\+62|62|0)8\d{7,11}$/.test(v("wa").replace(/[\s.-]/g, "")) ? "Enter an Indonesian mobile number starting with 08 or +62 8" : "");
+		setError("email", !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v("email")) ? "Enter a valid email for the quote" : "");
+		setError("city", !v("city") ? "Choose the delivery city" : "");
+		const earliest = new Date();
+		earliest.setHours(0, 0, 0, 0);
+		earliest.setDate(earliest.getDate() + (kind() === "team" ? 14 : 3));
+		const needed = v("needed") ? new Date(`${v("needed")}T00:00:00`) : null;
+		setError("needed", !needed ? "Choose the date you need the kit" : needed < earliest ? `The earliest we can deliver is ${earliest.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}` : "");
+
+		if (kind() === "team") {
+			const list = players().filter(filled);
+			const needName = checked("printNames");
+			const needNumber = checked("printNumbers");
+			const hasBottom = Boolean(field("bottom").value);
+			const seen = new Map<string, number>();
+			list.forEach((player, index) => {
+				const n = index + 1;
+				const name = player.row.querySelector<HTMLInputElement>('[data-cell="name"]')!;
+				const number = player.row.querySelector<HTMLInputElement>('[data-cell="number"]')!;
+				if (needName && !player.name) flag(name, `Player ${n}: enter a name for the back`);
+				else if (player.name && !/^[A-Za-z .'-]{1,12}$/.test(player.name)) flag(name, `Player ${n}: names use letters, spaces, dots or dashes, up to 12`);
+				if (needNumber && !/^\d{1,2}$/.test(player.number)) flag(number, `Player ${n}: enter a number from 0 to 99`);
+				else if (player.number) {
+					const key = String(Number(player.number));
+					if (seen.has(key)) flag(number, `Player ${n}: number ${key} is already used by player ${seen.get(key)}`);
+					else seen.set(key, n);
+				}
+				if (!player.top) flag(player.row.querySelector('[data-cell="top"]'), `Player ${n}: choose a top size`);
+				if (hasBottom && !player.bottom) flag(player.row.querySelector('[data-cell="bottom"]'), `Player ${n}: choose a bottom size`);
+			});
+			const rosterError = list.length < 12 ? `Add at least 12 players; the roster has ${list.length}` : "";
+			form.querySelector<HTMLElement>('[data-error="roster"]')!.textContent = rosterError;
+			if (rosterError) problems.push({ id: roster.querySelector<HTMLElement>("input")?.id ?? "team", message: rosterError });
+		} else {
+			const total = data.sizes.reduce((sum, size) => sum + Math.max(0, Math.floor(Number(field(`q-${size}`).value) || 0)), 0);
+			const qtyError = total < 12 ? `Reseller packs start at 12 pieces; you have ${total}` : "";
+			form.querySelector<HTMLElement>('[data-error="qty"]')!.textContent = qtyError;
+			if (qtyError) flag(field(`q-${data.sizes[1]}`), qtyError);
+		}
+
+		errsum.hidden = problems.length === 0;
+		if (problems.length) {
+			const shown = problems.slice(0, 8);
+			document.querySelector("[data-err-n]")!.textContent = problems.length === 1 ? "1 thing" : `${problems.length} things`;
+			document.querySelector("[data-err-list]")!.innerHTML = shown.map((p) => `<li><a href="#${p.id}">${escapeHtml(p.message)}</a></li>`).join("") + (problems.length > shown.length ? `<li>and ${problems.length - shown.length} more</li>` : "");
+		}
+		return problems.length === 0;
+	}
+
+	/* ---------- Events ---------- */
+	form.addEventListener("change", (event) => {
+		const target = event.target as HTMLElement;
+		if (target === field("top")) paintColours();
+		paintMode();
+		paintQuote();
+	});
+	form.addEventListener("input", (event) => {
+		(event.target as HTMLElement).removeAttribute("aria-invalid");
+		paintQuote();
+	});
+	form.addEventListener("click", (event) => {
+		const target = event.target as HTMLElement;
+		const remove = target.closest("[data-remove-row]");
+		if (remove) {
+			remove.closest("tr")?.remove();
+			numberRows();
+			paintQuote();
+		}
+	});
+	document.querySelector("[data-add-row]")!.addEventListener("click", () => {
+		addRow();
+		numberRows();
+		paintMode();
+		roster.querySelector<HTMLInputElement>("tr:last-child input")?.focus();
+	});
+	document.querySelector("[data-add-five]")!.addEventListener("click", () => {
+		for (let i = 0; i < 5; i += 1) addRow();
+		numberRows();
+		paintMode();
+	});
+	errsum.addEventListener("click", (event) => {
+		const link = (event.target as HTMLElement).closest<HTMLAnchorElement>("a[href^='#']");
+		if (!link) return;
+		event.preventDefault();
+		document.getElementById(link.hash.slice(1))?.focus();
+	});
+
+	const SAMPLE = [
+		["RIZKY", "1", "L", "L"], ["FAJAR", "4", "M", "M"], ["DIMAS", "5", "L", "L"], ["ILHAM", "7", "M", "M"], ["BAYU", "8", "XL", "XL"], ["GALIH", "9", "L", "L"], ["YOGA", "10", "M", "S"],
+		["ANDI", "11", "S", "S"], ["REZA", "13", "XL", "L"], ["TEGUH", "14", "XXL", "XXL"], ["ARIF", "17", "L", "L"], ["HENDRA", "21", "M", "M"], ["EKO", "23", "XL", "XL"], ["JOKO", "99", "L", "L"],
+	];
+	document.querySelector("[data-sample]")!.addEventListener("click", () => {
+		roster.innerHTML = "";
+		SAMPLE.forEach(([name, number, top, bottom]) => addRow({ name, number, top, bottom }));
+		field("team").value = "Sukapura Futsal Club";
+		field("contact").value = "Ilham Maulana";
+		field("wa").value = "0813 2210 4471";
+		field("email").value = "ilham.sukapura@gmail.com";
+		field("city").value = "Tasikmalaya";
+		const date = new Date();
+		date.setDate(date.getDate() + 21);
+		field("needed").value = date.toISOString().slice(0, 10);
+		field("bottom").value = "laju-7-inch-running-shorts";
+		numberRows();
+		paintMode();
+		paintQuote();
+	});
+
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		if (!validate()) {
+			errsum.focus();
+			errsum.scrollIntoView({ block: "start", behavior: "smooth" });
+			return;
+		}
+		const q = estimate();
+		const now = new Date();
+		const number = `TQ-${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${Math.floor(100 + Math.random() * 900)}`;
+		try {
+			localStorage.setItem("gerak:quote:last", JSON.stringify({ number, team: field("team").value.trim(), pieces: q.pieces, total: q.total, at: now.toISOString() }));
+		} catch {
+			/* Storage unavailable: the confirmation still shows. */
+		}
+		document.querySelector("[data-done-number]")!.textContent = number;
+		document.querySelector("[data-done-text]")!.textContent = `Thanks, ${field("contact").value.trim()}. ${field("team").value.trim()}: ${q.pieces} pieces (${q.top.name}${q.bottom ? ` and ${q.bottom.name}` : ""}), estimated ${rupiah(q.total)}${q.tier ? ` with the ${q.tier.name.toLowerCase()} price` : ""}. Our wholesale crew would send the proof and final quote to ${field("wa").value.trim()} on WhatsApp within one working day.`;
+		form.hidden = true;
+		document.querySelector<HTMLElement>(".quote")!.hidden = true;
+		done.hidden = false;
+		done.focus();
+		done.scrollIntoView({ block: "start", behavior: "smooth" });
+	});
+
+	document.querySelector("[data-again]")!.addEventListener("click", () => {
+		form.reset();
+		roster.innerHTML = "";
+		for (let i = 0; i < 3; i += 1) addRow();
+		numberRows();
+		paintColours();
+		paintMode();
+		paintQuote();
+		errsum.hidden = true;
+		form.hidden = false;
+		document.querySelector<HTMLElement>(".quote")!.hidden = false;
+		done.hidden = true;
+	});
+
+	for (let i = 0; i < 3; i += 1) addRow();
+	numberRows();
+	paintColours();
+	paintMode();
+	paintQuote();
+	const min = new Date();
+	min.setDate(min.getDate() + 3);
+	field("needed").min = min.toISOString().slice(0, 10);
+</script>
+
+<style>
+	.tiers {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-3);
+		margin-bottom: var(--s-7);
+		padding: 0;
+		list-style: none;
+	}
+
+	.tier {
+		display: grid;
+		gap: var(--s-1);
+		padding: var(--s-5);
+		border-radius: var(--r-2);
+		background: var(--paper);
+		border: 1px solid var(--rule);
+		font-size: var(--step--1);
+	}
+
+	.tier--mid {
+		background: var(--cobalt);
+		color: var(--bone);
+		border-color: var(--cobalt);
+	}
+
+	.tier__name {
+		font-family: var(--font-display);
+		font-stretch: 75%;
+		font-weight: 800;
+		font-size: var(--step-0);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+
+	.tier__pct {
+		font-family: var(--font-display);
+		font-weight: 900;
+		font-stretch: 125%;
+		font-size: var(--step-5);
+		line-height: 0.9;
+		color: var(--cobalt);
+	}
+
+	.tier--mid .tier__pct {
+		color: var(--lime);
+	}
+
+	.tier__range {
+		font-weight: 700;
+	}
+
+	.whs__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 22rem;
+		gap: var(--s-7);
+		align-items: start;
+		padding-bottom: var(--section);
+	}
+
+	.whs__form {
+		display: grid;
+		gap: var(--s-5);
+		min-width: 0;
+	}
+
+	.whs__form[hidden],
+	.quote[hidden],
+	.done[hidden],
+	.errsum[hidden],
+	.block[hidden],
+	.print-opts[hidden],
+	[data-bottom-col][hidden] {
+		display: none;
+	}
+
+	.errsum :global(a) {
+		display: inline-flex;
+		align-items: center;
+		min-height: 1.5rem;
+		color: inherit;
+	}
+
+	.errsum ul {
+		margin-top: var(--s-1);
+		padding-left: 1.1rem;
+		font-weight: 500;
+	}
+
+	.block {
+		display: grid;
+		gap: var(--s-4);
+		margin: 0;
+		padding: var(--s-5);
+		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+		background: var(--paper);
+		min-width: 0;
+	}
+
+	.block__title {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		padding: 0;
+		font-family: var(--font-display);
+		font-weight: 800;
+		font-size: var(--step-1);
+		text-transform: uppercase;
+	}
+
+	.block__title span {
+		display: inline-grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: 50%;
+		background: var(--ink);
+		color: var(--bone);
+		font-size: var(--step--1);
+	}
+
+	.block__hint {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.fields {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-4);
+	}
+
+	.field--wide {
+		grid-column: 1 / -1;
+	}
+
+	.kinds {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-2);
+	}
+
+	.kind {
+		display: flex;
+		gap: var(--s-3);
+		padding: var(--s-3) var(--s-4);
+		border: 1.5px solid var(--rule-strong);
+		border-radius: var(--r-2);
+		cursor: pointer;
+		font-size: var(--step--1);
+	}
+
+	.kind:has(input:checked) {
+		border-color: var(--cobalt);
+		background: var(--cobalt-mist);
+	}
+
+	.kind input {
+		width: 1.5rem;
+		height: 1.5rem;
+		margin: 0;
+		flex: none;
+		accent-color: var(--cobalt);
+	}
+
+	.kind > span {
+		display: grid;
+	}
+
+	.print-opts .check {
+		min-height: 2.25rem;
+		font-size: var(--step--1);
+	}
+
+	.roster-wrap {
+		overflow-x: auto;
+	}
+
+	.roster {
+		width: 100%;
+		min-width: 34rem;
+		border-collapse: collapse;
+		font-size: var(--step--1);
+	}
+
+	.roster th,
+	.roster :global(td) {
+		padding: 0.3rem;
+		text-align: left;
+	}
+
+	.roster thead th {
+		font-family: var(--font-display);
+		font-stretch: 75%;
+		font-weight: 800;
+		text-transform: uppercase;
+		letter-spacing: 0.03em;
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.roster :global(.roster__n) {
+		width: 2rem;
+		color: var(--muted);
+		font-weight: 700;
+	}
+
+	.roster :global(.input),
+	.roster :global(.select) {
+		min-height: 2.75rem;
+		padding-block: 0.4rem;
+		font-size: var(--step--1);
+	}
+
+	.roster :global(.roster__num) {
+		width: 4.5rem;
+	}
+
+	.roster__tools {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.roster__sample {
+		margin-left: auto;
+	}
+
+	.roster :global(.roster__lbl) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
+
+	/* Phones: each player becomes a card with visible labels. */
+	@media (max-width: 700px) {
+		.roster {
+			min-width: 0;
+		}
+
+		.roster thead {
+			display: none;
+		}
+
+		.roster,
+		.roster tbody {
+			display: block;
+		}
+
+		.roster :global(tr) {
+			position: relative;
+			display: grid;
+			grid-template-columns: 1fr 1fr 4.5rem;
+			gap: var(--s-2) var(--s-3);
+			margin-bottom: var(--s-3);
+			padding: var(--s-3) var(--s-3) var(--s-3) 2.5rem;
+			border: 1px solid var(--rule);
+			border-radius: var(--r-2);
+			background: var(--bone);
+		}
+
+		.roster :global(td) {
+			display: grid;
+			gap: 0.15rem;
+			padding: 0;
+		}
+
+		.roster :global(td[hidden]) {
+			display: none;
+		}
+
+		.roster :global(.roster__n) {
+			position: absolute;
+			top: var(--s-3);
+			left: var(--s-3);
+		}
+
+		.roster :global(.roster__lbl) {
+			position: static;
+			width: auto;
+			height: auto;
+			overflow: visible;
+			clip: auto;
+			font-weight: 600;
+			font-size: var(--step--2);
+		}
+
+		.roster :global(.roster__num) {
+			width: 100%;
+		}
+
+		.roster :global(td:nth-child(2)) {
+			grid-column: 1 / 3;
+		}
+
+		.roster :global(td:nth-child(4)) {
+			grid-column: 1;
+		}
+
+		.roster :global(td:last-child) {
+			grid-column: 3;
+			grid-row: 2;
+			align-self: end;
+			justify-items: end;
+		}
+	}
+
+	.qty-grid {
+		display: grid;
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+		gap: var(--s-3);
+	}
+
+	.quote {
+		position: sticky;
+		top: calc(var(--header-h) + 4rem);
+		display: grid;
+		gap: var(--s-4);
+		font-size: var(--step--1);
+	}
+
+	.quote__rows {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.quote__rows :global(div) {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+
+	.quote__rows :global(dd) {
+		font-weight: 600;
+		white-space: nowrap;
+	}
+
+	.quote__rows :global(.is-total) {
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--rule);
+		font-size: var(--step-1);
+		font-weight: 700;
+	}
+
+	.quote__label {
+		margin-bottom: var(--s-2);
+		font-weight: 700;
+	}
+
+	.quote__sizes ul {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: var(--s-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.quote__sizes :global(li) {
+		display: grid;
+		justify-items: center;
+		padding: var(--s-2);
+		border-radius: var(--r-1);
+		background: var(--bone);
+	}
+
+	.quote__sizes :global(li strong) {
+		font-size: var(--step-1);
+		color: var(--cobalt);
+	}
+
+	.quote__sizes :global(li .muted) {
+		font-size: var(--step--2);
+	}
+
+	.quote__note {
+		font-size: var(--step--2);
+	}
+
+	.done {
+		display: grid;
+		justify-items: start;
+		gap: var(--s-4);
+		max-width: 46rem;
+		padding-bottom: var(--section);
+	}
+
+	.done__icon {
+		display: grid;
+		place-items: center;
+		width: 3.5rem;
+		height: 3.5rem;
+		border-radius: 50%;
+		background: var(--lime);
+	}
+
+	.done__title {
+		font-stretch: 112%;
+		font-size: var(--step-3);
+		text-transform: uppercase;
+		color: var(--cobalt);
+	}
+
+	.done__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	@media (max-width: 1100px) {
+		.whs__grid {
+			grid-template-columns: 1fr;
+			gap: var(--s-5);
+		}
+
+		.quote {
+			position: static;
+		}
+
+		.qty-grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 700px) {
+		.tiers,
+		.fields,
+		.kinds {
+			grid-template-columns: 1fr;
+		}
+
+		.tier {
+			grid-template-columns: auto 1fr;
+			column-gap: var(--s-4);
+			align-items: center;
+		}
+
+		.tier__pct {
+			grid-row: span 3;
+			font-size: var(--step-4);
+		}
+
+		.block {
+			padding: var(--s-4);
+		}
+
+		.roster__sample {
+			margin-left: 0;
+		}
+	}
+</style>

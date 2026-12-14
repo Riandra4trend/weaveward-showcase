@@ -1,0 +1,510 @@
+---
+import { href, itemListNode, webPageNode } from "@showcase/seo";
+import Countdown from "../components/Countdown.astro";
+import Icon from "../components/Icon.astro";
+import Photo from "../components/Photo.astro";
+import ProductCard from "../components/ProductCard.astro";
+import SplitBanner from "../components/SplitBanner.astro";
+import { CATEGORIES, inCategory, inCollection, LAST_CHANCE_ENDS, productBySlug, productPath } from "../data/products";
+import { POLICY, SITE, TIERS } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { rupiah } from "../lib/pricing";
+
+const title = "Lelap | Daster, Pajamas and Nursing Homewear from Bali";
+const description =
+	"Rayon daster from Rp 59.000, pajama sets, busui nursing wear with hidden zips, kulot and hot pants. Reseller prices from 6 pieces, shipping to Malaysia and Singapore.";
+
+const bestSellers = [...inCollection("best-selling")].sort((a, b) => b.sold - a.sold).slice(0, 5);
+const nursing = inCategory("busui");
+const capsule = inCollection("ibu-si-kecil");
+const lastChance = inCollection("last-chance");
+const maxOff = Math.max(...lastChance.map((p) => Math.round((1 - p.price / (p.compareAt ?? p.price)) * 100)));
+
+const categoryCards = [
+	...CATEGORIES.map((category) => ({ label: category.label, local: category.local, path: `/category/${category.id}/`, src: category.cover, position: category.position, count: inCategory(category.id).length })),
+	{ label: "Last chance", local: "Diskon", path: "/last-chance/", src: "piyama-champagne", position: "50% 30%", count: lastChance.length },
+];
+
+const facts = [
+	{ icon: "truck" as const, title: "Same-day dispatch", text: `${POLICY.dispatch}.` },
+	{ icon: "gift" as const, title: `Free shipping from ${rupiah(POLICY.freeShippingThreshold)}`, text: "JNE REG, J&T, SiCepat or AnterAja anywhere in Indonesia." },
+	{ icon: "cash" as const, title: "QRIS, VA, e-wallet or COD", text: `Cash on delivery in Indonesia for orders up to ${rupiah(POLICY.codMax)}.` },
+	{ icon: "globe" as const, title: "Malaysia and Singapore", text: "See prices in IDR, MYR or SGD and ship with J&T or JNE International." },
+];
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[
+		webPageNode({ path: "/", name: title, description }),
+		itemListNode("/", bestSellers.map((p) => ({ name: p.name, path: productPath(p) })), "Best selling homewear"),
+	]}
+>
+	<main id="main">
+		<SplitBanner
+			level="h1"
+			eager
+			left={{ src: "piyama-lavender-2", alt: "Woman stretching in a lavender cotton pajama set", position: "50% 22%" }}
+			right={{ src: "daster-melati-2", alt: "Three women in white and powder blue ruffle daster sitting together", position: "50% 30%" }}
+			eyebrow="Last chance to buy, until 21 December 2026"
+			title={`Daster and pajamas, up to ${maxOff}% off`}
+			text="Soft homewear from Denpasar, sewn in Solo. Daster from Rp 59.000, pajama sets from Rp 129.000 and reseller prices from 6 pieces."
+			cta={{ label: "Shop the offer", path: "/last-chance/" }}
+		/>
+
+		<section class="section categories" aria-labelledby="cat-title">
+			<h2 class="section-title" id="cat-title">Category</h2>
+			<div class="categories__wrap">
+				<div class="rail categories__rail" data-rail>
+					{
+						categoryCards.map((card) => (
+							<a class="cat-card" href={href(card.path)}>
+								<Photo src={card.src} alt="" ratio="3/4" position={card.position} sizes="(max-width: 700px) 70vw, (max-width: 1100px) 34vw, 24vw" widths={[360, 560, 760]} />
+								<span class="cat-card__label">
+									<span>{card.label}</span>
+									<small>
+										{card.local} · {card.count} pieces
+									</small>
+								</span>
+							</a>
+						))
+					}
+				</div>
+				<button class="rail-btn rail-btn--prev" type="button" aria-label="Scroll categories back" data-rail-prev><Icon name="chevron-left" size={22} /></button>
+				<button class="rail-btn rail-btn--next" type="button" aria-label="Scroll categories forward" data-rail-next><Icon name="chevron-right" size={22} /></button>
+			</div>
+		</section>
+
+		<SplitBanner
+			left={{ src: "piyama-lavender-1", alt: "Woman in the lavender cotton pajama set, hands behind her head", position: "50% 25%" }}
+			right={{ src: "daster-kenanga", alt: "Woman in a sage paisley daster holding a cup of tea", position: "50% 40%" }}
+			eyebrow="Best selling"
+			title="The pieces customers reorder"
+			text={`Our Lavender Cotton Pajama Set has sold ${productBySlug("piyama-katun-lavender")?.sold.toLocaleString("en")} sets, and the Kenanga Paisley daster is never out of a customer's wardrobe for long.`}
+			cta={{ label: "See all best sellers", path: "/best-selling/" }}
+		/>
+		<section class="section row" aria-labelledby="best-title">
+			<div class="container row__inner">
+				<h2 class="section-title" id="best-title">Best selling this month</h2>
+				<div class="product-grid row__grid">{bestSellers.map((p) => <ProductCard product={p} />)}</div>
+			</div>
+		</section>
+
+		<SplitBanner
+			tone="blush"
+			left={{ src: "busui-champagne", alt: "Pregnant woman in a champagne satin nursing pajama set", position: "50% 30%" }}
+			right={{ src: "busui-katun", alt: "Mother in a white cotton nursing pajama set playing with her baby", position: "50% 30%" }}
+			eyebrow="Busui, nursing wear"
+			title="Feed without undressing"
+			text="Every busui piece hides two vertical zips at the chest, under a yoke, lace or pleats. Wear it from the second trimester to the last night feed."
+			cta={{ label: "Shop nursing wear", path: "/category/busui/" }}
+		/>
+		<section class="section row" aria-labelledby="busui-title">
+			<div class="container row__inner">
+				<h2 class="section-title" id="busui-title">Nursing daster and pajamas</h2>
+				<div class="product-grid row__grid">{nursing.map((p) => <ProductCard product={p} />)}</div>
+			</div>
+		</section>
+
+		<SplitBanner
+			left={{ src: "couple-ibu-anak", alt: "Mother and daughter reading on a bed in matching pajamas", position: "50% 45%" }}
+			right={{ src: "romper-bayi", alt: "Pastel baby rompers on pink hangers", position: "50% 40%" }}
+			eyebrow="Collaboration capsule"
+			title="Ibu dan Si Kecil"
+			text="A mother-and-baby capsule in lavender, blush and ivory: a lace nursing daster, a cotton nursing set, baby rompers and a matching pajama pair."
+			cta={{ label: "Explore the capsule", path: "/collaboration/ibu-si-kecil/" }}
+		/>
+		<section class="section row" aria-labelledby="capsule-title">
+			<div class="container row__inner">
+				<h2 class="section-title" id="capsule-title">From the capsule</h2>
+				<div class="product-grid row__grid row__grid--4">{capsule.map((p) => <ProductCard product={p} />)}</div>
+			</div>
+		</section>
+
+		<section class="reseller-band" aria-labelledby="reseller-title">
+			<div class="container reseller-band__inner">
+				<div class="reseller-band__copy">
+					<p class="eyebrow">Reseller and grosir</p>
+					<h2 id="reseller-title">Sell Lelap in your city</h2>
+					<p>
+						Prices drop automatically in your bag as the piece count grows, mixed freely across products, colours and sizes. More than 300 resellers in Indonesia and Malaysia started with a bag of six.
+					</p>
+					<div class="reseller-band__actions">
+						<a class="btn btn--light" href={href("/reseller-programme/")}>Join the programme</a>
+						<a class="btn btn--outline reseller-band__ghost" href={href("/resellers/")}>Find a reseller near you</a>
+					</div>
+				</div>
+				<ul class="tiers">
+					{
+						TIERS.map((tier) => (
+							<li>
+								<span class="tiers__name">{tier.name}</span>
+								<span class="tiers__min">{tier.automatic ? `${tier.min}+ pieces` : `${tier.min} a month`}</span>
+								<span class="tiers__off">{tier.discount ? `${tier.discount}% off` : "List price"}</span>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="section last" aria-labelledby="last-title">
+			<div class="container">
+				<h2 class="section-title" id="last-title">Last chance to buy</h2>
+				<Countdown until={LAST_CHANCE_ENDS} label="Offer ends in" />
+				<div class="product-grid last__grid">{lastChance.map((p) => <ProductCard product={p} />)}</div>
+				<p class="last__more"><a class="btn btn--outline" href={href("/last-chance/")}>See every markdown</a></p>
+			</div>
+		</section>
+
+		<section class="facts" aria-label="Shopping with Lelap">
+			<ul class="container facts__list">
+				{
+					facts.map((fact) => (
+						<li>
+							<span class="facts__icon"><Icon name={fact.icon} size={24} /></span>
+							<span>
+								<strong>{fact.title}</strong>
+								<span>{fact.text}</span>
+							</span>
+						</li>
+					))
+				}
+			</ul>
+			<p class="container facts__note">{SITE.name} ships from {SITE.address.addressLocality}, Bali. Same-day GoSend in Jakarta leaves our Jakarta Timur stock point.</p>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.categories {
+		padding-bottom: clamp(2rem, 4vw, 3.5rem);
+	}
+
+	.categories__wrap {
+		position: relative;
+	}
+
+	.categories__rail {
+		--rail-w: 22%;
+		padding-inline: var(--gutter);
+		scroll-padding-inline: var(--gutter);
+	}
+
+	.cat-card {
+		position: relative;
+		display: block;
+		border-radius: var(--radius);
+		overflow: hidden;
+		text-decoration: none;
+		color: var(--white);
+	}
+
+	.cat-card :global(img) {
+		transition: transform 0.7s var(--ease);
+	}
+
+	.cat-card:hover :global(img) {
+		transform: scale(1.04);
+	}
+
+	.cat-card__label {
+		position: absolute;
+		inset: auto 0 0;
+		display: grid;
+		justify-items: center;
+		gap: 0.1rem;
+		padding: 3.5rem 1rem 1.25rem;
+		background: linear-gradient(to top, rgb(61 49 99 / 0.85), rgb(61 49 99 / 0));
+		text-align: center;
+	}
+
+	.cat-card__label > span {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-size: clamp(1.25rem, 1rem + 0.8vw, 1.7rem);
+		font-weight: 600;
+	}
+
+	.cat-card__label small {
+		font-weight: 700;
+		font-size: 0.82rem;
+		letter-spacing: 0.04em;
+	}
+
+	.rail-btn {
+		position: absolute;
+		top: 50%;
+		transform: translateY(-50%);
+		width: 48px;
+		height: 48px;
+		display: grid;
+		place-items: center;
+		border: 0;
+		border-radius: 999px;
+		background: var(--white);
+		color: var(--plum-deep);
+		box-shadow: var(--shadow);
+	}
+
+	.rail-btn--prev {
+		left: calc(var(--gutter) / 2);
+	}
+
+	.rail-btn--next {
+		right: calc(var(--gutter) / 2);
+	}
+
+	.rail-btn[disabled] {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	.row {
+		padding-block: clamp(1.75rem, 3.5vw, 3rem) clamp(3rem, 6vw, 5rem);
+	}
+
+	.row__inner {
+		max-width: 1180px;
+	}
+
+	.row__grid {
+		--cols: 5;
+	}
+
+	.row__grid--4 {
+		--cols: 4;
+		max-width: 960px;
+		margin-inline: auto;
+	}
+
+	.reseller-band {
+		background: var(--plum);
+		color: var(--white);
+		padding-block: clamp(2.5rem, 5vw, 4.5rem);
+	}
+
+	.reseller-band__inner {
+		display: grid;
+		grid-template-columns: 1.1fr 1fr;
+		gap: clamp(1.5rem, 4vw, 4rem);
+		align-items: center;
+	}
+
+	.reseller-band__copy {
+		display: grid;
+		gap: 0.9rem;
+	}
+
+	.reseller-band h2 {
+		color: var(--white);
+	}
+
+	.reseller-band .eyebrow {
+		color: #f6dfda;
+	}
+
+	.reseller-band p {
+		color: #f1ecf8;
+		max-width: 52ch;
+	}
+
+	.reseller-band__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+		margin-top: 0.4rem;
+	}
+
+	.reseller-band__ghost {
+		color: var(--white);
+		border-color: rgb(255 255 255 / 0.7);
+	}
+
+	.reseller-band__ghost:hover {
+		color: var(--plum-deep);
+	}
+
+	.tiers {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: 0.75rem;
+	}
+
+	.tiers li {
+		display: grid;
+		gap: 0.15rem;
+		padding: 1.1rem 1.2rem;
+		border-radius: var(--radius);
+		background: rgb(255 255 255 / 0.1);
+		border: 1px solid rgb(255 255 255 / 0.2);
+	}
+
+	.tiers__name {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-size: 1.4rem;
+	}
+
+	.tiers__min {
+		font-size: 0.88rem;
+		color: var(--white);
+	}
+
+	.tiers__off {
+		font-weight: 800;
+		color: #f6dfda;
+	}
+
+	.last {
+		background: var(--lavender);
+	}
+
+	.last__grid {
+		--cols: 5;
+		margin-top: 1.75rem;
+	}
+
+	.last__more {
+		display: flex;
+		justify-content: center;
+		margin-top: 2rem;
+	}
+
+	.facts {
+		padding-block: clamp(2rem, 4vw, 3rem);
+		border-bottom: 1px solid var(--line);
+	}
+
+	.facts__list {
+		list-style: none;
+		margin: 0 auto;
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 1.5rem;
+	}
+
+	.facts__list li {
+		display: flex;
+		gap: 0.8rem;
+		align-items: flex-start;
+	}
+
+	.facts__list li > span:last-child {
+		display: grid;
+		gap: 0.2rem;
+		font-size: 0.9rem;
+		color: var(--muted);
+	}
+
+	.facts__list strong {
+		color: var(--ink);
+		font-size: 0.98rem;
+	}
+
+	.facts__icon {
+		flex: none;
+		width: 48px;
+		height: 48px;
+		display: grid;
+		place-items: center;
+		border-radius: 999px;
+		background: var(--blush);
+		color: var(--plum-deep);
+	}
+
+	.facts__note {
+		margin-top: 1.5rem;
+		color: var(--muted);
+		font-size: 0.85rem;
+		text-align: center;
+	}
+
+	@media (max-width: 1100px) {
+		.categories__rail {
+			--rail-w: 34%;
+		}
+
+		.row__grid,
+		.last__grid {
+			--cols: 3;
+		}
+
+		.row__grid > :global(:nth-child(n + 4)),
+		.last__grid > :global(:nth-child(n + 4)) {
+			display: none;
+		}
+
+		.row__grid--4 {
+			--cols: 4;
+			max-width: none;
+		}
+
+		.row__grid--4 > :global(:nth-child(n + 4)) {
+			display: grid;
+		}
+
+		.reseller-band__inner {
+			grid-template-columns: 1fr;
+		}
+
+		.facts__list {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (max-width: 700px) {
+		.categories__rail {
+			--rail-w: 72%;
+		}
+
+		.rail-btn {
+			display: none;
+		}
+
+		.row__grid,
+		.last__grid,
+		.row__grid--4 {
+			--cols: 2;
+		}
+
+		.row__grid > :global(:nth-child(n + 4)),
+		.last__grid > :global(:nth-child(n + 4)) {
+			display: grid;
+		}
+
+		.row__grid > :global(:nth-child(n + 5)),
+		.last__grid > :global(:nth-child(n + 5)) {
+			display: none;
+		}
+
+		.tiers {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.facts__list {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>
+
+<script>
+	for (const wrap of document.querySelectorAll<HTMLElement>(".categories__wrap")) {
+		const rail = wrap.querySelector<HTMLElement>("[data-rail]")!;
+		const prev = wrap.querySelector<HTMLButtonElement>("[data-rail-prev]")!;
+		const next = wrap.querySelector<HTMLButtonElement>("[data-rail-next]")!;
+		const sync = () => {
+			prev.disabled = rail.scrollLeft < 8;
+			next.disabled = rail.scrollLeft + rail.clientWidth >= rail.scrollWidth - 8;
+		};
+		const step = () => rail.clientWidth * 0.75;
+		prev.addEventListener("click", () => rail.scrollBy({ left: -step(), behavior: "smooth" }));
+		next.addEventListener("click", () => rail.scrollBy({ left: step(), behavior: "smooth" }));
+		rail.addEventListener("scroll", sync, { passive: true });
+		sync();
+	}
+</script>

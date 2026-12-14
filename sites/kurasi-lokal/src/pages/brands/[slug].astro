@@ -1,0 +1,177 @@
+---
+import { absoluteUrl, breadcrumbNode, itemListNode, nodeId, webPageNode } from "@showcase/seo";
+import BrandMark from "../../components/BrandMark.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Listing from "../../components/Listing.astro";
+import Photo from "../../components/Photo.astro";
+import { BRANDS, type Brand } from "../../data/brands";
+import { PRODUCTS, productPath } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export function getStaticPaths() {
+	return BRANDS.map((brand) => ({ params: { slug: brand.slug }, props: { brand } }));
+}
+
+const { brand } = Astro.props as { brand: Brand };
+const path = `/brands/${brand.slug}/`;
+const products = PRODUCTS.filter((p) => p.brand === brand.slug).sort((a, b) => b.popularity - a.popularity);
+const prices = products.map((p) => p.price);
+const title = `${brand.name}: ${brand.craft} from ${brand.city}`;
+const description = `${brand.short} Shop ${products.length} ${brand.name} pieces on Kurasi from Rp ${Math.min(...prices).toLocaleString("id-ID")}, with Kurasi Points on every order.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Brands", path: "/brands/" },
+	{ name: brand.name, path },
+];
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId(path, "brand") }),
+	breadcrumbNode(path, crumbs),
+	{
+		"@type": "Brand",
+		"@id": nodeId(path, "brand"),
+		name: brand.name,
+		url: absoluteUrl(path),
+		description: brand.story[0],
+		slogan: brand.short,
+	},
+	itemListNode(
+		path,
+		products.map((p) => ({ name: p.name, path: productPath(p) })),
+		`${brand.name} pieces`,
+	),
+];
+---
+
+<BaseLayout title={title.length > 56 ? `${brand.name}: ${brand.craft}` : title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap">
+		<section class="brand-hero" aria-labelledby="brand-title">
+			<Photo src={brand.banner} alt={brand.bannerAlt} ratio="16/10" position={brand.bannerPosition} sizes="(max-width: 1023px) 100vw, 55vw" widths={[480, 800, 1200]} eager class="brand-hero__photo" />
+			<div class="brand-hero__text">
+				<BrandMark brand={brand} size="lg" />
+				<h1 id="brand-title">{brand.name}</h1>
+				<p class="brand-hero__meta">
+					<Icon name="pin" size={16} />
+					{brand.city}, {brand.province} · Since {brand.founded} · {brand.craft}
+				</p>
+				<p>{brand.story[0]}</p>
+				<div class="brand-hero__more" id="brand-more" hidden>
+					{brand.story.slice(1).map((para) => <p>{para}</p>)}
+					<p class="muted">Founded by {brand.founder}.</p>
+				</div>
+				<button class="link-arrow" type="button" aria-expanded="false" aria-controls="brand-more" data-more>
+					Read more <Icon name="chevron-down" size={16} />
+				</button>
+				<ul class="brand-hero__facts">
+					{
+						brand.facts.map((fact) => (
+							<li>
+								<Icon name="check" size={16} /> {fact}
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+		<h2 class="brand-all">Discover all {brand.name} pieces</h2>
+		<Listing products={products} groups={["category", "type", "price", "avail"]} label={`${brand.name} pieces`} />
+	</main>
+</BaseLayout>
+
+<script>
+	const button = document.querySelector<HTMLButtonElement>("[data-more]");
+	const more = document.getElementById("brand-more");
+	button?.addEventListener("click", () => {
+		const open = button.getAttribute("aria-expanded") !== "true";
+		button.setAttribute("aria-expanded", String(open));
+		if (more) more.hidden = !open;
+		button.firstChild!.textContent = open ? "Read less " : "Read more ";
+	});
+</script>
+
+<style>
+	.brand-hero {
+		display: grid;
+		grid-template-columns: 1.2fr 1fr;
+		gap: var(--s-7);
+		align-items: center;
+		padding-block: var(--s-6);
+	}
+
+	.brand-hero :global(.brand-hero__photo) {
+		border-radius: var(--r-3);
+	}
+
+	.brand-hero__text {
+		display: grid;
+		gap: var(--s-3);
+		justify-items: start;
+	}
+
+	.brand-hero h1 {
+		font-size: var(--step-5);
+	}
+
+	.brand-hero__meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+		color: var(--brass-text);
+		font-weight: 600;
+	}
+
+	.brand-hero__text > p:not(.brand-hero__meta),
+	.brand-hero__more p {
+		color: var(--ink-soft);
+	}
+
+	.brand-hero__more {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	[data-more] {
+		border: 0;
+		background: none;
+		padding: 0;
+		cursor: pointer;
+	}
+
+	[data-more][aria-expanded="true"] :global(svg) {
+		transform: rotate(180deg);
+	}
+
+	.brand-hero__facts {
+		display: grid;
+		gap: var(--s-2);
+		padding: 0;
+		list-style: none;
+		font-size: var(--step--1);
+	}
+
+	.brand-hero__facts li {
+		display: flex;
+		gap: var(--s-2);
+		align-items: center;
+	}
+
+	.brand-hero__facts :global(svg) {
+		color: var(--success);
+		flex: none;
+	}
+
+	.brand-all {
+		font-size: var(--step-3);
+		margin-top: var(--s-4);
+	}
+
+	@media (max-width: 1023px) {
+		.brand-hero {
+			grid-template-columns: 1fr;
+			gap: var(--s-5);
+		}
+	}
+</style>

@@ -1,0 +1,373 @@
+---
+import { breadcrumbNode, formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import ShopView from "../../components/ShopView.astro";
+import { categoryPath } from "../../data/nav";
+import { CATEGORIES, PRODUCTS, productBySlug, productPath, type Category, type CategoryId } from "../../data/products";
+import { BERGO_SIZES } from "../../data/sizing";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+type ListedId = Exclude<CategoryId, "kecil">;
+
+export function getStaticPaths() {
+	return CATEGORIES.filter((category) => category.id !== "kecil").map((category) => ({ params: { id: category.id }, props: { category } }));
+}
+
+interface Props {
+	category: Category;
+}
+
+const { category } = Astro.props;
+const id = category.id as ListedId;
+const path = categoryPath(id);
+const products = PRODUCTS.filter((product) => product.category === id);
+const prices = products.map((product) => product.price);
+const low = formatRupiah(Math.min(...prices));
+const high = formatRupiah(Math.max(...prices));
+const priceLine = low === high ? low : `${low} to ${high}`;
+
+const bergoSizes = BERGO_SIZES.map((size, index) => `${index === 0 ? `${size.size} fits a face opening of` : size.size} ${size.face[0]} to ${size.face[1]} cm`).join(", ");
+
+interface Note {
+	term: string;
+	detail: string;
+}
+
+const COPY: Record<ListedId, { title: string; kicker: string; hero: string; notes: Note[] }> = {
+	voal: {
+		title: "Segi empat voal: printed and plain squares",
+		kicker: "The square we draw every collection on",
+		hero: "melati-senja-printed-voal-square",
+		notes: [
+			{ term: "Sizes", detail: "115 x 115 cm for a classic front fold; 130 x 130 cm jumbo (Braga Tegel and Polos) for styles that cover the chest" },
+			{ term: "Fabric", detail: "Ultrafine voal, 100% polyester in an 80s weave: crisp enough to hold a fold without pins, opaque and cool in the afternoon heat" },
+			{ term: "Wear it with", detail: "The Rajut tube inner for a neat brow, or the Bandana Ninja inner when you want the neck covered too" },
+			{ term: "Care", detail: "Hand wash cold, roll dry in a towel instead of wringing, iron low on the reverse" },
+		],
+	},
+	satin: {
+		title: "Segi empat satin: silky printed squares",
+		kicker: "A soft sheen for Lebaran, weddings and evenings",
+		hero: "kebun-malam-printed-satin-square",
+		notes: [
+			{ term: "Sizes", detail: "115 x 115 cm squares, plus the 90 x 90 cm Melati bandana for knots, neck ties and layering" },
+			{ term: "Fabric", detail: "Armani silk satin and silk satin, 100% polyester, with a fluid drape and enough weight to fall cleanly from a fold" },
+			{ term: "Wear it with", detail: "Satin slides on bare hair, so wear it over the Rajut tube inner: the rib knit gives it something to grip" },
+			{ term: "Care", detail: "Hand wash cold and separately, dry flat in the shade, iron on the lowest setting under a cloth" },
+		],
+	},
+	pashmina: {
+		title: "Pashmina in ceruty, plisket and jersey",
+		kicker: "Long shawls for wraps, drapes and long days",
+		hero: "kebun-teh-printed-pashmina",
+		notes: [
+			{ term: "Sizes", detail: "175 x 75 cm as standard, 180 x 80 cm for the Kerut crinkle and 185 x 70 cm for the Pashmina Instan Tali" },
+			{ term: "Fabric", detail: "Ceruty babydoll with a fine crepe grip, plisket ceruty with heat-set pleats, crinkle crepe and stretchy rayon jersey" },
+			{ term: "No pins", detail: "Pashmina Instan Tali has a sewn-in jersey inner and two back ties, so a full wrap takes thirty seconds" },
+			{ term: "Care", detail: "Hand wash cold and dry in the shade; plisket and crinkle never need ironing" },
+		],
+	},
+	bergo: {
+		title: "Bergo instant hijab, sizes S to XL",
+		kicker: "Slip on, settle the brow, go",
+		hero: "embun-jersey-bergo",
+		notes: [
+			{ term: "Sizes", detail: `${bergoSizes}. Between two sizes, take the larger one` },
+			{ term: "Fabric", detail: "Rayon, airflow and dry-fit jersey, a satin face with a jersey lining, and double-layer voal" },
+			{ term: "Brow", detail: "A padded brow on Embun, a flat non-pet front on Maryam and a stitched antem brow on the Antem voal bergo" },
+			{ term: "Care", detail: "Jersey bergo can be machine washed cold in a laundry bag; wash satin and voal bergo by hand" },
+		],
+	},
+	inner: {
+		title: "Inner caps for squares and pashmina",
+		kicker: "The layer that keeps everything in place",
+		hero: "rajut-tube-inner",
+		notes: [
+			{ term: "Size", detail: "One size that stretches to fit a head circumference of 50 to 60 cm" },
+			{ term: "Fabric", detail: "Ribbed cotton knit for grip, or jersey spandex with a neck flap and ear loops for glasses" },
+			{ term: "Wear it with", detail: "Every satin square and pashmina; the rib gives silky fabrics something to hold" },
+			{ term: "Care", detail: "Machine wash cold in a laundry bag and dry in the shade" },
+		],
+	},
+};
+
+const copy = COPY[id];
+const hero = productBySlug(copy.hero) ?? products[0];
+const heroImage = hero.images[0];
+const title = copy.title;
+const description = `${category.label} at ${SITE.name}: ${products.length} pieces, ${priceLine}. ${category.blurb}.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Shop all", path: "/shop/" },
+	{ name: category.label, path },
+];
+const others = CATEGORIES.filter((entry) => entry.id !== id);
+
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: `${title} | ${SITE.name}`, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		products.map((product) => ({ name: product.name, path: productPath(product) })),
+		category.label,
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+		</div>
+
+		<header class="cat-head paper-grain">
+			<div class="wrap cat-head__inner">
+				<div class="corner-labels cat-head__corners">
+					<span>www.{SITE.domain}</span>
+					<span class="cat-head__count">{products.length} pieces</span>
+					<span>&copy; 2026</span>
+				</div>
+				<div class="cat-head__text">
+					<p class="eyebrow eyebrow--rose">Category</p>
+					<h1 class="display">{category.label}</h1>
+					<p class="cat-head__kicker">{copy.kicker}</p>
+					<p class="lede">{category.blurb}. {products.length} pieces from {priceLine}.</p>
+				</div>
+				<section class="cat-notes" aria-labelledby="buying-notes">
+					<h2 id="buying-notes" class="eyebrow">Buying notes</h2>
+					<dl>
+						{
+							copy.notes.map((note) => (
+								<div>
+									<dt>{note.term}</dt>
+									<dd>{note.detail}</dd>
+								</div>
+							))
+						}
+					</dl>
+					{
+						id === "bergo" && (
+							<a class="link-arrow" href={href("/help/#size-guide")}>
+								<Icon name="ruler" size={18} />
+								<span>Measure your face opening</span>
+							</a>
+						)
+					}
+				</section>
+				<div class="cat-head__photo">
+					<Photo src={heroImage.src} alt={heroImage.alt} ratio="4/5" position={heroImage.position ?? "50% 30%"} sizes="(min-width: 64rem) 34vw, (min-width: 48rem) 40vw, 92vw" eager />
+					<p class="cat-head__caption">
+						<span>{hero.name}</span>
+						<a href={href(productPath(hero))}>View piece</a>
+					</p>
+				</div>
+			</div>
+		</header>
+
+		<div class="wrap cat-body">
+			<nav class="cat-others" aria-label="Other categories">
+				<span class="eyebrow eyebrow--muted">Also shop</span>
+				<ul>
+					{
+						others.map((entry) => (
+							<li>
+								<a class="chip" href={href(entry.id === "kecil" ? "/sekar-kecil/" : categoryPath(entry.id))}>
+									{entry.label}
+								</a>
+							</li>
+						))
+					}
+					<li><a class="chip" href={href("/shop/")}>Shop all</a></li>
+				</ul>
+			</nav>
+
+			<ShopView products={products} lockCategory={id} id={`shop-${id}`} />
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.cat-head {
+		margin-top: var(--s-3);
+		padding-block: var(--s-5) var(--s-8);
+	}
+
+	.cat-head__inner {
+		display: grid;
+		grid-template-areas:
+			"corners"
+			"intro"
+			"photo"
+			"notes";
+		gap: var(--s-6);
+	}
+
+	.cat-head__corners {
+		grid-area: corners;
+	}
+
+	.cat-head__count {
+		color: var(--rose-text);
+	}
+
+	.cat-head__text {
+		grid-area: intro;
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+		min-width: 0;
+	}
+
+	.cat-head__text h1 {
+		font-size: var(--step-6);
+		overflow-wrap: anywhere;
+	}
+
+	.cat-head__kicker {
+		font-family: var(--font-display);
+		font-style: italic;
+		font-size: var(--step-2);
+		color: var(--ink-soft);
+	}
+
+	.cat-notes {
+		grid-area: notes;
+		display: grid;
+		gap: var(--s-3);
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--rule-strong);
+		max-width: 40rem;
+	}
+
+	.cat-notes h2 {
+		font-family: var(--font-ui);
+	}
+
+	.cat-notes dl {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+	}
+
+	.cat-notes dl > div {
+		display: grid;
+		grid-template-columns: 7.5rem minmax(0, 1fr);
+		gap: var(--s-3);
+	}
+
+	.cat-notes dt {
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		padding-top: 0.2em;
+	}
+
+	.cat-notes dd {
+		margin: 0;
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.cat-notes .link-arrow {
+		justify-self: start;
+	}
+
+	.cat-head__photo {
+		grid-area: photo;
+		min-width: 0;
+	}
+
+	.cat-head__photo .photo {
+		border-radius: var(--r-1);
+		background: var(--card);
+	}
+
+	.cat-head__caption {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	.cat-head__caption a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		margin-block: calc(var(--s-3) * -1);
+		color: var(--rose-text);
+	}
+
+	@media (min-width: 48rem) {
+		.cat-head__inner {
+			grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+			grid-template-rows: auto auto 1fr;
+			grid-template-areas:
+				"corners corners"
+				"intro photo"
+				"notes photo";
+			gap: var(--s-6) var(--s-7);
+			align-items: start;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.cat-head__inner {
+			grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+			gap: var(--s-6) var(--s-9);
+		}
+	}
+
+	@media (max-width: 47.99rem) {
+		.cat-head__corners .cat-head__count {
+			display: none;
+		}
+
+		.cat-notes dl > div {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-1);
+		}
+	}
+
+	.cat-body {
+		padding-block: var(--s-6) var(--section);
+	}
+
+	.cat-others {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3);
+		margin-bottom: var(--s-6);
+	}
+
+	.cat-others ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	@media (max-width: 47.99rem) {
+		.cat-others ul {
+			flex-wrap: nowrap;
+			overflow-x: auto;
+			margin-inline: calc(var(--gutter) * -1);
+			padding: 0 var(--gutter) var(--s-2);
+			scrollbar-width: none;
+		}
+
+		.cat-others .chip {
+			white-space: nowrap;
+		}
+	}
+</style>

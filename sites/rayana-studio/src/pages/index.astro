@@ -1,0 +1,740 @@
+---
+import { formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import Icon from "../components/Icon.astro";
+import Photo from "../components/Photo.astro";
+import ProductCard from "../components/ProductCard.astro";
+import ProductRail from "../components/ProductRail.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { BEST_SELLERS, CATEGORIES, COLLABS, PRODUCTS, productBySlug } from "../data/products";
+import { BOUTIQUES, POLICY, SALE, SITE } from "../data/site";
+import { productPath } from "../lib/catalog";
+import { hoursText } from "../lib/hours";
+
+const title = "Rayana | Rayon Sets, Kulot and Blouses from Bekasi";
+const description =
+	"Rayon sets, kulot, hommy pants, blouses and tunics cut and sewn in our Bekasi workshop, from Rp 89.000. Free shipping over Rp 250.000, COD and 7-day exchanges.";
+
+const capsules = COLLABS.map((collab) => ({ collab, products: PRODUCTS.filter((p) => p.collab === collab.slug).slice(0, 4) }));
+const best = BEST_SELLERS.slice(0, 10);
+const heroProduct = productBySlug("kemuning-rayon-suit-set")!;
+
+const jsonLd = [
+	webPageNode({ path: "/", name: title, description, image: undefined }),
+	itemListNode("/", best.map((p) => ({ name: p.name, path: productPath(p) })), "Best selling at Rayana"),
+];
+
+const PROMISES = [
+	{ icon: "truck", title: `Free shipping over ${formatRupiah(POLICY.freeShippingThreshold)}`, text: "JNE, J&T, SiCepat and AnterAja; same day in Jakarta and Bekasi" },
+	{ icon: "cash", title: "COD and QRIS", text: "Pay on delivery with J&T or SiCepat, or by QRIS, VA and e-wallet" },
+	{ icon: "return", title: `${POLICY.returnDays}-day size exchange`, text: "Unworn, with tags, by courier or at any of our three stores" },
+	{ icon: "scissors", title: "Free hemming", text: "Kulot and hommy pants shortened in 30 minutes at Bekasi" },
+] as const;
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<section class="hero" aria-labelledby="hero-title">
+			<div class="panel panel--photo">
+				<Photo src="set-kemuning-1" alt={heroProduct.images[0].alt} position="50% 35%" ratio="auto" sizes="50vw" widths={[400, 700, 1000, 1400]} eager class="hero-photo" />
+				<div class="hero-copy">
+					<p class="eyebrow">New season, sewn in Bekasi</p>
+					<h1 id="hero-title">Rayon sets for the office and the weekend</h1>
+					<a class="btn hero-cta" href={href("/shop/")}>Shop available items</a>
+				</div>
+			</div>
+			<div class="panel panel--campaign">
+				<div class="frame">
+					<Photo src="tunik-senja" alt="The terracotta Senja cape tunic worn against a pale wall" position="50% 25%" ratio="auto" sizes="22vw" widths={[400, 700]} class="frame-photo" />
+				</div>
+				<div class="campaign">
+					<p class="dates">{SALE.label}</p>
+					<h2>Last chance to buy</h2>
+					<p class="offer"><span>Special offers up to</span> <strong>{SALE.upTo}%</strong></p>
+					<p class="ends">Ends in <span data-hero-timer>2d 13:29:00</span></p>
+					<a class="btn btn--light" href={href("/sale/")}>Shop the sale</a>
+				</div>
+			</div>
+		</section>
+
+		<section class="section categories" aria-labelledby="cat-title">
+			<div class="container section-head section-head--center">
+				<h2 id="cat-title" class="caps">Category</h2>
+			</div>
+			<div class="cat-wrap">
+				<ul class="rail cat-rail">
+					{
+						CATEGORIES.map((category) => (
+							<li>
+								<a class="cat" href={href(`/category/${category.id}/`)}>
+									<Photo src={category.photo} alt="" position={category.position} ratio="3/4" sizes="(min-width: 1024px) 22vw, 60vw" widths={[320, 480, 720]} />
+									<span>{category.card}</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		{
+			capsules.map(({ collab, products }, index) => (
+				<section class:list={["capsule", { "capsule--flip": index % 2 === 1 }]} aria-labelledby={`capsule-${collab.slug}`}>
+					<div class="split">
+						<div class="split-panel split-panel--text">
+							<div class="split-frame">
+								<Photo src={collab.second} alt={collab.secondAlt} ratio="4/5" position="50% 30%" sizes="(min-width: 744px) 30vw, 45vw" widths={[400, 700]} />
+							</div>
+							<p class="caption">({collab.title})</p>
+						</div>
+						<div class="split-panel split-panel--photo">
+							<Photo src={collab.hero} alt={collab.heroAlt} ratio="auto" position="50% 35%" sizes="50vw" widths={[400, 700, 1000, 1400]} class="fill" />
+							<div class="split-copy">
+								<p class="eyebrow light">
+									({collab.launched}) Capsule collection
+								</p>
+								<h2 id={`capsule-${collab.slug}`}>{collab.name}</h2>
+								<a class="btn btn--light" href={href(`/collaboration/${collab.slug}/`)}>
+									See the capsule
+								</a>
+							</div>
+						</div>
+					</div>
+					<div class="container capsule-products">
+						<p class="capsule-dek">{collab.dek}</p>
+						<div class="capsule-grid">
+							{products.map((product) => (
+								<ProductCard product={product} sizes="(min-width: 1024px) 18vw, (min-width: 744px) 30vw, 46vw" />
+							))}
+						</div>
+					</div>
+				</section>
+			))
+		}
+
+		<ProductRail id="best-title" title="Best selling" intro="The pieces our customers reorder in every colour, ranked by units sold." products={best} link={{ label: "See all best sellers", path: "/best-selling/" }} showSold ranked />
+
+		<section class="section workshop" aria-labelledby="workshop-title">
+			<div class="container workshop-grid">
+				<Photo src="work-hands" alt="Hands guiding rayon under the foot of a sewing machine in the workshop" ratio="3/2" sizes="(min-width: 1024px) 50vw, 100vw" widths={[480, 800, 1200]} class="workshop-photo" />
+				<div class="workshop-copy">
+					<p class="eyebrow">Our workshop</p>
+					<h2 id="workshop-title">Cut, sewn and checked on Jalan Cut Meutia</h2>
+					<p>
+						Every Rayana piece is cut and sewn by our team of 38 tailors in Bekasi Timur. We buy rayon by the roll, wash it before cutting so it does not shrink at
+						home, and check every seam before a piece is folded.
+					</p>
+					<ul class="facts">
+						<li><strong>38</strong> tailors and cutters</li>
+						<li><strong>1.200</strong> pieces sewn a week</li>
+						<li><strong>Since {SITE.founded}</strong> in Bekasi</li>
+					</ul>
+					<a class="btn btn--outline" href={href("/about/")}>About the workshop</a>
+				</div>
+			</div>
+		</section>
+
+		<section class="section stores-teaser" aria-labelledby="stores-title">
+			<div class="container">
+				<div class="section-head">
+					<div>
+						<h2 id="stores-title">Visit a Rayana store</h2>
+						<p>Try the sets on, pick up an online order or have your kulot hemmed while you wait.</p>
+					</div>
+					<a class="see-all" href={href("/stores/")}>Store locator <Icon name="arrow-right" size={18} /></a>
+				</div>
+				<ul class="store-list">
+					{
+						BOUTIQUES.map((store) => (
+							<li class="store">
+								<Photo src={store.photo} alt={store.photoAlt} ratio="4/3" sizes="(min-width: 744px) 30vw, 90vw" widths={[400, 700]} />
+								<div class="store-body">
+									<h3>{store.city}</h3>
+									<p>{store.streetAddress}, {store.addressLocality}</p>
+									<p class="muted">{hoursText(store)}</p>
+									<p class="status" data-store-status={store.slug}>
+										<span class="dot" /> <span data-label>Checking hours</span>
+									</p>
+								</div>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="promises" aria-label="Shopping with Rayana">
+			<ul class="container promise-list">
+				{
+					PROMISES.map((promise) => (
+						<li>
+							<Icon name={promise.icon} size={28} />
+							<div>
+								<p class="promise-title">{promise.title}</p>
+								<p class="muted">{promise.text}</p>
+							</div>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import { BOUTIQUES, SALE } from "../data/site";
+	import { openStatus } from "../lib/hours";
+	import { clockParts } from "../lib/ui";
+
+	const timer = document.querySelector<HTMLElement>("[data-hero-timer]");
+	const end = new Date(SALE.end).getTime();
+	const paint = () => {
+		if (!timer) return;
+		const remaining = end - Date.now();
+		const parts = clockParts(remaining);
+		timer.textContent = remaining > 0 ? `${parts.days ? `${parts.days}d ` : ""}${parts.hours}:${parts.minutes}:${parts.seconds}` : "the sale has ended";
+	};
+	paint();
+	window.setInterval(paint, 1000);
+
+	document.querySelectorAll<HTMLElement>("[data-store-status]").forEach((node) => {
+		const store = BOUTIQUES.find((entry) => entry.slug === node.dataset.storeStatus);
+		if (!store) return;
+		const status = openStatus(store);
+		node.classList.toggle("is-open", status.open);
+		node.querySelector("[data-label]")!.textContent = status.label;
+	});
+</script>
+
+<style>
+	/* ---------- hero ---------- */
+	.hero {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		min-height: min(80vh, 46rem);
+	}
+
+	.panel {
+		position: relative;
+		min-width: 0;
+		overflow: hidden;
+	}
+
+	.panel--photo :global(.hero-photo) {
+		position: absolute;
+		inset: 0;
+		aspect-ratio: auto !important;
+	}
+
+	.panel--photo::after {
+		content: "";
+		position: absolute;
+		inset: 40% 0 0;
+		background: linear-gradient(to top, rgb(43 29 22 / 0.72), transparent);
+	}
+
+	.hero-copy {
+		position: absolute;
+		inset: auto 0 0;
+		z-index: 1;
+		display: grid;
+		justify-items: start;
+		gap: 0.75rem;
+		padding: clamp(1rem, 0.5rem + 3vw, 3rem);
+		color: var(--cream);
+	}
+
+	.hero-copy .eyebrow {
+		color: #f6d6c4;
+	}
+
+	.hero-copy h1 {
+		max-width: 14ch;
+		font-size: clamp(1.45rem, 0.9rem + 3vw, 3.6rem);
+	}
+
+	.panel--campaign {
+		display: grid;
+		grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
+		align-items: center;
+		gap: clamp(1rem, 0.5rem + 2vw, 2.5rem);
+		padding: clamp(1rem, 0.5rem + 3vw, 3.5rem);
+		background: var(--clay);
+		color: var(--cream);
+	}
+
+	.frame {
+		align-self: stretch;
+		position: relative;
+		border: 1px solid rgb(251 246 238 / 0.5);
+		padding: 0.6rem;
+	}
+
+	.frame :global(.frame-photo) {
+		position: absolute;
+		inset: 0.6rem;
+		aspect-ratio: auto !important;
+	}
+
+	.campaign {
+		display: grid;
+		justify-items: start;
+		gap: 0.6rem;
+	}
+
+	.dates {
+		font-weight: 600;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		font-size: 0.8125rem;
+	}
+
+	.campaign h2 {
+		font-size: clamp(1.4rem, 0.9rem + 2.2vw, 3rem);
+		text-transform: uppercase;
+		letter-spacing: 0.02em;
+	}
+
+	.offer {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		line-height: 1;
+	}
+
+	.offer span {
+		max-width: 7rem;
+		font-size: 0.8125rem;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		line-height: 1.3;
+	}
+
+	.offer strong {
+		font-family: var(--font-display);
+		font-size: clamp(2.4rem, 1.4rem + 4vw, 5.5rem);
+		font-weight: 500;
+	}
+
+	.ends {
+		font-size: 0.9375rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	:global(.btn--light) {
+		background: var(--cream) !important;
+		border-color: var(--cream) !important;
+		color: var(--clay-deep) !important;
+	}
+
+	:global(.btn--light:hover) {
+		background: var(--white) !important;
+	}
+
+	@media (max-width: 1023px) {
+		.panel--campaign {
+			grid-template-columns: 1fr;
+			align-content: center;
+		}
+		.frame {
+			display: none;
+		}
+	}
+
+	/* Phones: the photo panel on top, the campaign panel below it as a band with a small framed photo. */
+	@media (max-width: 743px) {
+		.hero {
+			grid-template-columns: 1fr;
+			min-height: 0;
+		}
+		.panel--photo {
+			aspect-ratio: 4 / 5;
+		}
+		.hero-copy h1 {
+			font-size: 2.1rem;
+		}
+		.panel--campaign {
+			grid-template-columns: minmax(0, 1fr) 7.5rem;
+			padding: 1.5rem var(--gutter);
+			gap: 1rem;
+		}
+		.frame {
+			display: block;
+			order: 2;
+			min-height: 11rem;
+			padding: 0.4rem;
+		}
+		.frame :global(.frame-photo) {
+			inset: 0.4rem;
+		}
+		.campaign {
+			gap: 0.5rem;
+		}
+		.campaign h2 {
+			font-size: 1.6rem;
+		}
+		.offer strong {
+			font-size: 2.8rem;
+		}
+	}
+
+	/* ---------- categories ---------- */
+	.caps {
+		font-family: var(--font-body);
+		font-size: 1rem;
+		font-weight: 700;
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+	}
+
+	.cat-wrap {
+		max-width: 1600px;
+		margin-inline: auto;
+	}
+
+	.cat-rail {
+		--rail-col: calc((100% - 4 * 1rem) / 4.5);
+		margin: 0;
+		list-style: none;
+	}
+
+	@media (max-width: 1023px) {
+		.cat-rail {
+			--rail-col: 40%;
+		}
+	}
+
+	@media (max-width: 743px) {
+		.cat-rail {
+			--rail-col: 66%;
+		}
+	}
+
+	.cat {
+		position: relative;
+		display: block;
+		border-radius: var(--radius);
+		overflow: hidden;
+		color: var(--white);
+		text-decoration: none;
+	}
+
+	.cat::after {
+		content: "";
+		position: absolute;
+		inset: 55% 0 0;
+		background: linear-gradient(to top, rgb(43 29 22 / 0.78), transparent);
+	}
+
+	.cat span {
+		position: absolute;
+		inset: auto 0 1.1rem;
+		z-index: 1;
+		font-family: var(--font-display);
+		font-size: clamp(1.25rem, 1rem + 0.8vw, 1.7rem);
+		text-align: center;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+	}
+
+	.cat :global(img) {
+		transition: transform 0.6s var(--ease);
+	}
+
+	.cat:hover :global(img) {
+		transform: scale(1.04);
+	}
+
+	.cat:hover {
+		color: var(--white);
+	}
+
+	/* ---------- capsules ---------- */
+	.capsule {
+		padding-bottom: clamp(2.5rem, 2rem + 3vw, 4.5rem);
+	}
+
+	.split {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		min-height: min(70vh, 40rem);
+	}
+
+	.capsule--flip .split-panel--text {
+		order: 2;
+	}
+
+	.split-panel {
+		position: relative;
+		min-width: 0;
+		overflow: hidden;
+	}
+
+	.split-panel--text {
+		display: grid;
+		place-content: center;
+		justify-items: center;
+		gap: 1.25rem;
+		padding: clamp(1rem, 0.5rem + 3vw, 3rem);
+		background: var(--ink);
+		color: var(--cream);
+	}
+
+	.capsule--flip .split-panel--text {
+		background: var(--sand);
+		color: var(--ink);
+	}
+
+	.split-frame {
+		width: min(22rem, 70%);
+		border: 1px solid currentColor;
+		padding: 0.5rem;
+	}
+
+	.caption {
+		font-family: var(--font-display);
+		font-size: clamp(1rem, 0.8rem + 0.8vw, 1.5rem);
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		text-align: center;
+	}
+
+	.split-panel--photo :global(.fill) {
+		position: absolute;
+		inset: 0;
+		aspect-ratio: auto !important;
+	}
+
+	.split-panel--photo::after {
+		content: "";
+		position: absolute;
+		inset: 0 0 45%;
+		background: linear-gradient(to bottom, rgb(43 29 22 / 0.65), transparent);
+	}
+
+	.split-copy {
+		position: absolute;
+		inset: 0 0 auto;
+		z-index: 1;
+		display: grid;
+		justify-items: end;
+		gap: 0.75rem;
+		padding: clamp(1rem, 0.5rem + 3vw, 3rem);
+		color: var(--cream);
+		text-align: right;
+	}
+
+	.split-copy h2 {
+		font-size: clamp(1.25rem, 0.8rem + 2vw, 2.6rem);
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+
+	.eyebrow.light {
+		color: #f6d6c4;
+	}
+
+	.capsule-products {
+		display: grid;
+		gap: 1.5rem;
+		margin-top: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+	}
+
+	.capsule-dek {
+		max-width: 60ch;
+		margin-inline: auto;
+		color: var(--ink-soft);
+		text-align: center;
+	}
+
+	.capsule-grid {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 1.25rem;
+		max-width: 68rem;
+		margin-inline: auto;
+		width: 100%;
+	}
+
+	@media (max-width: 1023px) {
+		.capsule-grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			max-width: 40rem;
+		}
+	}
+
+	/* Phones: one full-width campaign photo per capsule; its pieces follow right below. */
+	@media (max-width: 743px) {
+		.split {
+			grid-template-columns: 1fr;
+			min-height: 0;
+		}
+		.split-panel--text {
+			display: none;
+		}
+		.split-panel--photo {
+			aspect-ratio: 1 / 1;
+		}
+		.split-copy h2 {
+			font-size: 1.7rem;
+		}
+		.capsule-grid {
+			gap: 1.5rem 0.85rem;
+		}
+	}
+
+	/* ---------- workshop ---------- */
+	.workshop {
+		background: var(--linen);
+	}
+
+	.workshop-grid {
+		display: grid;
+		gap: 2rem;
+		align-items: center;
+	}
+
+	@media (min-width: 1024px) {
+		.workshop-grid {
+			grid-template-columns: 1.1fr 1fr;
+			gap: 4rem;
+		}
+	}
+
+	.workshop-grid :global(.workshop-photo) {
+		border-radius: var(--radius);
+	}
+
+	.workshop-copy {
+		display: grid;
+		justify-items: start;
+		gap: 1rem;
+	}
+
+	.facts {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1rem;
+		width: 100%;
+		margin: 0.5rem 0;
+		padding: 0;
+		list-style: none;
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	.facts strong {
+		display: block;
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		font-weight: 500;
+		color: var(--clay);
+	}
+
+	/* ---------- stores ---------- */
+	.see-all {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		min-height: 2.75rem;
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.store-list {
+		display: grid;
+		gap: 1.25rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	@media (min-width: 744px) {
+		.store-list {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	.store {
+		overflow: hidden;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--white);
+	}
+
+	.store-body {
+		display: grid;
+		gap: 0.35rem;
+		padding: 1rem 1.1rem 1.2rem;
+		font-size: 0.9375rem;
+	}
+
+	.store-body h3 {
+		font-size: var(--step-2);
+	}
+
+	.status {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-weight: 600;
+		color: var(--muted);
+	}
+
+	.status .dot {
+		width: 0.6rem;
+		height: 0.6rem;
+		border-radius: 999px;
+		background: var(--line-strong);
+	}
+
+	.status.is-open {
+		color: var(--sage);
+	}
+
+	.status.is-open .dot {
+		background: var(--sage);
+	}
+
+	/* ---------- promises ---------- */
+	.promises {
+		border-block: 1px solid var(--line);
+		padding-block: 2rem;
+	}
+
+	.promise-list {
+		display: grid;
+		gap: 1.5rem;
+		margin: 0 auto;
+		list-style: none;
+	}
+
+	@media (min-width: 744px) {
+		.promise-list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 1200px) {
+		.promise-list {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	.promise-list li {
+		display: flex;
+		gap: 0.9rem;
+	}
+
+	.promise-list :global(.icon) {
+		flex: none;
+		color: var(--clay);
+	}
+
+	.promise-title {
+		font-weight: 700;
+	}
+
+	.promise-list .muted {
+		font-size: 0.9375rem;
+	}
+</style>

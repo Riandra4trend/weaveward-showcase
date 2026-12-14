@@ -1,0 +1,228 @@
+---
+import type { SizeKind } from "../data/products";
+import { FOOT_TABLE, KIDS_FOOT, KIDS_HIJAB_SIZES, MEASURE_TIPS, MUKENA_SIZES } from "../data/sizing";
+
+interface Props {
+	kind: SizeKind;
+	/** Unique prefix so the guide can appear twice on a page. */
+	id: string;
+	headingLevel?: "h2" | "h3";
+}
+
+const { kind, id, headingLevel = "h3" } = Astro.props;
+const Heading = headingLevel;
+const foot = FOOT_TABLE[kind];
+const isKids = kind === "kids-eu";
+---
+
+<div class="guide" data-size-guide data-kind={kind}>
+	{
+		foot && (
+			<>
+				<form class="guide__finder" data-finder novalidate>
+					<Heading class="guide__title">Find your size</Heading>
+					<div class="guide__row">
+						<div class="field">
+							<label for={`${id}-cm`}>Foot length in cm</label>
+							<input
+								class="input"
+								id={`${id}-cm`}
+								name="cm"
+								type="number"
+								inputmode="decimal"
+								step="0.1"
+								min={foot[0].cm - 1}
+								max={foot[foot.length - 1].cm + 1}
+								placeholder={`For example ${foot[2].cm.toFixed(1)}`}
+								aria-describedby={`${id}-result`}
+							/>
+						</div>
+						<button class="btn" type="submit">
+							Find size
+						</button>
+					</div>
+					<p class="guide__result" id={`${id}-result`} aria-live="polite" data-result />
+				</form>
+				<table class="guide__table" data-foot={JSON.stringify(foot)}>
+					<caption>{isKids ? "Children's EU sizes by foot length and age" : "EU sizes by foot length"}</caption>
+					<thead>
+						<tr>
+							<th scope="col">EU size</th>
+							<th scope="col">Foot length</th>
+							{isKids && <th scope="col">Usual age</th>}
+						</tr>
+					</thead>
+					<tbody>
+						{foot.map((row, index) => (
+							<tr data-row={row.size}>
+								<th scope="row">{row.size}</th>
+								<td>{row.cm.toFixed(1)} cm</td>
+								{isKids && <td>{KIDS_FOOT[index].age}</td>}
+							</tr>
+						))}
+					</tbody>
+				</table>
+				<ul class="guide__tips">
+					{MEASURE_TIPS.map((tip) => (
+						<li>{tip}</li>
+					))}
+				</ul>
+			</>
+		)
+	}
+	{
+		kind === "mukena" && (
+			<table class="guide__table">
+				<caption>Mukena sizes</caption>
+				<thead>
+					<tr>
+						<th scope="col">Size</th>
+						<th scope="col">Fits height</th>
+						<th scope="col">Measurements</th>
+					</tr>
+				</thead>
+				<tbody>
+					{MUKENA_SIZES.map((row) => (
+						<tr>
+							<th scope="row">{row.size}</th>
+							<td>{row.height}</td>
+							<td>
+								{row.top}. {row.skirt}.
+							</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		)
+	}
+	{
+		kind === "kids-hijab" && (
+			<table class="guide__table">
+				<caption>Children's hijab sizes</caption>
+				<thead>
+					<tr>
+						<th scope="col">Size</th>
+						<th scope="col">Age</th>
+						<th scope="col">Measurements</th>
+					</tr>
+				</thead>
+				<tbody>
+					{KIDS_HIJAB_SIZES.map((row) => (
+						<tr>
+							<th scope="row">{row.size}</th>
+							<td>{row.age}</td>
+							<td>{row.note}</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+		)
+	}
+	{kind === "one" && <p>This piece comes in one size. The dimensions and weight are listed on the product page under Dimensions.</p>}
+</div>
+
+<script>
+	for (const guide of document.querySelectorAll<HTMLElement>("[data-size-guide]")) {
+		const form = guide.querySelector<HTMLFormElement>("[data-finder]");
+		const table = guide.querySelector<HTMLTableElement>("[data-foot]");
+		if (!form || !table) continue;
+		const rows = JSON.parse(table.dataset.foot ?? "[]") as { size: string; cm: number }[];
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const input = form.querySelector<HTMLInputElement>("input[name=cm]")!;
+			const result = form.querySelector<HTMLElement>("[data-result]")!;
+			const cm = Number(input.value.replace(",", "."));
+			for (const row of table.querySelectorAll<HTMLElement>("[data-row]")) row.classList.remove("is-match");
+			if (!input.value || Number.isNaN(cm)) {
+				input.setAttribute("aria-invalid", "true");
+				result.textContent = "Enter your foot length in centimetres, for example 24.3";
+				return;
+			}
+			const first = rows[0];
+			const last = rows[rows.length - 1];
+			if (cm < first.cm - 0.8 || cm > last.cm + 0.8) {
+				input.setAttribute("aria-invalid", "true");
+				result.textContent = `That length is outside this chart (${first.cm.toFixed(1)} to ${last.cm.toFixed(1)} cm). Message us and we will help you choose.`;
+				return;
+			}
+			input.setAttribute("aria-invalid", "false");
+			const match = rows.find((row) => cm <= row.cm + 0.05) ?? last;
+			table.querySelector(`[data-row="${match.size}"]`)?.classList.add("is-match");
+			result.textContent = `Your size is EU ${match.size}.`;
+			guide.dispatchEvent(new CustomEvent("kurasi:size-found", { bubbles: true, detail: match.size }));
+		});
+	}
+</script>
+
+<style>
+	.guide {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.guide__finder {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-4);
+		border-radius: var(--r-2);
+		background: var(--navy-mist);
+	}
+
+	.guide__title {
+		font-size: var(--step-1);
+	}
+
+	.guide__row {
+		display: flex;
+		align-items: end;
+		gap: var(--s-3);
+	}
+
+	.guide__row .field {
+		flex: 1;
+	}
+
+	.guide__result {
+		font-weight: 600;
+		color: var(--navy);
+	}
+
+	.guide__result:empty {
+		display: none;
+	}
+
+	.guide__table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: var(--step--1);
+	}
+
+	.guide__table caption {
+		text-align: left;
+		font-weight: 700;
+		margin-bottom: var(--s-2);
+	}
+
+	.guide__table th,
+	.guide__table td {
+		padding: var(--s-2) var(--s-3);
+		border-bottom: 1px solid var(--rule);
+		text-align: left;
+	}
+
+	.guide__table thead th {
+		background: var(--ivory-deep);
+		font-size: var(--step--2);
+	}
+
+	.guide__table :global(tr.is-match) {
+		background: var(--brass-pale);
+		font-weight: 700;
+	}
+
+	.guide__tips {
+		padding-left: 1.2em;
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+</style>

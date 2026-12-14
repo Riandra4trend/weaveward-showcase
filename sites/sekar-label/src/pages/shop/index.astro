@@ -1,0 +1,132 @@
+---
+import { breadcrumbNode, formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import ShopView from "../../components/ShopView.astro";
+import { categoryPath } from "../../data/nav";
+import { CATEGORIES, PRODUCTS, productPath } from "../../data/products";
+import { POLICY, SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/shop/";
+const prices = PRODUCTS.map((product) => product.price);
+const low = formatRupiah(Math.min(...prices));
+const high = formatRupiah(Math.max(...prices));
+const title = "Shop all printed hijab, pashmina and bergo";
+const description = `All ${PRODUCTS.length} Sekar Label pieces from ${low} to ${high}: voal and satin squares, pashmina, bergo, inner and girls' hijab. Free shipping over ${formatRupiah(POLICY.freeShippingThreshold)}.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Shop all", path },
+];
+
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: `${title} | ${SITE.name}`, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		PRODUCTS.map((product) => ({ name: product.name, path: productPath(product) })),
+		"Every Sekar Label piece",
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main" class="shop">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="shop__head">
+				<div class="shop__title">
+					<p class="eyebrow eyebrow--rose">Kebun Teh, December 2026</p>
+					<h1>Shop all</h1>
+				</div>
+				<p class="shop__intro">
+					{PRODUCTS.length} pieces drawn and sewn in Bandung, from {low} to {high}. Free shipping on orders over {formatRupiah(POLICY.freeShippingThreshold)}, {POLICY.returnDays}-day returns,
+					and orders paid before 15.00 WIB leave the studio the same day.
+				</p>
+			</header>
+
+			<nav class="shop__cats" aria-label="Shop by category">
+				<ul class="rail">
+					{
+						CATEGORIES.map((category) => (
+							<li>
+								<a class="chip" href={href(category.id === "kecil" ? "/sekar-kecil/" : categoryPath(category.id))}>
+									{category.label}
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</nav>
+
+			<ShopView products={PRODUCTS} eagerFirst />
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.shop {
+		padding-bottom: var(--section);
+	}
+
+	.shop__head {
+		display: grid;
+		gap: var(--s-4);
+		padding-block: var(--s-5) var(--s-5);
+	}
+
+	.shop__title h1 {
+		margin-top: var(--s-2);
+		font-size: var(--step-5);
+		text-transform: uppercase;
+		letter-spacing: 0.01em;
+		line-height: 0.95;
+	}
+
+	.shop__intro {
+		max-width: 36rem;
+		color: var(--ink-soft);
+	}
+
+	@media (min-width: 64rem) {
+		.shop__head {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
+			align-items: end;
+			gap: var(--s-7);
+		}
+
+		.shop__intro {
+			justify-self: end;
+		}
+	}
+
+	.shop__cats {
+		margin-bottom: var(--s-6);
+	}
+
+	.shop__cats .rail {
+		--rail-w: auto;
+		gap: var(--s-2);
+		scroll-snap-type: x proximity;
+	}
+
+	.shop__cats .chip {
+		white-space: nowrap;
+	}
+
+	@media (max-width: 47.99rem) {
+		.shop__cats .rail {
+			margin-inline: calc(var(--gutter) * -1);
+			padding-inline: var(--gutter);
+			scroll-padding-inline: var(--gutter);
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.shop__cats .rail {
+			grid-auto-flow: row;
+			display: flex;
+			flex-wrap: wrap;
+			overflow: visible;
+		}
+	}
+</style>

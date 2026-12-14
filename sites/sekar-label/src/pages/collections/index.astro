@@ -1,0 +1,273 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import CollectionStory from "../../components/CollectionStory.astro";
+import Icon from "../../components/Icon.astro";
+import { COLLECTIONS } from "../../data/collections";
+import { collectionPath, storyPath } from "../../data/nav";
+import { photo } from "../../data/photos";
+import { PRODUCTS } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/collections/";
+const title = "Collections: seasonal motif prints";
+const description =
+	"Three motif collections drawn in our Bandung studio: Kebun Teh for December, Melati Senja for November and Braga Tegel for October 2026, in runs of 300.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Collections", path },
+];
+const stories = COLLECTIONS.map((collection, index) => ({
+	collection,
+	variant: (index % 2 === 0 ? "a" : "b") as "a" | "b",
+	products: PRODUCTS.filter((product) => product.collection === collection.slug).slice(0, 3),
+	count: PRODUCTS.filter((product) => product.collection === collection.slug).length,
+}));
+const image = photo(COLLECTIONS[0].photos[0].src).src;
+
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, image, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		COLLECTIONS.map((collection) => ({ name: `${collection.name}, ${collection.season}`, path: collectionPath(collection.slug), image: photo(collection.photos[0].src).src })),
+		"Sekar Label motif collections",
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={image} imageAlt={COLLECTIONS[0].photos[0].alt}>
+	<main id="main">
+		<header class="wrap intro">
+			<Breadcrumbs crumbs={crumbs} />
+			<div class="intro__grid">
+				<div>
+					<p class="eyebrow eyebrow--rose">2026 collections</p>
+					<h1 class="display intro__title">Motifs drawn in Bandung, one season at a time</h1>
+				</div>
+				<div class="intro__copy">
+					<p class="lede">
+						Every month our studio in Cihapit draws a new set of motifs from somewhere in and around Bandung, then prints them on voal, satin and ceruty in small runs.
+					</p>
+					<p class="muted">
+						Each printed colourway is made in a run of 300 pieces and never reprinted, so the collection you see here is the whole of it. Plain pieces in matching colours stay in the shop all year.
+					</p>
+				</div>
+			</div>
+			<nav class="intro__index" aria-label="The three collections">
+				<ol>
+					{
+						stories.map(({ collection, count }, index) => (
+							<li>
+								<a href={`#story-${collection.slug}`}>
+									<span class="intro__num">0{index + 1}</span>
+									<span class="intro__name">{collection.name}</span>
+									<span class="intro__meta">
+										{collection.season}, {count} pieces
+									</span>
+								</a>
+							</li>
+						))
+					}
+				</ol>
+			</nav>
+		</header>
+
+		{
+			stories.map(({ collection, variant, products }, index) => (
+				<div class="story-wrap">
+					<CollectionStory collection={collection} variant={variant} headingLevel={2} products={products} eagerFirst={index === 0} />
+					<div class="wrap story-more">
+						<a class="link-arrow" href={href(collectionPath(collection.slug))}>
+							All {collection.name} pieces <Icon name="arrow-right" size={18} />
+						</a>
+						<a class="link-arrow" href={href(storyPath(collection.slug))}>
+							{collection.story.title} <Icon name="arrow-right" size={18} />
+						</a>
+					</div>
+				</div>
+			))
+		}
+
+		<section class="wrap section closing" aria-labelledby="closing-title">
+			<div class="closing__inner">
+				<p class="script closing__script" aria-hidden="true">Sekar Label</p>
+				<h2 id="closing-title" class="display closing__title">Catch the next colourway on the live</h2>
+				<p class="lede">New colourways and the last pieces of each run drop on the 20.00 WIB live every evening, with the code SEKARLIVE for 10% off.</p>
+				<div class="closing__links">
+					<a class="btn" href={href("/live/")}>See the live schedule</a>
+					<a class="btn btn--ghost" href={href("/shop/")}>Shop every piece</a>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.intro {
+		padding-block: var(--s-5) var(--s-8);
+	}
+
+	.intro__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+		gap: var(--s-7);
+		align-items: end;
+		margin-top: var(--s-6);
+	}
+
+	.intro__title {
+		margin-top: var(--s-3);
+		font-size: var(--step-5);
+		max-width: 14ch;
+	}
+
+	.intro__copy {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.intro__index ol {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		margin: var(--s-8) 0 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--rule-strong);
+	}
+
+	.intro__index li + li {
+		border-left: 1px solid var(--rule);
+	}
+
+	.intro__index a {
+		display: grid;
+		gap: var(--s-1);
+		min-height: 44px;
+		padding: var(--s-4) var(--s-5);
+		text-decoration: none;
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+
+	.intro__index a:hover {
+		background: var(--paper-deep);
+	}
+
+	.intro__num {
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		color: var(--rose-text);
+	}
+
+	.intro__name {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		line-height: 1.05;
+	}
+
+	.intro__meta {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.story-wrap + .story-wrap {
+		border-top: 1px solid var(--rule);
+	}
+
+	.story-more {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3) var(--s-7);
+		padding-bottom: var(--s-8);
+		background: transparent;
+	}
+
+	.story-wrap {
+		background: var(--paper);
+	}
+
+	.closing__inner {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		text-align: center;
+		max-width: 44rem;
+		margin-inline: auto;
+	}
+
+	.closing__script {
+		font-size: 2.25rem;
+		color: var(--rose-text);
+	}
+
+	.closing__title {
+		font-size: var(--step-4);
+	}
+
+	.closing__inner .lede {
+		margin-inline: auto;
+	}
+
+	.closing__links {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+		margin-top: var(--s-3);
+	}
+
+	@media (max-width: 63.99rem) {
+		.intro__grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-5);
+		}
+
+		.intro__title {
+			max-width: 18ch;
+		}
+	}
+
+	@media (max-width: 47.99rem) {
+		.intro {
+			padding-bottom: var(--s-6);
+		}
+
+		.intro__index ol {
+			grid-template-columns: minmax(0, 1fr);
+			margin-top: var(--s-6);
+		}
+
+		.intro__index li + li {
+			border-left: 0;
+			border-top: 1px solid var(--rule);
+		}
+
+		.intro__index a {
+			grid-template-columns: auto minmax(0, 1fr);
+			column-gap: var(--s-4);
+			padding: var(--s-3) 0;
+		}
+
+		.intro__num {
+			grid-row: span 2;
+			align-self: center;
+		}
+
+		.intro__name {
+			font-size: var(--step-2);
+		}
+
+		.story-more {
+			flex-direction: column;
+			align-items: flex-start;
+			gap: var(--s-2);
+			padding-bottom: var(--s-7);
+		}
+
+		.closing__links .btn {
+			flex: 1 1 100%;
+		}
+	}
+</style>

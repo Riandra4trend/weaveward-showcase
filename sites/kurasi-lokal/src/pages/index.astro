@@ -1,0 +1,1102 @@
+---
+import { href, itemListNode, webPageNode } from "@showcase/seo";
+import Icon from "../components/Icon.astro";
+import Photo from "../components/Photo.astro";
+import ProductCard from "../components/ProductCard.astro";
+import Rail from "../components/Rail.astro";
+import { brandBySlug } from "../data/brands";
+import { ARTICLES, formatArticleDate } from "../data/journal";
+import { CATEGORIES, PRODUCTS, productPath } from "../data/products";
+import { POINTS, POLICY, TESTIMONIALS, TIERS, WHY } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const title = "Kurasi | Premium Indonesian bags, sandals, mukena and scarves";
+const description =
+	"Shop nine premium Indonesian labels at Kurasi: leather bags, sandal heels, wedges, mukena and silk scarves, with pre-orders and 1% to 3% back in Kurasi Points.";
+
+const byPopularity = [...PRODUCTS].sort((a, b) => b.popularity - a.popularity);
+const sale = byPopularity.filter((p) => p.compareAt);
+const newest = [...PRODUCTS].sort((a, b) => b.added.localeCompare(a.added)).slice(0, 10);
+const preorder = PRODUCTS.filter((p) => p.preorder);
+const early = PRODUCTS.filter((p) => p.earlyAccess);
+const live = byPopularity.filter((p) => p.live);
+const spotlight = brandBySlug("danu-leather")!;
+const spotlightProducts = PRODUCTS.filter((p) => p.brand === spotlight.slug);
+const bags = byPopularity.filter((p) => p.category === "bags" && !p.preorder).slice(0, 10);
+
+const SLIDES = [
+	{
+		eyebrow: "Year-end at Kurasi",
+		title: "Up to 30% off nine Indonesian labels",
+		text: `Take an extra ${POLICY.promo.percent}% off orders over Rp 250.000 with ${POLICY.promo.code}, until 31 December.`,
+		cta: { label: "Shop the sale", path: "/collections/sale/" },
+		image: "hero-group",
+		alt: "A woman in black sitting among leather bags in sage, blush, sky blue and wine",
+		position: "40% 78%",
+		tone: "navy",
+	},
+	{
+		eyebrow: "Ramadan 2027 pre-order",
+		title: "Lirih lace mukena, shipping 18 to 22 January",
+		text: "400 sets edged with Tasikmalaya bordir lace. Pre-order now and it reaches you before the fasting month.",
+		cta: { label: "Pre-order now", path: "/products/mukena-melati-lace/" },
+		image: "mukena-lace",
+		alt: "A woman in a white lace-edged mukena kneeling on a red prayer carpet",
+		position: "30% 40%",
+		tone: "brass",
+	},
+	{
+		eyebrow: "Members first",
+		title: "Salaka jute wedges, early access for members",
+		text: "Featherlight 9 cm wedges wrapped in jute. Open to Kurasi members now, to everyone from 20 December.",
+		cta: { label: "Shop early access", path: "/products/tali-jute-espadrille-wedge/" },
+		image: "wedge-espadrille",
+		alt: "Black and tan suede wedge sandals with jute rope soles on a wooden floor",
+		position: "50% 62%",
+		tone: "ink",
+	},
+];
+
+const CATEGORY_CARDS = [
+	...CATEGORIES.map((c) => ({ label: c.card, path: `/category/${c.id}/`, image: c.image, position: c.position })),
+	{ label: "Men", path: "/shop/?dept=men", image: "men-messenger", position: "50% 55%" },
+	{ label: "Kids", path: "/shop/?dept=kids", image: "kids-maryjane", position: "50% 55%" },
+	{ label: "Pre-order", path: "/collections/pre-order/", image: "barrel-rose", position: "50% 55%" },
+];
+
+const jsonLd = [
+	webPageNode({ path: "/", name: title, description }),
+	itemListNode(
+		"/",
+		byPopularity.slice(0, 12).map((p) => ({ name: p.name, path: productPath(p) })),
+		"Most loved at Kurasi",
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<h1 class="visually-hidden">Kurasi, premium Indonesian accessory labels</h1>
+
+		<section class="wrap hero" aria-roledescription="carousel" aria-label="Featured" data-carousel>
+			<div class="hero__viewport">
+				{
+					SLIDES.map((slide, index) => (
+						<div
+							class:list={["hero__slide", `hero__slide--${slide.tone}`, { "is-active": index === 0 }]}
+							role="group"
+							aria-roledescription="slide"
+							aria-label={`${index + 1} of ${SLIDES.length}`}
+							aria-hidden={index === 0 ? undefined : "true"}
+							data-slide
+						>
+							<div class="hero__text">
+								<p class="hero__eyebrow">{slide.eyebrow}</p>
+								<h2 class="hero__title">{slide.title}</h2>
+								<p class="hero__copy">{slide.text}</p>
+								<a class="btn btn--brass" href={href(slide.cta.path)} tabindex={index === 0 ? undefined : -1}>
+									{slide.cta.label}
+								</a>
+							</div>
+							<Photo
+								src={slide.image}
+								alt={slide.alt}
+								ratio="16/11"
+								position={slide.position}
+								sizes="(max-width: 767px) 100vw, 60vw"
+								widths={[640, 960, 1400]}
+								eager={index === 0}
+								class="hero__photo"
+							/>
+						</div>
+					))
+				}
+			</div>
+			<button class="hero__arrow hero__arrow--prev" type="button" aria-label="Previous slide" data-prev>
+				<Icon name="chevron-left" />
+			</button>
+			<button class="hero__arrow hero__arrow--next" type="button" aria-label="Next slide" data-next>
+				<Icon name="chevron-right" />
+			</button>
+			<div class="hero__controls">
+				<div class="hero__dots">
+					{
+						SLIDES.map((slide, index) => (
+							<button type="button" class="hero__dot" aria-label={`Show slide ${index + 1}: ${slide.eyebrow}`} aria-current={index === 0 ? "true" : undefined} data-dot={index} />
+						))
+					}
+				</div>
+				<button class="hero__pause" type="button" aria-label="Pause slideshow" data-pause>
+					<span aria-hidden="true" class="hero__pause-icon"></span>
+				</button>
+			</div>
+		</section>
+
+		<section class="wrap section cats" aria-labelledby="cats-title">
+			<div class="section-head">
+				<h2 id="cats-title">Shop by category</h2>
+			</div>
+			<ul class="cats__list">
+				{
+					CATEGORY_CARDS.map((card) => (
+						<li>
+							<a class="cats__card" href={href(card.path)}>
+								<Photo src={card.image} alt="" ratio="4/5" position={card.position} sizes="(max-width: 767px) 36vw, 12vw" widths={[240, 400]} />
+								<span>{card.label}</span>
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="live" aria-labelledby="live-title">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<p class="live__tag"><Icon name="live" size={18} /> Kurasi Live</p>
+						<h2 id="live-title">Live prices from Thursday's studio session</h2>
+						<p>Every Thursday at 19.00 WIB our buyers try pieces on with the labels. Live prices hold until the next session.</p>
+					</div>
+				</div>
+				<div class="rail" data-rail>
+					<button class="rail__btn rail__btn--prev" type="button" aria-label="Scroll live prices back" disabled>
+						<Icon name="chevron-left" />
+					</button>
+					<ul class="rail__track" aria-label="Live prices">
+						{
+							live.map((product) => (
+								<li>
+									<ProductCard product={product} live />
+								</li>
+							))
+						}
+					</ul>
+					<button class="rail__btn rail__btn--next" type="button" aria-label="Scroll live prices forward">
+						<Icon name="chevron-right" />
+					</button>
+				</div>
+				<div class="center-action">
+					<a class="btn" href={href("/collections/live/")}>See all live prices</a>
+				</div>
+			</div>
+		</section>
+
+		<div class="wrap section rails">
+			<Rail id="deals" title="Year-end deals" subtitle="Up to 30% off, prices hold until 31 December" products={sale} action={{ label: "Shop the sale", path: "/collections/sale/" }} />
+			<Rail
+				id="new"
+				title="New arrivals"
+				subtitle="Fresh from the workshops in the last few weeks"
+				products={newest}
+				action={{ label: "Shop new arrivals", path: "/collections/new-arrivals/" }}
+			/>
+			<Rail
+				id="preorder"
+				title="Pre-order, ships in January"
+				subtitle="Reserve from the next batch, with the estimated ship date on every piece"
+				products={preorder}
+				action={{ label: "See all pre-orders", path: "/collections/pre-order/" }}
+			/>
+
+			<section class="early" aria-labelledby="early-title">
+				<div class="early__text">
+					<p class="eyebrow">Early access</p>
+					<h2 id="early-title">Members-first drops</h2>
+					<p>
+						New pieces from Saka and Salaka open to Kurasi members a few days before everyone else. Register free to shop them now and collect points on every
+						order.
+					</p>
+					<a class="btn" href={href("/account/?mode=register")}>Register free</a>
+				</div>
+				<ul class="early__list">
+					{
+						early.map((product) => (
+							<li>
+								<ProductCard product={product} />
+							</li>
+						))
+					}
+				</ul>
+			</section>
+
+			<section class="spot" aria-labelledby="spot-title">
+				<div class="spot__banner">
+					<Photo src={spotlight.banner} alt={spotlight.bannerAlt} ratio="4/3" position={spotlight.bannerPosition} sizes="(max-width: 1023px) 100vw, 40vw" widths={[480, 800, 1100]} />
+					<div class="spot__copy">
+						<p class="eyebrow">Label of the month</p>
+						<h2 id="spot-title">{spotlight.name}, {spotlight.city}</h2>
+						<p>{spotlight.story[1]}</p>
+						<a class="link-arrow" href={href(`/brands/${spotlight.slug}/`)}>
+							Visit the label <Icon name="arrow-right" size={18} />
+						</a>
+					</div>
+				</div>
+				<div class="rail spot__rail" data-rail>
+					<ul class="rail__track" aria-label={`${spotlight.name} pieces`}>
+						{
+							spotlightProducts.map((product) => (
+								<li>
+									<ProductCard product={product} />
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</section>
+
+			<Rail id="bags" title="Bags of character" subtitle="Our most loved totes, shoulder and crossbody bags" products={bags} action={{ label: "Shop all bags", path: "/category/bags/" }} />
+		</div>
+
+		<section class="wrap section section--flush-top journal" aria-labelledby="journal-title">
+			<div class="section-head">
+				<div>
+					<h2 id="journal-title">The Kurasi Edit: trend report</h2>
+					<p>Notes from our buyers on what Indonesia is wearing and carrying</p>
+				</div>
+			</div>
+			<ul class="journal__list">
+				{
+					ARTICLES.map((article) => (
+						<li>
+							<a class="journal__card" href={href(`/journal/${article.slug}/`)}>
+								<Photo src={article.cover} alt="" ratio="3/2" position={article.coverPosition} sizes="(max-width: 767px) 80vw, 25vw" widths={[360, 640]} />
+								<span class="eyebrow">{article.category}</span>
+								<h3>{article.title}</h3>
+								<span class="journal__date">{formatArticleDate(article.date)}</span>
+								<span class="journal__more">Read more</span>
+							</a>
+						</li>
+					))
+				}
+			</ul>
+			<div class="center-action">
+				<a class="btn" href={href("/journal/")}>Read all articles</a>
+			</div>
+		</section>
+
+		<section class="why" aria-labelledby="why-title">
+			<div class="wrap">
+				<h2 id="why-title">Why shop with Kurasi</h2>
+				<ul class="why__list">
+					{
+						WHY.map((point, index) => (
+							<li>
+								<Icon name={(["shield", "tag", "coin", "return"] as const)[index]} size={28} />
+								<div>
+									<h3>{point.title}</h3>
+									<p>{point.text}</p>
+								</div>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<section class="wrap section reviews" aria-labelledby="reviews-title">
+			<div class="section-head">
+				<h2 id="reviews-title">What our members say</h2>
+			</div>
+			<div class="rail" data-rail>
+				<button class="rail__btn rail__btn--prev" type="button" aria-label="Previous reviews" disabled>
+					<Icon name="chevron-left" />
+				</button>
+				<ul class="rail__track reviews__track" aria-label="Member reviews, scroll sideways for more" tabindex="0">
+					{
+						TESTIMONIALS.map((t) => (
+							<li>
+								<figure class="review-card">
+									<p class="review-card__rating">
+										<strong>{t.rating.toFixed(1)}</strong>
+										<span class="muted">/5</span>
+										<span class="stars" aria-hidden="true">
+											{Array.from({ length: 5 }, (_, i) => (
+												<Icon name="star" size={14} filled={i < t.rating} />
+											))}
+										</span>
+										<span class="visually-hidden">Rated {t.rating} out of 5</span>
+									</p>
+									<p class="muted review-card__date">{t.date}</p>
+									<blockquote>{t.text}</blockquote>
+									<figcaption>
+										<strong>{t.name}</strong>
+										<span class="muted">{t.city}</span>
+									</figcaption>
+								</figure>
+							</li>
+						))
+					}
+				</ul>
+				<button class="rail__btn rail__btn--next" type="button" aria-label="More reviews">
+					<Icon name="chevron-right" />
+				</button>
+			</div>
+			<div class="center-action">
+				<a class="btn" href={href("/about/")}>More about Kurasi</a>
+			</div>
+		</section>
+
+		<section class="points" aria-labelledby="points-title">
+			<div class="wrap points__inner">
+				<div class="points__card" aria-hidden="true">
+					<p class="points__card-brand">Kurasi <span>Kerabat</span></p>
+					<p class="points__card-balance">24.580 <small>points</small></p>
+					<p class="points__card-note">Worth Rp 24.580 on your next order</p>
+					<div class="points__bar"><span></span></div>
+					<p class="points__card-note">Rp 1.240.000 to Kurator</p>
+				</div>
+				<div class="points__copy">
+					<p class="eyebrow">Kurasi Points</p>
+					<h2 id="points-title">Get {TIERS[0].rate}% to {TIERS[TIERS.length - 1].rate}% back on every order</h2>
+					<p>
+						Each point is worth Rp 1 off a later order. Register to get {POINTS.welcome.toLocaleString("id-ID")} welcome points, then move up to Kerabat and Kurator
+						for more cashback, free shipping and first allocation on pre-orders.
+					</p>
+					<ul class="points__tiers">
+						{
+							TIERS.map((tier) => (
+								<li>
+									<strong>{tier.name}</strong>
+									<span>{tier.rate}% back</span>
+								</li>
+							))
+						}
+					</ul>
+					<div class="points__actions">
+						<a class="btn btn--brass" href={href("/account/?mode=register")}>Register free</a>
+						<a class="btn btn--light" href={href("/membership/")}>How points work</a>
+					</div>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import { prefersReducedMotion } from "../lib/ui";
+
+	const root = document.querySelector<HTMLElement>("[data-carousel]");
+	if (root) {
+		const slides = Array.from(root.querySelectorAll<HTMLElement>("[data-slide]"));
+		const dots = Array.from(root.querySelectorAll<HTMLButtonElement>("[data-dot]"));
+		const pause = root.querySelector<HTMLButtonElement>("[data-pause]");
+		let index = 0;
+		let timer = 0;
+		let playing = !prefersReducedMotion();
+		const show = (next: number) => {
+			index = (next + slides.length) % slides.length;
+			slides.forEach((slide, i) => {
+				const active = i === index;
+				slide.classList.toggle("is-active", active);
+				if (active) slide.removeAttribute("aria-hidden");
+				else slide.setAttribute("aria-hidden", "true");
+				slide.querySelectorAll<HTMLElement>("a").forEach((a) => (a.tabIndex = active ? 0 : -1));
+			});
+			dots.forEach((dot, i) => (i === index ? dot.setAttribute("aria-current", "true") : dot.removeAttribute("aria-current")));
+		};
+		const schedule = () => {
+			window.clearInterval(timer);
+			if (playing) timer = window.setInterval(() => show(index + 1), 6000);
+		};
+		const syncPause = () => {
+			pause?.setAttribute("aria-label", playing ? "Pause slideshow" : "Play slideshow");
+			pause?.classList.toggle("is-paused", !playing);
+		};
+		root.querySelector("[data-prev]")?.addEventListener("click", () => {
+			show(index - 1);
+			schedule();
+		});
+		root.querySelector("[data-next]")?.addEventListener("click", () => {
+			show(index + 1);
+			schedule();
+		});
+		dots.forEach((dot, i) =>
+			dot.addEventListener("click", () => {
+				show(i);
+				schedule();
+			}),
+		);
+		pause?.addEventListener("click", () => {
+			playing = !playing;
+			syncPause();
+			schedule();
+		});
+		root.addEventListener("focusin", () => window.clearInterval(timer));
+		root.addEventListener("focusout", schedule);
+		syncPause();
+		schedule();
+	}
+</script>
+
+<style>
+	.hero {
+		position: relative;
+		padding-top: var(--s-5);
+	}
+
+	.hero__viewport {
+		display: grid;
+		border-radius: var(--r-3);
+		overflow: hidden;
+	}
+
+	.hero__slide {
+		grid-area: 1 / 1;
+		display: grid;
+		grid-template-columns: 2fr 3fr;
+		min-height: clamp(20rem, 32vw, 28rem);
+		opacity: 0;
+		visibility: hidden;
+		transition:
+			opacity var(--dur-3) var(--ease-out),
+			visibility var(--dur-3);
+	}
+
+	.hero__slide.is-active {
+		opacity: 1;
+		visibility: visible;
+	}
+
+	.hero__slide--navy .hero__text {
+		background: var(--navy);
+		color: var(--ivory);
+	}
+
+	.hero__slide--brass .hero__text {
+		background: var(--brass-pale);
+		color: var(--ink);
+	}
+
+	.hero__slide--ink .hero__text {
+		background: var(--ink);
+		color: var(--ivory);
+	}
+
+	.hero__text {
+		display: grid;
+		align-content: center;
+		justify-items: start;
+		gap: var(--s-4);
+		padding: var(--s-7) var(--s-7) var(--s-8);
+	}
+
+	.hero__eyebrow {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+	}
+
+	.hero__slide--navy .hero__eyebrow {
+		color: var(--brass-light);
+	}
+
+	.hero__slide--ink .hero__eyebrow {
+		color: var(--brass);
+	}
+
+	.hero__slide--brass .hero__eyebrow {
+		color: var(--brass-text);
+	}
+
+	.hero__title {
+		font-size: var(--step-4);
+		line-height: 1.05;
+	}
+
+	.hero__copy {
+		max-width: 26rem;
+		opacity: 0.9;
+	}
+
+	.hero__slide :global(.hero__photo) {
+		height: 100%;
+		aspect-ratio: auto !important;
+	}
+
+	.hero__arrow {
+		position: absolute;
+		top: 50%;
+		z-index: 2;
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border: 0;
+		border-radius: 50%;
+		background: rgb(255 253 248 / 0.92);
+		color: var(--navy);
+		box-shadow: var(--e-2);
+	}
+
+	.hero__arrow--prev {
+		left: calc(var(--gutter) - 1.375rem);
+	}
+
+	.hero__arrow--next {
+		right: calc(var(--gutter) - 1.375rem);
+	}
+
+	.hero__controls {
+		position: absolute;
+		left: 50%;
+		bottom: var(--s-3);
+		z-index: 2;
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding: 0 var(--s-2);
+		border-radius: var(--r-pill);
+		background: rgb(255 253 248 / 0.9);
+		transform: translateX(-50%);
+	}
+
+	.hero__dots {
+		display: flex;
+	}
+
+	.hero__dot {
+		display: grid;
+		place-items: center;
+		width: 1.75rem;
+		height: 2.75rem;
+		padding: 0;
+		border: 0;
+		background: none;
+	}
+
+	.hero__dot::before {
+		content: "";
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: var(--r-pill);
+		background: var(--ink-muted);
+		transition: width var(--dur-2) var(--ease-out);
+	}
+
+	.hero__dot[aria-current]::before {
+		width: 1.25rem;
+		background: var(--navy);
+	}
+
+	.hero__pause {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border: 0;
+		background: none;
+		color: var(--navy);
+	}
+
+	.hero__pause-icon {
+		width: 0.625rem;
+		height: 0.75rem;
+		border-inline: 3px solid currentColor;
+	}
+
+	.hero__pause.is-paused .hero__pause-icon {
+		border-inline: 0;
+		border-left: 0.6rem solid currentColor;
+		border-block: 0.375rem solid transparent;
+		height: 0;
+		width: 0;
+	}
+
+	/* Category cards */
+	.cats__list {
+		position: relative;
+		display: grid;
+		grid-template-columns: repeat(8, minmax(0, 1fr));
+		gap: var(--s-3);
+		padding: 0;
+		list-style: none;
+	}
+
+	.cats__card {
+		display: grid;
+		gap: var(--s-2);
+		text-decoration: none;
+		text-align: center;
+		font-weight: 500;
+		font-size: var(--step--1);
+	}
+
+	.cats__card :global(.photo) {
+		border-radius: var(--r-2);
+	}
+
+	.cats__card :global(img) {
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+
+	.cats__card:hover :global(img) {
+		transform: scale(1.04);
+	}
+
+	.cats__card:hover span {
+		text-decoration: underline;
+	}
+
+	/* Live band */
+	.live {
+		padding-block: var(--section);
+		background:
+			radial-gradient(circle at 12% 0%, rgb(176 138 79 / 0.22), transparent 40%),
+			linear-gradient(180deg, var(--navy-mist), #d8deea);
+	}
+
+	.live__tag {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		margin-bottom: var(--s-2);
+		padding: 0.2rem 0.7rem;
+		border-radius: var(--r-pill);
+		background: var(--sale);
+		color: #fff;
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+
+	.live h2 {
+		font-size: var(--step-3);
+	}
+
+	.live .section-head p:not(.live__tag) {
+		color: var(--ink-soft);
+		max-width: 44rem;
+	}
+
+	.rails {
+		display: grid;
+		gap: var(--section);
+	}
+
+	/* Early access */
+	.early {
+		display: grid;
+		grid-template-columns: 1fr 2fr;
+		gap: var(--s-6);
+		align-items: center;
+		padding: var(--s-6);
+		border-radius: var(--r-3);
+		background: var(--brass-pale);
+	}
+
+	.early__text {
+		display: grid;
+		gap: var(--s-3);
+		justify-items: start;
+	}
+
+	.early__text h2 {
+		font-size: var(--step-4);
+	}
+
+	.early__list {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 15rem));
+		justify-content: end;
+		gap: var(--s-4);
+		padding: 0;
+		list-style: none;
+	}
+
+	/* Label spotlight */
+	.spot {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.spot__banner {
+		display: grid;
+		grid-template-columns: 1.1fr 1fr;
+		border-radius: var(--r-3);
+		overflow: hidden;
+		background: var(--card);
+		border: 1px solid var(--rule);
+	}
+
+	.spot__copy {
+		display: grid;
+		align-content: center;
+		justify-items: start;
+		gap: var(--s-3);
+		padding: var(--s-7);
+	}
+
+	.spot__copy h2 {
+		font-size: var(--step-4);
+	}
+
+	.spot__copy p:not(.eyebrow) {
+		color: var(--ink-soft);
+	}
+
+	/* Journal */
+	.journal__list {
+		position: relative;
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--s-4);
+		padding: 0;
+		list-style: none;
+	}
+
+	.journal__card {
+		display: grid;
+		gap: var(--s-2);
+		text-decoration: none;
+	}
+
+	.journal__card :global(.photo) {
+		border-radius: var(--r-2);
+		margin-bottom: var(--s-2);
+	}
+
+	.journal__card h3 {
+		font-family: var(--font-ui);
+		font-size: var(--step-0);
+		font-weight: 600;
+		line-height: 1.35;
+		letter-spacing: 0;
+	}
+
+	.journal__date {
+		font-size: var(--step--2);
+		color: var(--ink-muted);
+	}
+
+	.journal__more {
+		color: var(--navy);
+		font-weight: 600;
+		font-size: var(--step--1);
+	}
+
+	.journal__card:hover h3 {
+		text-decoration: underline;
+	}
+
+	/* Why */
+	.why {
+		padding-block: var(--section);
+		background: var(--card);
+		border-block: 1px solid var(--rule);
+	}
+
+	.why h2 {
+		font-size: var(--step-3);
+		margin-bottom: var(--s-6);
+	}
+
+	.why__list {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-6) var(--s-8);
+		padding: 0;
+		list-style: none;
+	}
+
+	.why__list li {
+		display: flex;
+		gap: var(--s-4);
+	}
+
+	.why__list :global(svg) {
+		flex: none;
+		color: var(--brass-text);
+	}
+
+	.why__list h3 {
+		font-family: var(--font-ui);
+		font-size: var(--step-1);
+		font-weight: 600;
+		letter-spacing: 0;
+		margin-bottom: var(--s-1);
+	}
+
+	.why__list p {
+		color: var(--ink-muted);
+	}
+
+	/* Reviews */
+	.reviews__track {
+		grid-auto-columns: calc((100% - 3 * var(--s-4)) / 4);
+	}
+
+	.review-card {
+		display: grid;
+		grid-template-rows: auto auto 1fr auto;
+		gap: var(--s-2);
+		height: 100%;
+		margin: 0;
+		padding: var(--s-5);
+		border-radius: var(--r-2);
+		background: var(--card);
+		border: 1px solid var(--rule);
+	}
+
+	.review-card__rating {
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+	}
+
+	.review-card__rating .stars {
+		margin-left: var(--s-2);
+	}
+
+	.review-card__date {
+		font-size: var(--step--2);
+	}
+
+	.review-card blockquote {
+		margin: 0;
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.review-card figcaption {
+		display: grid;
+		font-size: var(--step--1);
+	}
+
+	/* Points promo */
+	.points {
+		padding-block: var(--section);
+		background: var(--navy);
+		color: var(--ivory);
+	}
+
+	.points__inner {
+		display: grid;
+		grid-template-columns: 1fr 1.3fr;
+		gap: var(--s-8);
+		align-items: center;
+	}
+
+	.points__card {
+		justify-self: center;
+		display: grid;
+		gap: var(--s-2);
+		width: min(24rem, 100%);
+		aspect-ratio: 1.586;
+		padding: var(--s-6);
+		border-radius: 1.25rem;
+		background:
+			radial-gradient(circle at 90% 0%, rgb(255 255 255 / 0.35), transparent 45%),
+			linear-gradient(135deg, #c9a46a, var(--brass) 55%, #8f6c38);
+		color: var(--ink);
+		box-shadow: var(--e-3);
+		transform: rotate(-4deg);
+	}
+
+	.points__card-brand {
+		font-family: var(--font-display);
+		font-size: 1.5rem;
+		font-weight: 600;
+	}
+
+	.points__card-brand span {
+		font-family: var(--font-ui);
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		margin-left: var(--s-2);
+	}
+
+	.points__card-balance {
+		margin-top: auto;
+		font-size: 2rem;
+		font-weight: 700;
+		line-height: 1;
+	}
+
+	.points__card-balance small {
+		font-size: 0.875rem;
+		font-weight: 500;
+	}
+
+	.points__card-note {
+		font-size: 0.8125rem;
+	}
+
+	.points__bar {
+		height: 0.375rem;
+		border-radius: var(--r-pill);
+		background: rgb(22 26 34 / 0.2);
+	}
+
+	.points__bar span {
+		display: block;
+		width: 72%;
+		height: 100%;
+		border-radius: inherit;
+		background: var(--navy);
+	}
+
+	.points__copy {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+	}
+
+	.points__copy .eyebrow {
+		color: var(--brass-light);
+	}
+
+	.points__copy h2 {
+		font-size: var(--step-4);
+	}
+
+	.points__copy > p {
+		color: rgb(247 243 234 / 0.86);
+		max-width: 36rem;
+	}
+
+	.points__tiers {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		padding: 0;
+		list-style: none;
+	}
+
+	.points__tiers li {
+		display: grid;
+		padding: var(--s-3) var(--s-4);
+		border: 1px solid rgb(247 243 234 / 0.25);
+		border-radius: var(--r-2);
+		font-size: var(--step--1);
+	}
+
+	.points__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	@media (max-width: 1100px) {
+		.cats__list {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+
+		.reviews__track {
+			grid-auto-columns: calc((100% - 2 * var(--s-3)) / 2.4);
+		}
+
+		.journal__list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-6) var(--s-4);
+		}
+
+		.early {
+			grid-template-columns: 1fr;
+		}
+
+		.early__list {
+			justify-content: start;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.spot__banner {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.spot__copy {
+			padding: var(--s-5);
+		}
+	}
+
+	@media (max-width: 1023px) {
+		.hero__slide {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.hero__text {
+			padding: var(--s-6) var(--s-5) var(--s-8);
+		}
+
+		.hero__arrow {
+			display: none;
+		}
+
+		.points__inner {
+			grid-template-columns: 1fr;
+			gap: var(--s-7);
+		}
+	}
+
+	@media (max-width: 767px) {
+		.hero {
+			padding-top: var(--s-3);
+		}
+
+		.hero__slide {
+			grid-template-columns: 1fr;
+			grid-template-rows: auto 1fr;
+		}
+
+		.hero__slide :global(.hero__photo) {
+			order: -1;
+			aspect-ratio: 4 / 3 !important;
+			height: auto;
+		}
+
+		.hero__text {
+			padding: var(--s-5) var(--s-4) var(--s-8);
+			align-content: start;
+		}
+
+		.hero__title {
+			font-size: var(--step-3);
+		}
+
+		.cats__list {
+			grid-template-columns: none;
+			grid-auto-flow: column;
+			grid-auto-columns: 30%;
+			overflow-x: auto;
+			scrollbar-width: none;
+			margin-inline: calc(var(--gutter) * -1);
+			padding-inline: var(--gutter);
+			scroll-snap-type: x mandatory;
+		}
+
+		.cats__list li {
+			scroll-snap-align: start;
+		}
+
+		.early {
+			padding: var(--s-5) var(--s-4);
+		}
+
+		.spot__banner {
+			grid-template-columns: 1fr;
+		}
+
+		.journal__list {
+			grid-template-columns: none;
+			grid-auto-flow: column;
+			grid-auto-columns: 72%;
+			overflow-x: auto;
+			scrollbar-width: none;
+			margin-inline: calc(var(--gutter) * -1);
+			padding-inline: var(--gutter);
+		}
+
+		.why__list {
+			grid-template-columns: 1fr;
+			gap: var(--s-5);
+		}
+
+		.reviews__track {
+			grid-auto-columns: 82%;
+		}
+	}
+</style>

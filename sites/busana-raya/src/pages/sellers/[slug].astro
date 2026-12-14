@@ -1,0 +1,329 @@
+---
+import { absoluteUrl, breadcrumbNode, formatRupiah, href, itemListNode, nodeId, webPageNode } from "@showcase/seo";
+import type { GetStaticPaths } from "astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import ProductBrowser from "../../components/ProductBrowser.astro";
+import { PRODUCTS } from "../../data/products";
+import { SELLERS, type Seller } from "../../data/sellers";
+import { POLICY } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { productPath, sellerPath } from "../../lib/catalog";
+
+export const getStaticPaths = (() => SELLERS.map((seller) => ({ params: { slug: seller.slug }, props: { seller } }))) satisfies GetStaticPaths;
+
+const { seller } = Astro.props as { seller: Seller };
+const path = sellerPath(seller.slug);
+const products = PRODUCTS.filter((p) => p.seller === seller.slug).sort((a, b) => b.sold - a.sold);
+const min = Math.min(...products.map((p) => p.price));
+const sold = products.reduce((sum, p) => sum + p.sold, 0);
+const title = `${seller.name}, ${seller.city}: shop on Busana Raya`;
+const description = `${seller.tagline}. ${products.length} products from ${formatRupiah(min)}, rated ${seller.rating} by ${seller.ratingCount.toLocaleString("id-ID")} buyers.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Sellers", path: "/sellers/" },
+	{ name: seller.name, path },
+];
+const initials = seller.name
+	.split(" ")
+	.map((w) => w[0])
+	.slice(0, 2)
+	.join("");
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true, mainEntity: nodeId(path, "seller") }),
+	breadcrumbNode(path, crumbs),
+	{
+		"@type": "Organization",
+		"@id": nodeId(path, "seller"),
+		name: seller.name,
+		url: absoluteUrl(path),
+		description: seller.about,
+		foundingDate: String(seller.since),
+		founder: { "@type": "Person", name: seller.owner },
+		address: { "@type": "PostalAddress", addressLocality: seller.city, addressRegion: seller.region, addressCountry: "ID" },
+		knowsAbout: seller.specialties,
+		parentOrganization: { "@id": nodeId("/", "organization") },
+		aggregateRating: { "@type": "AggregateRating", ratingValue: seller.rating, ratingCount: seller.ratingCount, bestRating: 5, worstRating: 1 },
+	},
+	itemListNode(path, products.map((p) => ({ name: p.name, path: productPath(p) })), `${seller.name} products`),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap">
+		<header class:list={["shop-hero", `tone-${seller.tone}`]}>
+			<div class="shop-hero__media">
+				<Photo src={seller.photo} alt={`${seller.name} workshop and stock`} ratio="16/7" position={seller.photoPosition} sizes="(max-width: 760px) 100vw, 1320px" widths={[640, 960, 1320]} eager />
+			</div>
+			<div class="shop-hero__body">
+				<span class="shop-hero__mark" aria-hidden="true">{initials}</span>
+				<div class="shop-hero__title">
+					<p class="shop-hero__badge"><Icon name="shield" size={15} /> {seller.badge}</p>
+					<h1>{seller.name}</h1>
+					<p class="shop-hero__where"><Icon name="pin" size={16} /> {seller.city}, {seller.region} &middot; Selling since {seller.since}</p>
+				</div>
+				<dl class="shop-hero__stats">
+					<div><dt>Rating</dt><dd><Icon name="star" size={15} /> {seller.rating} <small>({seller.ratingCount.toLocaleString("id-ID")})</small></dd></div>
+					<div><dt>Followers</dt><dd>{seller.followers.toLocaleString("id-ID")}</dd></div>
+					<div><dt>Products</dt><dd>{products.length}</dd></div>
+					<div><dt>Pieces sold</dt><dd>{sold.toLocaleString("id-ID")}</dd></div>
+				</dl>
+			</div>
+		</header>
+
+		<div class="shop-about">
+			<section aria-labelledby="about-title">
+				<h2 id="about-title" class="section-title">About the shop</h2>
+				<p>{seller.about}</p>
+				<p>{seller.story}</p>
+				<p class="shop-about__owner">Run by {seller.owner}</p>
+			</section>
+			<section class="shop-facts" aria-labelledby="facts-title">
+				<h2 id="facts-title">Shop facts</h2>
+				<ul>
+					<li><Icon name="chat" size={18} /> {seller.responseTime}</li>
+					<li><Icon name="box" size={18} /> {seller.packing}, shipped from Gudang Raya</li>
+					<li><Icon name="tag" size={18} /> Grosir from 6 pieces on every product, colours mixed</li>
+					<li><Icon name="return" size={18} /> {POLICY.returnDays}-day free returns handled by Busana Raya</li>
+				</ul>
+				<p class="shop-facts__label">Specialties</p>
+				<ul class="shop-facts__tags">{seller.specialties.map((tag) => <li>{tag}</li>)}</ul>
+			</section>
+		</div>
+
+		<section aria-labelledby="products-title" class="shop-products">
+			<div class="shop-products__head">
+				<h2 id="products-title" class="section-title">All products from {seller.name}</h2>
+				<a class="link-arrow" href={href("/sellers/")}>Other sellers <Icon name="chevronRight" size={16} /></a>
+			</div>
+			<ProductBrowser products={products} facets={["category", "type", "size", "color", "price", "kodi"]} />
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.shop-hero {
+		margin-top: 16px;
+		border-radius: var(--radius-lg);
+		overflow: hidden;
+		background: var(--tone-tint);
+	}
+
+	.shop-hero__media :global(.photo) {
+		width: 100%;
+		height: clamp(180px, 24vw, 340px);
+		aspect-ratio: auto !important;
+	}
+
+	.shop-hero__body {
+		position: relative;
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: end;
+		gap: 20px;
+		padding: 0 clamp(18px, 3vw, 32px) clamp(18px, 3vw, 28px);
+	}
+
+	.shop-hero__mark {
+		display: grid;
+		place-items: center;
+		width: 104px;
+		height: 104px;
+		margin-top: -52px;
+		border: 4px solid #fff;
+		border-radius: 999px;
+		background: var(--tone);
+		color: #fff;
+		font-family: var(--font-display);
+		font-weight: 700;
+		font-size: 2rem;
+	}
+
+	.tone-saffron .shop-hero__mark {
+		color: var(--emerald-ink);
+	}
+
+	.shop-hero__title {
+		padding-top: 14px;
+	}
+
+	.shop-hero__badge {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		padding: 3px 10px;
+		border-radius: 999px;
+		background: #fff;
+		color: var(--tone-ink);
+		font-size: 0.78rem;
+		font-weight: 800;
+	}
+
+	.shop-hero h1 {
+		margin-top: 6px;
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 0;
+		font-size: clamp(1.8rem, 1.2rem + 2.2vw, 2.8rem);
+		color: var(--tone-ink);
+	}
+
+	.shop-hero__where {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin-top: 4px;
+		color: var(--muted);
+		font-size: 0.92rem;
+	}
+
+	.shop-hero__stats {
+		display: grid;
+		grid-template-columns: repeat(4, auto);
+		gap: 6px 24px;
+		margin: 0;
+	}
+
+	.shop-hero__stats dt {
+		font-size: 0.78rem;
+		font-weight: 700;
+		color: var(--muted);
+	}
+
+	.shop-hero__stats dd {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		margin: 0;
+		font-size: 1.1rem;
+		font-weight: 800;
+	}
+
+	.shop-hero__stats small {
+		font-size: 0.78rem;
+		font-weight: 600;
+		color: var(--muted);
+	}
+
+	.shop-hero__stats :global(svg) {
+		color: #b07400;
+	}
+
+	.shop-about {
+		display: grid;
+		grid-template-columns: 1.4fr 1fr;
+		gap: clamp(20px, 4vw, 48px);
+		padding-block: clamp(28px, 4vw, 44px);
+	}
+
+	.shop-about section > p {
+		margin-top: 12px;
+		max-width: 66ch;
+	}
+
+	.shop-about__owner {
+		font-weight: 700;
+		color: var(--emerald);
+	}
+
+	.shop-facts {
+		padding: 20px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
+	}
+
+	.shop-facts h2 {
+		font-size: 1.1rem;
+		margin-bottom: 12px;
+	}
+
+	.shop-facts ul:first-of-type {
+		display: grid;
+		gap: 10px;
+		list-style: none;
+		font-size: 0.94rem;
+	}
+
+	.shop-facts li {
+		display: flex;
+		align-items: flex-start;
+		gap: 10px;
+	}
+
+	.shop-facts li :global(svg) {
+		flex: none;
+		margin-top: 2px;
+		color: var(--emerald);
+	}
+
+	.shop-facts__label {
+		margin-top: 16px;
+		font-size: 0.8rem;
+		font-weight: 800;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--muted);
+	}
+
+	.shop-facts__tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-top: 8px;
+		list-style: none;
+	}
+
+	.shop-facts__tags li {
+		padding: 4px 10px;
+		border-radius: 999px;
+		background: var(--emerald-tint);
+		color: var(--emerald-ink);
+		font-size: 0.82rem;
+		font-weight: 650;
+	}
+
+	.shop-products__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 18px;
+	}
+
+	@media (max-width: 1100px) {
+		.shop-hero__body {
+			grid-template-columns: auto 1fr;
+		}
+		.shop-hero__stats {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (max-width: 760px) {
+		.shop-hero {
+			margin-inline: calc(-1 * var(--gutter));
+			border-radius: 0;
+		}
+		.shop-hero__body {
+			grid-template-columns: 1fr;
+			gap: 10px;
+		}
+		.shop-hero__mark {
+			width: 80px;
+			height: 80px;
+			margin-top: -40px;
+			font-size: 1.5rem;
+		}
+		.shop-hero__title {
+			padding-top: 0;
+		}
+		.shop-hero__stats {
+			grid-template-columns: repeat(2, 1fr);
+		}
+		.shop-about {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

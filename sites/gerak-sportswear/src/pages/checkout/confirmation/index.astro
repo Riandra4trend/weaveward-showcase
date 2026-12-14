@@ -1,0 +1,316 @@
+---
+import { breadcrumbNode, DEMO_NOTICE, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import { SITE } from "../../../data/site";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const path = "/checkout/confirmation/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Checkout", path: "/checkout/" },
+	{ name: "Confirmation", path },
+];
+const description = "Your GERAK order confirmation with the order number, delivery and payment details. This is a demo: nothing was ordered or paid.";
+const jsonLd = [webPageNode({ path, name: "Order confirmation", description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title="Order Confirmation" description={description} jsonLd={jsonLd} noindex minimalHeader backHref="/shop/" backLabel="Back to shop">
+	<main id="main" class="wrap conf">
+		<Breadcrumbs crumbs={crumbs} />
+
+		<div class="conf__hero">
+			<span class="conf__icon" aria-hidden="true"><Icon name="check" size={32} /></span>
+			<p class="eyebrow" data-number></p>
+			<h1 class="page-title" data-title>Order confirmation</h1>
+			<p class="lede" data-lede>There is no order on this device yet.</p>
+		</div>
+
+		<p class="notice notice--demo conf__demo">
+			<Icon name="info" />
+			<span><strong>Nothing was ordered or paid.</strong> {DEMO_NOTICE}</span>
+		</p>
+
+		<div class="conf__none" data-none>
+			<a class="btn" href={href("/shop/")}>Go to the shop</a>
+		</div>
+
+		<div class="conf__grid" data-order hidden>
+			<section class="conf__main" aria-labelledby="next-title">
+				<h2 id="next-title" class="conf__h">What happens next</h2>
+				<ol class="next" data-next></ol>
+				<div class="conf__actions">
+					<a class="btn" href={href("/track/")}>Track this order</a>
+					<a class="btn btn--outline" href={href("/shop/")}>Keep shopping</a>
+					<a class="btn btn--outline" href={href("/checkout/payment/")} data-pay-link hidden>Go to payment</a>
+				</div>
+				<div class="conf__cards">
+					<div class="panel">
+						<h2 class="panel__title">Delivery</h2>
+						<p data-address></p>
+						<p class="muted" data-courier></p>
+					</div>
+					<div class="panel">
+						<h2 class="panel__title">Payment</h2>
+						<p data-payment></p>
+						<p class="muted" data-contact></p>
+					</div>
+				</div>
+				<p class="muted conf__help">Questions? WhatsApp {SITE.whatsapp} or email {SITE.email} with your order number.</p>
+			</section>
+			<aside class="panel conf__sum" aria-labelledby="items-title">
+				<h2 id="items-title" class="panel__title">Items</h2>
+				<ul class="conf__lines" data-lines></ul>
+				<dl class="conf__totals" data-totals></dl>
+			</aside>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { METHODS } from "../../../lib/payment";
+	import { escapeHtml, onOrderChange, readOrder, rupiah } from "../../../lib/store";
+
+	const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+	const TIME = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+
+	function render(): void {
+		const order = readOrder();
+		$("[data-none]").hidden = Boolean(order);
+		$("[data-order]").hidden = !order;
+		if (!order) return;
+
+		const first = order.contact.name.split(" ")[0];
+		const method = METHODS.find((entry) => entry.id === order.payment.method)?.label ?? order.payment.method;
+		const paid = order.status === "paid";
+		const cod = order.status === "cod";
+		$("[data-number]").textContent = `Order ${order.number}`;
+		$("[data-title]").textContent = paid || cod ? `Thank you, ${first}` : "Waiting for payment";
+		$("[data-lede]").textContent = paid
+			? `Your payment of ${rupiah(order.total)} is confirmed. We have sent the details to ${order.contact.email} and WhatsApp.`
+			: cod
+				? `Your order is confirmed. Please have ${rupiah(order.total)} in cash ready for the courier.`
+				: order.status === "expired"
+					? "The payment time ran out before this order was paid. Create a new payment to finish it."
+					: `This order is not paid yet. Complete the ${method} payment before the timer runs out.`;
+		$("[data-pay-link]").hidden = paid || cod;
+
+		const steps = paid || cod
+			? [
+					cod ? "Your order is confirmed for cash on delivery" : `Payment received ${order.payment.paidAt ? TIME.format(new Date(order.payment.paidAt)) : ""} WIB`,
+					"Our Tasikmalaya crew packs your pieces within 24 hours, checking every size and print",
+					`${order.courier.name} picks up at 16.00 and you get the tracking number on WhatsApp`,
+					`Expected arrival: ${order.courier.arrival}`,
+				]
+			: ["Finish the payment on the payment page", "We pack as soon as the payment arrives", `${order.courier.name} delivers, expected ${order.courier.arrival} after payment`];
+		$("[data-next]").innerHTML = steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("");
+
+		$("[data-address]").textContent = `${order.contact.name}, ${order.address.street}, ${order.address.district}, ${order.address.city} ${order.address.postcode}${order.address.notes ? `. Note: ${order.address.notes}` : ""}`;
+		$("[data-courier]").textContent = `${order.courier.name}, ${order.courier.arrival}`;
+		const detail = order.payment.method === "va" ? ` ${order.payment.provider}, ${order.payment.vaNumber}` : order.payment.method === "card" ? ` ${order.payment.provider} ending ${order.payment.last4}` : order.payment.method === "ewallet" ? ` ${order.payment.provider}` : "";
+		$("[data-payment]").textContent = `${method}${detail}. ${paid ? "Paid" : cod ? "Pay on delivery" : order.status === "expired" ? "Expired" : "Awaiting payment"}.`;
+		$("[data-contact]").textContent = `${order.contact.email}, ${order.contact.phone}`;
+
+		$("[data-lines]").innerHTML = order.lines
+			.map((line) => `<li><a href="${line.url}" tabindex="-1" aria-hidden="true"><img src="${line.thumb}" alt="" width="56" height="70" /></a><span><a class="conf__name" href="${line.url}">${escapeHtml(line.name)}</a><span class="muted">${escapeHtml(line.color)}, size ${escapeHtml(line.size)}, qty ${line.qty}${line.print ? `, print ${escapeHtml(line.print.name)} ${escapeHtml(line.print.number)}` : ""}</span></span><span>${rupiah(line.unitPrice * line.qty)}</span></li>`)
+			.join("");
+		const rows: [string, string][] = [["Subtotal", rupiah(order.subtotal)]];
+		if (order.discount) rows.push([`Promo ${order.promo ?? ""}`, `-${rupiah(order.discount)}`]);
+		rows.push(["Shipping", order.shipping ? rupiah(order.shipping) : "Free"]);
+		if (order.codFee) rows.push(["COD fee", rupiah(order.codFee)]);
+		rows.push([paid ? "Total paid" : "Total", rupiah(order.total)]);
+		$("[data-totals]").innerHTML = rows.map(([k, v], i) => `<div${i === rows.length - 1 ? ' class="is-total"' : ""}><dt>${escapeHtml(k)}</dt><dd>${v}</dd></div>`).join("");
+	}
+
+	onOrderChange(render);
+	render();
+</script>
+
+<style>
+	.conf__hero {
+		display: grid;
+		justify-items: start;
+		gap: var(--s-3);
+		padding-block: var(--s-5);
+	}
+
+	.conf__icon {
+		display: grid;
+		place-items: center;
+		width: 3.5rem;
+		height: 3.5rem;
+		border-radius: 50%;
+		background: var(--lime);
+	}
+
+	.conf__demo {
+		margin-bottom: var(--s-6);
+		font-size: var(--step-0);
+	}
+
+	.conf__none {
+		padding-bottom: var(--section);
+	}
+
+	.conf__none[hidden],
+	.conf__grid[hidden],
+	[data-pay-link][hidden] {
+		display: none;
+	}
+
+	.conf__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 24rem;
+		gap: var(--s-7);
+		align-items: start;
+		padding-bottom: var(--section);
+	}
+
+	.conf__main {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.conf__h {
+		font-stretch: 100%;
+		font-size: var(--step-2);
+		text-transform: uppercase;
+	}
+
+	.next {
+		display: grid;
+		gap: 0;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		counter-reset: step;
+	}
+
+	.next :global(li) {
+		position: relative;
+		padding: var(--s-3) 0 var(--s-3) 3rem;
+		border-bottom: 1px solid var(--rule);
+		counter-increment: step;
+	}
+
+	.next :global(li::before) {
+		content: counter(step);
+		position: absolute;
+		left: 0;
+		top: var(--s-3);
+		display: grid;
+		place-items: center;
+		width: 2rem;
+		height: 2rem;
+		border-radius: 50%;
+		background: var(--cobalt);
+		color: var(--bone);
+		font-weight: 700;
+		font-size: var(--step--1);
+	}
+
+	.conf__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	.conf__cards {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-4);
+	}
+
+	.conf__cards .panel {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		font-size: var(--step--1);
+	}
+
+	.conf__help {
+		font-size: var(--step--1);
+	}
+
+	.conf__sum {
+		display: grid;
+		gap: var(--s-4);
+		font-size: var(--step--1);
+	}
+
+	.conf__lines {
+		display: grid;
+		gap: var(--s-3);
+		padding: 0;
+		list-style: none;
+	}
+
+	.conf__lines :global(li) {
+		display: grid;
+		grid-template-columns: 3.5rem 1fr auto;
+		align-items: center;
+		gap: var(--s-3);
+	}
+
+	.conf__lines :global(img) {
+		width: 3.5rem;
+		height: 4.375rem;
+		object-fit: cover;
+		border-radius: var(--r-1);
+	}
+
+	.conf__lines :global(li > span:nth-child(2)) {
+		display: grid;
+		font-weight: 600;
+	}
+
+	.conf__lines :global(a) {
+		text-decoration: none;
+	}
+
+	.conf__lines :global(.conf__name) {
+		display: inline-flex;
+		align-items: center;
+		min-height: 1.5rem;
+	}
+
+	.conf__lines :global(.muted) {
+		font-weight: 400;
+	}
+
+	.conf__totals {
+		display: grid;
+		gap: var(--s-2);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--rule);
+	}
+
+	.conf__totals :global(div) {
+		display: flex;
+		justify-content: space-between;
+	}
+
+	.conf__totals :global(.is-total) {
+		padding-top: var(--s-2);
+		border-top: 1px solid var(--rule);
+		font-size: var(--step-1);
+		font-weight: 700;
+	}
+
+	@media (max-width: 1100px) {
+		.conf__grid {
+			grid-template-columns: 1fr;
+			gap: var(--s-6);
+		}
+	}
+
+	@media (max-width: 700px) {
+		.conf__cards {
+			grid-template-columns: 1fr;
+		}
+
+		.conf__actions .btn {
+			flex: 1 1 100%;
+		}
+	}
+</style>

@@ -1,0 +1,29 @@
+---
+import { breadcrumbNode, itemListNode, webPageNode } from "@showcase/seo";
+import ShopView from "../../components/ShopView.astro";
+import { PRODUCTS } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { productPath } from "../../lib/catalog";
+
+const path = "/new-arrivals/";
+const products = PRODUCTS.filter((p) => p.isNew);
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "New arrivals", path },
+];
+const intro = `${products.length} new styles from the November and December 2026 drops: signal lime training pants, a cargo jogger, split shorts, the Tebing anorak, new prints and the Sublim run-club jersey. New pieces land on the first and third Friday of every month.`;
+const description = "New GERAK arrivals for December 2026: lime training pants, cargo joggers, split running shorts, a half-zip anorak, new graphic tees and a sublimated jersey.";
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: "New arrivals", description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		products.map((p) => ({ name: p.name, path: productPath(p) })),
+		"New arrivals",
+	),
+];
+---
+
+<BaseLayout title="New Arrivals, December 2026 Drop" description={description} jsonLd={jsonLd}>
+	<ShopView title="New arrivals" intro={intro} products={products} crumbs={crumbs} current="new" />
+</BaseLayout>

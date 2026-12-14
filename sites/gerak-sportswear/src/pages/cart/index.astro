@@ -1,0 +1,644 @@
+---
+import { breadcrumbNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { PRODUCTS } from "../../data/products";
+import { PAYMENT_LABELS, POLICY } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/cart/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Bag", path },
+];
+const popular = [...PRODUCTS].sort((a, b) => b.reviewCount - a.reviewCount).slice(0, 8);
+const description = "Your GERAK bag: change sizes and quantities, apply a promo code and see free shipping progress before you check out with QRIS, VA, e-wallet, card or COD.";
+const jsonLd = [webPageNode({ path, name: "Bag", description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title="Your Bag" description={description} jsonLd={jsonLd} noindex minimalHeader stickyBar>
+	<main id="main" class="wrap bag">
+		<Breadcrumbs crumbs={crumbs} />
+		<h1 class="page-title bag__title">Bag</h1>
+
+		<div class="bag__empty" data-empty hidden>
+			<Icon name="bag" size={48} />
+			<h2 class="bag__empty-title">Your bag is empty</h2>
+			<p class="muted">Start with our best seller, the Harian training pants, or browse everything we make.</p>
+			<div class="bag__empty-actions">
+				<a class="btn btn--outline" href={href("/shop/")}>Continue shopping</a>
+				<a class="btn" href={href("/track/")}>Track an order</a>
+			</div>
+		</div>
+
+		<div class="bag__grid" data-filled hidden>
+			<section aria-labelledby="lines-title">
+				<h2 id="lines-title" class="visually-hidden">Items in your bag</h2>
+				<p class="bag__ship" data-ship></p>
+				<ul class="lines" data-lines></ul>
+			</section>
+			<aside class="summary panel" aria-labelledby="summary-title">
+				<h2 id="summary-title" class="panel__title">Order summary</h2>
+				<form class="promo" novalidate data-promo-form>
+					<label for="promo-code">Promo code</label>
+					<div class="promo__row">
+						<input class="input" id="promo-code" name="code" autocomplete="off" placeholder={`Try ${POLICY.promo.code}`} aria-describedby="promo-msg" />
+						<button class="btn btn--outline btn--small" type="submit">Apply</button>
+					</div>
+					<p id="promo-msg" class="promo__msg" data-promo-msg aria-live="polite"></p>
+				</form>
+				<dl class="sum">
+					<div><dt>Subtotal, <span data-count></span></dt><dd data-subtotal></dd></div>
+					<div data-discount-row hidden><dt>Promo <span data-promo-code></span> <button class="promo__remove" type="button" data-promo-remove>Remove</button></dt><dd data-discount></dd></div>
+					<div><dt>Shipping</dt><dd data-shipping>Calculated at checkout</dd></div>
+					<div class="sum__total"><dt>Estimated total</dt><dd data-total></dd></div>
+				</dl>
+				<a class="btn btn--block" href={href("/checkout/")} data-checkout>Checkout</a>
+				<p class="summary__pay">{PAYMENT_LABELS.join(", ")}</p>
+				<ul class="summary__notes">
+					<li><Icon name="return" size={18} /> Free size exchange within {POLICY.returnDays} days</li>
+					<li><Icon name="truck" size={18} /> Free shipping from {formatRupiah(POLICY.freeShippingThreshold)}</li>
+					<li><Icon name="users" size={18} /> 12 or more pieces? <a class="link summary__pack" href={href("/wholesale/")}>Get pack prices</a></li>
+				</ul>
+			</aside>
+		</div>
+
+		<section class="recs" aria-labelledby="recs-title">
+			<div class="recs__head">
+				<h2 id="recs-title" class="recs__title">Popular right now</h2>
+				<div class="recs__nav">
+					<button class="icon-btn" type="button" aria-label="Scroll back" data-recs="-1"><Icon name="chevron-left" /></button>
+					<button class="icon-btn" type="button" aria-label="Scroll forward" data-recs="1"><Icon name="chevron-right" /></button>
+				</div>
+			</div>
+			<div class="recs__track" data-recs-track>
+				{popular.map((product) => <ProductCard product={product} />)}
+			</div>
+		</section>
+
+		<div class="bag-bar" data-bar hidden>
+			<div>
+				<p class="muted">Estimated total</p>
+				<p class="bag-bar__total" data-bar-total></p>
+			</div>
+			<a class="btn" href={href("/checkout/")}>Checkout</a>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { POLICY } from "../../data/site";
+	import { iconSvg } from "../../lib/icons";
+	import {
+		applyPromo,
+		clearPromo,
+		escapeHtml,
+		itemBySku,
+		lineKey,
+		onBagChange,
+		readBag,
+		removeLine,
+		restoreLine,
+		rupiah,
+		setQty,
+		totals,
+		unitPrice,
+		variantOf,
+	} from "../../lib/store";
+	import { toast } from "../../lib/ui";
+
+	const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+	const lines = $("[data-lines]");
+
+	function render(): void {
+		const state = readBag();
+		const sum = totals(state);
+		const empty = state.lines.length === 0;
+		$("[data-empty]").hidden = !empty;
+		$("[data-filled]").hidden = empty;
+		$("[data-bar]").hidden = empty;
+		document.body.classList.toggle("has-sticky-bar", !empty);
+		if (empty) return;
+
+		lines.innerHTML = state.lines
+			.map((line) => {
+				const item = itemBySku(line.sku)!;
+				const variant = variantOf(item, line.variant);
+				const key = escapeHtml(lineKey(line));
+				const price = unitPrice(item, line);
+				const left = variant.stock[line.size] ?? 0;
+				const print = line.print ? `<li>Print: ${escapeHtml(line.print.name)}, number ${escapeHtml(line.print.number)} (+${rupiah(POLICY.printPrice)})</li>` : "";
+				return `<li class="line">
+					<a class="line__img" href="${item.url}" tabindex="-1" aria-hidden="true"><img src="${variant.thumb}" alt="" width="120" height="150" /></a>
+					<div class="line__info">
+						<h3 class="line__name"><a href="${item.url}">${escapeHtml(item.name)}</a></h3>
+						<ul class="line__meta"><li>${escapeHtml(variant.color)}, size ${escapeHtml(line.size)}</li>${print}${left <= 3 ? `<li class="line__low">Only ${left} left</li>` : ""}</ul>
+						<p class="line__unit">${rupiah(price)} each</p>
+					</div>
+					<div class="line__qty stepper" role="group" aria-label="Quantity of ${escapeHtml(item.name)}">
+						<button type="button" class="stepper__btn" data-dec="${key}" aria-label="Decrease quantity">${iconSvg("minus", 18)}</button>
+						<span class="stepper__val" aria-live="polite">${line.qty}</span>
+						<button type="button" class="stepper__btn" data-inc="${key}" aria-label="Increase quantity" ${line.qty >= Math.min(POLICY.maxPerLine, left) ? "disabled" : ""}>${iconSvg("plus", 18)}</button>
+					</div>
+					<p class="line__total">${rupiah(price * line.qty)}</p>
+					<button type="button" class="line__remove" data-remove="${key}" aria-label="Remove ${escapeHtml(item.name)} from bag">${iconSvg("trash", 18)}<span>Remove</span></button>
+				</li>`;
+			})
+			.join("");
+
+		$("[data-count]").textContent = `${sum.count} ${sum.count === 1 ? "item" : "items"}`;
+		$("[data-subtotal]").textContent = rupiah(sum.subtotal);
+		$("[data-discount-row]").hidden = !state.promo;
+		$("[data-promo-code]").textContent = state.promo ?? "";
+		$("[data-discount]").textContent = `-${rupiah(sum.discount)}`;
+		$("[data-shipping]").textContent = sum.toFreeShipping === 0 ? "Free regular shipping" : "Calculated at checkout";
+		$("[data-total]").textContent = rupiah(sum.merchandise);
+		$("[data-bar-total]").textContent = rupiah(sum.merchandise);
+		const progress = Math.min(100, Math.round((sum.merchandise / POLICY.freeShippingThreshold) * 100));
+		$("[data-ship]").innerHTML =
+			sum.toFreeShipping > 0
+				? `<span>Add <strong>${rupiah(sum.toFreeShipping)}</strong> more for free regular shipping</span><span class="bar" role="progressbar" aria-label="Progress to free shipping" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}"><span style="width:${progress}%"></span></span>`
+				: `<span>${iconSvg("check", 18)} <strong>Free regular shipping</strong> unlocked with JNE, J&amp;T, SiCepat and AnterAja</span>`;
+	}
+
+	lines.addEventListener("click", (event) => {
+		const target = event.target as HTMLElement;
+		const inc = target.closest<HTMLElement>("[data-inc]");
+		const dec = target.closest<HTMLElement>("[data-dec]");
+		const remove = target.closest<HTMLElement>("[data-remove]");
+		const state = readBag();
+		if (inc || dec) {
+			const key = (inc ?? dec)!.dataset[inc ? "inc" : "dec"]!;
+			const line = state.lines.find((entry) => lineKey(entry) === key);
+			if (line) setQty(key, line.qty + (inc ? 1 : -1));
+		}
+		if (remove) {
+			const removed = removeLine(remove.dataset.remove!);
+			if (!removed) return;
+			const name = itemBySku(removed.line.sku)?.name ?? "Item";
+			toast(`${name} removed from your bag`, { action: { label: "Undo", run: () => restoreLine(removed.line, removed.index) } });
+		}
+	});
+
+	const promoForm = $<HTMLFormElement>("[data-promo-form]");
+	const promoInput = $<HTMLInputElement>("#promo-code");
+	const promoMsg = $("[data-promo-msg]");
+	promoForm.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const code = promoInput.value.trim();
+		if (!code) {
+			promoMsg.textContent = "Enter a promo code first.";
+			promoMsg.className = "promo__msg is-error";
+			promoInput.setAttribute("aria-invalid", "true");
+			return;
+		}
+		if (applyPromo(code)) {
+			promoMsg.textContent = `${POLICY.promo.code} applied: ${POLICY.promo.percent}% off your pieces.`;
+			promoMsg.className = "promo__msg is-ok";
+			promoInput.removeAttribute("aria-invalid");
+			promoInput.value = "";
+		} else {
+			promoMsg.textContent = `"${code}" is not a valid code. Codes are not case sensitive.`;
+			promoMsg.className = "promo__msg is-error";
+			promoInput.setAttribute("aria-invalid", "true");
+		}
+	});
+	$("[data-promo-remove]").addEventListener("click", () => {
+		clearPromo();
+		promoMsg.textContent = "Promo code removed.";
+		promoMsg.className = "promo__msg";
+	});
+
+	const track = $("[data-recs-track]");
+	document.querySelectorAll<HTMLButtonElement>("[data-recs]").forEach((button) =>
+		button.addEventListener("click", () => track.scrollBy({ left: Number(button.dataset.recs) * track.clientWidth * 0.8, behavior: "smooth" })),
+	);
+
+	onBagChange(render);
+	render();
+</script>
+
+<style>
+	.bag__title {
+		padding-block: var(--s-4) var(--s-5);
+		text-align: center;
+	}
+
+	.bag__empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		max-width: 32rem;
+		margin-inline: auto;
+		padding-block: var(--s-6) var(--s-8);
+		text-align: center;
+	}
+
+	.bag__empty[hidden],
+	.bag__grid[hidden],
+	.bag-bar[hidden] {
+		display: none;
+	}
+
+	.bag__empty :global(.icon) {
+		color: var(--cobalt);
+	}
+
+	.bag__empty-title {
+		font-size: var(--step-3);
+		text-transform: uppercase;
+	}
+
+	.bag__empty-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+		margin-top: var(--s-3);
+	}
+
+	.bag__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 24rem;
+		gap: var(--s-7);
+		align-items: start;
+		padding-bottom: var(--section);
+	}
+
+	.bag__ship {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-2);
+		background: var(--cobalt-mist);
+		font-size: var(--step--1);
+	}
+
+	.bag__ship :global(span:first-child) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.bag__ship :global(.bar) {
+		height: 0.4rem;
+		border-radius: var(--r-pill);
+		background: var(--paper);
+		overflow: hidden;
+	}
+
+	.bag__ship :global(.bar span) {
+		display: block;
+		height: 100%;
+		background: var(--cobalt);
+	}
+
+	.lines {
+		margin-top: var(--s-4);
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--rule);
+	}
+
+	.lines :global(.line) {
+		display: grid;
+		grid-template-columns: 6.5rem minmax(0, 1fr) auto 7rem auto;
+		align-items: center;
+		gap: var(--s-4);
+		padding-block: var(--s-4);
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.lines :global(.line__img img) {
+		width: 6.5rem;
+		height: 8.125rem;
+		object-fit: cover;
+		border-radius: var(--r-1);
+		background: var(--bone-deep);
+	}
+
+	.lines :global(.line__name) {
+		font-stretch: 75%;
+		font-size: var(--step-1);
+		text-transform: uppercase;
+	}
+
+	.lines :global(.line__name a) {
+		display: inline-flex;
+		align-items: center;
+		min-height: 1.5rem;
+		text-decoration: none;
+	}
+
+	.summary__pack {
+		display: inline-flex;
+		align-items: center;
+		min-height: 1.5rem;
+	}
+
+	.lines :global(.line__name a:hover) {
+		text-decoration: underline;
+	}
+
+	.lines :global(.line__meta) {
+		margin-top: var(--s-1);
+		padding: 0;
+		list-style: none;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.lines :global(.line__low) {
+		color: var(--error);
+		font-weight: 600;
+	}
+
+	.lines :global(.line__unit) {
+		margin-top: var(--s-1);
+		font-size: var(--step--1);
+	}
+
+	.lines :global(.stepper) {
+		display: inline-flex;
+		align-items: center;
+		border: 1.5px solid var(--rule-strong);
+		border-radius: var(--r-2);
+		background: var(--paper);
+	}
+
+	.lines :global(.stepper__btn) {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border: 0;
+		background: none;
+	}
+
+	.lines :global(.stepper__btn[disabled]) {
+		opacity: 0.35;
+		cursor: not-allowed;
+	}
+
+	.lines :global(.stepper__val) {
+		min-width: 2rem;
+		text-align: center;
+		font-weight: 700;
+	}
+
+	.lines :global(.line__total) {
+		text-align: right;
+		font-weight: 700;
+	}
+
+	.lines :global(.line__remove) {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-height: 2.75rem;
+		padding: 0 var(--s-2);
+		border: 0;
+		background: none;
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.lines :global(.line__remove:hover) {
+		color: var(--error);
+	}
+
+	.lines :global(.line__remove span) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+	}
+
+	.summary {
+		position: sticky;
+		top: calc(var(--header-h) + 1rem);
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.promo {
+		display: grid;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	.promo__row {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: var(--s-2);
+	}
+
+	.promo__msg {
+		font-weight: 600;
+	}
+
+	.promo__msg:empty {
+		display: none;
+	}
+
+	.promo__msg:global(.is-error) {
+		color: var(--error);
+	}
+
+	.promo__msg:global(.is-ok) {
+		color: var(--success);
+	}
+
+	.promo__remove {
+		min-height: 1.5rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		font-size: var(--step--2);
+		text-decoration: underline;
+		color: var(--muted);
+	}
+
+	.sum {
+		display: grid;
+		gap: var(--s-2);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--rule);
+		font-size: var(--step--1);
+	}
+
+	.sum div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+
+	.sum div[hidden] {
+		display: none;
+	}
+
+	.sum dd {
+		font-weight: 600;
+		text-align: right;
+	}
+
+	.sum__total {
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--rule);
+		font-size: var(--step-1);
+		font-weight: 700;
+	}
+
+	.summary__pay {
+		font-size: var(--step--2);
+		color: var(--muted);
+		text-align: center;
+	}
+
+	.summary__notes {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-3) 0 0;
+		border-top: 1px solid var(--rule);
+		list-style: none;
+		font-size: var(--step--1);
+	}
+
+	.summary__notes li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.recs {
+		padding-block: var(--s-6) var(--section);
+		border-top: 1px solid var(--rule);
+	}
+
+	.recs__head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		margin-bottom: var(--s-4);
+	}
+
+	.recs__title {
+		font-stretch: 112%;
+		font-size: var(--step-2);
+		text-transform: uppercase;
+		color: var(--cobalt);
+	}
+
+	.recs__nav {
+		display: flex;
+		gap: var(--s-1);
+	}
+
+	.recs__track {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: calc((100% - 4 * var(--s-4)) / 5);
+		gap: var(--s-4);
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: none;
+	}
+
+	.recs__track > :global(*) {
+		scroll-snap-align: start;
+	}
+
+	.bag-bar {
+		display: none;
+	}
+
+	@media (max-width: 1100px) {
+		.bag__grid {
+			grid-template-columns: 1fr;
+			gap: var(--s-5);
+		}
+
+		.summary {
+			position: static;
+		}
+
+		.recs__track {
+			grid-auto-columns: calc((100% - 2 * var(--s-4)) / 3);
+		}
+	}
+
+	@media (max-width: 700px) {
+		.lines :global(.line) {
+			grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+			grid-template-areas:
+				"img info remove"
+				"img qty total";
+			gap: var(--s-2) var(--s-3);
+			align-items: start;
+		}
+
+		.lines :global(.line__img) {
+			grid-area: img;
+		}
+
+		.lines :global(.line__img img) {
+			width: 5.5rem;
+			height: 6.875rem;
+		}
+
+		.lines :global(.line__info) {
+			grid-area: info;
+		}
+
+		.lines :global(.line__qty) {
+			grid-area: qty;
+			justify-self: start;
+		}
+
+		.lines :global(.line__total) {
+			grid-area: total;
+			align-self: center;
+		}
+
+		.lines :global(.line__remove) {
+			grid-area: remove;
+			margin-top: -0.5rem;
+			margin-right: -0.5rem;
+		}
+
+		.recs__track {
+			grid-auto-columns: 46%;
+			gap: var(--s-3);
+		}
+
+		.recs__nav {
+			display: none;
+		}
+
+		.bag-bar {
+			position: fixed;
+			inset: auto 0 0 0;
+			z-index: 30;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: var(--s-4);
+			padding: var(--s-3) var(--gutter) calc(var(--s-3) + env(safe-area-inset-bottom));
+			border-top: 1px solid var(--rule);
+			background: var(--bone);
+			font-size: var(--step--1);
+		}
+
+		.bag-bar__total {
+			font-size: var(--step-1);
+			font-weight: 700;
+		}
+
+		.bag-bar .btn {
+			flex: 0 0 50%;
+		}
+	}
+</style>

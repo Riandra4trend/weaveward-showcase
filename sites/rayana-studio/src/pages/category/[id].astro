@@ -1,0 +1,97 @@
+---
+import { breadcrumbNode, formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Listing from "../../components/Listing.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { CATEGORIES, type Category, PRODUCTS } from "../../data/products";
+import { productPath } from "../../lib/catalog";
+
+export function getStaticPaths() {
+	return CATEGORIES.map((category) => ({ params: { id: category.id }, props: { category } }));
+}
+
+interface Props {
+	category: Category;
+}
+
+const { category } = Astro.props;
+const path = `/category/${category.id}/`;
+const products = PRODUCTS.filter((p) => p.category === category.id);
+const prices = products.map((p) => p.price);
+const range = `${formatRupiah(Math.min(...prices))} to ${formatRupiah(Math.max(...prices))}`;
+const title = `${category.label} for Women, ${range}`;
+const description = `${products.length} Rayana ${category.label.toLowerCase()} sewn in Bekasi, ${range}. ${category.intro.split(". ")[0]}.`.slice(0, 158);
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Category", path: "/shop/" },
+	{ name: category.label, path },
+];
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(path, products.map((p) => ({ name: p.name, path: productPath(p) })), category.label),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main" class="container">
+		<header class="page-head">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1>{category.label}</h1>
+			<p class="lede">{category.intro} {products.length} styles, {range}.</p>
+			<nav class="cat-nav" aria-label="Other categories">
+				<ul>
+					{
+						CATEGORIES.map((other) => (
+							<li>
+								<a href={href(`/category/${other.id}/`)} aria-current={other.id === category.id ? "page" : undefined}>
+									{other.label}
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</nav>
+		</header>
+		<Listing products={products} hideCategory />
+	</main>
+</BaseLayout>
+
+<style>
+	.cat-nav ul {
+		display: flex;
+		gap: 0.5rem;
+		margin: 1.25rem 0 0;
+		padding: 0 0 0.25rem;
+		list-style: none;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.cat-nav a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		padding: 0 1rem;
+		border: 1px solid var(--line-strong);
+		border-radius: 999px;
+		color: var(--ink);
+		white-space: nowrap;
+		text-decoration: none;
+	}
+
+	.cat-nav a:hover {
+		border-color: var(--clay);
+		color: var(--clay);
+	}
+
+	.cat-nav [aria-current="page"] {
+		border-color: var(--ink);
+		background: var(--ink);
+		color: var(--cream);
+	}
+
+	.cat-nav [aria-current="page"]:hover {
+		color: var(--cream);
+	}
+</style>

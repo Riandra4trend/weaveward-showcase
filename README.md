@@ -1,8 +1,8 @@
 # Weaveward Showcase
 
-Fifteen responsive websites and three business apps designed and built by [Weaveward](https://weaveward.com) to show how we work. Every project is designed for laptop, iPad and phone, and every website ships with structured data on every page, a sitemap, a robots.txt that names search and AI crawlers, and an `llms.txt` for AI assistants.
+Twenty-two responsive websites and four business apps designed and built by [Weaveward](https://weaveward.com) to show how we work. Every project is designed for laptop, iPad and phone, and every website ships with structured data on every page, a sitemap, a robots.txt that names search and AI crawlers, and an `llms.txt` for AI assistants.
 
-**Live:** https://riandra4trend.github.io/weaveward-showcase/
+**Live:** https://riandra4trend.github.io/weaveward-showcase/ (every project). The fashion stores and HOLLM also run on their own Weaveward subdomains, linked in the tables below.
 
 Every brand, person, product, price and review in this repository is fictional, and no order, booking or payment is processed. The public demos are set to `noindex` for that reason; the markup is the same one a client launch would publish.
 
@@ -12,10 +12,17 @@ Every brand, person, product, price and review in this repository is fictional, 
 
 | Project | What it is | Page designs | Live demo | Source |
 |---|---|---|---|---|
+| **Busana Raya** | Modest fashion from Sragen, priced for one piece or a dozen | 27 | [Open](https://busana-raya.weaveward.com/) | [`sites/busana-raya`](sites/busana-raya/) |
+| **GERAK** | Made in Tasik to move | 29 | [Open](https://gerak.weaveward.com/) | [`sites/gerak-sportswear`](sites/gerak-sportswear/) |
 | **Kirana Atelier** | Batik, drawn slowly. Worn every day | 14 | [Open](https://riandra4trend.github.io/weaveward-showcase/kirana-atelier/) | [`sites/kirana-atelier`](sites/kirana-atelier/) |
+| **Kurasi** | Indonesian labels, chosen with care | 31 | [Open](https://kurasi.weaveward.com/) | [`sites/kurasi-lokal`](sites/kurasi-lokal/) |
+| **Lelap** | Soft homewear for slow mornings and late-night feeds | 29 | [Open](https://lelap.weaveward.com/) | [`sites/lelap-homewear`](sites/lelap-homewear/) |
 | **Lereng Coffee Roasters** | Single origins from the high slopes of Indonesia, roasted in Bandung | 16 | [Open](https://riandra4trend.github.io/weaveward-showcase/lereng-coffee/) | [`sites/lereng-coffee`](sites/lereng-coffee/) |
+| **Mungil** | Soft first clothes, sized by age | 26 | [Open](https://mungil.weaveward.com/) | [`sites/mungil-kids`](sites/mungil-kids/) |
 | **Nyala** | Electronics that stay switched on | 12 | [Open](https://riandra4trend.github.io/weaveward-showcase/nyala-electronics/) | [`sites/nyala-electronics`](sites/nyala-electronics/) |
 | **Petik Fresh Market** | Picked at dawn, at your door by dinner | 13 | [Open](https://riandra4trend.github.io/weaveward-showcase/petik-fresh/) | [`sites/petik-fresh`](sites/petik-fresh/) |
+| **Rayana** | Rayon sets sewn in Bekasi, for the commute and the weekend | 23 | [Open](https://rayana.weaveward.com/) | [`sites/rayana-studio`](sites/rayana-studio/) |
+| **Sekar Label** | Motifs drawn in Bandung, worn from Bandung to Doha | 28 | [Open](https://sekar.weaveward.com/) | [`sites/sekar-label`](sites/sekar-label/) |
 | **Seri Skin** | Clean skincare that keeps its cool in tropical heat | 13 | [Open](https://riandra4trend.github.io/weaveward-showcase/seri-skin/) | [`sites/seri-skin`](sites/seri-skin/) |
 
 ### Travel booking
@@ -47,6 +54,7 @@ Every brand, person, product, price and review in this repository is fictional, 
 
 | Project | What it is | Page designs | Live demo | Source |
 |---|---|---|---|---|
+| **HOLLM** | Sparepart tepat, mesin awet: copier parts you can match to the machine, pay for and track in one app | 48 | [Open](https://hollm.weaveward.com/) | [`apps/hollm`](apps/hollm/) |
 | **Kasira POS** | One counter, every outlet: sell, stock and settle up in a single screen | 13 | [Open](https://riandra4trend.github.io/weaveward-showcase/kasira-pos/) | [`apps/kasira-pos`](apps/kasira-pos/) |
 | **Niaga Sales ERP** | From quotation to cash, every carton accounted for | 9 | [Open](https://riandra4trend.github.io/weaveward-showcase/niaga-erp/) | [`apps/niaga-erp`](apps/niaga-erp/) |
 | **Relasi CRM** | Every relationship, every rupiah, one pipeline | 13 | [Open](https://riandra4trend.github.io/weaveward-showcase/relasi-crm/) | [`apps/relasi-crm`](apps/relasi-crm/) |
@@ -90,7 +98,10 @@ node scripts/qa.mjs kirana-atelier       # QA at laptop, iPad and phone sizes; s
 node scripts/capture.mjs kirana-atelier  # full-page captures of every page at the three sizes
 npm run build:pages                      # build everything into _site/ for GitHub Pages
 npm run serve                            # serve _site/ at http://127.0.0.1:4300/weaveward-showcase/
+node scripts/deploy-cloudflare.mjs gerak-sportswear  # build for its showcase.json domain and deploy to Cloudflare
 ```
+
+`deploy-cloudflare.mjs` needs Wrangler signed in to the Cloudflare account that holds `weaveward.com`. It builds the project at the root of its `domain`, serves it from a static-assets Worker named `showcase-<slug>` attached as a custom domain, then rebuilds `dist/` for the GitHub Pages path.
 
 GitHub Actions type checks and builds every project on each pull request and deploys `_site/` to GitHub Pages from `main` ([workflow](.github/workflows/pages.yml)).
 

@@ -1,0 +1,278 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { FOOTER_GROUPS } from "../data/nav";
+import { SITE } from "../data/site";
+import Wordmark from "./Wordmark.astro";
+
+const payments = ["QRIS", "BCA VA", "Mandiri VA", "BNI VA", "BRI VA", "GoPay", "OVO", "DANA", "ShopeePay", "Visa", "Mastercard", "COD"];
+const couriers = ["JNE", "J&T Express", "SiCepat", "AnterAja", "GoSend", "GrabExpress"];
+---
+
+<footer class="site-footer">
+	<div class="wrap site-footer__top">
+		<div class="site-footer__brand">
+			<a href={href("/")} class="site-footer__logo" aria-label={`${SITE.name}, home`}><Wordmark size="lg" /></a>
+			<p>{SITE.tagline}</p>
+			<form class="drop-alert" novalidate data-drop-alert>
+				<label for="drop-alert-email" class="drop-alert__label">Get new motif drops by email, the evening before the live</label>
+				<div class="drop-alert__row">
+					<input id="drop-alert-email" class="drop-alert__input" type="email" name="email" autocomplete="email" placeholder="you@email.com" aria-describedby="drop-alert-msg" />
+					<button class="btn btn--rose" type="submit">Notify me</button>
+				</div>
+				<p class="drop-alert__msg" id="drop-alert-msg" aria-live="polite" data-drop-msg></p>
+			</form>
+		</div>
+		<nav class="site-footer__nav" aria-label="Footer">
+			{
+				FOOTER_GROUPS.map((group) => (
+					<div>
+						<h2 class="site-footer__heading">{group.title}</h2>
+						<ul>
+							{group.links.map((link) => (
+								<li>
+									<a href={href(link.path)}>{link.label}</a>
+								</li>
+							))}
+						</ul>
+					</div>
+				))
+			}
+			<div>
+				<h2 class="site-footer__heading">Studio</h2>
+				<address>
+					{SITE.address.streetAddress}<br />
+					{SITE.address.addressLocality} {SITE.address.postalCode}, {SITE.address.addressRegion}
+				</address>
+				<p class="site-footer__small">{SITE.studioHours}</p>
+				<p class="site-footer__small">
+					<a class="site-footer__contact" href={`mailto:${SITE.email}`}>{SITE.email}</a><br />
+					WhatsApp {SITE.whatsapp}
+				</p>
+			</div>
+		</nav>
+	</div>
+	<div class="wrap site-footer__labels">
+		<div>
+			<h2 class="site-footer__heading">Pay with</h2>
+			<ul class="label-list">{payments.map((label) => <li>{label}</li>)}</ul>
+		</div>
+		<div>
+			<h2 class="site-footer__heading">Shipped by</h2>
+			<ul class="label-list">{couriers.map((label) => <li>{label}</li>)}</ul>
+		</div>
+	</div>
+	<div class="wrap site-footer__bottom">
+		<p class="site-footer__demo">{DEMO_NOTICE}</p>
+		<div class="corner-labels">
+			<span>www.{SITE.domain}</span>
+			<span>© 2026 {SITE.name}</span>
+		</div>
+	</div>
+</footer>
+
+<script>
+	const form = document.querySelector<HTMLFormElement>("[data-drop-alert]");
+	const message = document.querySelector<HTMLElement>("[data-drop-msg]");
+	form?.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const input = form.querySelector<HTMLInputElement>("input[type=email]");
+		if (!input || !message) return;
+		const value = input.value.trim();
+		const valid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value);
+		input.setAttribute("aria-invalid", String(!valid));
+		message.classList.toggle("is-error", !valid);
+		message.textContent = valid
+			? `Thank you. Drop alerts would go to ${value}. This is a demo, so nothing is sent.`
+			: "Please enter an email address such as nama@email.com.";
+		if (valid) form.reset();
+	});
+</script>
+
+<style>
+	.site-footer {
+		background: var(--teal);
+		color: var(--paper-light);
+		padding-top: var(--s-8);
+		margin-top: 0;
+	}
+
+	.site-footer a {
+		text-decoration: none;
+	}
+
+	.site-footer a:hover {
+		text-decoration: underline;
+	}
+
+	.site-footer :focus-visible {
+		outline-color: var(--rose-light);
+	}
+
+	.site-footer__top {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		gap: var(--s-8);
+	}
+
+	.site-footer__brand {
+		display: grid;
+		align-content: start;
+		gap: var(--s-4);
+	}
+
+	.site-footer__logo {
+		color: var(--paper-light);
+	}
+
+	.drop-alert {
+		display: grid;
+		gap: var(--s-2);
+		margin-top: var(--s-4);
+		max-width: 28rem;
+	}
+
+	.drop-alert__label {
+		font-size: var(--step--1);
+		color: var(--rose-light);
+	}
+
+	.drop-alert__row {
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.drop-alert__input {
+		flex: 1;
+		min-width: 0;
+		min-height: 3rem;
+		padding: 0 var(--s-4);
+		border: 1px solid rgb(251 248 243 / 0.4);
+		border-radius: var(--r-2);
+		background: rgb(251 248 243 / 0.08);
+		color: var(--paper-light);
+	}
+
+	.drop-alert__input::placeholder {
+		color: rgb(251 248 243 / 0.7);
+	}
+
+	.drop-alert__input[aria-invalid="true"] {
+		border-color: var(--rose-light);
+	}
+
+	.drop-alert__msg {
+		font-size: var(--step--1);
+		min-height: 1.5em;
+	}
+
+	.drop-alert__msg:global(.is-error) {
+		color: var(--rose-light);
+	}
+
+	.site-footer__nav {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+		gap: var(--s-6) var(--s-5);
+	}
+
+	.site-footer__heading {
+		font-family: var(--font-ui);
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--rose-light);
+		margin-bottom: var(--s-3);
+	}
+
+	.site-footer__nav ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.site-footer__nav li a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.25rem;
+		font-size: var(--step--1);
+	}
+
+	address {
+		font-style: normal;
+		font-size: var(--step--1);
+	}
+
+	.site-footer__small {
+		margin-top: var(--s-3);
+		font-size: var(--step--1);
+	}
+
+	.site-footer__contact {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+	}
+
+	.site-footer__labels {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-6);
+		margin-top: var(--s-8);
+		padding-top: var(--s-6);
+		border-top: 1px solid rgb(251 248 243 / 0.2);
+	}
+
+	.label-list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.label-list li {
+		padding: 0.25rem 0.6rem;
+		border: 1px solid rgb(251 248 243 / 0.35);
+		border-radius: var(--r-1);
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.04em;
+	}
+
+	.site-footer__bottom {
+		display: grid;
+		gap: var(--s-5);
+		margin-top: var(--s-6);
+		padding-block: var(--s-5) var(--s-6);
+		border-top: 1px solid rgb(251 248 243 / 0.2);
+	}
+
+	.site-footer__demo {
+		font-size: var(--step--1);
+		max-width: 60rem;
+	}
+
+	@media (max-width: 63.99rem) {
+		.site-footer__top {
+			grid-template-columns: 1fr;
+			gap: var(--s-7);
+		}
+	}
+
+	@media (max-width: 47.99rem) {
+		.site-footer__labels {
+			grid-template-columns: 1fr;
+		}
+
+		.site-footer__nav {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.corner-labels {
+			flex-direction: column;
+			align-items: flex-start;
+		}
+	}
+</style>

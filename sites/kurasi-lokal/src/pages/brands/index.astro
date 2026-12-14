@@ -1,0 +1,260 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import BrandMark from "../../components/BrandMark.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { BRANDS } from "../../data/brands";
+import { PRODUCTS } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/brands/";
+const title = "All labels: Indonesian accessory brands";
+const description = `Browse all ${BRANDS.length} Indonesian labels on Kurasi, from Danu Leather in Garut and Lirih in Tasikmalaya to Salaka wedges from Bogor, A to Z.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Brands", path },
+];
+const sorted = [...BRANDS].sort((a, b) => a.name.localeCompare(b.name));
+const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const groups = letters.map((letter) => ({ letter, brands: sorted.filter((b) => b.name.toUpperCase().startsWith(letter)) })).filter((g) => g.brands.length);
+const countFor = (slug: string) => PRODUCTS.filter((p) => p.brand === slug).length;
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		sorted.map((b) => ({ name: b.name, path: `/brands/${b.slug}/` })),
+		"Labels on Kurasi",
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap dir">
+		<header class="dir__head">
+			<div>
+				<h1>Brands</h1>
+				<p class="muted">{BRANDS.length} independent labels from eight Indonesian cities, each visited by our buyers before anything is listed.</p>
+			</div>
+			<div class="dir__search">
+				<label class="visually-hidden" for="brand-filter">Search labels</label>
+				<Icon name="search" size={18} />
+				<input class="input" id="brand-filter" type="search" placeholder="Search labels or cities" autocomplete="off" />
+			</div>
+		</header>
+		<nav class="dir__letters" aria-label="Jump to letter">
+			<ul>
+				{
+					letters.map((letter) =>
+						groups.some((g) => g.letter === letter) ? (
+							<li>
+								<a href={`#letter-${letter}`}>{letter}</a>
+							</li>
+						) : (
+							<li>
+								<span aria-hidden="true">{letter}</span>
+							</li>
+						),
+					)
+				}
+			</ul>
+		</nav>
+		<p class="dir__none notice" hidden data-none>No labels match that search. Try a city such as Bogor or a craft such as leather.</p>
+		{
+			groups.map((group) => (
+				<section class="dir__group" id={`letter-${group.letter}`} aria-labelledby={`letter-${group.letter}-title`} data-group>
+					<h2 id={`letter-${group.letter}-title`}>{group.letter}</h2>
+					<ul class="dir__list">
+						{group.brands.map((brand) => (
+							<li data-brand-item={`${brand.name} ${brand.city} ${brand.craft}`.toLowerCase()}>
+								<a class="dir__item" href={href(`/brands/${brand.slug}/`)}>
+									<BrandMark brand={brand} />
+									<span class="dir__text">
+										<strong>{brand.name}</strong>
+										<span class="muted">
+											{brand.craft}, {brand.city}
+										</span>
+										<span class="dir__count">{countFor(brand.slug)} pieces</span>
+									</span>
+								</a>
+							</li>
+						))}
+					</ul>
+				</section>
+			))
+		}
+	</main>
+</BaseLayout>
+
+<script>
+	const input = document.querySelector<HTMLInputElement>("#brand-filter");
+	input?.addEventListener("input", () => {
+		const q = input.value.trim().toLowerCase();
+		let total = 0;
+		for (const group of document.querySelectorAll<HTMLElement>("[data-group]")) {
+			let shown = 0;
+			for (const item of group.querySelectorAll<HTMLElement>("[data-brand-item]")) {
+				const match = !q || (item.dataset.brandItem ?? "").includes(q);
+				item.hidden = !match;
+				if (match) shown += 1;
+			}
+			group.hidden = shown === 0;
+			total += shown;
+		}
+		document.querySelector<HTMLElement>("[data-none]")!.hidden = total > 0;
+	});
+</script>
+
+<style>
+	.dir__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		justify-content: space-between;
+		gap: var(--s-4);
+		padding-block: var(--s-6) var(--s-4);
+	}
+
+	.dir__head h1 {
+		font-size: var(--step-5);
+	}
+
+	.dir__search {
+		position: relative;
+		width: min(22rem, 100%);
+	}
+
+	.dir__search :global(svg) {
+		position: absolute;
+		left: 0.875rem;
+		top: 50%;
+		transform: translateY(-50%);
+		color: var(--ink-muted);
+	}
+
+	.dir__search .input {
+		padding-left: 2.6rem;
+	}
+
+	.dir__letters {
+		position: sticky;
+		top: 7.1rem;
+		z-index: 5;
+		background: var(--ivory);
+		border-bottom: 1px solid var(--rule);
+		margin-bottom: var(--s-5);
+	}
+
+	.dir__letters ul {
+		display: flex;
+		justify-content: space-between;
+		padding: 0;
+		list-style: none;
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.dir__letters a,
+	.dir__letters span {
+		display: grid;
+		place-items: center;
+		min-width: 2.25rem;
+		min-height: 2.75rem;
+		font-weight: 600;
+		font-size: var(--step--1);
+	}
+
+	.dir__letters a {
+		color: var(--navy);
+		text-decoration: none;
+		border-radius: var(--r-pill);
+	}
+
+	.dir__letters a:hover {
+		background: var(--navy);
+		color: var(--ivory);
+	}
+
+	.dir__letters span {
+		color: rgb(22 26 34 / 0.45);
+	}
+
+	.dir__group {
+		margin-bottom: var(--s-6);
+		scroll-margin-top: 11rem;
+	}
+
+	.dir__group h2 {
+		padding: var(--s-2) var(--s-4);
+		border-radius: var(--r-1);
+		background: var(--ivory-deep);
+		font-family: var(--font-ui);
+		font-size: var(--step-0);
+		font-weight: 700;
+		margin-bottom: var(--s-3);
+	}
+
+	.dir__list {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-3) var(--s-5);
+		padding: 0 var(--s-4);
+		list-style: none;
+	}
+
+	.dir__item {
+		display: flex;
+		align-items: center;
+		gap: var(--s-4);
+		padding: var(--s-2);
+		border-radius: var(--r-2);
+		text-decoration: none;
+	}
+
+	.dir__item:hover {
+		background: var(--card);
+	}
+
+	.dir__item:hover strong {
+		text-decoration: underline;
+	}
+
+	.dir__text {
+		display: grid;
+		font-size: var(--step--1);
+	}
+
+	.dir__count {
+		font-size: var(--step--2);
+		color: var(--brass-text);
+		font-weight: 600;
+	}
+
+	@media (max-width: 1180px) {
+		.dir__letters {
+			top: 7.6rem;
+		}
+	}
+
+	@media (max-width: 1023px) {
+		.dir__list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 767px) {
+		.dir__letters {
+			top: 0;
+		}
+
+		.dir__group {
+			scroll-margin-top: 4rem;
+		}
+
+		.dir__list {
+			grid-template-columns: 1fr;
+			padding: 0;
+		}
+	}
+</style>

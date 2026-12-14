@@ -1,0 +1,499 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { PRODUCTS } from "../../data/products";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/wishlist/";
+const title = "Your wishlist";
+const description = "The pieces you saved with the heart button, kept in this browser on this device. Pick a colour and size, then add them straight to your bag.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Wishlist", path },
+];
+const bestsellers = [...PRODUCTS].sort((a, b) => b.sold - a.sold).slice(0, 4);
+
+const jsonLd = [webPageNode({ path, name: `${title} | ${SITE.name}`, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<main id="main" class="wl">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="wl__head">
+				<div>
+					<p class="eyebrow eyebrow--rose">Saved pieces</p>
+					<h1>Wishlist</h1>
+					<p class="wl__count" data-wl-count>Nothing saved yet</p>
+				</div>
+				<p class="notice wl__note">
+					<Icon name="lock" size={18} />
+					<span><strong>Saved on this device.</strong> Your wishlist lives in this browser only. Nothing is sent to us, and it does not follow you to your phone or laptop.</span>
+				</p>
+			</header>
+
+			<section class="wl__saved" aria-labelledby="wl-saved-title" data-wl-saved hidden>
+				<h2 id="wl-saved-title" class="visually-hidden">Your saved pieces</h2>
+				<ul class="wl__list" data-wl-list></ul>
+			</section>
+
+			<div class="wl__empty" data-wl-empty>
+				<section class="wl__blank" aria-labelledby="wl-empty-title">
+					<span class="wl__blank-mark" aria-hidden="true"><Icon name="heart" size={36} /></span>
+					<h2 id="wl-empty-title" tabindex="-1">Nothing saved yet</h2>
+					<p>Tap the heart on any piece to keep it here while you decide. Saved squares, pashmina and bergo stay on this device until you remove them.</p>
+					<div class="wl__blank-actions">
+						<a class="btn" href={href("/shop/")}>Shop all pieces</a>
+						<a class="btn btn--ghost" href={href("/collections/kebun-teh/")}>See the Kebun Teh collection</a>
+					</div>
+				</section>
+
+				<section class="wl__best" aria-labelledby="wl-best-title">
+					<div class="section-head">
+						<div>
+							<p class="eyebrow eyebrow--muted">Start here</p>
+							<h2 id="wl-best-title">Our four bestsellers</h2>
+						</div>
+						<a class="link-arrow" href={href("/shop/?sort=best")}>
+							<span>All bestsellers</span>
+							<Icon name="arrow-right" size={18} />
+						</a>
+					</div>
+					<ul class="product-grid">
+						{
+							bestsellers.map((product) => (
+								<li>
+									<ProductCard product={product} />
+								</li>
+							))
+						}
+					</ul>
+				</section>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { addToBag, announceAdded, catalog, colourThumb, escapeHtml, type CatalogItem } from "../../lib/bag";
+	import { applyCurrency, priceTag } from "../../lib/currency";
+	import { toast } from "../../lib/ui";
+	import { WISH_KEY, onWishChange, readWishlist, removeWish } from "../../lib/wishlist";
+
+	const saved = document.querySelector<HTMLElement>("[data-wl-saved]");
+	const list = document.querySelector<HTMLUListElement>("[data-wl-list]");
+	const empty = document.querySelector<HTMLElement>("[data-wl-empty]");
+	const count = document.querySelector<HTMLElement>("[data-wl-count]");
+	const emptyTitle = document.querySelector<HTMLElement>("#wl-empty-title");
+
+	interface Choice {
+		colour: string;
+		size: string;
+	}
+
+	const choices = new Map<string, Choice>();
+	const TRASH = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></svg>';
+
+	const needsSize = (item: CatalogItem) => item.sizing === "fit" || item.sizes.length > 1;
+	const available = (item: CatalogItem) => item.colours.some((colour) => colour.stock > 0) && item.soldOutSizes.length < item.sizes.length;
+
+	const choiceFor = (item: CatalogItem): Choice => {
+		const existing = choices.get(item.sku);
+		if (existing) return existing;
+		const colour = (item.colours.find((entry) => entry.stock > 0) ?? item.colours[0])?.name ?? "";
+		const choice = { colour, size: needsSize(item) ? "" : (item.sizes[0] ?? "") };
+		choices.set(item.sku, choice);
+		return choice;
+	};
+
+	const itemMarkup = (item: CatalogItem, index: number): string => {
+		const choice = choiceFor(item);
+		const id = `wl-${index}`;
+		const name = escapeHtml(item.name);
+		const colourOptions = item.colours
+			.map((colour) => `<option value="${escapeHtml(colour.name)}"${colour.name === choice.colour ? " selected" : ""}>${escapeHtml(colour.name)}${colour.stock > 0 ? "" : " (sold out)"}</option>`)
+			.join("");
+		const sizeField = needsSize(item)
+			? `<div class="field wl-item__field">
+					<label for="${id}-size">Size</label>
+					<select class="select" id="${id}-size" data-size aria-describedby="${id}-error">
+						<option value="">Choose a size</option>
+						${item.sizes
+							.map((size) => {
+								const out = item.soldOutSizes.includes(size);
+								return `<option value="${escapeHtml(size)}"${out ? " disabled" : ""}${size === choice.size ? " selected" : ""}>${escapeHtml(size)}${out ? " (sold out)" : ""}</option>`;
+							})
+							.join("")}
+					</select>
+				</div>`
+			: `<p class="wl-item__one">Size <strong>${escapeHtml(item.sizes[0] ?? "One size")}</strong></p>`;
+		const open = available(item);
+		return `<li class="wl-item" data-sku="${escapeHtml(item.sku)}">
+			<a class="wl-item__img" href="${item.url}" tabindex="-1" aria-hidden="true">
+				<img src="${colourThumb(item, choice.colour)}" alt="" width="240" height="320" loading="lazy" decoding="async" data-thumb />
+			</a>
+			<div class="wl-item__body">
+				<p class="wl-item__cat">${escapeHtml(item.category)}</p>
+				<h3 class="wl-item__name"><a href="${item.url}">${name}</a></h3>
+				<p class="wl-item__price">${priceTag(item.price, "price")}${item.compareAt ? ` <span class="visually-hidden">was</span>${priceTag(item.compareAt, "price-was")}` : ""}</p>
+				<div class="wl-item__opts">
+					<div class="field wl-item__field">
+						<label for="${id}-colour">Colour</label>
+						<select class="select" id="${id}-colour" data-colour aria-describedby="${id}-error">${colourOptions}</select>
+					</div>
+					${sizeField}
+				</div>
+				<p class="field-error" id="${id}-error" data-error></p>
+				<div class="wl-item__actions">
+					<button class="btn btn--sm wl-item__add" type="button" data-add${open ? "" : " disabled"}>${open ? "Add to bag" : "Sold out"}</button>
+					<button class="wl-item__remove" type="button" data-remove aria-label="Remove ${name} from wishlist">${TRASH}<span>Remove</span></button>
+				</div>
+			</div>
+		</li>`;
+	};
+
+	const render = () => {
+		if (!list || !saved || !empty || !count) return;
+		const items = readWishlist()
+			.map((sku) => catalog().find((item) => item.sku === sku))
+			.filter((item): item is CatalogItem => Boolean(item));
+		list.innerHTML = items.map(itemMarkup).join("");
+		applyCurrency(list);
+		saved.hidden = items.length === 0;
+		/* A heart tapped in the bestseller grid hides that grid, so focus moves to the new list. */
+		const focusWasInEmpty = !empty.hidden && empty.contains(document.activeElement);
+		empty.hidden = items.length > 0;
+		if (focusWasInEmpty && items.length) list.querySelector<HTMLElement>(".wl-item__name a")?.focus();
+		count.textContent = items.length ? `${items.length} saved ${items.length === 1 ? "piece" : "pieces"}` : "Nothing saved yet";
+	};
+
+	const restore = (sku: string, index: number) => {
+		const current = readWishlist().filter((entry) => entry !== sku);
+		current.splice(Math.min(index, current.length), 0, sku);
+		try {
+			localStorage.setItem(WISH_KEY, JSON.stringify(current));
+		} catch {
+			/* Storage unavailable: nothing to restore into. */
+		}
+		window.dispatchEvent(new StorageEvent("storage", { key: WISH_KEY }));
+	};
+
+	const setError = (row: HTMLElement, message: string, field?: HTMLSelectElement | null) => {
+		const error = row.querySelector<HTMLElement>("[data-error]");
+		if (error) error.textContent = message;
+		row.querySelectorAll("select").forEach((select) => select.removeAttribute("aria-invalid"));
+		if (field && message) {
+			field.setAttribute("aria-invalid", "true");
+			field.focus();
+		}
+	};
+
+	list?.addEventListener("change", (event) => {
+		const select = event.target as HTMLSelectElement;
+		const row = select.closest<HTMLElement>(".wl-item");
+		const sku = row?.dataset.sku;
+		const item = sku ? catalog().find((entry) => entry.sku === sku) : undefined;
+		if (!row || !item) return;
+		const choice = choiceFor(item);
+		if (select.matches("[data-colour]")) {
+			choice.colour = select.value;
+			const thumb = row.querySelector<HTMLImageElement>("[data-thumb]");
+			if (thumb) thumb.src = colourThumb(item, choice.colour);
+		}
+		if (select.matches("[data-size]")) choice.size = select.value;
+		setError(row, "");
+	});
+
+	list?.addEventListener("click", (event) => {
+		const target = event.target as HTMLElement;
+		const row = target.closest<HTMLElement>(".wl-item");
+		const sku = row?.dataset.sku;
+		const item = sku ? catalog().find((entry) => entry.sku === sku) : undefined;
+		if (!row || !item || !sku) return;
+
+		if (target.closest("[data-add]")) {
+			const choice = choiceFor(item);
+			const colour = item.colours.find((entry) => entry.name === choice.colour);
+			if (needsSize(item) && !choice.size) {
+				setError(row, "Choose a size first.", row.querySelector<HTMLSelectElement>("[data-size]"));
+				return;
+			}
+			if (!colour || colour.stock <= 0) {
+				setError(row, `${choice.colour || "This colour"} is sold out. Pick another colour.`, row.querySelector<HTMLSelectElement>("[data-colour]"));
+				return;
+			}
+			const line = { sku, colour: colour.name, size: choice.size };
+			addToBag(line);
+			announceAdded(line);
+			return;
+		}
+
+		if (target.closest("[data-remove]")) {
+			const order = readWishlist();
+			const index = order.indexOf(sku);
+			const rows = Array.from(list.querySelectorAll<HTMLElement>(".wl-item"));
+			const position = rows.indexOf(row);
+			removeWish(sku);
+			toast(`${item.name} removed from your wishlist`, { action: { label: "Undo", run: () => restore(sku, index) }, timeout: 6000 });
+			const next = list.querySelectorAll<HTMLElement>(".wl-item")[Math.max(0, Math.min(position, rows.length - 2))];
+			const focusTarget = next?.querySelector<HTMLElement>(".wl-item__name a") ?? emptyTitle;
+			focusTarget?.focus();
+		}
+	});
+
+	render();
+	onWishChange(render);
+</script>
+
+<style>
+	.wl {
+		padding-bottom: var(--section);
+	}
+
+	.wl__head {
+		display: grid;
+		gap: var(--s-5);
+		padding-block: var(--s-5) var(--s-7);
+	}
+
+	.wl__head h1 {
+		margin-top: var(--s-2);
+		font-size: var(--step-5);
+		text-transform: uppercase;
+		letter-spacing: 0.01em;
+		line-height: 0.95;
+	}
+
+	.wl__count {
+		margin-top: var(--s-3);
+		color: var(--ink-soft);
+		font-size: var(--step-1);
+	}
+
+	.wl__note {
+		max-width: 30rem;
+		align-self: end;
+	}
+
+	@media (min-width: 64rem) {
+		.wl__head {
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-items: end;
+		}
+	}
+
+	.wl__saved[hidden],
+	.wl__empty[hidden] {
+		display: none;
+	}
+
+	/* Saved items */
+	.wl__list {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	@media (max-width: 63.99rem) {
+		.wl__list {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-4);
+		}
+	}
+
+	@media (max-width: 47.99rem) {
+		.wl__list {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	.wl__list :global(.wl-item) {
+		display: grid;
+		grid-template-columns: minmax(6.5rem, 9rem) minmax(0, 1fr);
+		gap: var(--s-4);
+		align-items: start;
+		min-width: 0;
+		padding: var(--s-4);
+		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+		background: var(--paper-light);
+	}
+
+	.wl__list :global(.wl-item__img) {
+		display: block;
+		aspect-ratio: 3 / 4;
+		overflow: hidden;
+		border-radius: var(--r-1);
+		background: var(--card);
+	}
+
+	.wl__list :global(.wl-item__img img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.wl__list :global(.wl-item__body) {
+		display: grid;
+		gap: var(--s-2);
+		min-width: 0;
+	}
+
+	.wl__list :global(.wl-item__cat) {
+		font-size: var(--step--2);
+		color: var(--ink-muted);
+	}
+
+	.wl__list :global(.wl-item__name) {
+		font-family: var(--font-ui);
+		font-size: var(--step--1);
+		font-weight: 600;
+		letter-spacing: 0.03em;
+		line-height: 1.3;
+		text-transform: uppercase;
+		overflow-wrap: anywhere;
+	}
+
+	.wl__list :global(.wl-item__name a) {
+		text-decoration: none;
+		display: inline-block;
+		min-height: 1.5rem;
+		padding-block: 0.125rem;
+	}
+
+	.wl__list :global(.wl-item__name a:hover) {
+		text-decoration: underline;
+	}
+
+	.wl__list :global(.wl-item__price) {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		align-items: baseline;
+		font-size: var(--step--1);
+	}
+
+	.wl__list :global(.wl-item__opts) {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+		gap: var(--s-2);
+		margin-top: var(--s-1);
+	}
+
+	.wl__list :global(.wl-item__field label) {
+		font-size: var(--step--2);
+	}
+
+	.wl__list :global(.wl-item__field) {
+		gap: var(--s-1);
+		min-width: 0;
+	}
+
+	.wl__list :global(.wl-item__field .select) {
+		min-height: 2.75rem;
+		padding-left: var(--s-3);
+		padding-right: var(--s-6);
+		background-position: right 0.6rem center;
+		font-size: var(--step--1);
+	}
+
+	.wl__list :global(.wl-item__one) {
+		align-self: end;
+		min-height: 2.75rem;
+		display: flex;
+		align-items: center;
+		gap: 0.3em;
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.wl__list :global(.wl-item__actions) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-3);
+		margin-top: var(--s-1);
+	}
+
+	.wl__list :global(.wl-item__add) {
+		flex: 1 1 8rem;
+	}
+
+	.wl__list :global(.wl-item__remove) {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-height: 2.75rem;
+		padding: 0 var(--s-2);
+		border: 0;
+		background: transparent;
+		color: var(--ink-soft);
+		font-size: var(--step--1);
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 0.22em;
+	}
+
+	.wl__list :global(.wl-item__remove:hover) {
+		color: var(--rose-text);
+	}
+
+	@media (max-width: 47.99rem) {
+		.wl__list :global(.wl-item) {
+			grid-template-columns: 6.5rem minmax(0, 1fr);
+			gap: var(--s-3);
+			padding: var(--s-3);
+		}
+	}
+
+	/* Empty state */
+	.wl__blank {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		padding: var(--s-8) var(--s-5);
+		border-radius: var(--r-2);
+		background: var(--rose-pale);
+		text-align: center;
+	}
+
+	.wl__blank-mark {
+		display: grid;
+		place-items: center;
+		width: 4.5rem;
+		height: 4.5rem;
+		border-radius: 50%;
+		background: var(--paper-light);
+		color: var(--rose-text);
+	}
+
+	.wl__blank h2 {
+		font-size: var(--step-4);
+	}
+
+	.wl__blank h2:focus {
+		outline: none;
+	}
+
+	.wl__blank p {
+		max-width: 34rem;
+		color: var(--ink-soft);
+	}
+
+	.wl__blank-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+	}
+
+	.wl__best {
+		padding-top: var(--section);
+	}
+</style>

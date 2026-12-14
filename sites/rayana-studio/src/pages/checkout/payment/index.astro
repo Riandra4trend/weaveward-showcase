@@ -1,0 +1,778 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const path = "/checkout/payment/";
+const title = "Complete Your Payment";
+const description = "Pay for your Rayana order by QRIS, bank virtual account, e-wallet or card before the timer runs out. This demo never takes a real payment.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Checkout", path: "/checkout/" },
+	{ name: "Payment", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex focused>
+	<main id="main" class="container pay-page">
+		<header class="page-head">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1 data-pay-title>Complete your payment</h1>
+		</header>
+
+		<section class="none" data-none hidden>
+			<p><strong>There is no order waiting for payment on this device.</strong></p>
+			<p class="muted">Orders are kept in this browser. Place an order from your bag, or track a paid order.</p>
+			<div class="row">
+				<a class="btn" href={href("/shop/")}>Browse available items</a>
+				<a class="btn btn--outline" href={href("/track/")}>Track an order</a>
+			</div>
+		</section>
+
+		<div class="layout" data-layout hidden>
+			<div class="main-col">
+				<section class="card head-card" aria-label="Amount and time left">
+					<div>
+						<p class="muted">Order <strong data-number></strong></p>
+						<p class="amount" data-amount></p>
+						<p class="muted" data-method-label></p>
+					</div>
+					<div class="timer" data-timer-box>
+						<Icon name="clock" size={22} />
+						<div>
+							<p class="timer-label">Pay within</p>
+							<p class="timer-value" data-timer role="timer" aria-live="off">00:00</p>
+							<p class="muted small" data-deadline></p>
+						</div>
+					</div>
+				</section>
+
+				<!-- QRIS -->
+				<section class="card" data-panel="qris" hidden aria-labelledby="qris-title">
+					<h2 id="qris-title">Scan the QRIS code</h2>
+					<div class="qris">
+						<div class="qr-frame">
+							<p class="qr-brand">QRIS · Rayana Studio</p>
+							<div class="qr" data-qr></div>
+							<p class="qr-amount" data-qr-amount></p>
+							<p class="muted small">NMID ID1026001234567 (sample)</p>
+						</div>
+						<ol class="steps-list">
+							<li>Open any banking or e-wallet app that supports QRIS: BCA mobile, Livin' by Mandiri, BRImo, GoPay, OVO, DANA, ShopeePay or LinkAja</li>
+							<li>Choose Scan or Pay, then point the camera at the code. On a phone, take a screenshot and upload it from your gallery</li>
+							<li>Check that the merchant reads Rayana Studio and the amount matches, then confirm with your PIN</li>
+							<li>This page moves to your confirmation as soon as the payment is received</li>
+						</ol>
+					</div>
+				</section>
+
+				<!-- Virtual account -->
+				<section class="card" data-panel="va" hidden aria-labelledby="va-title">
+					<h2 id="va-title"><span data-bank-name></span> virtual account</h2>
+					<div class="va-box">
+						<div>
+							<p class="muted small">Virtual account number</p>
+							<p class="va-number" data-va></p>
+						</div>
+						<button class="btn btn--outline copy" type="button" data-copy-va><Icon name="copy" size={18} /> Copy number</button>
+					</div>
+					<div class="va-box">
+						<div>
+							<p class="muted small">Exact amount to transfer</p>
+							<p class="va-number" data-va-amount></p>
+						</div>
+						<button class="btn btn--outline copy" type="button" data-copy-amount><Icon name="copy" size={18} /> Copy amount</button>
+					</div>
+					<p class="hint">Transfer the exact amount, or the bank will reject it. The account closes when the timer ends.</p>
+					<div class="accordion" data-va-steps></div>
+				</section>
+
+				<!-- E-wallet -->
+				<section class="card" data-panel="ewallet" hidden aria-labelledby="ew-title">
+					<h2 id="ew-title">Pay with <span data-wallet-name></span></h2>
+					<div class="ew" data-ew-deeplink hidden>
+						<Icon name="smartphone" size={40} />
+						<div>
+							<p>Tap the button to open <strong data-wallet-name></strong> with the payment ready. Check the amount and confirm with your PIN.</p>
+							<button class="btn" type="button" data-open-wallet>Open <span data-wallet-name></span></button>
+							<p class="hint" data-wallet-note aria-live="polite"></p>
+						</div>
+					</div>
+					<div class="ew" data-ew-push hidden>
+						<Icon name="bell" size={40} />
+						<div>
+							<p>We sent a payment request to the <strong data-wallet-name></strong> account on <strong data-phone></strong>.</p>
+							<ol class="steps-list">
+								<li>Open the OVO app and tap the notification, or go to History, then Pending</li>
+								<li>Check the merchant Rayana Studio and the amount</li>
+								<li>Tap Pay and enter your security code</li>
+							</ol>
+							<button class="link-btn" type="button" data-resend>Send the request again</button>
+							<p class="hint" data-resend-note aria-live="polite"></p>
+						</div>
+					</div>
+				</section>
+
+				<!-- Card 3-D Secure -->
+				<section class="card" data-panel="card" hidden aria-labelledby="card-title">
+					<h2 id="card-title">Verify your card</h2>
+					<div class="secure">
+						<div class="secure-head">
+							<Icon name="lock" size={20} />
+							<p><strong>3-D Secure verification</strong><span class="muted small">Your bank sends a one-time code by SMS</span></p>
+						</div>
+						<dl class="secure-facts">
+							<div><dt>Merchant</dt><dd>Rayana Studio</dd></div>
+							<div><dt>Card</dt><dd data-card></dd></div>
+							<div><dt>Amount</dt><dd data-card-amount></dd></div>
+						</dl>
+						<form class="otp" data-otp novalidate>
+							<div class="field">
+								<label for="otp">One-time code</label>
+								<input class="input otp-input" id="otp" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits" aria-describedby="otp-hint otp-error" />
+								<p class="hint" id="otp-hint">Demo code: 123456</p>
+								<p class="field-error" id="otp-error" data-otp-error></p>
+							</div>
+							<button class="btn" type="submit">Verify and pay</button>
+						</form>
+					</div>
+				</section>
+
+				<!-- Expired -->
+				<section class="card expired" data-expired hidden aria-labelledby="expired-title">
+					<Icon name="alert" size={32} />
+					<h2 id="expired-title">The payment time ran out</h2>
+					<p>We did not receive a payment for order <strong data-number></strong> in time, so it was cancelled. Nothing was charged. Your pieces are still held for 30 minutes.</p>
+					<div class="row">
+						<button class="btn" type="button" data-retry>Try again with the same method</button>
+						<button class="btn btn--outline" type="button" data-change>Choose another payment method</button>
+					</div>
+				</section>
+
+				<section class="demo" data-demo hidden>
+					<p class="notice notice--demo">
+						<Icon name="info" size={18} />
+						<span>This is a demo store. No payment provider is connected and no money moves. Use the button below to see what happens after a successful payment.</span>
+					</p>
+					<button class="btn btn--ink btn--block" type="button" data-simulate>Simulate successful payment (demo)</button>
+				</section>
+			</div>
+
+			<aside class="summary" aria-labelledby="sum-title">
+				<h2 id="sum-title">Order summary</h2>
+				<ul class="items" data-items></ul>
+				<dl class="totals" data-totals></dl>
+				<div class="ship">
+					<p class="label">Delivering to</p>
+					<p data-ship-to></p>
+				</div>
+			</aside>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { bankById, groupDigits, methodById, vaInstructions, vaNumber, walletById, DEMO_OTP } from "../../../lib/payment";
+	import { iconSvg } from "../../../lib/icons";
+	import { qrSvg } from "../../../lib/qr";
+	import { escapeHtml, onOrderChange, readOrder, rupiah, saveOrder, writeBagLines, type OrderRecord } from "../../../lib/store";
+	import { clockParts, countdown, toast } from "../../../lib/ui";
+
+	const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+	const $$ = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector));
+	const base = () => $<HTMLAnchorElement>("[data-bag-link]").href.replace(/cart\/$/, "");
+	let stop: (() => void) | null = null;
+	let attempts = 3;
+
+	const setText = (selector: string, text: string) => $$(selector).forEach((node) => (node.textContent = text));
+
+	const goConfirmation = () => (window.location.href = `${base()}checkout/confirmation/`);
+
+	const markPaid = (order: OrderRecord) => {
+		order.status = "paid";
+		order.paidAt = new Date().toISOString();
+		saveOrder(order);
+		goConfirmation();
+	};
+
+	const showExpired = (order: OrderRecord) => {
+		order.status = "expired";
+		saveOrder(order);
+		$$("[data-panel]").forEach((panel) => (panel.hidden = true));
+		$("[data-demo]").hidden = true;
+		$("[data-expired]").hidden = false;
+		$("[data-timer-box]").classList.add("is-expired");
+		setText("[data-timer]", "00:00");
+		$("[data-pay-title]").textContent = "Payment expired";
+	};
+
+	const render = () => {
+		stop?.();
+		const order = readOrder();
+		const waiting = order && (order.status === "awaiting" || order.status === "expired");
+		$("[data-none]").hidden = Boolean(waiting);
+		$("[data-layout]").hidden = !waiting;
+		if (!order) return;
+		if (order.status === "paid" || order.status === "cod") {
+			$("[data-none]").hidden = true;
+			goConfirmation();
+			return;
+		}
+		if (!waiting) return;
+
+		const method = methodById(order.method);
+		const amount = rupiah(order.total);
+		setText("[data-number]", order.number);
+		$("[data-amount]").textContent = amount;
+		$("[data-method-label]").textContent =
+			order.method === "va" ? `${bankById(order.bank ?? "bca").name} virtual account` : order.method === "ewallet" ? walletById(order.wallet ?? "gopay").name : method.label;
+		$("[data-pay-title]").textContent = "Complete your payment";
+		$("[data-expired]").hidden = true;
+		$("[data-timer-box]").classList.remove("is-expired");
+		$("[data-demo]").hidden = false;
+		$$("[data-panel]").forEach((panel) => (panel.hidden = panel.dataset.panel !== order.method));
+
+		/* Summary. */
+		$("[data-items]").innerHTML = order.lines
+			.map((line) => `<li><img src="${line.thumb}" alt="" width="48" height="64" /><span><strong>${escapeHtml(line.name)}</strong><span>${escapeHtml(line.color)} · Size ${escapeHtml(line.size)} · ${line.qty} x ${rupiah(line.price)}</span></span></li>`)
+			.join("");
+		$("[data-totals]").innerHTML = [
+			["Subtotal", rupiah(order.subtotal)],
+			...(order.discount ? [[`Voucher ${order.promo ?? ""}`, `-${rupiah(order.discount)}`]] : []),
+			[`Shipping (${order.courier})`, order.shipping ? rupiah(order.shipping) : "Free"],
+			["Total", amount],
+		]
+			.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${value}</dd></div>`)
+			.join("");
+		$("[data-ship-to]").textContent = `${order.name}, ${order.address}, ${order.city} ${order.postcode}. ${order.courier}, arrives ${order.arrival} once paid.`;
+
+		/* Method panels. */
+		if (order.method === "qris") {
+			const payload = `00020101021126610014ID.CO.QRIS.WWW0118936000000000000000215ID10260012345670303UMI5204569153033605405${order.total}5802ID5913RAYANA STUDIO6006BEKASI62170513${order.number.replace(/-/g, "")}6304DEMO`;
+			$("[data-qr]").innerHTML = qrSvg(payload, `QRIS code for ${amount}, order ${order.number}`);
+			$("[data-qr-amount]").textContent = amount;
+		}
+		if (order.method === "va") {
+			const bank = bankById(order.bank ?? "bca");
+			const va = vaNumber(bank, order.phone);
+			setText("[data-bank-name]", bank.name);
+			$("[data-va]").textContent = groupDigits(va);
+			$("[data-va-amount]").textContent = amount;
+			$("[data-copy-va]").dataset.value = va;
+			$("[data-copy-amount]").dataset.value = String(order.total);
+			$("[data-va-steps]").innerHTML = vaInstructions(bank, groupDigits(va), amount)
+				.map(
+					(group, index) => `<div class="acc-item"><h3><button type="button" class="acc-trigger" aria-expanded="${index === 1}" aria-controls="va-step-${index}">${escapeHtml(group.title)}${iconSvg("chevron-down", 18)}</button></h3><div id="va-step-${index}" ${index === 1 ? "" : "hidden"}><ol class="steps-list">${group.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol></div></div>`,
+				)
+				.join("");
+		}
+		if (order.method === "ewallet") {
+			const wallet = walletById(order.wallet ?? "gopay");
+			setText("[data-wallet-name]", wallet.name);
+			setText("[data-phone]", order.phone);
+			$("[data-ew-deeplink]").hidden = wallet.flow !== "deeplink";
+			$("[data-ew-push]").hidden = wallet.flow !== "push";
+		}
+		if (order.method === "card") {
+			setText("[data-card]", `${order.cardLast4?.split(" ")[0] ?? "Card"} ending ${order.cardLast4?.split(" ")[1] ?? "0000"}`);
+			setText("[data-card-amount]", amount);
+		}
+
+		/* Countdown. */
+		const end = new Date(order.expiresAt).getTime();
+		$("[data-deadline]").textContent = `Before ${new Date(end).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })} WIB`;
+		if (order.status === "expired" || end <= Date.now()) {
+			showExpired(order);
+			return;
+		}
+		stop = countdown(
+			end,
+			(remaining) => {
+				const parts = clockParts(remaining);
+				const hours = parts.days * 24 + Number(parts.hours);
+				$("[data-timer]").textContent = hours ? `${hours}:${parts.minutes}:${parts.seconds}` : `${parts.minutes}:${parts.seconds}`;
+				$("[data-timer-box]").classList.toggle("is-urgent", remaining < 60_000);
+			},
+			() => showExpired(readOrder() ?? order),
+		);
+	};
+
+	/* VA accordions. */
+	document.addEventListener("click", (event) => {
+		const trigger = (event.target as HTMLElement).closest<HTMLButtonElement>(".acc-trigger");
+		if (!trigger) return;
+		const open = trigger.getAttribute("aria-expanded") !== "true";
+		trigger.setAttribute("aria-expanded", String(open));
+		const panel = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
+		if (panel) panel.hidden = !open;
+	});
+
+	const copy = async (value: string, label: string) => {
+		try {
+			await navigator.clipboard.writeText(value);
+			toast(`${label} copied`);
+		} catch {
+			toast(`${label}: ${value}`);
+		}
+	};
+	$("[data-copy-va]").addEventListener("click", (event) => copy((event.currentTarget as HTMLElement).dataset.value ?? "", "Virtual account number"));
+	$("[data-copy-amount]").addEventListener("click", (event) => copy((event.currentTarget as HTMLElement).dataset.value ?? "", "Amount"));
+
+	$("[data-open-wallet]").addEventListener("click", () => {
+		$("[data-wallet-note]").textContent = "On a live store this opens the app on your phone. Here, use the demo button below to finish.";
+	});
+	$("[data-resend]").addEventListener("click", () => {
+		$("[data-resend-note]").textContent = `Request sent again at ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.`;
+	});
+
+	$<HTMLFormElement>("[data-otp]").addEventListener("submit", (event) => {
+		event.preventDefault();
+		const input = $<HTMLInputElement>("#otp");
+		const error = $("[data-otp-error]");
+		const order = readOrder();
+		if (!order) return;
+		if (!/^\d{6}$/.test(input.value.trim())) {
+			error.textContent = "Enter the 6-digit code from the SMS";
+			input.setAttribute("aria-invalid", "true");
+			input.focus();
+			return;
+		}
+		if (input.value.trim() !== DEMO_OTP) {
+			attempts -= 1;
+			input.setAttribute("aria-invalid", "true");
+			if (attempts <= 0) {
+				error.textContent = "Too many wrong codes. The verification was cancelled.";
+				showExpired(order);
+				return;
+			}
+			error.textContent = `That code is not right. ${attempts} attempt${attempts === 1 ? "" : "s"} left.`;
+			input.select();
+			return;
+		}
+		markPaid(order);
+	});
+
+	$("[data-simulate]").addEventListener("click", () => {
+		const order = readOrder();
+		if (order) markPaid(order);
+	});
+
+	$("[data-retry]").addEventListener("click", () => {
+		const order = readOrder();
+		if (!order) return;
+		order.status = "awaiting";
+		order.expiresAt = new Date(Date.now() + methodById(order.method).minutes * 60_000).toISOString();
+		attempts = 3;
+		saveOrder(order);
+		render();
+		$("[data-pay-title]").focus();
+	});
+
+	$("[data-change]").addEventListener("click", () => {
+		const order = readOrder();
+		if (!order) return;
+		writeBagLines(order.lines.map(({ sku, size, color, qty }) => ({ sku, size, color, qty })), order.promo);
+		window.location.href = `${base()}checkout/`;
+	});
+
+	$("[data-pay-title]").setAttribute("tabindex", "-1");
+	render();
+	onOrderChange(render);
+</script>
+
+<style>
+	.none {
+		display: grid;
+		justify-items: start;
+		gap: 0.75rem;
+		padding: 2rem;
+		border-radius: var(--radius);
+		background: var(--linen);
+	}
+
+	.none[hidden],
+	.layout[hidden] {
+		display: none;
+	}
+
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem;
+	}
+
+	.layout {
+		display: grid;
+		gap: 2rem;
+		align-items: start;
+	}
+
+	@media (min-width: 1024px) {
+		.layout {
+			grid-template-columns: minmax(0, 1fr) 24rem;
+			gap: 3rem;
+		}
+		.summary {
+			position: sticky;
+			top: calc(var(--header-h) + 1rem);
+		}
+	}
+
+	.main-col {
+		display: grid;
+		gap: 1.25rem;
+		min-width: 0;
+	}
+
+	.card {
+		display: grid;
+		gap: 1rem;
+		padding: clamp(1.1rem, 0.9rem + 1vw, 1.75rem);
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--white);
+	}
+
+	.card[hidden] {
+		display: none;
+	}
+
+	.card h2 {
+		font-size: var(--step-2);
+	}
+
+	.head-card {
+		grid-template-columns: 1fr;
+		align-items: center;
+	}
+
+	@media (min-width: 744px) {
+		.head-card {
+			grid-template-columns: 1fr auto;
+		}
+	}
+
+	.amount {
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		line-height: 1.1;
+	}
+
+	.timer {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		padding: 0.9rem 1.1rem;
+		border-radius: var(--radius);
+		background: var(--clay-pale);
+	}
+
+	.timer > :global(.icon) {
+		color: var(--clay);
+	}
+
+	.timer-label {
+		font-size: 0.8125rem;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	.timer-value {
+		font-family: var(--font-display);
+		font-size: 2rem;
+		font-variant-numeric: tabular-nums;
+		line-height: 1.1;
+		color: var(--clay-deep);
+	}
+
+	.timer.is-urgent .timer-value,
+	.timer.is-expired .timer-value {
+		color: var(--error);
+	}
+
+	.timer.is-expired {
+		background: var(--error-pale);
+	}
+
+	.small {
+		font-size: 0.8125rem;
+	}
+
+	.qris {
+		display: grid;
+		gap: 1.5rem;
+		align-items: start;
+	}
+
+	@media (min-width: 744px) {
+		.qris {
+			grid-template-columns: 17rem 1fr;
+		}
+	}
+
+	.qr-frame {
+		display: grid;
+		justify-items: center;
+		gap: 0.5rem;
+		padding: 1rem;
+		border: 2px solid var(--ink);
+		border-radius: var(--radius);
+		background: #fff;
+		text-align: center;
+	}
+
+	.qr-brand {
+		font-weight: 700;
+		letter-spacing: 0.06em;
+	}
+
+	.qr {
+		width: min(15rem, 100%);
+	}
+
+	.qr :global(svg) {
+		width: 100%;
+		height: auto;
+	}
+
+	.qr-amount {
+		font-family: var(--font-display);
+		font-size: 1.5rem;
+	}
+
+	.steps-list,
+	.card :global(.steps-list) {
+		display: grid;
+		gap: 0.5rem;
+		margin: 0;
+		padding-left: 1.3rem;
+		color: var(--ink-soft);
+	}
+
+	.va-box {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem 1rem;
+		padding: 0.9rem 1rem;
+		border-radius: var(--radius-sm);
+		background: var(--linen);
+	}
+
+	.va-number {
+		font-family: var(--font-display);
+		font-size: clamp(1.3rem, 1.1rem + 1vw, 1.8rem);
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.02em;
+	}
+
+	.copy {
+		min-height: 2.75rem;
+		padding: 0.4rem 1rem;
+		font-size: 0.9375rem;
+	}
+
+	.accordion :global(.acc-item) {
+		border-bottom: 1px solid var(--line);
+	}
+
+	.accordion :global(h3) {
+		font-family: var(--font-body);
+		font-size: 1rem;
+		letter-spacing: 0;
+	}
+
+	.accordion :global(.acc-trigger) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		width: 100%;
+		min-height: 3.25rem;
+		border: 0;
+		background: none;
+		font-weight: 600;
+		text-align: left;
+	}
+
+	.accordion :global(.acc-trigger[aria-expanded="true"] .icon) {
+		transform: rotate(180deg);
+	}
+
+	.accordion :global(.acc-item > div) {
+		padding-bottom: 1rem;
+	}
+
+	.ew {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 1rem;
+		align-items: start;
+	}
+
+	.ew[hidden] {
+		display: none;
+	}
+
+	.ew > :global(.icon) {
+		color: var(--clay);
+	}
+
+	.ew > div {
+		display: grid;
+		justify-items: start;
+		gap: 0.75rem;
+	}
+
+	.secure {
+		display: grid;
+		gap: 1rem;
+		max-width: 28rem;
+		padding: 1.25rem;
+		border: 1px solid var(--line-strong);
+		border-radius: var(--radius);
+		background: var(--cream);
+	}
+
+	.secure-head {
+		display: flex;
+		gap: 0.75rem;
+		align-items: center;
+	}
+
+	.secure-head p {
+		display: grid;
+	}
+
+	.secure-facts {
+		display: grid;
+		gap: 0.3rem;
+		margin: 0;
+		font-size: 0.9375rem;
+	}
+
+	.secure-facts div {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
+	.secure-facts dt {
+		color: var(--muted);
+	}
+
+	.secure-facts dd {
+		margin: 0;
+		font-weight: 600;
+	}
+
+	.otp {
+		display: grid;
+		gap: 0.75rem;
+	}
+
+	.otp-input {
+		font-size: 1.4rem;
+		letter-spacing: 0.4em;
+		text-align: center;
+	}
+
+	.expired {
+		justify-items: start;
+		border-color: var(--error);
+	}
+
+	.expired > :global(.icon) {
+		color: var(--error);
+	}
+
+	.demo {
+		display: grid;
+		gap: 0.75rem;
+	}
+
+	.demo[hidden] {
+		display: none;
+	}
+
+	.summary {
+		display: grid;
+		gap: 1rem;
+		padding: 1.25rem;
+		border-radius: var(--radius);
+		background: var(--linen);
+	}
+
+	.summary h2 {
+		font-size: var(--step-2);
+	}
+
+	.items {
+		display: grid;
+		gap: 0.75rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.items :global(li) {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 0.75rem;
+		align-items: center;
+		font-size: 0.9375rem;
+	}
+
+	.items :global(img) {
+		width: 3rem;
+		height: 4rem;
+		object-fit: cover;
+		border-radius: 4px;
+	}
+
+	.items :global(li > span) {
+		display: grid;
+	}
+
+	.items :global(li > span span) {
+		font-size: 0.8125rem;
+		color: var(--muted);
+	}
+
+	.totals {
+		display: grid;
+		gap: 0.5rem;
+		margin: 0;
+		padding-top: 1rem;
+		border-top: 1px solid var(--line-strong);
+	}
+
+	.totals :global(div) {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
+	.totals :global(dd) {
+		margin: 0;
+		font-weight: 600;
+		text-align: right;
+	}
+
+	.totals :global(div:last-child) {
+		padding-top: 0.6rem;
+		border-top: 1px solid var(--line-strong);
+		font-size: 1.125rem;
+	}
+
+	.ship {
+		font-size: 0.9375rem;
+	}
+
+	.label {
+		font-weight: 700;
+	}
+</style>

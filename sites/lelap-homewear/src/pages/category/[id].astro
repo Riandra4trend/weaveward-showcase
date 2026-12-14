@@ -1,0 +1,111 @@
+---
+import { breadcrumbNode, itemListNode, webPageNode } from "@showcase/seo";
+import type { GetStaticPaths } from "astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Photo from "../../components/Photo.astro";
+import ShopView from "../../components/ShopView.astro";
+import { CATEGORIES, type Category, type CategoryId, inCategory, productPath } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { rupiah } from "../../lib/pricing";
+
+export const getStaticPaths = (() => CATEGORIES.map((category) => ({ params: { id: category.id }, props: { category } }))) satisfies GetStaticPaths;
+
+interface Props {
+	category: Category;
+}
+
+const { category } = Astro.props;
+const products = inCategory(category.id);
+const path = `/category/${category.id}/`;
+const min = Math.min(...products.map((p) => p.price));
+const max = Math.max(...products.map((p) => p.price));
+const facts: Record<CategoryId, string[]> = {
+	daster: ["All size fits a bust of up to 120 cm; the satin slip comes in two sizes", "Rayon printed in Laweyan, Solo, pre-washed so it does not shrink", "Most cuts have pockets and a wudhu-friendly front"],
+	piyama: ["Sizes S to XXL with a bust and length chart for each", "Cotton, rayon twill, satin and rib knit", "Pearl white satin is often ordered by the dozen for bridesmaids"],
+	busui: ["Two hidden vertical zips in every piece", "Bump-friendly cuts from the second trimester", "Soft-tab zip pulls that do not scratch a baby"],
+	bawahan: ["Elastic waists on every style, sizes S to XL", "Kulot in rayon or a linen blend, hot pants in cotton or satin", "Pair with any Lelap pajama top"],
+	bayi: ["Baby sizes from 0 to 18 months", "Mother and child pairs sized together, child 2 to 6 years", "Flat seams and press studs for easy changes"],
+};
+const title = `${category.label} (${category.local}) from ${rupiah(min)}`;
+const description = `${products.length} Lelap ${category.label.toLowerCase()} from ${rupiah(min)} to ${rupiah(max)}. ${category.blurb}`.slice(0, 158);
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Available items", path: "/shop/" },
+	{ name: category.label, path },
+];
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+		breadcrumbNode(path, crumbs),
+		itemListNode(path, products.map((p) => ({ name: p.name, path: productPath(p) })), category.label),
+	]}
+>
+	<main id="main" class="page">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="cat-head">
+				<div class="cat-head__copy">
+					<p class="eyebrow">{category.local}</p>
+					<h1>{category.label}</h1>
+					<p class="lead">{category.blurb}</p>
+					<p class="cat-head__price">
+						{products.length} pieces, <span data-price={min}>{rupiah(min)}</span> to <span data-price={max}>{rupiah(max)}</span>
+					</p>
+					<ul>{facts[category.id].map((fact) => <li>{fact}</li>)}</ul>
+				</div>
+				<Photo src={category.cover} alt="" ratio="16/10" position={category.position} sizes="(max-width: 700px) 100vw, 40vw" widths={[480, 800, 1100]} eager class="cat-head__photo" />
+			</header>
+			<ShopView products={products} showCategory={false} label={category.label} />
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.cat-head {
+		display: grid;
+		grid-template-columns: 1.1fr 1fr;
+		gap: clamp(1.25rem, 3vw, 2.5rem);
+		align-items: center;
+		margin: 0.75rem 0 clamp(1.5rem, 3vw, 2.5rem);
+		padding: clamp(1.25rem, 3vw, 2rem);
+		border-radius: var(--radius-l);
+		background: var(--lavender);
+	}
+
+	.cat-head__copy {
+		display: grid;
+		gap: 0.6rem;
+	}
+
+	.cat-head__price {
+		font-weight: 800;
+		color: var(--plum-deep);
+	}
+
+	.cat-head ul {
+		margin: 0.2rem 0 0;
+		padding-left: 1.1rem;
+		color: var(--ink);
+		font-size: 0.93rem;
+		display: grid;
+		gap: 0.2rem;
+	}
+
+	.cat-head :global(.cat-head__photo) {
+		border-radius: var(--radius);
+	}
+
+	@media (max-width: 700px) {
+		.cat-head {
+			grid-template-columns: 1fr;
+		}
+
+		.cat-head :global(.cat-head__photo) {
+			order: -1;
+		}
+	}
+</style>

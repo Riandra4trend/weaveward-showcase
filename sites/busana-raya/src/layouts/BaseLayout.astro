@@ -1,0 +1,132 @@
+---
+import "@fontsource-variable/fraunces/full.css";
+import "@fontsource-variable/figtree/wght.css";
+import "../styles/global.css";
+import { absoluteUrl, href, type JsonLdNode, nodeId, organizationNode, serializeJsonLd, websiteNode } from "@showcase/seo";
+import SeoHead from "@showcase/seo/SeoHead.astro";
+import BagDrawer from "../components/BagDrawer.astro";
+import BottomBar from "../components/BottomBar.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import { SELLERS } from "../data/sellers";
+import { SITE } from "../data/site";
+import { buildCatalog } from "../lib/catalog";
+
+interface Props {
+	title: string;
+	description: string;
+	/** This page's graph nodes; the layout adds the OnlineStore and WebSite nodes. */
+	jsonLd?: JsonLdNode[];
+	image?: string;
+	imageAlt?: string;
+	type?: "website" | "article" | "product";
+	noindex?: boolean;
+	/** Pages with their own sticky action bar on phones hide the bottom bar. */
+	stickyBar?: boolean;
+}
+
+const { title, description, jsonLd = [], stickyBar = false, ...seo } = Astro.props;
+const fullTitle = title.includes(SITE.name) ? title : `${title} | ${SITE.name}`;
+
+const siteNodes: JsonLdNode[] = [
+	organizationNode({
+		type: SITE.schemaType,
+		name: SITE.name,
+		description: SITE.description,
+		logo: "/favicon.svg",
+		email: SITE.email,
+		telephone: SITE.telephone,
+		address: SITE.address,
+		extra: {
+			slogan: SITE.tagline,
+			foundingDate: SITE.founded,
+			currenciesAccepted: "IDR",
+			paymentAccepted: "QRIS, bank virtual account (BCA, Mandiri, BNI, BRI), GoPay, OVO, DANA, ShopeePay, credit or debit card, cash on delivery",
+			areaServed: { "@type": "Country", name: "Indonesia" },
+			numberOfEmployees: { "@type": "QuantitativeValue", value: 46 },
+			hasMerchantReturnPolicy: {
+				"@type": "MerchantReturnPolicy",
+				applicableCountry: "ID",
+				returnPolicyCategory: "https://schema.org/MerchantReturnFiniteReturnWindow",
+				merchantReturnDays: 14,
+				returnFees: "https://schema.org/FreeReturn",
+			},
+			member: SELLERS.map((seller) => ({
+				"@type": "Organization",
+				"@id": nodeId(`/sellers/${seller.slug}/`, "seller"),
+				name: seller.name,
+				url: absoluteUrl(`/sellers/${seller.slug}/`),
+			})),
+		},
+	}),
+	websiteNode({ name: SITE.name, description: SITE.description, searchPath: "/search/?q={search_term_string}" }),
+];
+
+const catalog = await buildCatalog();
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
+		<SeoHead title={fullTitle} description={description} siteName={SITE.name} jsonLd={[...siteNodes, ...jsonLd]} themeColor={SITE.themeColor} {...seo} />
+		<script is:inline>
+			if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js-motion");
+		</script>
+	</head>
+	<body class:list={{ "has-sticky-bar": stickyBar, "has-bottom-bar": !stickyBar }}>
+		<a class="skip-link" href="#main">Skip to content</a>
+		<Header />
+		<slot />
+		<Footer />
+		{!stickyBar && <BottomBar />}
+		<BagDrawer />
+		<script type="application/json" id="br-catalog" set:html={serializeJsonLd(catalog)} />
+		<script>
+			import { onWishChange, readWishlist, toggleWish } from "../lib/store";
+			import { toast } from "../lib/ui";
+
+			/* Wishlist hearts on cards and product pages share one handler. */
+			const syncHearts = () => {
+				const list = readWishlist();
+				document.querySelectorAll<HTMLButtonElement>("[data-wish]").forEach((button) => {
+					button.setAttribute("aria-pressed", String(list.includes(button.dataset.wish ?? "")));
+				});
+			};
+			document.addEventListener("click", (event) => {
+				const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-wish]");
+				if (!button?.dataset.wish) return;
+				event.preventDefault();
+				toast(toggleWish(button.dataset.wish) ? "Saved to your wishlist" : "Removed from your wishlist");
+			});
+			syncHearts();
+			onWishChange(syncHearts);
+
+			/* Reveal on scroll by position, so content scrolled past quickly is never missed. */
+			const motion = document.documentElement.classList.contains("js-motion");
+			let reveals = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+			if (!motion) {
+				reveals.forEach((target) => target.classList.add("is-in"));
+				reveals = [];
+			}
+			let frame = 0;
+			const sweep = () => {
+				frame = 0;
+				const view = window.innerHeight;
+				reveals = reveals.filter((target) => {
+					if (target.getBoundingClientRect().top >= view * 0.95) return true;
+					target.classList.add("is-in");
+					return false;
+				});
+				if (!reveals.length) window.removeEventListener("scroll", onScroll);
+			};
+			const onScroll = () => {
+				if (!frame) frame = requestAnimationFrame(sweep);
+			};
+			window.addEventListener("scroll", onScroll, { passive: true });
+			sweep();
+		</script>
+	</body>
+</html>

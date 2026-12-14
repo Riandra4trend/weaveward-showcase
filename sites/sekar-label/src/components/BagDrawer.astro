@@ -1,0 +1,297 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { POLICY } from "../data/site";
+import Icon from "./Icon.astro";
+---
+
+<dialog class="drawer bag-drawer" id="bag-drawer" aria-labelledby="bag-drawer-title">
+	<div class="dialog-head">
+		<h2 id="bag-drawer-title" data-drawer-title>Your bag</h2>
+		<button class="icon-btn" type="button" aria-label="Close bag" data-close>
+			<Icon name="close" size={22} />
+		</button>
+	</div>
+	<div class="bag-drawer__added" data-drawer-added hidden>
+		<Icon name="check" size={18} />
+		<span data-drawer-added-text>Added to your bag</span>
+	</div>
+	<div class="bag-drawer__ship" data-drawer-ship>
+		<p data-drawer-ship-text>Free shipping on orders over {formatRupiah(POLICY.freeShippingThreshold)}</p>
+		<div class="progress" aria-hidden="true"><span data-drawer-progress></span></div>
+	</div>
+	<ul class="bag-drawer__lines" data-drawer-lines></ul>
+	<div class="bag-drawer__empty" data-drawer-empty hidden>
+		<p class="bag-drawer__empty-title">Your bag is empty</p>
+		<p class="muted">Start with this month's Kebun Teh prints or the plain voal everyone restocks.</p>
+		<a class="btn btn--ghost" href={href("/shop/")}>Continue shopping</a>
+	</div>
+	<div class="bag-drawer__foot" data-drawer-foot>
+		<p class="bag-drawer__sub"><span>Subtotal</span><strong data-drawer-subtotal>Rp 0</strong></p>
+		<p class="muted bag-drawer__note">Shipping and the live code are applied in the bag and at checkout. Charged in rupiah.</p>
+		<div class="bag-drawer__actions">
+			<a class="btn btn--ghost" href={href("/cart/")}>View bag</a>
+			<a class="btn" href={href("/checkout/")}>Checkout</a>
+		</div>
+	</div>
+</dialog>
+
+<script>
+	import { POLICY } from "../data/site";
+	import { colourThumb, escapeHtml, itemBySku, lineKey, readBag, rupiah, setQty, subscribe, totals, type BagLine } from "../lib/bag";
+	import { iconSvg } from "../lib/icons";
+	import { openDialog, wireDialog } from "../lib/ui";
+
+	const dialog = document.getElementById("bag-drawer") as HTMLDialogElement | null;
+	const lines = document.querySelector<HTMLUListElement>("[data-drawer-lines]");
+	const empty = document.querySelector<HTMLElement>("[data-drawer-empty]");
+	const foot = document.querySelector<HTMLElement>("[data-drawer-foot]");
+	const ship = document.querySelector<HTMLElement>("[data-drawer-ship]");
+	const shipText = document.querySelector<HTMLElement>("[data-drawer-ship-text]");
+	const progress = document.querySelector<HTMLElement>("[data-drawer-progress]");
+	const subtotal = document.querySelector<HTMLElement>("[data-drawer-subtotal]");
+	const title = document.querySelector<HTMLElement>("[data-drawer-title]");
+	const added = document.querySelector<HTMLElement>("[data-drawer-added]");
+	const addedText = document.querySelector<HTMLElement>("[data-drawer-added-text]");
+	let highlight = "";
+
+	function render() {
+		if (!lines || !empty || !foot || !ship || !shipText || !progress || !subtotal || !title) return;
+		const state = readBag();
+		const sum = totals(state);
+		title.textContent = sum.count ? `Your bag (${sum.count})` : "Your bag";
+		empty.hidden = sum.count > 0;
+		foot.hidden = sum.count === 0;
+		ship.hidden = sum.count === 0;
+		subtotal.textContent = rupiah(sum.merchandise);
+		progress.style.transform = `scaleX(${Math.min(1, sum.merchandise / POLICY.freeShippingThreshold)})`;
+		shipText.innerHTML =
+			sum.toFreeShipping > 0 ? `Add <strong>${rupiah(sum.toFreeShipping)}</strong> more for free regular shipping` : "Your order ships free with any regular courier";
+		lines.innerHTML = state.lines
+			.map((line: BagLine) => {
+				const item = itemBySku(line.sku);
+				if (!item) return "";
+				const key = lineKey(line);
+				const meta = [line.colour, item.sizes.length > 1 || item.sizing === "fit" ? line.size : ""].filter(Boolean).join(", ");
+				return `<li class="drawer-line${key === highlight ? " is-new" : ""}" data-key="${escapeHtml(key)}">
+					<a href="${item.url}" class="drawer-line__img" tabindex="-1" aria-hidden="true"><img src="${colourThumb(item, line.colour)}" alt="" width="72" height="90" /></a>
+					<div class="drawer-line__body">
+						<a class="drawer-line__name" href="${item.url}">${escapeHtml(item.name)}</a>
+						<p class="drawer-line__meta">${escapeHtml(meta)}</p>
+						<div class="drawer-line__row">
+							<div class="stepper" role="group" aria-label="Quantity for ${escapeHtml(item.name)}">
+								<button type="button" data-step="-1" aria-label="${line.qty === 1 ? "Remove" : "Decrease quantity"}">${iconSvg(line.qty === 1 ? "trash" : "minus", 16)}</button>
+								<output aria-live="polite">${line.qty}</output>
+								<button type="button" data-step="1" aria-label="Increase quantity" ${line.qty >= POLICY.maxQty ? "disabled" : ""}>${iconSvg("plus", 16)}</button>
+							</div>
+							<span class="drawer-line__price">${rupiah(item.price * line.qty)}</span>
+						</div>
+					</div>
+				</li>`;
+			})
+			.join("");
+	}
+
+	if (dialog && lines) {
+		wireDialog(dialog);
+		render();
+		subscribe(render);
+		lines.addEventListener("click", (event) => {
+			const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-step]");
+			if (!button) return;
+			const key = button.closest<HTMLElement>("[data-key]")?.dataset.key;
+			const line = readBag().lines.find((entry) => lineKey(entry) === key);
+			if (key && line) setQty(key, line.qty + Number(button.dataset.step));
+		});
+		window.addEventListener("sekar:bag-added", (event) => {
+			const detail = (event as CustomEvent<Omit<BagLine, "qty">>).detail;
+			highlight = lineKey(detail);
+			const item = itemBySku(detail.sku);
+			if (added && addedText && item) {
+				added.hidden = false;
+				addedText.textContent = `${item.name}, ${detail.colour} is in your bag`;
+			}
+			render();
+			openDialog(dialog);
+		});
+		dialog.addEventListener("close", () => {
+			highlight = "";
+			if (added) added.hidden = true;
+		});
+		/* The header bag icon opens the drawer instead of navigating, except on the bag page itself. */
+		const bagButton = document.querySelector<HTMLAnchorElement>("[data-bag-button]");
+		bagButton?.addEventListener("click", (event) => {
+			if (location.pathname === new URL(bagButton.href).pathname || location.pathname.includes("/checkout/")) return;
+			event.preventDefault();
+			render();
+			openDialog(dialog);
+		});
+	}
+</script>
+
+<style>
+	.bag-drawer {
+		display: flex;
+		flex-direction: column;
+	}
+
+	.bag-drawer:not([open]) {
+		display: none;
+	}
+
+	.bag-drawer__added {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding: var(--s-3) var(--s-5);
+		background: var(--teal);
+		color: var(--paper-light);
+		font-size: var(--step--1);
+		animation: slide-down var(--dur-3) var(--ease-out);
+	}
+
+	@keyframes slide-down {
+		from {
+			opacity: 0;
+			transform: translateY(-8px);
+		}
+	}
+
+	.bag-drawer__ship {
+		padding: var(--s-4) var(--s-5);
+		border-bottom: 1px solid var(--rule);
+		font-size: var(--step--1);
+	}
+
+	.progress {
+		height: 4px;
+		margin-top: var(--s-2);
+		background: var(--paper-deep);
+		border-radius: var(--r-pill);
+		overflow: hidden;
+	}
+
+	.progress span {
+		display: block;
+		height: 100%;
+		background: var(--rose);
+		transform-origin: left;
+		transform: scaleX(0);
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+
+	.bag-drawer__lines {
+		flex: 1;
+		overflow-y: auto;
+		margin: 0;
+		padding: 0 var(--s-5);
+		list-style: none;
+	}
+
+	.bag-drawer__lines :global(.drawer-line) {
+		display: grid;
+		grid-template-columns: 72px 1fr;
+		gap: var(--s-4);
+		padding: var(--s-4) 0;
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.bag-drawer__lines :global(.drawer-line.is-new) {
+		animation: line-in var(--dur-3) var(--ease-out);
+	}
+
+	@keyframes line-in {
+		from {
+			opacity: 0;
+			transform: translateX(16px);
+		}
+	}
+
+	.bag-drawer__lines :global(.drawer-line__img img) {
+		width: 72px;
+		height: 90px;
+		object-fit: cover;
+		background: var(--card);
+		border-radius: var(--r-1);
+	}
+
+	.bag-drawer__lines :global(.drawer-line__body) {
+		display: grid;
+		align-content: start;
+		gap: var(--s-1);
+		min-width: 0;
+	}
+
+	.bag-drawer__lines :global(.drawer-line__name) {
+		font-weight: 600;
+		font-size: var(--step--1);
+		text-transform: uppercase;
+		letter-spacing: 0.02em;
+		line-height: 1.3;
+		text-decoration: none;
+	}
+
+	.bag-drawer__lines :global(.drawer-line__name:hover) {
+		text-decoration: underline;
+	}
+
+	.bag-drawer__lines :global(.drawer-line__meta) {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.bag-drawer__lines :global(.drawer-line__row) {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: var(--s-2);
+		margin-top: var(--s-2);
+	}
+
+	.bag-drawer__lines :global(.drawer-line__price) {
+		font-weight: 600;
+		font-size: var(--step--1);
+		color: var(--rose-text);
+	}
+
+	.bag-drawer__empty {
+		flex: 1;
+		display: grid;
+		align-content: center;
+		justify-items: center;
+		gap: var(--s-3);
+		padding: var(--s-7) var(--s-5);
+		text-align: center;
+	}
+
+	.bag-drawer__empty-title {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+	}
+
+	.bag-drawer__foot {
+		padding: var(--s-5);
+		border-top: 1px solid var(--rule);
+		background: var(--paper-light);
+	}
+
+	.bag-drawer__sub {
+		display: flex;
+		justify-content: space-between;
+	}
+
+	.bag-drawer__note {
+		margin-top: var(--s-1);
+		font-size: var(--step--1);
+	}
+
+	.bag-drawer__actions {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-3);
+		margin-top: var(--s-4);
+	}
+
+	.bag-drawer__actions .btn {
+		padding-inline: var(--s-3);
+	}
+</style>

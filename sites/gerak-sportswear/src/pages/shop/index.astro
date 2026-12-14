@@ -1,0 +1,29 @@
+---
+import { breadcrumbNode, itemListNode, webPageNode } from "@showcase/seo";
+import ShopView from "../../components/ShopView.astro";
+import { CATEGORIES, PRODUCTS } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { productPath } from "../../lib/catalog";
+
+const path = "/shop/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "All products", path },
+];
+const prices = PRODUCTS.map((p) => p.price);
+const intro = `All ${PRODUCTS.length} GERAK styles from Rp ${Math.min(...prices).toLocaleString("id-ID")} to Rp ${Math.max(...prices).toLocaleString("id-ID")}: ${CATEGORIES.map((c) => c.label.toLowerCase()).join(", ")}. Filter by size, colour and price; every piece comes in sizes S to XXXL unless it is one size.`;
+const description = "Shop every GERAK style: training pants, joggers, running shorts, track jackets, windbreakers, tees, jerseys and caps, filtered by size, colour and price.";
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: "All products", description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		[...PRODUCTS].sort((a, b) => a.featured - b.featured).map((p) => ({ name: p.name, path: productPath(p) })),
+		"All GERAK products",
+	),
+];
+---
+
+<BaseLayout title="All Products: Training Pants, Joggers and Jerseys" description={description} jsonLd={jsonLd}>
+	<ShopView title="All products" intro={intro} products={PRODUCTS} crumbs={crumbs} current="all" />
+</BaseLayout>

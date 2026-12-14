@@ -1,0 +1,362 @@
+---
+import { breadcrumbNode, faqNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { CATEGORIES, PRODUCTS } from "../../data/products";
+import { sellerBySlug } from "../../data/sellers";
+import { POLICY } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { productPath } from "../../lib/catalog";
+
+const path = "/grosir/";
+const title = "Grosir prices: buy 6, a lusin or a kodi and pay less";
+const description = "How grosir tiers work on Busana Raya: prices drop at 6 pieces and again at 1 lusin or 1 kodi, colours and sizes mixed. Full price list and calculator.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Grosir prices", path },
+];
+const faq = [
+	{ question: "How many pieces do I need for a grosir price?", answer: "Every product has a grosir tier from 6 pieces. A second, lower tier starts at 1 lusin (12 pieces) for gamis, tunik, rok, sets, mukena and koko, or at 1 kodi (20 pieces) for most hijab and kids' hijab." },
+	{ question: "Can I mix colours and sizes?", answer: "Yes. The tier counts the total quantity of one product, so 10 mint and 10 mocca Laras squares are one kodi of Laras. Different products do not add up together." },
+	{ question: "Do I need a reseller account?", answer: "No. Grosir prices apply automatically in the bag for everyone. Raya Member is free and adds vouchers such as GROSIR25, Rp 25.000 off orders of Rp 750.000 or more." },
+	{ question: "Can I ship a grosir order to my customer directly?", answer: "Yes. Put your customer's name and address at checkout and the parcel carries no prices inside. Many resellers use this for dropship orders." },
+	{ question: "Is shipping cheaper for big orders?", answer: "Shipping is charged per kilogram from Sragen. Twenty voal squares weigh about 2 kg packed, so they ship to Solo Raya for Rp 16.000 with JNE REG and to Jakarta for Rp 30.000." },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs), faqNode(path, faq)];
+const options = PRODUCTS.map((p) => ({ sku: p.sku, label: `${p.name} (${formatRupiah(p.price)})` }));
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap grosir">
+		<header class="grosir-hero">
+			<div>
+				<p class="eyebrow">For resellers, groups and families</p>
+				<h1>Grosir prices on every piece</h1>
+				<p>
+					Buy 6 of one product and the price drops. Buy 1 lusin (12) or 1 kodi (20) and it drops again. {POLICY.grosirRule}; the bag applies the right
+					tier automatically, with no account or minimum order.
+				</p>
+			</div>
+			<ol class="grosir-hero__steps">
+				<li><span class="display">6</span><strong>pieces</strong><small>First grosir tier on every product</small></li>
+				<li><span class="display">12</span><strong>1 lusin</strong><small>Gamis, tunik, rok, sets, mukena, koko</small></li>
+				<li><span class="display">20</span><strong>1 kodi</strong><small>Hijab segi empat, pashmina, instant, kids</small></li>
+			</ol>
+		</header>
+
+		<section class="calc" aria-labelledby="calc-title">
+			<h2 id="calc-title" class="section-title">Grosir calculator</h2>
+			<form class="calc__form" data-calc novalidate>
+				<div class="field">
+					<label for="calc-product">Product</label>
+					<select id="calc-product" name="sku">{options.map((option) => <option value={option.sku}>{option.label}</option>)}</select>
+				</div>
+				<div class="field">
+					<label for="calc-qty">Quantity, colours mixed</label>
+					<input id="calc-qty" name="qty" type="number" min="1" max="120" value="20" inputmode="numeric" />
+				</div>
+			</form>
+			<div class="calc__out" aria-live="polite" data-calc-out></div>
+		</section>
+
+		<section class="list" aria-labelledby="list-title">
+			<h2 id="list-title" class="section-title">Full grosir price list</h2>
+			<p class="muted">Prices per piece in rupiah. Tap a product to see colours, sizes and stock.</p>
+			{
+				CATEGORIES.map((category) => {
+					const rows = PRODUCTS.filter((p) => p.category === category.id);
+					return (
+						<div class="list__group">
+							<h3>{category.label}</h3>
+							<div class="table-scroll" tabindex="0" role="region" aria-label={`${category.label} grosir prices`}>
+								<table class="table">
+									<thead>
+										<tr>
+											<th scope="col">Product</th>
+											<th scope="col">Seller</th>
+											<th scope="col">Retail</th>
+											<th scope="col">Tier 1</th>
+											<th scope="col">Tier 2</th>
+											<th scope="col">Best saving</th>
+										</tr>
+									</thead>
+									<tbody>
+										{rows.map((p) => {
+											const best = p.tiers[p.tiers.length - 1];
+											return (
+												<tr>
+													<th scope="row">
+														<a class="link" href={href(productPath(p))}>
+															{p.name}
+														</a>
+													</th>
+													<td>{sellerBySlug(p.seller).name}</td>
+													<td>{formatRupiah(p.price)}</td>
+													<td>
+														{formatRupiah(p.tiers[0].price)} <small>({p.tiers[0].min}+)</small>
+													</td>
+													<td>
+														{formatRupiah(best.price)} <small>({best.min}+)</small>
+													</td>
+													<td class="list__save">{Math.round((1 - best.price / p.price) * 100)}%</td>
+												</tr>
+											);
+										})}
+									</tbody>
+								</table>
+							</div>
+						</div>
+					);
+				})
+			}
+		</section>
+
+		<section class="faq" aria-labelledby="faq-title">
+			<h2 id="faq-title" class="section-title">Grosir questions</h2>
+			<div class="faq__list">
+				{
+					faq.map((item, index) => (
+						<div class="faq__item">
+							<h3>
+								<button type="button" aria-expanded={index === 0 ? "true" : "false"} aria-controls={`gfaq-${index}`} data-faq>
+									{item.question}
+									<Icon name="chevronDown" size={18} />
+								</button>
+							</h3>
+							<div id={`gfaq-${index}`} class="faq__answer" hidden={index !== 0}>
+								<p>{item.answer}</p>
+							</div>
+						</div>
+					))
+				}
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.grosir-hero {
+		display: grid;
+		grid-template-columns: 1.2fr 1fr;
+		gap: clamp(20px, 4vw, 48px);
+		align-items: center;
+		margin-top: 16px;
+		padding: clamp(22px, 4vw, 48px);
+		border-radius: var(--radius-lg);
+		background: var(--emerald);
+		color: #fff;
+	}
+
+	.grosir-hero .eyebrow {
+		color: #f7d38a;
+	}
+
+	.grosir-hero h1 {
+		margin-top: 6px;
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 0;
+		font-size: clamp(2rem, 1.3rem + 2.6vw, 3.2rem);
+	}
+
+	.grosir-hero p:last-child {
+		margin-top: 12px;
+		color: #e2f0e9;
+		max-width: 56ch;
+	}
+
+	.grosir-hero__steps {
+		display: grid;
+		gap: 10px;
+		list-style: none;
+	}
+
+	.grosir-hero__steps li {
+		display: grid;
+		grid-template-columns: 64px 1fr;
+		grid-template-rows: auto auto;
+		column-gap: 14px;
+		align-items: center;
+		padding: 12px 16px;
+		border-radius: var(--radius);
+		background: rgb(255 255 255 / 10%);
+	}
+
+	.grosir-hero__steps span {
+		grid-row: span 2;
+		font-size: 2.4rem;
+		line-height: 1;
+		color: #f7d38a;
+	}
+
+	.grosir-hero__steps small {
+		color: #f0f7f3;
+	}
+
+	.calc {
+		margin-top: clamp(32px, 5vw, 56px);
+	}
+
+	.calc__form {
+		display: grid;
+		grid-template-columns: 2fr 1fr;
+		gap: 14px;
+		margin-top: 14px;
+	}
+
+	.calc__out {
+		margin-top: 14px;
+	}
+
+	.calc__out :global(.calc-result) {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 12px;
+	}
+
+	.calc__out :global(.calc-result div) {
+		padding: 14px 16px;
+		border-radius: var(--radius);
+		background: var(--saffron-tint);
+	}
+
+	.calc__out :global(.calc-result span) {
+		display: block;
+		font-size: 0.82rem;
+		color: #5c3c00;
+	}
+
+	.calc__out :global(.calc-result strong) {
+		font-size: 1.25rem;
+	}
+
+	.calc__out :global(.calc-next) {
+		margin-top: 10px;
+		font-weight: 650;
+		color: var(--emerald-ink);
+	}
+
+	.list {
+		margin-top: clamp(32px, 5vw, 56px);
+	}
+
+	.list__group {
+		margin-top: 22px;
+	}
+
+	.list__group h3 {
+		margin-bottom: 10px;
+		font-size: 1.05rem;
+	}
+
+	.list small {
+		color: var(--muted);
+	}
+
+	.list th .link {
+		display: inline-block;
+		padding-block: 4px;
+	}
+
+	.list .table {
+		min-width: 760px;
+		table-layout: fixed;
+	}
+
+	.list .table th:first-child {
+		width: 30%;
+		white-space: normal;
+	}
+
+	.list__save {
+		font-weight: 800;
+		color: var(--emerald);
+	}
+
+	.faq {
+		margin-top: clamp(32px, 5vw, 56px);
+		max-width: 860px;
+	}
+
+	.faq__list {
+		margin-top: 12px;
+	}
+
+	.faq__item {
+		border-bottom: 1px solid var(--line);
+	}
+
+	.faq__item h3 {
+		font-size: 1rem;
+	}
+
+	.faq__item button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		width: 100%;
+		min-height: 56px;
+		padding: 0;
+		border: 0;
+		background: none;
+		font-weight: 700;
+		text-align: left;
+	}
+
+	.faq__item button[aria-expanded="true"] :global(svg) {
+		transform: rotate(180deg);
+	}
+
+	.faq__item :global(svg) {
+		flex: none;
+	}
+
+	.faq__answer {
+		padding-bottom: 16px;
+		color: var(--muted);
+	}
+
+	@media (max-width: 900px) {
+		.grosir-hero {
+			grid-template-columns: 1fr;
+		}
+		.calc__out :global(.calc-result) {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (max-width: 760px) {
+		.calc__form {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>
+
+<script>
+	import { itemBySku, rupiah, unitPrice } from "../../lib/store";
+
+	const form = document.querySelector<HTMLFormElement>("[data-calc]")!;
+	const out = document.querySelector<HTMLElement>("[data-calc-out]")!;
+	const run = () => {
+		const item = itemBySku((form.elements.namedItem("sku") as HTMLSelectElement).value);
+		const qtyInput = form.elements.namedItem("qty") as HTMLInputElement;
+		const qty = Math.max(1, Math.min(120, Math.floor(Number(qtyInput.value)) || 1));
+		if (!item) return;
+		const { price, tier } = unitPrice(item, qty);
+		const next = item.tiers.find((entry) => entry.min > qty);
+		out.innerHTML = `<div class="calc-result"><div><span>Price per piece</span><strong>${rupiah(price)}</strong></div><div><span>Tier</span><strong>${tier ? tier.label : "Retail"}</strong></div><div><span>Total for ${qty}</span><strong>${rupiah(price * qty)}</strong></div><div><span>You save</span><strong>${rupiah((item.price - price) * qty)}</strong></div></div>${next ? `<p class="calc-next">Add ${next.min - qty} more to reach ${next.label} at ${rupiah(next.price)} each.</p>` : `<p class="calc-next">This is the best price for ${item.name}.</p>`}`;
+	};
+	form.addEventListener("input", run);
+	form.addEventListener("change", run);
+	run();
+
+	document.querySelectorAll<HTMLButtonElement>("[data-faq]").forEach((button) =>
+		button.addEventListener("click", () => {
+			const open = button.getAttribute("aria-expanded") === "true";
+			button.setAttribute("aria-expanded", String(!open));
+			const body = document.getElementById(button.getAttribute("aria-controls") ?? "");
+			if (body) body.hidden = open;
+		}),
+	);
+</script>

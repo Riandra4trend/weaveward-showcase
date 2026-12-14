@@ -1,0 +1,291 @@
+---
+import { breadcrumbNode, faqNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import SizeGuide from "../../components/SizeGuide.astro";
+import { FAQ } from "../../data/faq";
+import { POLICY, SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { COURIERS, ZONE_LABEL, type Zone } from "../../lib/shipping";
+
+const path = "/help/";
+const title = "Help, FAQ and size guide";
+const description = "Answers on grosir prices, shipping from Sragen, payment, COD and 14-day free returns, plus size charts and a size finder for gamis and koko.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Help", path },
+];
+const jsonLd = [
+	webPageNode({ path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	faqNode(path, FAQ.flatMap((group) => group.items)),
+];
+const zones = [0, 1, 2, 3, 4] as Zone[];
+const rated = COURIERS.filter((courier) => courier.perKg);
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap help">
+		<header class="page-head">
+			<h1>Help and FAQ</h1>
+			<p>
+				Orders ship from Gudang Raya, Sragen. {POLICY.dispatch}. Returns are free within {POLICY.returnDays} days. Customer care: WhatsApp {SITE.whatsapp},
+				{SITE.hours}.
+			</p>
+		</header>
+
+		<div class="help__layout">
+			<nav class="help__nav" aria-label="Help topics">
+				<ul>
+					{
+						FAQ.map((group) => (
+							<li>
+								<a href={`#${group.id}`}>{group.title}</a>
+							</li>
+						))
+					}
+					<li><a href="#rates">Courier rates</a></li>
+					<li><a href="#size-guide">Size guide</a></li>
+					<li><a href="#contact">Contact</a></li>
+				</ul>
+			</nav>
+
+			<div class="help__content">
+				{
+					FAQ.map((group) => (
+						<section class="faq-group" id={group.id} aria-labelledby={`${group.id}-title`}>
+							<h2 id={`${group.id}-title`} class="section-title">
+								{group.title}
+							</h2>
+							{group.items.map((item, index) => (
+								<div class="faq-item">
+									<h3>
+										<button type="button" aria-expanded={index === 0 ? "true" : "false"} aria-controls={`${group.id}-${index}`} data-faq>
+											{item.question}
+											<Icon name="chevronDown" size={18} />
+										</button>
+									</h3>
+									<div class="faq-item__answer" id={`${group.id}-${index}`} hidden={index !== 0}>
+										<p>{item.answer}</p>
+									</div>
+								</div>
+							))}
+						</section>
+					))
+				}
+
+				<section id="rates" aria-labelledby="rates-title">
+					<h2 id="rates-title" class="section-title">Courier rates per kilogram from Sragen</h2>
+					<p class="muted help__note">Weight is the items plus 10% packaging, rounded up to whole kilograms. GoSend Same Day in Jakarta: {formatRupiah(32000)} per parcel up to 5 kg.</p>
+					<div class="table-scroll" tabindex="0" role="region" aria-label="Courier rates by zone">
+						<table class="table">
+							<thead>
+								<tr>
+									<th scope="col">Courier</th>
+									{zones.map((zone) => <th scope="col">{ZONE_LABEL[zone]}</th>)}
+									<th scope="col">COD</th>
+								</tr>
+							</thead>
+							<tbody>
+								{
+									rated.map((courier) => (
+										<tr>
+											<th scope="row">{courier.name}</th>
+											{zones.map((zone) => (
+												<td>
+													{formatRupiah(courier.perKg![zone])}
+													<small>
+														{" "}
+														{courier.days[zone][0] === courier.days[zone][1] ? courier.days[zone][0] : `${courier.days[zone][0]}-${courier.days[zone][1]}`} d
+													</small>
+												</td>
+											))}
+											<td>{courier.cod ? "Yes, on Java" : "No"}</td>
+										</tr>
+									))
+								}
+							</tbody>
+						</table>
+					</div>
+				</section>
+
+				<section id="size-guide" aria-labelledby="size-title">
+					<h2 id="size-title" class="section-title">Size guide</h2>
+					<p class="muted help__note">All measurements in centimetres. Every product page also lists its own measurements.</p>
+					<SizeGuide id="help-guide" level={3} />
+				</section>
+
+				<section id="contact" class="contact" aria-labelledby="contact-title">
+					<h2 id="contact-title" class="section-title">Still need help?</h2>
+					<ul>
+						<li><Icon name="chat" /> <span><strong>WhatsApp</strong> {SITE.whatsapp}</span></li>
+						<li><Icon name="phone" /> <span><strong>Phone</strong> {SITE.telephone}</span></li>
+						<li><Icon name="mail" /> <span><strong>Email</strong> <a class="link" href={`mailto:${SITE.email}`}>{SITE.email}</a></span></li>
+						<li><Icon name="clock" /> <span><strong>Hours</strong> {SITE.hours}</span></li>
+					</ul>
+					<a class="btn btn--primary" href={href("/track/")}>Track an order</a>
+				</section>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.help__layout {
+		display: grid;
+		grid-template-columns: 220px minmax(0, 1fr);
+		gap: clamp(20px, 4vw, 56px);
+		align-items: start;
+	}
+
+	.help__nav {
+		position: sticky;
+		top: 16px;
+	}
+
+	.help__nav ul {
+		display: grid;
+		gap: 2px;
+		list-style: none;
+		border-left: 2px solid var(--line);
+	}
+
+	.help__nav a {
+		display: flex;
+		align-items: center;
+		min-height: 40px;
+		padding-left: 14px;
+		margin-left: -2px;
+		border-left: 2px solid transparent;
+		font-weight: 650;
+		text-decoration: none;
+	}
+
+	.help__nav a:hover {
+		border-left-color: var(--emerald);
+		color: var(--emerald);
+	}
+
+	.help__content {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: clamp(32px, 4vw, 48px);
+		min-width: 0;
+	}
+
+	.faq-group h2 {
+		margin-bottom: 8px;
+	}
+
+	.faq-item {
+		border-bottom: 1px solid var(--line);
+	}
+
+	.faq-item h3 {
+		font-size: 1rem;
+	}
+
+	.faq-item button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		width: 100%;
+		min-height: 56px;
+		padding: 0;
+		border: 0;
+		background: none;
+		font-weight: 700;
+		text-align: left;
+	}
+
+	.faq-item button :global(svg) {
+		flex: none;
+	}
+
+	.faq-item button[aria-expanded="true"] :global(svg) {
+		transform: rotate(180deg);
+	}
+
+	.faq-item__answer {
+		padding-bottom: 16px;
+		max-width: 72ch;
+		color: var(--muted);
+	}
+
+	.help__note {
+		margin: 6px 0 14px;
+		font-size: 0.9rem;
+	}
+
+	.table small {
+		color: var(--muted);
+	}
+
+	.contact {
+		padding: clamp(20px, 3vw, 32px);
+		border-radius: var(--radius-lg);
+		background: var(--emerald-tint);
+	}
+
+	.contact ul {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 12px;
+		margin: 14px 0 18px;
+		list-style: none;
+	}
+
+	.contact li {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		color: var(--emerald);
+	}
+
+	.contact li span {
+		display: grid;
+		color: var(--ink);
+	}
+
+	@media (max-width: 900px) {
+		.help__layout {
+			grid-template-columns: 1fr;
+		}
+		.help__nav {
+			position: static;
+		}
+		.help__nav ul {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+			border: 0;
+		}
+		.help__nav a {
+			min-height: 40px;
+			padding: 0 14px;
+			margin: 0;
+			border: 1.5px solid var(--line-strong);
+			border-radius: 999px;
+			font-size: 0.88rem;
+		}
+	}
+
+	@media (max-width: 640px) {
+		.contact ul {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>
+
+<script>
+	document.querySelectorAll<HTMLButtonElement>("[data-faq]").forEach((button) =>
+		button.addEventListener("click", () => {
+			const open = button.getAttribute("aria-expanded") === "true";
+			button.setAttribute("aria-expanded", String(!open));
+			const body = document.getElementById(button.getAttribute("aria-controls") ?? "");
+			if (body) body.hidden = open;
+		}),
+	);
+</script>

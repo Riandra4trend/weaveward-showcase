@@ -1,0 +1,912 @@
+---
+import { breadcrumbNode, formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { PRODUCTS, inStock, productPath } from "../../data/products";
+import { POLICY } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { COURIERS, ZONE_LABEL } from "../../lib/shipping";
+
+const title = "My bag";
+const description = "Your Sekar Label bag: change colours and sizes, add the live code and a gift box, and see how close you are to free shipping across Indonesia.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Bag", path: "/cart/" },
+];
+const fresh = PRODUCTS.filter(inStock)
+	.sort((a, b) => b.added.localeCompare(a.added) || b.sold - a.sold)
+	.slice(0, 6);
+const jsonLd = [
+	webPageNode({ path: "/cart/", name: `${title} | Sekar Label`, description, hasBreadcrumb: true }),
+	breadcrumbNode("/cart/", crumbs),
+	itemListNode(
+		"/cart/",
+		fresh.map((product) => ({ name: product.name, path: productPath(product) })),
+		"Just dropped",
+	),
+];
+const standard = COURIERS.filter((courier) => courier.standard);
+const cheapest = (zone: 0 | 4) => Math.min(...standard.map((courier) => courier.rates[zone]?.price ?? Infinity));
+const payments = ["QRIS", "BCA, Mandiri, BNI and BRI virtual account", "GoPay", "OVO", "DANA", "ShopeePay", "Visa, Mastercard and JCB", "Cash on delivery"];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex stickyBar>
+	<main id="main" class="bag paper-grain">
+		<div class="wrap">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="bag__head">
+				<a class="bag__back icon-btn" href={href("/shop/")} aria-label="Back to the shop"><Icon name="arrow-left" size={22} /></a>
+				<h1>My bag</h1>
+				<p class="bag__count eyebrow eyebrow--muted" data-bag-count aria-live="polite"></p>
+			</header>
+
+			<div class="bag__layout" data-bag-filled hidden>
+				<section class="bag__lines" aria-labelledby="bag-lines-title">
+					<h2 id="bag-lines-title" class="visually-hidden" tabindex="-1">Pieces in your bag</h2>
+					<ul class="lines" data-lines></ul>
+					<a class="link-arrow bag__more" href={href("/shop/")}>Keep shopping <Icon name="arrow-right" size={16} /></a>
+				</section>
+
+				<aside class="bag__summary panel" aria-labelledby="bag-summary-title">
+					<h2 id="bag-summary-title">Order summary</h2>
+					<div class="summary__grid">
+						<div class="summary__extras">
+							<div class="ship" data-ship>
+								<p class="ship__text" data-ship-text></p>
+								<div class="ship__bar" role="progressbar" aria-label="Progress to free shipping" aria-valuemin="0" aria-valuemax={POLICY.freeShippingThreshold} data-ship-bar>
+									<span data-ship-fill></span>
+								</div>
+							</div>
+
+							<form class="promo" data-promo novalidate>
+								<div class="field">
+									<label for="promo-code">Live code</label>
+									<div class="promo__row">
+										<input class="input" id="promo-code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter the code from the live" aria-describedby="promo-hint promo-status" />
+										<button class="btn btn--ghost btn--sm" type="submit">Apply</button>
+									</div>
+									<p class="field-hint" id="promo-hint">Our hosts read out a code during every live drop, worth {POLICY.promo.percent}% off your pieces.</p>
+									<p class="promo__status" id="promo-status" role="status" data-promo-status></p>
+								</div>
+								<div class="promo__applied" data-promo-applied hidden>
+									<Icon name="tag" size={18} />
+									<span><strong>{POLICY.promo.code}</strong> applied, {POLICY.promo.percent}% off</span>
+									<button class="promo__remove" type="button" data-promo-remove>Remove<span class="visually-hidden"> live code</span></button>
+								</div>
+							</form>
+
+							<div class="gift">
+								<label class="check">
+									<input type="checkbox" data-gift />
+									<span><Icon name="gift" size={18} /> Add a Sekar gift box <span class="muted">(+{formatRupiah(POLICY.giftBoxPrice)})</span></span>
+								</label>
+								<div class="field gift__note" data-gift-note-wrap hidden>
+									<label for="gift-note">Card message <span class="muted">(optional)</span></label>
+									<textarea class="input" id="gift-note" maxlength="160" rows="3" placeholder="Selamat ulang tahun, Teh Rani. Semoga suka motifnya." aria-describedby="gift-count" data-gift-note></textarea>
+									<p class="field-hint" id="gift-count" data-gift-count>160 characters left</p>
+								</div>
+							</div>
+						</div>
+
+						<div class="summary__totals">
+							<dl class="totals">
+								<div><dt>Subtotal</dt><dd data-subtotal></dd></div>
+								<div class="totals__minus" data-discount-row hidden><dt>Live code {POLICY.promo.code}</dt><dd data-discount></dd></div>
+								<div data-gift-row hidden><dt>Gift box</dt><dd data-gift-price></dd></div>
+								<div><dt>Shipping</dt><dd class="totals__note" data-ship-row>Calculated at checkout</dd></div>
+								<div class="totals__total"><dt>Total</dt><dd data-total></dd></div>
+							</dl>
+							<p class="summary__fine muted">
+								Charged in rupiah. Regular shipping from {formatRupiah(cheapest(0))} in {ZONE_LABEL[0]} to {formatRupiah(cheapest(4))} in {ZONE_LABEL[4]}, free over {formatRupiah(POLICY.freeShippingThreshold)}. {POLICY.dispatch}.
+							</p>
+							<a class="btn btn--block summary__cta" href={href("/checkout/")}><Icon name="lock" size={18} /> Checkout</a>
+							<div class="summary__pay">
+								<p class="eyebrow eyebrow--muted">We accept</p>
+								<ul>
+									{payments.map((label) => <li>{label}</li>)}
+								</ul>
+							</div>
+						</div>
+					</div>
+				</aside>
+			</div>
+
+			<section class="empty" data-bag-empty aria-labelledby="empty-title" hidden>
+				<span class="empty__mark" aria-hidden="true"><Icon name="bag" size={40} /></span>
+				<h2 id="empty-title" tabindex="-1">Your bag is empty</h2>
+				<p class="muted">Pieces you add stay saved on this device. New prints drop every day at 10.00, 15.00 and 20.00 WIB on our live.</p>
+				<div class="empty__actions">
+					<a class="btn" href={href("/shop/")}>Continue shopping</a>
+					<a class="btn btn--ghost" href={href("/live/")}><Icon name="live" size={18} /> See the live schedule</a>
+				</div>
+			</section>
+		</div>
+
+		<section class="fresh" aria-labelledby="fresh-title">
+			<div class="wrap">
+				<div class="fresh__head">
+					<p class="eyebrow eyebrow--rose">From this week's lives</p>
+					<h2 id="fresh-title">Just dropped</h2>
+					<a class="link-arrow" href={href("/shop/")}>Shop all <Icon name="arrow-right" size={16} /></a>
+				</div>
+				<ul class="rail fresh__rail">
+					{
+						fresh.map((product) => (
+							<li>
+								<ProductCard product={product} sizes="(min-width: 64rem) 15vw, (min-width: 48rem) 28vw, 62vw" />
+							</li>
+						))
+					}
+				</ul>
+			</div>
+		</section>
+
+		<div class="bar" data-bar hidden>
+			<div class="bar__total">
+				<span class="eyebrow eyebrow--muted">Total, charged in rupiah</span>
+				<strong data-bar-total></strong>
+			</div>
+			<a class="btn" href={href("/checkout/")}>Checkout</a>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { POLICY } from "../../data/site";
+	import {
+		applyPromo,
+		clearPromo,
+		colourThumb,
+		escapeHtml,
+		itemBySku,
+		lineKey,
+		readBag,
+		removeLine,
+		restoreLine,
+		rupiah,
+		setGift,
+		setQty,
+		setVariant,
+		subscribe,
+		totals,
+		type BagLine,
+	} from "../../lib/bag";
+	import { applyCurrency, onCurrencyChange, priceTag } from "../../lib/currency";
+	import { iconSvg } from "../../lib/icons";
+	import { toast } from "../../lib/ui";
+
+	const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+	const filled = $("[data-bag-filled]");
+	const empty = $("[data-bag-empty]");
+	const list = $<HTMLUListElement>("[data-lines]");
+	const count = $("[data-bag-count]");
+	const bar = $("[data-bar]");
+	const promoForm = $<HTMLFormElement>("[data-promo]");
+	const promoInput = $<HTMLInputElement>("#promo-code");
+	const promoStatus = $("[data-promo-status]");
+	const promoApplied = $("[data-promo-applied]");
+	const gift = $<HTMLInputElement>("[data-gift]");
+	const giftNote = $<HTMLTextAreaElement>("[data-gift-note]");
+	const giftWrap = $("[data-gift-note-wrap]");
+	const giftCount = $("[data-gift-count]");
+
+	/* Re-rendering replaces the line controls, so the control in use is focused again afterwards. */
+	let pendingFocus: { key: string; control: string } | null = null;
+
+	function lineHtml(line: BagLine): string {
+		const item = itemBySku(line.sku);
+		if (!item) return "";
+		const key = lineKey(line);
+		const id = key.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+		const name = escapeHtml(item.name);
+		const colours = item.colours
+			.map((colour) => {
+				const out = colour.stock <= 0 && colour.name !== line.colour;
+				return `<option value="${escapeHtml(colour.name)}"${colour.name === line.colour ? " selected" : ""}${out ? " disabled" : ""}>${escapeHtml(colour.name)}${out ? " (sold out)" : ""}</option>`;
+			})
+			.join("");
+		const sizeControl =
+			item.sizes.length > 1
+				? `<div class="line__field"><label for="size-${id}">Size</label><select class="select" id="size-${id}" data-control="size">${item.sizes
+						.map((size) => {
+							const out = item.soldOutSizes.includes(size) && size !== line.size;
+							return `<option value="${escapeHtml(size)}"${size === line.size ? " selected" : ""}${out ? " disabled" : ""}>${escapeHtml(size)}${out ? " (sold out)" : ""}</option>`;
+						})
+						.join("")}</select></div>`
+				: `<div class="line__field"><span class="line__label">Size</span><span class="line__fixed">${escapeHtml(line.size)}</span></div>`;
+		return `<li class="line" data-key="${escapeHtml(key)}">
+			<a class="line__img" href="${item.url}" tabindex="-1" aria-hidden="true"><img src="${colourThumb(item, line.colour)}" alt="" width="120" height="160" /></a>
+			<div class="line__body">
+				<div class="line__top">
+					<div>
+						<p class="line__cat">${escapeHtml(item.category)}</p>
+						<h3 class="line__name"><a href="${item.url}">${name}</a></h3>
+						<p class="line__unit">${priceTag(item.price, "price")} <span class="muted">each</span></p>
+					</div>
+					<button class="icon-btn line__remove" type="button" data-control="remove" aria-label="Remove ${name}, ${escapeHtml(line.colour)}">${iconSvg("trash", 20)}</button>
+				</div>
+				<div class="line__variants">
+					<div class="line__field"><label for="colour-${id}">Colour</label><select class="select" id="colour-${id}" data-control="colour">${colours}</select></div>
+					${sizeControl}
+				</div>
+				<div class="line__foot">
+					<div class="stepper" role="group" aria-label="Quantity for ${name}">
+						<button type="button" data-control="minus" aria-label="Decrease quantity"${line.qty <= 1 ? " disabled" : ""}>${iconSvg("minus", 16)}</button>
+						<output aria-live="polite">${line.qty}</output>
+						<button type="button" data-control="plus" aria-label="Increase quantity"${line.qty >= POLICY.maxQty ? " disabled" : ""}>${iconSvg("plus", 16)}</button>
+					</div>
+					<p class="line__total"><span class="visually-hidden">Line total </span>${priceTag(item.price * line.qty, "price")}</p>
+				</div>
+			</div>
+		</li>`;
+	}
+
+	function render(): void {
+		const state = readBag();
+		const sum = totals(state);
+		const hasLines = sum.count > 0;
+		filled.hidden = !hasLines;
+		empty.hidden = hasLines;
+		bar.hidden = !hasLines;
+		count.textContent = hasLines ? `${sum.count} ${sum.count === 1 ? "piece" : "pieces"}` : "";
+		list.innerHTML = state.lines.map(lineHtml).join("");
+
+		$("[data-subtotal]").innerHTML = priceTag(sum.subtotal);
+		$("[data-discount-row]").hidden = !sum.discount;
+		$("[data-discount]").innerHTML = `minus ${priceTag(sum.discount)}`;
+		$("[data-gift-row]").hidden = !sum.giftBox;
+		$("[data-gift-price]").innerHTML = priceTag(sum.giftBox);
+		$("[data-total]").textContent = rupiah(sum.total);
+		$("[data-bar-total]").textContent = rupiah(sum.total);
+		$("[data-ship-row]").textContent = sum.toFreeShipping > 0 ? "Calculated at checkout" : "Free with regular couriers";
+
+		const progress = Math.min(1, sum.merchandise / POLICY.freeShippingThreshold);
+		$("[data-ship-fill]").style.transform = `scaleX(${progress})`;
+		$("[data-ship-bar]").setAttribute("aria-valuenow", String(Math.min(sum.merchandise, POLICY.freeShippingThreshold)));
+		$("[data-ship-text]").innerHTML =
+			sum.toFreeShipping > 0
+				? `${iconSvg("truck", 18)}<span>Add <strong>${priceTag(sum.toFreeShipping)}</strong> more for free regular shipping</span>`
+				: `${iconSvg("check", 18)}<span>Your order ships free with JNE, J&amp;T, SiCepat or AnterAja</span>`;
+
+		promoApplied.hidden = !state.promo;
+		promoInput.closest<HTMLElement>(".field")!.hidden = Boolean(state.promo);
+		gift.checked = state.giftBox;
+		giftWrap.hidden = !state.giftBox;
+		if (document.activeElement !== giftNote) giftNote.value = state.giftNote;
+		giftCount.textContent = `${160 - giftNote.value.length} characters left`;
+
+		applyCurrency(document.querySelector("main") ?? document);
+		if (pendingFocus) {
+			const row = list.querySelector<HTMLElement>(`[data-key="${CSS.escape(pendingFocus.key)}"]`);
+			const target = row?.querySelector<HTMLElement>(`[data-control="${pendingFocus.control}"]:not(:disabled)`) ?? row?.querySelector<HTMLElement>("select, button:not(:disabled)");
+			(target ?? (hasLines ? $("#bag-lines-title") : $("#empty-title"))).focus();
+			pendingFocus = null;
+		}
+	}
+
+	list.addEventListener("change", (event) => {
+		const select = (event.target as HTMLElement).closest<HTMLSelectElement>("select[data-control]");
+		const row = select?.closest<HTMLElement>("[data-key]");
+		if (!select || !row?.dataset.key) return;
+		const line = readBag().lines.find((entry) => lineKey(entry) === row.dataset.key);
+		if (!line) return;
+		const change = select.dataset.control === "colour" ? { colour: select.value } : { size: select.value };
+		pendingFocus = { key: lineKey({ ...line, ...change }), control: select.dataset.control! };
+		setVariant(row.dataset.key, change);
+	});
+
+	list.addEventListener("click", (event) => {
+		const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-control]");
+		const key = button?.closest<HTMLElement>("[data-key]")?.dataset.key;
+		if (!button || !key) return;
+		const line = readBag().lines.find((entry) => lineKey(entry) === key);
+		if (!line) return;
+		const control = button.dataset.control;
+		if (control === "plus" || control === "minus") {
+			pendingFocus = { key, control };
+			setQty(key, line.qty + (control === "plus" ? 1 : -1));
+			return;
+		}
+		if (control === "remove") {
+			const item = itemBySku(line.sku);
+			const rows = Array.from(list.querySelectorAll<HTMLElement>("[data-key]"));
+			const position = rows.indexOf(button.closest<HTMLElement>("[data-key]")!);
+			const next = rows[position + 1] ?? rows[position - 1];
+			pendingFocus = next?.dataset.key ? { key: next.dataset.key, control: "remove" } : { key: "", control: "" };
+			const removed = removeLine(key);
+			if (!removed) return;
+			toast(`${item?.name ?? "The piece"} removed from your bag`, {
+				timeout: 7000,
+				action: {
+					label: "Undo",
+					run: () => {
+						pendingFocus = { key, control: "remove" };
+						restoreLine(removed.line, removed.index);
+					},
+				},
+			});
+		}
+	});
+
+	promoForm.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const code = promoInput.value.trim();
+		promoStatus.className = "promo__status";
+		if (!code) {
+			promoInput.setAttribute("aria-invalid", "true");
+			promoStatus.classList.add("is-error");
+			promoStatus.textContent = "Enter the code our host read out on the live.";
+			promoInput.focus();
+			return;
+		}
+		if (applyPromo(code)) {
+			promoInput.removeAttribute("aria-invalid");
+			promoInput.value = "";
+			promoStatus.classList.add("is-ok");
+			promoStatus.textContent = `${code.toUpperCase()} applied: ${POLICY.promo.percent}% off your pieces.`;
+			$<HTMLButtonElement>("[data-promo-remove]").focus();
+		} else {
+			promoInput.setAttribute("aria-invalid", "true");
+			promoStatus.classList.add("is-error");
+			promoStatus.textContent = `${code.toUpperCase()} is not an active live code. Check the spelling, codes have no spaces.`;
+			promoInput.focus();
+		}
+	});
+	promoInput.addEventListener("input", () => {
+		if (promoInput.getAttribute("aria-invalid") !== "true") return;
+		promoInput.removeAttribute("aria-invalid");
+		promoStatus.textContent = "";
+	});
+	$("[data-promo-remove]").addEventListener("click", () => {
+		clearPromo();
+		promoStatus.className = "promo__status";
+		promoStatus.textContent = "Live code removed.";
+		promoInput.focus();
+	});
+
+	gift.addEventListener("change", () => setGift(gift.checked));
+	let noteTimer = 0;
+	giftNote.addEventListener("input", () => {
+		giftCount.textContent = `${160 - giftNote.value.length} characters left`;
+		window.clearTimeout(noteTimer);
+		noteTimer = window.setTimeout(() => setGift(true, giftNote.value), 300);
+	});
+
+	render();
+	subscribe(render);
+	onCurrencyChange(() => render());
+	(window as unknown as { __sekarRender?: () => void }).__sekarRender = render;
+</script>
+
+<style>
+	.bag {
+		padding-bottom: var(--section);
+	}
+
+	.bag__head {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		gap: var(--s-2);
+		padding-block: var(--s-6) var(--s-7);
+		text-align: center;
+	}
+
+	.bag__head h1 {
+		font-size: var(--step-5);
+	}
+
+	.bag__back {
+		position: absolute;
+		left: calc(var(--s-2) * -1);
+		top: var(--s-6);
+	}
+
+	.bag__count {
+		min-height: 1.2em;
+	}
+
+	.bag__layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 25rem);
+		gap: var(--s-8);
+		align-items: start;
+	}
+
+	.bag__layout[hidden],
+	.empty[hidden],
+	.bar[hidden] {
+		display: none;
+	}
+
+	.lines {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--rule-strong);
+	}
+
+	.lines :global(.line) {
+		display: grid;
+		grid-template-columns: 7.5rem minmax(0, 1fr);
+		gap: var(--s-5);
+		padding-block: var(--s-5);
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.lines :global(.line__img) {
+		display: block;
+		aspect-ratio: 3 / 4;
+		overflow: hidden;
+		background: var(--card);
+		border-radius: var(--r-1);
+	}
+
+	.lines :global(.line__img img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+
+	.lines :global(.line__body) {
+		display: grid;
+		gap: var(--s-4);
+		min-width: 0;
+	}
+
+	.lines :global(.line__top) {
+		display: flex;
+		justify-content: space-between;
+		align-items: start;
+		gap: var(--s-3);
+	}
+
+	.lines :global(.line__cat) {
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--ink-muted);
+	}
+
+	.lines :global(.line__name) {
+		margin-top: var(--s-1);
+		font-family: var(--font-ui);
+		font-size: var(--step-0);
+		font-weight: 600;
+		letter-spacing: 0.03em;
+		line-height: 1.3;
+		text-transform: uppercase;
+		overflow-wrap: anywhere;
+	}
+
+	.lines :global(.line__name a) {
+		text-decoration: none;
+	}
+
+	.lines :global(.line__name a:hover) {
+		text-decoration: underline;
+	}
+
+	.lines :global(.line__unit) {
+		margin-top: var(--s-1);
+		font-size: var(--step--1);
+	}
+
+	.lines :global(.line__remove) {
+		flex: none;
+		margin: calc(var(--s-2) * -1) calc(var(--s-2) * -1) 0 0;
+		color: var(--ink-soft);
+	}
+
+	.lines :global(.line__variants) {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 13rem));
+		gap: var(--s-3);
+	}
+
+	.lines :global(.line__field) {
+		display: grid;
+		gap: var(--s-1);
+		min-width: 0;
+	}
+
+	.lines :global(.line__field label),
+	.lines :global(.line__label) {
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--ink-muted);
+	}
+
+	.lines :global(.line__field .select) {
+		min-height: 2.75rem;
+		font-size: var(--step--1);
+	}
+
+	.lines :global(.line__fixed) {
+		display: flex;
+		align-items: center;
+		min-height: 2.75rem;
+		font-size: var(--step--1);
+	}
+
+	.lines :global(.line__foot) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+
+	.lines :global(.line__total) {
+		font-size: var(--step-1);
+	}
+
+	.bag__more {
+		margin-top: var(--s-5);
+	}
+
+	.bag__summary {
+		position: sticky;
+		top: calc(var(--header-h) + var(--s-4));
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.bag__summary h2 {
+		font-size: var(--step-3);
+	}
+
+	.summary__grid {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.summary__extras {
+		display: grid;
+		gap: var(--s-5);
+		align-content: start;
+	}
+
+	.ship {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-4);
+		background: var(--rose-pale);
+		border-radius: var(--r-2);
+	}
+
+	.ship__text {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+		font-size: var(--step--1);
+	}
+
+	.ship__text :global(svg) {
+		flex: none;
+		margin-top: 2px;
+		color: var(--rose-text);
+	}
+
+	.ship__bar {
+		height: 6px;
+		overflow: hidden;
+		background: rgb(29 31 30 / 0.1);
+		border-radius: var(--r-pill);
+	}
+
+	.ship__bar span {
+		display: block;
+		height: 100%;
+		background: var(--rose);
+		transform-origin: 0 50%;
+		transform: scaleX(0);
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+
+	.promo__row {
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.promo__row .input {
+		min-width: 0;
+		text-transform: uppercase;
+	}
+
+	.promo__row .input::placeholder {
+		text-transform: none;
+	}
+
+	.promo__status {
+		font-size: var(--step--1);
+	}
+
+	.promo__status:empty {
+		display: none;
+	}
+
+	.promo__status.is-error {
+		color: var(--error);
+	}
+
+	.promo__status.is-ok {
+		color: var(--success);
+	}
+
+	.promo__applied {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+		border: 1px dashed var(--teal);
+		border-radius: var(--r-2);
+		background: var(--teal-mist);
+		font-size: var(--step--1);
+	}
+
+	.promo__applied[hidden] {
+		display: none;
+	}
+
+	.promo__applied span {
+		flex: 1;
+	}
+
+	.promo__remove {
+		min-height: 2.75rem;
+		padding: 0 var(--s-3);
+		border: 0;
+		background: none;
+		font-size: var(--step--1);
+		font-weight: 600;
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	.gift .check span {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		flex-wrap: wrap;
+	}
+
+	.gift__note {
+		margin-top: var(--s-2);
+	}
+
+	.gift__note[hidden],
+	.promo .field[hidden] {
+		display: none;
+	}
+
+	.totals {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+	}
+
+	.totals div {
+		display: flex;
+		justify-content: space-between;
+		gap: var(--s-4);
+		font-size: var(--step--1);
+	}
+
+	.totals div[hidden] {
+		display: none;
+	}
+
+	.totals dd {
+		margin: 0;
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+	}
+
+	.totals__minus dd {
+		color: var(--success);
+	}
+
+	.totals__note {
+		color: var(--ink-muted);
+	}
+
+	.totals .totals__total {
+		margin-top: var(--s-2);
+		padding-top: var(--s-3);
+		border-top: 1px solid var(--rule-strong);
+		font-size: var(--step-1);
+		font-weight: 700;
+	}
+
+	.summary__fine {
+		margin-top: var(--s-3);
+		font-size: var(--step--2);
+	}
+
+	.summary__cta {
+		margin-top: var(--s-4);
+	}
+
+	.summary__pay {
+		margin-top: var(--s-5);
+	}
+
+	.summary__pay ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-2);
+		margin: var(--s-2) 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--step--2);
+		color: var(--ink-soft);
+	}
+
+	.summary__pay li {
+		padding: 0.15rem 0.5rem;
+		border: 1px solid var(--rule);
+		border-radius: var(--r-1);
+		background: var(--paper);
+	}
+
+	.empty {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		max-width: 34rem;
+		margin-inline: auto;
+		padding: var(--s-6) 0 var(--s-8);
+		text-align: center;
+	}
+
+	.empty__mark {
+		display: grid;
+		place-items: center;
+		width: 5.5rem;
+		height: 5.5rem;
+		border-radius: 50%;
+		background: var(--rose-pale);
+		color: var(--rose-text);
+	}
+
+	.empty h2 {
+		font-size: var(--step-4);
+	}
+
+	.empty__actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-3);
+		margin-top: var(--s-2);
+	}
+
+	.fresh {
+		padding-top: var(--section);
+	}
+
+	.fresh__head {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: end;
+		gap: var(--s-2) var(--s-4);
+		margin-bottom: var(--s-6);
+	}
+
+	.fresh__head .eyebrow {
+		grid-column: 1 / -1;
+	}
+
+	.fresh__head h2 {
+		font-size: var(--step-4);
+	}
+
+	.fresh__rail {
+		--rail-w: calc((100% - 5 * var(--s-4)) / 6);
+		overflow-x: visible;
+	}
+
+	.bar {
+		display: none;
+	}
+
+	/* iPad: lines full width, the summary below in two deliberate columns */
+	@media (max-width: 63.99rem) {
+		.bag__layout {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-6);
+		}
+
+		.bag__summary {
+			position: static;
+		}
+
+		.summary__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-6);
+		}
+
+		.fresh__rail {
+			--rail-w: 28%;
+			overflow-x: auto;
+		}
+
+		.bar {
+			position: fixed;
+			inset: auto 0 0;
+			z-index: 30;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: var(--s-4);
+			padding: var(--s-3) var(--gutter) calc(var(--s-3) + env(safe-area-inset-bottom));
+			background: var(--paper-light);
+			border-top: 1px solid var(--rule);
+			box-shadow: 0 -10px 30px -18px rgb(29 31 30 / 0.4);
+		}
+
+		.bar__total {
+			display: grid;
+			line-height: 1.3;
+		}
+
+		.bar__total strong {
+			font-size: var(--step-1);
+			font-variant-numeric: tabular-nums;
+		}
+
+		.bar .btn {
+			flex: 0 1 14rem;
+		}
+	}
+
+	/* Phone: stacked lines, single-column summary, peeking rail */
+	@media (max-width: 47.99rem) {
+		.bag__head {
+			padding-block: var(--s-4) var(--s-5);
+		}
+
+		.bag__back {
+			top: var(--s-4);
+		}
+
+		.lines :global(.line) {
+			grid-template-columns: 5.5rem minmax(0, 1fr);
+			gap: var(--s-4);
+		}
+
+		.lines :global(.line__variants) {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-2);
+		}
+
+		.lines :global(.line__name) {
+			font-size: var(--step--1);
+		}
+
+		.summary__grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.summary__cta {
+			display: none;
+		}
+
+		.bag__summary {
+			padding: var(--s-4);
+		}
+
+		.fresh__rail {
+			--rail-w: 62%;
+		}
+
+		.bar .btn {
+			flex: 1 1 auto;
+			max-width: 12rem;
+		}
+	}
+</style>

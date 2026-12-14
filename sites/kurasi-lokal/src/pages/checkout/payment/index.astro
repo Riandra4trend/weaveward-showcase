@@ -1,0 +1,741 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { BANKS, WALLETS } from "../../../lib/payment";
+
+const path = "/checkout/payment/";
+const title = "Complete your payment";
+const description = "Pay for your Kurasi order with QRIS, a bank virtual account, an e-wallet or a card with 3-D Secure. This demo never takes real money.";
+const crumbs = [
+	{ name: "Checkout", path: "/checkout/" },
+	{ name: "Payment", path },
+];
+const jsonLd = [webPageNode({ type: "CheckoutPage", path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex focused>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap pay" data-pay>
+		<h1 class="pay__title">Complete your payment</h1>
+
+		<section class="empty pay__none" data-none hidden aria-labelledby="none-title">
+			<Icon name="info" size={40} />
+			<h2 id="none-title">No payment is waiting</h2>
+			<p>There is no order waiting for payment in this browser. Your bag is still there if you want to check out again.</p>
+			<div class="pay__row">
+				<a class="btn" href={href("/cart/")}>Go to bag</a>
+				<a class="btn btn--ghost" href={href("/orders/track/")}>Track an order</a>
+			</div>
+		</section>
+
+		<div class="pay__layout" data-has-order hidden>
+			<div class="pay__main">
+				<div class="pay__status panel" data-status>
+					<div>
+						<p class="muted">Order <strong data-number></strong></p>
+						<p class="pay__amount-label">Amount to pay</p>
+						<p class="pay__amount">
+							<span data-amount></span>
+							<button class="icon-btn" type="button" data-copy-amount aria-label="Copy amount"><Icon name="copy" size={18} /></button>
+						</p>
+					</div>
+					<div class="pay__timer" data-timer-box>
+						<Icon name="clock" size={20} />
+						<div>
+							<p class="muted">Pay within</p>
+							<p class="pay__clock" data-clock role="timer" aria-live="off">--:--</p>
+							<p class="muted pay__deadline" data-deadline></p>
+						</div>
+					</div>
+				</div>
+
+				<section class="panel pay__panel" data-panel="qris" hidden aria-labelledby="qris-title">
+					<h2 id="qris-title">Scan to pay with QRIS</h2>
+					<div class="qris">
+						<div class="qris__code" data-qr></div>
+						<ol class="steps-list">
+							<li>Open any bank or e-wallet app that supports QRIS, such as BCA mobile, Livin', GoPay, OVO, DANA or ShopeePay</li>
+							<li>Choose Scan or Pay with QRIS and point your camera at the code</li>
+							<li>Check that the merchant shows <strong>Kurasi</strong> and the amount matches</li>
+							<li>Confirm with your PIN. This page updates when the payment arrives</li>
+						</ol>
+					</div>
+				</section>
+
+				<section class="panel pay__panel" data-panel="va" hidden aria-labelledby="va-title">
+					<h2 id="va-title"><span data-bank></span> Virtual Account</h2>
+					<div class="va">
+						<p class="muted">Virtual account number</p>
+						<p class="va__number">
+							<span data-va></span>
+							<button class="btn btn--ghost btn--sm" type="button" data-copy-va><Icon name="copy" size={18} /> Copy</button>
+						</p>
+						<p class="hint">Account name: Kurasi. Transfer the exact amount; the order is confirmed automatically.</p>
+					</div>
+					<div class="va__how" data-va-steps></div>
+				</section>
+
+				<section class="panel pay__panel" data-panel="ewallet" hidden aria-labelledby="ew-title">
+					<h2 id="ew-title">Pay with <span data-wallet></span></h2>
+					<div class="ew">
+						<div class="ew__phone" aria-hidden="true">
+							<div class="ew__notif">
+								<Icon name="smartphone" size={18} />
+								<div>
+									<strong data-wallet-2></strong>
+									<span>Payment request from Kurasi, <span data-amount-2></span></span>
+								</div>
+							</div>
+						</div>
+						<div>
+							<p>We sent a payment request to the <strong data-wallet-3></strong> account linked to <strong data-phone></strong>.</p>
+							<ol class="steps-list">
+								<li>Open the notification, or open the app and go to pending payments</li>
+								<li>Check the merchant name Kurasi and the amount</li>
+								<li>Confirm with your PIN within the time shown</li>
+							</ol>
+							<button class="btn btn--ghost" type="button" data-deeplink><Icon name="smartphone" size={18} /> Open <span data-wallet-4></span></button>
+							<p class="hint" data-deeplink-note hidden>In a live store this button opens the app on your phone. In this demo, use Simulate payment below.</p>
+						</div>
+					</div>
+				</section>
+
+				<section class="panel pay__panel" data-panel="card" hidden aria-labelledby="card-title">
+					<h2 id="card-title">Verify your card (3-D Secure)</h2>
+					<form class="otp" data-otp novalidate>
+						<div class="otp__bank">
+							<Icon name="lock" size={20} />
+							<p><span data-card-label></span> ending in <strong data-last4></strong>. Your bank sent a one-time code by SMS to <strong data-phone-2></strong>.</p>
+						</div>
+						<div class="field">
+							<label for="otp-code">One-time code</label>
+							<input class="input otp__input" id="otp-code" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 digits" aria-describedby="otp-hint otp-err" />
+							<p class="hint" id="otp-hint">Demo code: 123456. No real bank is contacted.</p>
+							<p class="error" id="otp-err" data-otp-err aria-live="assertive"></p>
+						</div>
+						<div class="pay__row">
+							<button class="btn" type="submit">Verify and pay (demo)</button>
+							<button class="link-btn" type="button" data-resend>Send a new code</button>
+						</div>
+					</form>
+				</section>
+
+				<section class="panel pay__expired" data-expired hidden aria-labelledby="exp-title">
+					<Icon name="alert" size={32} />
+					<h2 id="exp-title">This payment has expired</h2>
+					<p>The time to pay ran out, so this code or account number no longer works. Nothing was charged. Create a new one to pay for the same order.</p>
+					<div class="pay__row">
+						<button class="btn" type="button" data-renew>Get a new payment code</button>
+						<a class="btn btn--ghost" href={href("/cart/")}>Back to bag</a>
+					</div>
+				</section>
+
+				<div class="pay__demo" data-demo>
+					<p><Icon name="info" size={18} /> This is a demo. No money moves; the button below marks the order as paid so you can see the next step.</p>
+					<button class="btn btn--brass" type="button" data-simulate>Simulate payment (demo)</button>
+				</div>
+
+				<details class="panel pay__switch" data-switch>
+					<summary>Use another payment method</summary>
+					<form class="pay__switch-form" data-switch-form>
+						<fieldset>
+							<legend class="visually-hidden">Payment method</legend>
+							<label class="check"><input type="radio" name="switch" value="qris" /> QRIS</label>
+							{BANKS.map((bank) => <label class="check"><input type="radio" name="switch" value={`va:${bank}`} /> {bank} Virtual Account</label>)}
+							{WALLETS.map((wallet) => <label class="check"><input type="radio" name="switch" value={`ewallet:${wallet}`} /> {wallet}</label>)}
+						</fieldset>
+						<button class="btn btn--ghost" type="submit">Switch method</button>
+					</form>
+				</details>
+			</div>
+
+			<aside class="panel pay__summary" aria-labelledby="ps-title">
+				<h2 id="ps-title">Your order</h2>
+				<div data-lines></div>
+				<dl>
+					<div class="sum-row"><dt>Subtotal</dt><dd data-subtotal></dd></div>
+					<div class="sum-row" data-discount-row hidden><dt>Promo</dt><dd data-discount></dd></div>
+					<div class="sum-row"><dt>Shipping, <span data-courier></span></dt><dd data-shipping></dd></div>
+					<div class="sum-row" data-redeem-row hidden><dt>Kurasi Points used</dt><dd data-redeem></dd></div>
+					<div class="sum-row sum-row--total"><dt>Total</dt><dd data-total></dd></div>
+				</dl>
+				<p class="earn"><Icon name="coin" size={20} /> <span data-points-text></span></p>
+			</aside>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { href } from "@showcase/seo";
+	import qrcode from "qrcode-generator";
+	import { formatVa, qrisPayload, VALIDITY, vaInstructions, vaNumber, type Bank } from "../../../lib/payment";
+	import { escapeHtml, formatPoints, onOrderChange, readMember, readOrder, rupiah, saveMember, saveOrder, tierFor, type Order } from "../../../lib/store";
+	import { toast, wireAccordions } from "../../../lib/ui";
+	import { iconSvg } from "../../../lib/icons";
+
+	const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+	const setText = (selector: string, text: string) => document.querySelectorAll(selector).forEach((el) => (el.textContent = text));
+	let timer = 0;
+	let otpTries = 0;
+
+	const qrSvg = (text: string) => {
+		const qr = qrcode(0, "M");
+		qr.addData(text);
+		qr.make();
+		const count = qr.getModuleCount();
+		const size = count + 8;
+		let d = "";
+		for (let r = 0; r < count; r += 1) for (let c = 0; c < count; c += 1) if (qr.isDark(r, c)) d += `M${c + 4} ${r + 4}h1v1h-1z`;
+		return `<svg viewBox="0 0 ${size} ${size}" role="img" aria-label="QRIS payment code for this demo order" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#12203a"/></svg>`;
+	};
+
+	const deadlineText = (date: Date) =>
+		new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(date).replace(":", ".");
+
+	const markPaid = (order: Order) => {
+		order.status = "paid";
+		order.payment.paidAt = new Date().toISOString();
+		saveOrder(order);
+		const member = readMember();
+		if (member) {
+			const spend = member.spend + (order.subtotal - order.discount);
+			saveMember({ ...member, spend, tier: tierFor(spend).id });
+		}
+		location.href = href("/checkout/confirmation/");
+	};
+
+	const showExpired = (order: Order) => {
+		window.clearInterval(timer);
+		order.status = "expired";
+		saveOrder(order);
+	};
+
+	const tick = (order: Order) => {
+		const left = new Date(order.payment.expiresAt ?? 0).getTime() - Date.now();
+		if (left <= 0) {
+			$("[data-clock]").textContent = "00:00";
+			showExpired(order);
+			return;
+		}
+		const h = Math.floor(left / 3_600_000);
+		const m = Math.floor((left % 3_600_000) / 60_000);
+		const s = Math.floor((left % 60_000) / 1000);
+		$("[data-clock]").textContent = `${h ? `${String(h).padStart(2, "0")}:` : ""}${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+	};
+
+	const render = () => {
+		window.clearInterval(timer);
+		const order = readOrder();
+		const none = !order || order.status === "paid" || order.status === "cod";
+		$("[data-none]").hidden = !none;
+		$("[data-has-order]").hidden = none;
+		if (order && (order.status === "paid" || order.status === "cod")) {
+			$("#none-title").textContent = `Order ${order.number} is already confirmed`;
+			$("[data-none] p").textContent = "There is nothing left to pay for this order.";
+			$("[data-none] .btn").setAttribute("href", href("/checkout/confirmation/"));
+			$("[data-none] .btn").textContent = "View confirmation";
+		}
+		if (!order || none) return;
+
+		const expired = order.status === "expired" || new Date(order.payment.expiresAt ?? 0).getTime() <= Date.now();
+		const method = order.payment.method;
+		setText("[data-number]", order.number);
+		setText("[data-amount]", rupiah(order.total));
+		setText("[data-amount-2]", rupiah(order.total));
+		document.querySelectorAll<HTMLElement>("[data-panel]").forEach((panel) => (panel.hidden = expired || panel.dataset.panel !== method));
+		$("[data-expired]").hidden = !expired;
+		$("[data-demo]").hidden = expired || method === "card";
+		$("[data-timer-box]").hidden = expired;
+		$("[data-switch]").hidden = false;
+		const deadline = new Date(order.payment.expiresAt ?? Date.now());
+		$("[data-deadline]").textContent = `until ${deadlineText(deadline)} WIB`;
+
+		if (method === "qris") $("[data-qr]").innerHTML = qrSvg(qrisPayload(order));
+		if (method === "va") {
+			const bank = order.payment.provider as Bank;
+			const va = order.payment.vaNumber ?? "";
+			setText("[data-bank]", bank);
+			$("[data-va]").textContent = formatVa(va);
+			$("[data-va-steps]").innerHTML = vaInstructions(bank, va, rupiah(order.total))
+				.map(
+					(group, i) => `<div class="acc"><h3><button class="acc__btn" type="button" aria-expanded="${i === 0}" aria-controls="va-${i}">${group.channel} ${iconSvg("chevron-down", 18)}</button></h3>
+					<div class="acc__panel" id="va-${i}" ${i === 0 ? "" : "hidden"}><ol>${group.steps.map((s) => `<li>${escapeHtml(s)}</li>`).join("")}</ol></div></div>`,
+				)
+				.join("");
+			wireAccordions($("[data-va-steps]"));
+		}
+		if (method === "ewallet") {
+			["[data-wallet]", "[data-wallet-2]", "[data-wallet-3]", "[data-wallet-4]"].forEach((s) => setText(s, order.payment.provider));
+			setText("[data-phone]", order.payment.walletPhone ?? order.contact.phone);
+		}
+		if (method === "card") {
+			setText("[data-card-label]", order.payment.label);
+			setText("[data-last4]", order.payment.cardLast4 ?? "");
+			setText("[data-phone-2]", order.contact.phone.replace(/\d(?=\d{4})/g, "*"));
+		}
+
+		$("[data-lines]").innerHTML = `<ul class="pay-lines">${order.lines
+			.map(
+				(l) =>
+					`<li><img src="${l.thumb}" alt="" width="56" height="70" /><span><strong>${escapeHtml(l.name)}</strong><span class="muted">${escapeHtml(l.brandName)} · Qty ${l.qty}</span>${l.preorder ? `<span class="pay-lines__pre">Pre-order, ships ${escapeHtml(l.preorder)}</span>` : ""}</span><span>${rupiah(l.price * l.qty)}</span></li>`,
+			)
+			.join("")}</ul>`;
+		$("[data-subtotal]").textContent = rupiah(order.subtotal);
+		$("[data-discount-row]").hidden = !order.discount;
+		$("[data-discount]").textContent = `-${rupiah(order.discount)}`;
+		$("[data-courier]").textContent = order.courier.name;
+		$("[data-shipping]").textContent = order.shipping ? rupiah(order.shipping) : "Free";
+		$("[data-redeem-row]").hidden = !order.pointsUsed;
+		$("[data-redeem]").textContent = `-${rupiah(order.pointsUsed ?? 0)}`;
+		$("[data-total]").textContent = rupiah(order.total);
+		$("[data-points-text]").textContent = order.points
+			? `${formatPoints(order.points)} Kurasi Points will be added once the order is delivered`
+			: "Register before paying next time to collect Kurasi Points on orders like this";
+
+		if (!expired) {
+			tick(order);
+			timer = window.setInterval(() => {
+				const fresh = readOrder();
+				if (fresh) tick(fresh);
+				if (fresh?.status === "expired") render();
+			}, 1000);
+		}
+	};
+
+	$("[data-simulate]").addEventListener("click", () => {
+		const order = readOrder();
+		if (order && order.status === "awaiting_payment") markPaid(order);
+	});
+
+	$("[data-otp]").addEventListener("submit", (event) => {
+		event.preventDefault();
+		const order = readOrder();
+		const input = $<HTMLInputElement>("#otp-code");
+		const error = $("[data-otp-err]");
+		if (!order) return;
+		if (!/^\d{6}$/.test(input.value)) {
+			input.setAttribute("aria-invalid", "true");
+			error.textContent = "Enter the 6-digit code from the SMS";
+			return;
+		}
+		if (input.value !== "123456") {
+			otpTries += 1;
+			input.setAttribute("aria-invalid", "true");
+			error.textContent = otpTries >= 3 ? "Too many wrong codes. Send a new code and try again." : `That code is not right. ${3 - otpTries} tries left.`;
+			return;
+		}
+		markPaid(order);
+	});
+	$("[data-resend]").addEventListener("click", () => {
+		otpTries = 0;
+		$("[data-otp-err]").textContent = "";
+		toast("A new code was sent. In this demo the code is always 123456.");
+	});
+
+	$("[data-renew]").addEventListener("click", () => {
+		const order = readOrder();
+		if (!order) return;
+		const method = order.payment.method === "cod" ? "qris" : order.payment.method;
+		order.status = "awaiting_payment";
+		order.payment.expiresAt = new Date(Date.now() + VALIDITY[method] * 60_000).toISOString();
+		saveOrder(order);
+		toast("New payment details are ready");
+	});
+
+	$("[data-switch-form]").addEventListener("submit", (event) => {
+		event.preventDefault();
+		const order = readOrder();
+		const choice = document.querySelector<HTMLInputElement>('input[name="switch"]:checked')?.value;
+		if (!order || !choice) {
+			toast("Choose a payment method first");
+			return;
+		}
+		const [method, provider] = choice.split(":") as ["qris" | "va" | "ewallet", string | undefined];
+		order.payment = {
+			method,
+			provider: provider ?? "QRIS",
+			label: method === "va" ? `${provider} Virtual Account` : method === "ewallet" ? (provider ?? "") : "QRIS",
+			vaNumber: method === "va" ? vaNumber(provider as Bank, order.number, order.contact.phone) : undefined,
+			walletPhone: method === "ewallet" ? order.contact.phone : undefined,
+			expiresAt: new Date(Date.now() + VALIDITY[method] * 60_000).toISOString(),
+		};
+		order.status = "awaiting_payment";
+		saveOrder(order);
+		$<HTMLDetailsElement>("[data-switch]").open = false;
+		toast(`Switched to ${order.payment.label}`);
+		window.scrollTo({ top: 0 });
+	});
+
+	const copy = async (text: string, label: string) => {
+		try {
+			await navigator.clipboard.writeText(text);
+			toast(`${label} copied`);
+		} catch {
+			toast(`${label}: ${text}`);
+		}
+	};
+	$("[data-copy-va]").addEventListener("click", () => copy(readOrder()?.payment.vaNumber ?? "", "Virtual account number"));
+	$("[data-copy-amount]").addEventListener("click", () => copy(String(readOrder()?.total ?? ""), "Amount"));
+	$("[data-deeplink]").addEventListener("click", () => {
+		$("[data-deeplink-note]").hidden = false;
+	});
+
+	render();
+	onOrderChange(render);
+</script>
+
+<style>
+	.pay {
+		padding-block: var(--s-4) var(--section);
+	}
+
+	.pay__title {
+		font-size: var(--step-4);
+		margin-bottom: var(--s-5);
+	}
+
+	.pay__layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 22rem;
+		gap: var(--s-6);
+		align-items: start;
+	}
+
+	.pay__main {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.pay__status {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--s-4);
+		background: var(--navy);
+		color: var(--ivory);
+		border: 0;
+	}
+
+	.pay__status .muted {
+		color: rgb(247 243 234 / 0.75);
+	}
+
+	.pay__amount-label {
+		margin-top: var(--s-2);
+		font-size: var(--step--1);
+	}
+
+	.pay__amount {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step-4);
+		font-weight: 700;
+		line-height: 1.1;
+	}
+
+	.pay__amount .icon-btn:hover {
+		background: rgb(247 243 234 / 0.12);
+	}
+
+	.pay__timer {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-2);
+		background: rgb(247 243 234 / 0.1);
+	}
+
+	.pay__clock {
+		font-size: var(--step-3);
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		color: var(--brass-light);
+		line-height: 1.1;
+	}
+
+	.pay__deadline {
+		font-size: var(--step--2);
+	}
+
+	.pay__panel {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.pay__panel h2 {
+		font-size: var(--step-2);
+	}
+
+	.qris {
+		display: grid;
+		grid-template-columns: 15rem 1fr;
+		gap: var(--s-6);
+		align-items: center;
+	}
+
+	.qris__code {
+		padding: var(--s-3);
+		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+		background: #fff;
+	}
+
+	.qris__code :global(svg) {
+		width: 100%;
+		height: auto;
+	}
+
+	.steps-list {
+		display: grid;
+		gap: var(--s-2);
+		padding-left: 1.3em;
+		font-size: var(--step--1);
+	}
+
+	.va__number {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3);
+		font-size: var(--step-3);
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+		letter-spacing: 0.04em;
+	}
+
+	.va__how :global(h3) {
+		font-family: var(--font-ui);
+		font-size: var(--step-0);
+		letter-spacing: 0;
+	}
+
+	.ew {
+		display: grid;
+		grid-template-columns: 14rem 1fr;
+		gap: var(--s-6);
+		align-items: start;
+	}
+
+	.ew > div:last-child {
+		display: grid;
+		gap: var(--s-3);
+		justify-items: start;
+	}
+
+	.ew__phone {
+		padding: var(--s-6) var(--s-3);
+		border: 6px solid var(--ink);
+		border-radius: 1.75rem;
+		background: linear-gradient(180deg, var(--navy-mist), var(--ivory));
+		aspect-ratio: 9 / 16;
+	}
+
+	.ew__notif {
+		display: flex;
+		gap: var(--s-2);
+		padding: var(--s-3);
+		border-radius: var(--r-2);
+		background: var(--card);
+		box-shadow: var(--e-2);
+		font-size: 0.75rem;
+	}
+
+	.ew__notif div {
+		display: grid;
+	}
+
+	.otp {
+		display: grid;
+		gap: var(--s-4);
+		max-width: 28rem;
+	}
+
+	.otp__bank {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		font-size: var(--step--1);
+	}
+
+	.otp__input {
+		font-size: 1.5rem;
+		letter-spacing: 0.4em;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.pay__row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-3);
+	}
+
+	.pay__expired {
+		display: grid;
+		justify-items: start;
+		gap: var(--s-3);
+		border-color: var(--sale);
+		background: var(--sale-pale);
+	}
+
+	.pay__expired :global(svg) {
+		color: var(--sale);
+	}
+
+	.pay__expired h2 {
+		font-size: var(--step-2);
+	}
+
+	.pay__demo {
+		display: grid;
+		gap: var(--s-3);
+		justify-items: start;
+		padding: var(--s-4);
+		border: 1px dashed var(--brass-text);
+		border-radius: var(--r-2);
+		background: var(--brass-pale);
+		font-size: var(--step--1);
+	}
+
+	.pay__demo p {
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.pay__demo :global(svg) {
+		flex: none;
+		margin-top: 0.15rem;
+	}
+
+	.pay__switch summary {
+		min-height: 2.75rem;
+		display: flex;
+		align-items: center;
+		font-weight: 600;
+		cursor: pointer;
+		color: var(--navy);
+	}
+
+	.pay__switch fieldset {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0 var(--s-4);
+		margin: var(--s-3) 0;
+		padding: 0;
+		border: 0;
+		font-size: var(--step--1);
+	}
+
+	.pay__summary {
+		position: sticky;
+		top: 6rem;
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.pay__summary h2 {
+		font-size: var(--step-2);
+	}
+
+	.pay__summary dl {
+		margin: 0;
+	}
+
+	:global(.pay-lines) {
+		display: grid;
+		gap: var(--s-3);
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+
+	:global(.pay-lines li) {
+		display: grid;
+		grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+		gap: var(--s-3);
+		font-size: var(--step--1);
+	}
+
+	:global(.pay-lines img) {
+		width: 3.5rem;
+		height: 4.375rem;
+		object-fit: cover;
+		border-radius: var(--r-1);
+		background: var(--frame);
+	}
+
+	:global(.pay-lines li > span:nth-child(2)) {
+		display: grid;
+	}
+
+	:global(.pay-lines__pre) {
+		color: var(--brass-text);
+		font-size: var(--step--2);
+		font-weight: 600;
+	}
+
+	.earn {
+		display: flex;
+		gap: var(--s-2);
+		align-items: flex-start;
+		padding: var(--s-3);
+		border-radius: var(--r-2);
+		background: var(--brass-pale);
+		font-size: var(--step--1);
+	}
+
+	.earn :global(svg) {
+		flex: none;
+		color: var(--brass-text);
+	}
+
+	@media (max-width: 1023px) {
+		.pay__layout {
+			grid-template-columns: 1fr;
+		}
+
+		.pay__summary {
+			position: static;
+		}
+
+		.pay__switch fieldset {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 767px) {
+		.pay__title {
+			font-size: var(--step-3);
+		}
+
+		.qris,
+		.ew {
+			grid-template-columns: 1fr;
+			justify-items: center;
+		}
+
+		.qris__code {
+			width: min(16rem, 100%);
+		}
+
+		.ew__phone {
+			width: 11rem;
+		}
+
+		.ew > div:last-child {
+			justify-items: stretch;
+		}
+
+		.pay__switch fieldset {
+			grid-template-columns: 1fr;
+		}
+
+		.va__number {
+			font-size: var(--step-2);
+		}
+	}
+</style>

@@ -1,0 +1,415 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { POINTS, TIERS } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/account/";
+const title = "Sign in or register";
+const description = "Sign in to your Kurasi account or register free to collect Kurasi Points, shop members-first drops and follow your orders.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Account", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap acct" data-account data-tiers={JSON.stringify(TIERS)}>
+		<h1 class="acct__title" data-acct-title>Your Kurasi account</h1>
+
+		<div class="acct__guest" data-guest>
+			<div class="panel acct__forms">
+				<div class="tabs" role="tablist" aria-label="Sign in or register">
+					<button role="tab" type="button" id="tab-signin" aria-controls="panel-signin" aria-selected="true" data-tab="signin">Sign in</button>
+					<button role="tab" type="button" id="tab-register" aria-controls="panel-register" aria-selected="false" tabindex="-1" data-tab="register">Register</button>
+				</div>
+
+				<form class="acct__form" id="panel-signin" role="tabpanel" aria-labelledby="tab-signin" data-signin novalidate>
+					<div class="field">
+						<label for="si-email">Email</label>
+						<input class="input" id="si-email" name="email" type="email" autocomplete="email" aria-describedby="si-email-err" />
+						<p class="error" id="si-email-err" data-err="email"></p>
+					</div>
+					<div class="field">
+						<label for="si-pass">Password</label>
+						<input class="input" id="si-pass" name="password" type="password" autocomplete="current-password" aria-describedby="si-pass-err" />
+						<p class="error" id="si-pass-err" data-err="password"></p>
+					</div>
+					<button class="btn btn--block" type="submit">Sign in</button>
+					<p class="hint">Demo account: any email and a password of 8 or more characters. It is stored only in this browser.</p>
+				</form>
+
+				<form class="acct__form" id="panel-register" role="tabpanel" aria-labelledby="tab-register" data-register hidden novalidate>
+					<div class="field">
+						<label for="rg-name">Full name</label>
+						<input class="input" id="rg-name" name="name" autocomplete="name" aria-describedby="rg-name-err" />
+						<p class="error" id="rg-name-err" data-err="name"></p>
+					</div>
+					<div class="field">
+						<label for="rg-email">Email</label>
+						<input class="input" id="rg-email" name="email" type="email" autocomplete="email" aria-describedby="rg-email-err" />
+						<p class="error" id="rg-email-err" data-err="email"></p>
+					</div>
+					<div class="field">
+						<label for="rg-pass">Password</label>
+						<input class="input" id="rg-pass" name="password" type="password" autocomplete="new-password" aria-describedby="rg-pass-hint rg-pass-err" />
+						<p class="hint" id="rg-pass-hint">At least 8 characters</p>
+						<p class="error" id="rg-pass-err" data-err="password"></p>
+					</div>
+					<label class="check">
+						<input type="checkbox" name="terms" aria-describedby="rg-terms-err" />
+						<span>I agree to the Kurasi Points terms</span>
+					</label>
+					<p class="error" id="rg-terms-err" data-err="terms"></p>
+					<button class="btn btn--block" type="submit">Register and get {POINTS.welcome.toLocaleString("id-ID")} points</button>
+				</form>
+			</div>
+			<aside class="acct__why">
+				<h2>Why join</h2>
+				<ul>
+					<li><Icon name="coin" size={22} /> <span><strong>{TIERS[0].rate}% to {TIERS[2].rate}% back</strong> in Kurasi Points on every order, worth Rp 1 each</span></li>
+					<li><Icon name="gift" size={22} /> <span><strong>{POINTS.welcome.toLocaleString("id-ID")} welcome points</strong> when you register</span></li>
+					<li><Icon name="sparkle" size={22} /> <span><strong>Members-first drops</strong> from Saka and Salaka before everyone else</span></li>
+					<li><Icon name="package" size={22} /> <span><strong>Order tracking</strong> and saved addresses for faster checkout</span></li>
+				</ul>
+				<a class="link" href={href("/membership/")}>How tiers and points work</a>
+			</aside>
+		</div>
+
+		<div class="acct__member" data-member hidden>
+			<div class="member-card">
+				<p class="member-card__brand">Kurasi <span data-m-tier></span></p>
+				<p class="member-card__name" data-m-name></p>
+				<p class="member-card__points"><span data-m-points></span> <small>points</small></p>
+				<p class="member-card__note" data-m-worth></p>
+			</div>
+			<div class="panel acct__progress">
+				<h2>Your tier</h2>
+				<p data-m-progress-text></p>
+				<div class="bar" aria-hidden="true"><span data-m-bar></span></div>
+				<h3>Your perks</h3>
+				<ul data-m-perks></ul>
+			</div>
+			<div class="panel acct__orders">
+				<h2>Latest order</h2>
+				<div data-m-order></div>
+			</div>
+			<div class="acct__actions">
+				<a class="btn" href={href("/shop/")}>Shop now</a>
+				<button class="btn btn--ghost" type="button" data-signout>Sign out</button>
+			</div>
+			<p class="hint">This demo account lives only in this browser. No personal data is sent anywhere.</p>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { href } from "@showcase/seo";
+	import type { Tier } from "../../data/site";
+	import { POINTS } from "../../data/site";
+	import { escapeHtml, formatPoints, onMemberChange, readMember, readOrder, rupiah, saveMember, tierById, type Member } from "../../lib/store";
+	import { toast } from "../../lib/ui";
+
+	const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+	const root = $("[data-account]");
+	const tiers = JSON.parse(root.dataset.tiers ?? "[]") as Tier[];
+	const params = new URLSearchParams(location.search);
+	const next = params.get("next");
+	const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+
+	/* Tabs with arrow-key support. */
+	const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-tab]"));
+	const selectTab = (name: string, focus = false) => {
+		for (const tab of tabs) {
+			const on = tab.dataset.tab === name;
+			tab.setAttribute("aria-selected", String(on));
+			tab.tabIndex = on ? 0 : -1;
+			document.getElementById(tab.getAttribute("aria-controls") ?? "")!.hidden = !on;
+			if (on && focus) tab.focus();
+		}
+	};
+	tabs.forEach((tab, i) => {
+		tab.addEventListener("click", () => selectTab(tab.dataset.tab!));
+		tab.addEventListener("keydown", (event) => {
+			if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+			const nextTab = tabs[(i + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+			selectTab(nextTab.dataset.tab!, true);
+		});
+	});
+	if (params.get("mode") === "register") selectTab("register");
+
+	const setErr = (form: HTMLFormElement, name: string, message: string) => {
+		const el = form.querySelector<HTMLElement>(`[data-err="${name}"]`);
+		if (el) el.textContent = message;
+		form.querySelector(`[name="${name}"]`)?.setAttribute("aria-invalid", message ? "true" : "false");
+	};
+
+	const finish = (member: Member, message: string) => {
+		saveMember(member);
+		toast(message);
+		if (next && next.startsWith("/")) location.href = href(next);
+	};
+
+	$<HTMLFormElement>("[data-signin]").addEventListener("submit", (event) => {
+		event.preventDefault();
+		const form = event.currentTarget as HTMLFormElement;
+		const email = (form.elements.namedItem("email") as HTMLInputElement).value.trim();
+		const password = (form.elements.namedItem("password") as HTMLInputElement).value;
+		setErr(form, "email", emailOk(email) ? "" : "Enter the email you registered with");
+		setErr(form, "password", password.length >= 8 ? "" : "Passwords have at least 8 characters");
+		if (!emailOk(email) || password.length < 8) return;
+		const local = email.split("@")[0].replace(/[._-]+/g, " ");
+		const name = local.replace(/\b\w/g, (c) => c.toUpperCase());
+		finish({ name, email, tier: "sahabat", points: POINTS.welcome, spend: 0, joined: new Date().toISOString() }, `Signed in as ${name}`);
+	});
+
+	$<HTMLFormElement>("[data-register]").addEventListener("submit", (event) => {
+		event.preventDefault();
+		const form = event.currentTarget as HTMLFormElement;
+		const name = (form.elements.namedItem("name") as HTMLInputElement).value.trim();
+		const email = (form.elements.namedItem("email") as HTMLInputElement).value.trim();
+		const password = (form.elements.namedItem("password") as HTMLInputElement).value;
+		const terms = (form.elements.namedItem("terms") as HTMLInputElement).checked;
+		setErr(form, "name", name.length >= 3 ? "" : "Enter your full name");
+		setErr(form, "email", emailOk(email) ? "" : "Enter an email address like nama@contoh.co.id");
+		setErr(form, "password", password.length >= 8 ? "" : "Use at least 8 characters");
+		setErr(form, "terms", terms ? "" : "Agree to the points terms to register");
+		if (name.length < 3 || !emailOk(email) || password.length < 8 || !terms) return;
+		finish({ name, email, tier: "sahabat", points: POINTS.welcome, spend: 0, joined: new Date().toISOString() }, `Welcome to Kurasi, ${name.split(" ")[0]}. ${formatPoints(POINTS.welcome)} points added.`);
+	});
+
+	$("[data-signout]").addEventListener("click", () => {
+		saveMember(null);
+		toast("Signed out");
+	});
+
+	const render = () => {
+		const member = readMember();
+		$("[data-guest]").hidden = Boolean(member);
+		$("[data-member]").hidden = !member;
+		$("[data-acct-title]").textContent = member ? `Hi, ${member.name.split(" ")[0]}` : "Your Kurasi account";
+		if (!member) return;
+		const tier = tierById(member.tier);
+		const index = tiers.findIndex((t) => t.id === tier.id);
+		const nextTier = tiers[index + 1];
+		$("[data-m-tier]").textContent = tier.name;
+		$("[data-m-name]").textContent = member.name;
+		$("[data-m-points]").textContent = formatPoints(member.points);
+		$("[data-m-worth]").textContent = `Worth ${rupiah(member.points)} on your next order`;
+		$("[data-m-progress-text]").innerHTML = nextTier
+			? `You are a <strong>${tier.name}</strong> member earning ${tier.rate}% back. Spend <strong>${rupiah(Math.max(0, nextTier.threshold - member.spend))}</strong> more in 12 months to reach ${nextTier.name} and ${nextTier.rate}% back.`
+			: `You are a <strong>${tier.name}</strong> member, our highest tier, earning ${tier.rate}% back.`;
+		$("[data-m-bar]").style.width = `${nextTier ? Math.min(100, Math.round(((member.spend - tier.threshold) / (nextTier.threshold - tier.threshold)) * 100)) : 100}%`;
+		$("[data-m-perks]").innerHTML = tier.perks.map((p) => `<li>${escapeHtml(p)}</li>`).join("");
+		const order = readOrder();
+		const pieces = order ? order.lines.reduce((sum, line) => sum + line.qty, 0) : 0;
+		$("[data-m-order]").innerHTML = order
+			? `<p><strong>${escapeHtml(order.number)}</strong>, ${pieces} ${pieces === 1 ? "piece" : "pieces"}, ${rupiah(order.total)}</p><p class="muted">${order.status === "paid" ? "Paid" : order.status === "cod" ? "Cash on delivery" : order.status === "expired" ? "Payment expired" : "Waiting for payment"}</p><a class="link-arrow" href="${href("/orders/track/")}">Track order</a>`
+			: `<p class="muted">No orders yet.</p><a class="link-arrow" href="${href("/shop/")}">Start shopping</a>`;
+	};
+	render();
+	onMemberChange(render);
+</script>
+
+<style>
+	.acct {
+		padding-block: var(--s-5) var(--section);
+	}
+
+	.acct__title {
+		font-size: var(--step-4);
+		margin-bottom: var(--s-5);
+	}
+
+	.acct__guest {
+		display: grid;
+		grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
+		gap: var(--s-7);
+		align-items: start;
+	}
+
+	.tabs {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		margin-bottom: var(--s-5);
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.tabs button {
+		min-height: 3rem;
+		border: 0;
+		border-bottom: 3px solid transparent;
+		background: none;
+		font-weight: 600;
+		color: var(--ink-muted);
+	}
+
+	.tabs button[aria-selected="true"] {
+		color: var(--navy);
+		border-bottom-color: var(--navy);
+	}
+
+	.acct__form {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.acct__why {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-6);
+		border-radius: var(--r-3);
+		background: var(--navy);
+		color: var(--ivory);
+	}
+
+	.acct__why h2 {
+		font-size: var(--step-3);
+	}
+
+	.acct__why ul {
+		display: grid;
+		gap: var(--s-4);
+		padding: 0;
+		list-style: none;
+	}
+
+	.acct__why li {
+		display: flex;
+		gap: var(--s-3);
+	}
+
+	.acct__why :global(svg) {
+		flex: none;
+		color: var(--brass);
+	}
+
+	.acct__why .link {
+		color: var(--ivory);
+		justify-self: start;
+	}
+
+	.acct__member {
+		display: grid;
+		grid-template-columns: minmax(0, 22rem) minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--s-5);
+		align-items: start;
+	}
+
+	.member-card {
+		display: grid;
+		gap: var(--s-1);
+		aspect-ratio: 1.586;
+		padding: var(--s-5);
+		border-radius: 1.25rem;
+		background:
+			radial-gradient(circle at 90% 0%, rgb(255 255 255 / 0.35), transparent 45%),
+			linear-gradient(135deg, #c9a46a, var(--brass) 55%, #8f6c38);
+		color: var(--ink);
+		box-shadow: var(--e-2);
+	}
+
+	.member-card__brand {
+		font-family: var(--font-display);
+		font-size: 1.4rem;
+		font-weight: 600;
+	}
+
+	.member-card__brand span {
+		font-family: var(--font-ui);
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		margin-left: var(--s-2);
+	}
+
+	.member-card__points {
+		margin-top: auto;
+		font-size: 2rem;
+		font-weight: 700;
+		line-height: 1;
+	}
+
+	.member-card__points small {
+		font-size: 0.875rem;
+		font-weight: 500;
+	}
+
+	.member-card__note {
+		font-size: 0.8125rem;
+	}
+
+	.acct__progress,
+	.acct__orders {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.acct__progress h2,
+	.acct__orders h2 {
+		font-size: var(--step-2);
+	}
+
+	.acct__progress h3 {
+		font-family: var(--font-ui);
+		font-size: var(--step-0);
+		letter-spacing: 0;
+	}
+
+	.acct__progress ul {
+		padding-left: 1.2em;
+		font-size: var(--step--1);
+	}
+
+	.bar {
+		height: 0.5rem;
+		border-radius: var(--r-pill);
+		background: rgb(22 26 34 / 0.12);
+		overflow: hidden;
+	}
+
+	.bar span {
+		display: block;
+		height: 100%;
+		background: var(--navy);
+	}
+
+	.acct__actions {
+		display: flex;
+		gap: var(--s-3);
+		grid-column: 1 / -1;
+	}
+
+	.acct__member > .hint {
+		grid-column: 1 / -1;
+	}
+
+	@media (max-width: 1023px) {
+		.acct__guest {
+			grid-template-columns: 1fr;
+		}
+
+		.acct__member {
+			grid-template-columns: 1fr 1fr;
+		}
+
+		.member-card {
+			grid-column: 1 / -1;
+			max-width: 24rem;
+		}
+	}
+
+	@media (max-width: 600px) {
+		.acct__member {
+			grid-template-columns: 1fr;
+		}
+
+		.acct__why {
+			padding: var(--s-5);
+		}
+	}
+</style>

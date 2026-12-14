@@ -1,0 +1,378 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import { COLLECTIONS } from "../../data/collections";
+import { storyPath } from "../../data/nav";
+import { photo } from "../../data/photos";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/motif-stories/";
+const title = "Motif stories: how each print was drawn";
+const description =
+	"The stories behind our prints: tea rows in Pangalengan, jasmine strung for a Sumedang wedding and the art deco floor tiles of Jalan Braga in Bandung.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Motif stories", path },
+];
+const formatDate = (iso: string) => new Date(`${iso}T10:00:00+07:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
+const [lead, ...rest] = COLLECTIONS;
+const image = photo(lead.photos[0].src).src;
+
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, image, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		COLLECTIONS.map((collection) => ({ name: collection.story.title, path: storyPath(collection.slug), image: photo(collection.photos[0].src).src })),
+		"Sekar Label motif stories",
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={image} imageAlt={lead.photos[0].alt}>
+	<main id="main">
+		<header class="wrap page-head head">
+			<Breadcrumbs crumbs={crumbs} />
+			<div class="head__grid">
+				<div>
+					<p class="eyebrow eyebrow--rose">Motif stories</p>
+					<h1 class="display">Where our prints come from</h1>
+				</div>
+				<p class="lede">
+					Every collection starts with a walk somewhere in West Java and a sketchbook. These are the long versions: the places, the drawings that made the cut and how each repeat was tested on a folded square before it went to print.
+				</p>
+			</div>
+		</header>
+
+		<article class="lead paper-grain" aria-labelledby={`title-${lead.slug}`}>
+			<div class="wrap lead__grid">
+				<Photo
+					class="lead__photo"
+					src={lead.photos[0].src}
+					alt={lead.photos[0].alt}
+					ratio="4/5"
+					position={lead.photos[0].position}
+					sizes="(min-width: 64rem) 46vw, (min-width: 48rem) 48vw, 100vw"
+					widths={[480, 800, 1200]}
+					eager
+				/>
+				<div class="lead__text">
+					<p class="corner-labels lead__labels">
+						<span>{lead.name}</span>
+						<span>{lead.season}</span>
+					</p>
+					<h2 id={`title-${lead.slug}`} class="display lead__title">
+						<a href={href(storyPath(lead.slug))}>{lead.story.title}</a>
+					</h2>
+					<p class="lede">{lead.story.dek}</p>
+					<figure class="lead__quote">
+						<blockquote>
+							<p>{lead.story.designer.quote}</p>
+						</blockquote>
+						<figcaption>{lead.story.designer.name}, {lead.story.designer.role.toLowerCase()}</figcaption>
+					</figure>
+					<p class="meta">
+						<Icon name="calendar" size={16} /> Published {formatDate(lead.launch)}
+						<span aria-hidden="true">/</span>
+						{lead.story.motifs.length} motifs, {lead.story.process.length} steps
+					</p>
+					<span class="link-arrow" aria-hidden="true">
+						Read the story <Icon name="arrow-right" size={18} />
+					</span>
+				</div>
+			</div>
+		</article>
+
+		<section class="wrap section" aria-labelledby="earlier-title">
+			<h2 id="earlier-title" class="visually-hidden">Earlier stories</h2>
+			<ul class="list">
+				{
+					rest.map((collection, index) => (
+						<li class:list={["item", { "item--flip": index % 2 === 1 }]}>
+							<Photo
+								src={collection.photos[0].src}
+								alt={collection.photos[0].alt}
+								ratio="3/4"
+								position={collection.photos[0].position}
+								sizes="(min-width: 64rem) 22vw, (min-width: 48rem) 40vw, 100vw"
+								widths={[400, 640, 900]}
+								reveal
+							/>
+							<div class="item__text">
+								<p class="corner-labels">
+									<span>{collection.name}</span>
+									<span>{collection.season}</span>
+								</p>
+								<h3 class="display item__title">
+									<a href={href(storyPath(collection.slug))}>{collection.story.title}</a>
+								</h3>
+								<p>{collection.story.dek}</p>
+								<p class="meta">
+									By {collection.story.designer.name}
+									<span aria-hidden="true">/</span>
+									{formatDate(collection.launch)}
+								</p>
+								<ul class="item__motifs" aria-label="Motifs in this story">
+									{collection.story.motifs.map((motif) => (
+										<li>{motif.name}</li>
+									))}
+								</ul>
+								<span class="link-arrow" aria-hidden="true">
+									Read the story <Icon name="arrow-right" size={18} />
+								</span>
+							</div>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="wrap rule-note" aria-labelledby="runs-title">
+			<div class="rule-note__inner">
+				<h2 id="runs-title" class="display rule-note__title">300 per colourway, never reprinted</h2>
+				<p>
+					Every motif in these stories is printed once. A colourway is made in a run of 300 pieces in Bandung, and when it sells out we draw something new instead of printing it again. The last pieces of each run go on the 20.00 WIB live.
+				</p>
+				<a class="btn btn--ghost" href={href("/collections/")}>See the collections</a>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.head__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+		gap: var(--s-7);
+		align-items: end;
+		margin-top: var(--s-5);
+	}
+
+	.head h1 {
+		max-width: 12ch;
+	}
+
+	.lead {
+		position: relative;
+		padding-block: var(--s-8);
+	}
+
+	.lead__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+		gap: var(--s-8);
+		align-items: center;
+	}
+
+	.lead__text {
+		display: grid;
+		gap: var(--s-5);
+		justify-items: start;
+	}
+
+	.lead__labels {
+		width: 100%;
+		padding-bottom: var(--s-3);
+		border-bottom: 1px solid var(--rule-strong);
+	}
+
+	.lead__title {
+		font-size: var(--step-5);
+	}
+
+	.lead__title a,
+	.item__title a {
+		text-decoration: none;
+	}
+
+	.lead__title a::after,
+	.item__title a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+	}
+
+	.lead:hover .lead__title a,
+	.item:hover .item__title a {
+		text-decoration: underline;
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.12em;
+	}
+
+	.lead__quote {
+		margin: 0;
+		padding-left: var(--s-5);
+		border-left: 2px solid var(--rose);
+	}
+
+	.lead__quote blockquote {
+		margin: 0;
+		font-family: var(--font-display);
+		font-style: italic;
+		font-size: var(--step-1);
+		line-height: 1.45;
+	}
+
+	.lead__quote figcaption {
+		margin-top: var(--s-2);
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.list {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-8);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.item {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+		gap: var(--s-6);
+		align-items: start;
+	}
+
+	.item--flip {
+		margin-top: var(--s-9);
+	}
+
+	.item__text {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+		color: var(--ink-soft);
+	}
+
+	.item__text .corner-labels {
+		width: 100%;
+		padding-bottom: var(--s-2);
+		border-bottom: 1px solid var(--rule-strong);
+		color: var(--ink);
+	}
+
+	.item__title {
+		font-size: var(--step-3);
+		color: var(--ink);
+	}
+
+	.item__motifs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.item__motifs li {
+		padding: 0.15rem 0.6rem;
+		border: 1px solid var(--rule-strong);
+		border-radius: var(--r-pill);
+		font-size: var(--step--2);
+		color: var(--ink);
+	}
+
+	.rule-note {
+		padding-bottom: var(--section);
+	}
+
+	.rule-note__inner {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-4);
+		max-width: 42rem;
+		margin-inline: auto;
+		padding-top: var(--s-7);
+		border-top: 1px solid var(--rule-strong);
+		text-align: center;
+		color: var(--ink-soft);
+	}
+
+	.rule-note__title {
+		font-size: var(--step-4);
+		color: var(--ink);
+	}
+
+	@media (max-width: 63.99rem) {
+		.head__grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-4);
+		}
+
+		.lead__grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: var(--s-6);
+		}
+
+		.lead__quote {
+			display: none;
+		}
+
+		.list {
+			gap: var(--s-6);
+		}
+
+		.item {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.item--flip {
+			margin-top: var(--s-8);
+		}
+	}
+
+	@media (max-width: 47.99rem) {
+		.lead {
+			padding-block: var(--s-6);
+		}
+
+		.lead__grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.lead__quote {
+			display: block;
+		}
+
+		.lead__title {
+			font-size: var(--step-4);
+		}
+
+		.list {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-7);
+		}
+
+		.item {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-4);
+		}
+
+		.item--flip {
+			margin-top: 0;
+		}
+
+		.item__title {
+			font-size: var(--step-3);
+		}
+
+		.rule-note__inner .btn {
+			width: 100%;
+		}
+	}
+</style>

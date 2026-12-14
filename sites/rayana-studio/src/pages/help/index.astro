@@ -1,0 +1,255 @@
+---
+import { breadcrumbNode, faqNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Accordion from "../../components/Accordion.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import SizeGuide from "../../components/SizeGuide.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { FAQ } from "../../data/faq";
+import { POLICY, SITE } from "../../data/site";
+import { COURIERS, ZONE_LABEL, type Zone } from "../../lib/shipping";
+
+const path = "/help/";
+const title = "Help, FAQ and Size Guide";
+const description = `Answers on payment, shipping, ${POLICY.returnDays}-day exchanges, sizing and rayon care, plus the Rayana size guide, size finder and courier rates from Bekasi.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Help", path },
+];
+const allQuestions = FAQ.flatMap((group) => group.items);
+const jsonLd = [
+	webPageNode({ path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	faqNode(path, allQuestions.map((item) => ({ question: item.question, answer: item.answer }))),
+];
+const zones = Object.keys(ZONE_LABEL).map(Number) as Zone[];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main" class="container help">
+		<header class="page-head">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1>Help and size guide</h1>
+			<p class="lede">
+				Free standard shipping from {formatRupiah(POLICY.freeShippingThreshold)}, size exchanges within {POLICY.returnDays} days, COD up to {formatRupiah(POLICY.codLimit)}. Customer care on WhatsApp {SITE.whatsapp}, every day 08.00 to 21.00 WIB.
+			</p>
+			<nav class="jump" aria-label="Help topics">
+				<ul>
+					{
+						FAQ.map((group) => (
+							<li>
+								<a href={`#${group.id}`}>{group.title}</a>
+							</li>
+						))
+					}
+					<li><a href="#size-guide">Size guide</a></li>
+					<li><a href="#rates">Courier rates</a></li>
+				</ul>
+			</nav>
+		</header>
+
+		<div class="layout">
+			<div class="faq">
+				{
+					FAQ.map((group) => (
+						<section class="group" id={group.id} aria-labelledby={`${group.id}-title`}>
+							<h2 id={`${group.id}-title`}>{group.title}</h2>
+							<Accordion items={group.items.map((item, index) => ({ id: item.id, title: item.question, body: item.answer, open: index === 0 }))} />
+						</section>
+					))
+				}
+			</div>
+			<aside class="contact" aria-labelledby="contact-title">
+				<h2 id="contact-title">Still need help?</h2>
+				<p class="muted">We reply on WhatsApp within 10 minutes during opening hours.</p>
+				<ul>
+					<li><Icon name="whatsapp" size={20} /> WhatsApp {SITE.whatsapp}</li>
+					<li><Icon name="phone" size={20} /> {SITE.telephone}</li>
+					<li><Icon name="mail" size={20} /> <a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
+					<li><Icon name="clock" size={20} /> Every day, 08.00 to 21.00 WIB</li>
+				</ul>
+				<a class="btn btn--outline btn--block" href={href("/track/")}>Track my order</a>
+				<a class="btn btn--outline btn--block" href={href("/stores/")}>Visit a store</a>
+			</aside>
+		</div>
+
+		<section class="block" id="size-guide" aria-labelledby="size-title">
+			<h2 id="size-title">Size guide</h2>
+			<p class="muted intro">Our S to XXL are cut for Indonesian body measurements. Hommy pants and tunics come in all size and jumbo.</p>
+			<SizeGuide id="help-guide" headingLevel={3} />
+		</section>
+
+		<section class="block" id="rates" aria-labelledby="rates-title">
+			<h2 id="rates-title">Courier rates from Bekasi</h2>
+			<p class="muted intro">
+				Prices per parcel up to 2 kg. Standard couriers are free from {formatRupiah(POLICY.freeShippingThreshold)}. Days count from dispatch; {POLICY.dispatch.toLowerCase()}.
+			</p>
+			<div class="table-wrap" tabindex="0" role="region" aria-label="Courier rates by destination">
+				<table>
+					<thead>
+						<tr>
+							<th scope="col">Courier</th>
+							{zones.map((zone) => <th scope="col">{ZONE_LABEL[zone]}</th>)}
+						</tr>
+					</thead>
+					<tbody>
+						{
+							COURIERS.map((courier) => (
+								<tr>
+									<th scope="row">
+										{courier.name}
+										<span>{courier.note}</span>
+									</th>
+									{zones.map((zone) => {
+										const rate = courier.rates[zone];
+										return <td>{rate ? <>{formatRupiah(rate.price)}<span>{rate.days[1] === 0 ? "same day" : rate.days[0] === rate.days[1] ? `${rate.days[0]} day` : `${rate.days[0]} to ${rate.days[1]} days`}</span></> : "Not offered"}</td>;
+									})}
+								</tr>
+							))
+						}
+					</tbody>
+				</table>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.jump ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin: 1.25rem 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.jump a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		padding: 0 1rem;
+		border-radius: 999px;
+		background: var(--sand);
+		color: var(--ink);
+		text-decoration: none;
+	}
+
+	.jump a:hover {
+		background: var(--sand-deep);
+	}
+
+	.layout {
+		display: grid;
+		gap: 2rem;
+		align-items: start;
+		margin-top: 1rem;
+	}
+
+	@media (min-width: 1024px) {
+		.layout {
+			grid-template-columns: minmax(0, 1fr) 20rem;
+			gap: 4rem;
+		}
+		.contact {
+			position: sticky;
+			top: calc(var(--header-h) + 1rem);
+		}
+	}
+
+	.faq {
+		display: grid;
+		gap: 2.25rem;
+	}
+
+	.group h2 {
+		margin-bottom: 0.5rem;
+		font-size: var(--step-2);
+	}
+
+	.contact {
+		display: grid;
+		gap: 0.9rem;
+		padding: 1.25rem;
+		border-radius: var(--radius);
+		background: var(--linen);
+	}
+
+	.contact h2 {
+		font-size: var(--step-2);
+	}
+
+	.contact ul {
+		display: grid;
+		gap: 0.6rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.9375rem;
+	}
+
+	.contact li {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
+
+	.contact li :global(.icon) {
+		flex: none;
+		color: var(--clay);
+	}
+
+	.block {
+		margin-top: clamp(3rem, 2rem + 3vw, 5rem);
+		padding-top: 2rem;
+		border-top: 1px solid var(--line);
+	}
+
+	.intro {
+		margin: 0.5rem 0 1.25rem;
+		max-width: 70ch;
+	}
+
+	.table-wrap {
+		overflow-x: auto;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-sm);
+		background: var(--white);
+	}
+
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		font-size: 0.9375rem;
+	}
+
+	th,
+	td {
+		padding: 0.65rem 0.8rem;
+		border-bottom: 1px solid var(--line);
+		text-align: left;
+		vertical-align: top;
+	}
+
+	thead th {
+		background: var(--sand);
+		font-size: 0.8125rem;
+		min-width: 8rem;
+	}
+
+	tbody th span,
+	td span {
+		display: block;
+		font-size: 0.8125rem;
+		font-weight: 400;
+		color: var(--muted);
+	}
+
+	tbody th {
+		min-width: 10rem;
+	}
+
+	tbody tr:last-child > * {
+		border-bottom: 0;
+	}
+</style>

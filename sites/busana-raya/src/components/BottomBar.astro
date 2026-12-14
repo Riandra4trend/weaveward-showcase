@@ -1,0 +1,98 @@
+---
+import { href } from "@showcase/seo";
+import Icon from "./Icon.astro";
+
+const current = Astro.url.pathname;
+const items = [
+	{ label: "Home", path: "/", icon: "home" },
+	{ label: "Shop", path: "/shop/", icon: "grid" },
+	{ label: "Sellers", path: "/sellers/", icon: "store" },
+	{ label: "Wishlist", path: "/wishlist/", icon: "heart" },
+	{ label: "Bag", path: "/cart/", icon: "bag" },
+] as const;
+const active = (path: string) => (path === "/" ? current === href("/") : current.startsWith(href(path)));
+---
+
+<nav class="bottom-bar" aria-label="Quick links">
+	<ul>
+		{
+			items.map((item) => (
+				<li>
+					<a href={href(item.path)} aria-current={active(item.path) ? "page" : undefined}>
+						<span class="bottom-bar__icon">
+							<Icon name={item.icon} size={22} />
+							{item.icon === "bag" && <span class="bottom-bar__count" data-bag-count hidden />}
+							{item.icon === "heart" && <span class="bottom-bar__count bottom-bar__count--wish" data-wish-count hidden />}
+						</span>
+						<span>{item.label}</span>
+					</a>
+				</li>
+			))
+		}
+	</ul>
+</nav>
+
+<style>
+	.bottom-bar {
+		display: none;
+	}
+
+	@media (max-width: 760px) {
+		.bottom-bar {
+			display: block;
+			position: fixed;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			z-index: 40;
+			padding-bottom: env(safe-area-inset-bottom);
+			background: #fff;
+			border-top: 1px solid var(--line);
+			box-shadow: 0 -6px 18px rgb(20 30 25 / 6%);
+		}
+		.bottom-bar ul {
+			display: grid;
+			grid-template-columns: repeat(5, 1fr);
+			list-style: none;
+		}
+		.bottom-bar a {
+			display: grid;
+			justify-items: center;
+			gap: 2px;
+			min-height: 60px;
+			padding-top: 8px;
+			font-size: 0.72rem;
+			font-weight: 650;
+			text-decoration: none;
+			color: var(--muted);
+		}
+		.bottom-bar a[aria-current="page"] {
+			color: var(--emerald);
+		}
+		.bottom-bar__icon {
+			position: relative;
+		}
+		.bottom-bar__count {
+			position: absolute;
+			top: -6px;
+			right: -12px;
+			display: grid;
+			place-items: center;
+			min-width: 18px;
+			height: 18px;
+			padding: 0 4px;
+			border-radius: 999px;
+			background: var(--saffron);
+			color: var(--emerald-ink);
+			font-size: 0.66rem;
+			font-weight: 800;
+		}
+		.bottom-bar__count--wish {
+			background: var(--plum);
+			color: #fff;
+		}
+		.bottom-bar__count[hidden] {
+			display: none;
+		}
+	}
+</style>

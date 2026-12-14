@@ -1,0 +1,100 @@
+---
+import { breadcrumbNode, formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import type { GetStaticPaths } from "astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import ProductBrowser from "../../components/ProductBrowser.astro";
+import { CATEGORIES, PRODUCTS, type Category } from "../../data/products";
+import { sellerBySlug } from "../../data/sellers";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { productPath } from "../../lib/catalog";
+
+export const getStaticPaths = (() => CATEGORIES.map((category) => ({ params: { id: category.id }, props: { category } }))) satisfies GetStaticPaths;
+
+const { category } = Astro.props as { category: Category };
+const path = `/category/${category.id}/`;
+const products = PRODUCTS.filter((p) => p.category === category.id).sort((a, b) => b.sold - a.sold);
+const min = Math.min(...products.map((p) => p.price));
+const max = Math.max(...products.map((p) => p.price));
+const types = Array.from(new Set(products.map((p) => p.type)));
+const sellers = Array.from(new Set(products.map((p) => p.seller))).map(sellerBySlug);
+const title = `${category.label}: ${products.length} pieces from ${formatRupiah(min)}`;
+const description = `${category.intro} ${products.length} pieces from ${sellers.length === 1 ? sellers[0].name : `${sellers.length} sellers`}.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Shop all", path: "/shop/" },
+	{ name: category.label, path },
+];
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(path, products.map((p) => ({ name: p.name, path: productPath(p) })), category.label),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap">
+		<header class:list={["cat-head", `tone-${category.tone}`]}>
+			<div>
+				<p class="eyebrow">{category.department}</p>
+				<h1>{category.label}</h1>
+				<p>{category.intro} Prices run from {formatRupiah(min)} to {formatRupiah(max)} retail.</p>
+			</div>
+			{
+				types.length > 1 && (
+					<ul class="cat-head__types" aria-label={`${category.label} types`}>
+						{types.map((type) => (
+							<li>
+								<a class="chip" href={href(`${path}?type=${encodeURIComponent(type)}`)}>
+									{type}
+								</a>
+							</li>
+						))}
+					</ul>
+				)
+			}
+		</header>
+		<ProductBrowser products={products} facets={["type", "seller", "size", "color", "price", "kodi"]} />
+	</main>
+</BaseLayout>
+
+<style>
+	.cat-head {
+		display: grid;
+		gap: 16px;
+		margin-block: 16px 28px;
+		padding: clamp(22px, 3.5vw, 40px);
+		border-radius: var(--radius-lg);
+		background: var(--tone-tint);
+	}
+
+	.cat-head .eyebrow {
+		color: var(--tone-ink);
+	}
+
+	.cat-head h1 {
+		margin-top: 4px;
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 0;
+		font-weight: 650;
+		font-size: clamp(2rem, 1.3rem + 2.6vw, 3.2rem);
+		color: var(--tone-ink);
+	}
+
+	.cat-head p:not(.eyebrow) {
+		margin-top: 8px;
+		max-width: 70ch;
+	}
+
+	.cat-head__types {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		list-style: none;
+	}
+
+	.cat-head__types .chip {
+		min-height: 40px;
+		border-color: transparent;
+	}
+</style>

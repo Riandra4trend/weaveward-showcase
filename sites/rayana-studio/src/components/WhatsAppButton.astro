@@ -1,0 +1,145 @@
+---
+import { href } from "@showcase/seo";
+import { SITE } from "../data/site";
+import Icon from "./Icon.astro";
+
+interface Props {
+	/** Lifts the button above a sticky action bar on phones. */
+	raised?: boolean;
+}
+
+const { raised = false } = Astro.props;
+const number = SITE.whatsapp.replace(/\D/g, "");
+const QUESTIONS = [
+	"Which size should I take for a set?",
+	"Is my order on its way?",
+	"Can I pick up my order at a store?",
+	"Do you sell wholesale to resellers?",
+];
+---
+
+<div class:list={["wa", { "wa--raised": raised }]}>
+	<div class="wa-panel" id="wa-panel" role="region" aria-labelledby="wa-title" hidden>
+		<div class="wa-head">
+			<p id="wa-title"><strong>Chat with Rayana</strong><span>Usually replies within 10 minutes, 08.00 to 21.00 WIB</span></p>
+		</div>
+		<ul>
+			{
+				QUESTIONS.map((question) => (
+					<li>
+						<a href={`https://wa.me/${number}?text=${encodeURIComponent(question)}`} rel="noopener" target="_blank">
+							{question}
+						</a>
+					</li>
+				))
+			}
+		</ul>
+		<p class="wa-note">Demo store: {SITE.whatsapp} is not a real line. For sizes, the <a href={href("/help/#size-guide")}>size guide</a> answers most questions.</p>
+	</div>
+	<button class="wa-btn" type="button" aria-expanded="false" aria-controls="wa-panel" aria-label="Chat on WhatsApp" data-wa>
+		<Icon name="whatsapp" size={26} />
+	</button>
+</div>
+
+<script>
+	const button = document.querySelector<HTMLButtonElement>("[data-wa]");
+	const panel = document.getElementById("wa-panel");
+	if (button && panel) {
+		const set = (open: boolean) => {
+			button.setAttribute("aria-expanded", String(open));
+			panel.hidden = !open;
+		};
+		button.addEventListener("click", () => set(panel.hidden));
+		document.addEventListener("keydown", (event) => {
+			if (event.key === "Escape" && !panel.hidden) {
+				set(false);
+				button.focus();
+			}
+		});
+		document.addEventListener("click", (event) => {
+			if (!(event.target as HTMLElement).closest(".wa")) set(false);
+		});
+	}
+</script>
+
+<style>
+	.wa {
+		position: fixed;
+		left: clamp(0.75rem, 0.5rem + 1vw, 1.5rem);
+		bottom: clamp(0.75rem, 0.5rem + 1vw, 1.5rem);
+		z-index: 35;
+		display: grid;
+		justify-items: start;
+		gap: 0.75rem;
+	}
+
+	/* Pages with a sticky action bar on phones and iPads keep the bar clear, as product pages usually do. */
+	@media (max-width: 1023px) {
+		.wa--raised {
+			display: none;
+		}
+	}
+
+	.wa-btn {
+		display: grid;
+		place-items: center;
+		width: 3.25rem;
+		height: 3.25rem;
+		border: 0;
+		border-radius: 999px;
+		background: var(--ink);
+		color: var(--cream);
+		box-shadow: var(--shadow);
+	}
+
+	.wa-btn:hover {
+		background: var(--clay);
+	}
+
+	.wa-panel {
+		width: min(calc(100vw - 1.5rem), 20rem);
+		padding: 1rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--white);
+		box-shadow: var(--shadow);
+	}
+
+	.wa-head p {
+		display: grid;
+	}
+
+	.wa-head span {
+		font-size: 0.8125rem;
+		color: var(--muted);
+	}
+
+	.wa-panel ul {
+		display: grid;
+		gap: 0.4rem;
+		margin: 0.75rem 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.wa-panel ul a {
+		display: flex;
+		align-items: center;
+		min-height: 2.75rem;
+		padding: 0.4rem 0.75rem;
+		border-radius: var(--radius-sm);
+		background: var(--linen);
+		color: var(--ink);
+		font-size: 0.9375rem;
+		text-decoration: none;
+	}
+
+	.wa-panel ul a:hover {
+		background: var(--sand);
+	}
+
+	.wa-note {
+		font-size: 0.8125rem;
+		color: var(--muted);
+	}
+</style>

@@ -1,0 +1,37 @@
+---
+import { breadcrumbNode, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import ProductBrowser from "../../components/ProductBrowser.astro";
+import { PRODUCTS } from "../../data/products";
+import { SELLERS } from "../../data/sellers";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { productPath } from "../../lib/catalog";
+
+const path = "/shop/";
+const title = "Shop all hijab, gamis, mukena and koko";
+const description = `All ${PRODUCTS.length} pieces from ${SELLERS.length} sellers: filter by category, seller, size, colour and price, and sort by price, rating or grosir price.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Shop all", path },
+];
+const products = [...PRODUCTS].sort((a, b) => b.sold - a.sold);
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(path, products.map((p) => ({ name: p.name, path: productPath(p) })), "All products"),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap">
+		<header class="page-head">
+			<h1>Shop all modest fashion</h1>
+			<p>
+				{PRODUCTS.length} pieces from {SELLERS.length} independent sellers, from Rp 29.000 hijab to Rp 299.000 lace mukena. Every card shows the retail
+				price and the best grosir price; mix colours and sizes of one product to reach a tier.
+			</p>
+		</header>
+		<ProductBrowser products={products} />
+	</main>
+</BaseLayout>

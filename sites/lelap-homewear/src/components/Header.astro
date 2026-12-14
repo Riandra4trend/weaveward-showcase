@@ -1,0 +1,720 @@
+---
+import { href } from "@showcase/seo";
+import { CATEGORIES } from "../data/products";
+import { CURRENCIES, CURRENCY_CODES } from "../lib/pricing";
+import Icon from "./Icon.astro";
+import Wordmark from "./Wordmark.astro";
+
+const path = Astro.url.pathname;
+const active = (target: string) => (target === "/" ? path === href("/") : path.startsWith(href(target)));
+
+const categoryLinks = [
+	...CATEGORIES.map((category) => ({ label: category.label, local: category.local, path: `/category/${category.id}/` })),
+	{ label: "All products", local: "Semua", path: "/shop/" },
+];
+const collaborationLinks = [
+	{ label: "Ibu dan Si Kecil capsule", note: "Mother-and-baby pieces that match", path: "/collaboration/ibu-si-kecil/" },
+	{ label: "Nursing wear with zips", note: "Daster and pajamas for feeding", path: "/category/busui/" },
+	{ label: "Reseller programme", note: "Tier prices from 6 pieces", path: "/reseller-programme/" },
+];
+const popular = ["daster busui", "piyama satin", "kulot", "all size", "lavender"];
+---
+
+<div class="announce">
+	<p class="container announce__inner">
+		<Icon name="tag" size={16} />
+		<span>Reseller prices from 6 pieces, grosir from 24, mixed freely.</span>
+		<a href={href("/reseller-programme/")}>See tier prices</a>
+	</p>
+</div>
+<header class="site-header" data-header>
+	<div class="container site-header__inner">
+		<button class="icon-btn menu-btn" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="drawer" data-open-drawer>
+			<Icon name="menu" size={24} />
+		</button>
+		<a class="site-header__brand" href={href("/")} aria-label="Lelap home">
+			<Wordmark />
+		</a>
+
+		<nav class="main-nav" aria-label="Main">
+			<ul>
+				<li><a href={href("/")} aria-current={active("/") ? "page" : undefined}>Home</a></li>
+				<li><a href={href("/shop/")} aria-current={active("/shop/") ? "page" : undefined}>Available Items</a></li>
+				<li><a href={href("/best-selling/")} aria-current={active("/best-selling/") ? "page" : undefined}>Best Selling</a></li>
+				<li><a href={href("/last-chance/")} aria-current={active("/last-chance/") ? "page" : undefined}>Last Chance To Buy</a></li>
+				<li class="has-menu">
+					<button type="button" aria-expanded="false" aria-controls="menu-category" data-menu-toggle>
+						Category <Icon name="chevron-down" size={16} />
+					</button>
+					<div class="dropdown" id="menu-category" hidden>
+						<ul>
+							{
+								categoryLinks.map((link) => (
+									<li>
+										<a href={href(link.path)}>
+											<span>{link.label}</span>
+											<small>{link.local}</small>
+										</a>
+									</li>
+								))
+							}
+						</ul>
+					</div>
+				</li>
+				<li class="has-menu">
+					<button type="button" aria-expanded="false" aria-controls="menu-collab" data-menu-toggle>
+						Collaboration <Icon name="chevron-down" size={16} />
+					</button>
+					<div class="dropdown dropdown--wide" id="menu-collab" hidden>
+						<ul>
+							{
+								collaborationLinks.map((link) => (
+									<li>
+										<a href={href(link.path)}>
+											<span>{link.label}</span>
+											<small>{link.note}</small>
+										</a>
+									</li>
+								))
+							}
+						</ul>
+					</div>
+				</li>
+				<li><a href={href("/resellers/")} aria-current={active("/resellers/") ? "page" : undefined}>Reseller Locator</a></li>
+			</ul>
+		</nav>
+
+		<div class="site-header__actions">
+			<div class="currency has-menu">
+				<button class="currency__btn" type="button" aria-expanded="false" aria-controls="menu-currency" data-menu-toggle>
+					<Icon name="globe" size={18} />
+					<span data-currency-label>IDR</span>
+					<span class="visually-hidden">, change currency</span>
+					<Icon name="chevron-down" size={14} />
+				</button>
+				<div class="dropdown dropdown--right" id="menu-currency" hidden>
+					<p class="dropdown__label">Show prices in</p>
+					<ul>
+						{
+							CURRENCY_CODES.map((code) => (
+								<li>
+									<button type="button" data-set-currency={code} aria-pressed="false">
+										<span>{code}</span>
+										<small>{CURRENCIES[code].name}</small>
+									</button>
+								</li>
+							))
+						}
+					</ul>
+				</div>
+			</div>
+			<button class="icon-btn" type="button" aria-label="Search" aria-haspopup="dialog" aria-controls="search-sheet" data-open-search>
+				<Icon name="search" size={22} />
+			</button>
+			<a class="icon-btn" href={href("/wishlist/")} aria-label="Wishlist">
+				<Icon name="heart" size={22} />
+				<span class="count-badge" data-wish-count data-count="0"></span>
+			</a>
+			<a class="icon-btn" href={href("/cart/")} aria-label="Bag">
+				<Icon name="bag" size={22} />
+				<span class="count-badge" data-bag-count data-count="0"></span>
+			</a>
+			<a class="icon-btn account-btn" href={href("/track/")} aria-label="Track my order">
+				<Icon name="user" size={22} />
+			</a>
+		</div>
+	</div>
+</header>
+
+<dialog class="drawer" id="drawer" aria-label="Menu">
+	<div class="drawer__head">
+		<form class="drawer__search" action={href("/search/")} method="get" role="search">
+			<label class="visually-hidden" for="drawer-q">Search products</label>
+			<Icon name="search" size={20} />
+			<input id="drawer-q" name="q" type="search" placeholder="Search daster, piyama, kulot" autocomplete="off" />
+		</form>
+		<button class="icon-btn" type="button" aria-label="Close menu" data-close>
+			<Icon name="close" size={24} />
+		</button>
+	</div>
+	<nav class="drawer__nav" aria-label="Mobile">
+		<a href={href("/")}>Home</a>
+		<a href={href("/shop/")}>Available Items</a>
+		<a href={href("/best-selling/")}>Best Selling</a>
+		<a href={href("/last-chance/")}>Last Chance To Buy</a>
+		<button type="button" aria-expanded="false" aria-controls="drawer-category" data-accordion>
+			Category <Icon name="chevron-down" size={18} />
+		</button>
+		<div class="drawer__sub" id="drawer-category" hidden>
+			{categoryLinks.map((link) => <a href={href(link.path)}>{link.label}</a>)}
+		</div>
+		<button type="button" aria-expanded="false" aria-controls="drawer-collab" data-accordion>
+			Collaboration <Icon name="chevron-down" size={18} />
+		</button>
+		<div class="drawer__sub" id="drawer-collab" hidden>
+			{collaborationLinks.map((link) => <a href={href(link.path)}>{link.label}</a>)}
+		</div>
+		<a href={href("/resellers/")}>Reseller Locator</a>
+		<a href={href("/track/")}>Track my order</a>
+		<a href={href("/help/")}>Help and size guide</a>
+	</nav>
+	<div class="drawer__foot">
+		<p class="dropdown__label" id="drawer-currency-label">Show prices in</p>
+		<div class="segmented" role="group" aria-labelledby="drawer-currency-label">
+			{
+				CURRENCY_CODES.map((code) => (
+					<button type="button" data-set-currency={code} aria-pressed="false">
+						{code}
+					</button>
+				))
+			}
+		</div>
+	</div>
+</dialog>
+
+<dialog class="sheet search-sheet" id="search-sheet" aria-labelledby="search-title">
+	<div class="sheet__head">
+		<h2 id="search-title">Search Lelap</h2>
+		<button class="icon-btn" type="button" aria-label="Close search" data-close>
+			<Icon name="close" size={22} />
+		</button>
+	</div>
+	<div class="sheet__body">
+		<form class="search-form" action={href("/search/")} method="get" role="search">
+			<label class="visually-hidden" for="search-q">Search products</label>
+			<input class="input" id="search-q" name="q" type="search" placeholder="Try daster busui or piyama satin" autocomplete="off" required />
+			<button class="btn" type="submit">Search</button>
+		</form>
+		<p class="dropdown__label">Popular searches</p>
+		<ul class="chips">
+			{
+				popular.map((term) => (
+					<li>
+						<a class="chip" href={`${href("/search/")}?q=${encodeURIComponent(term)}`}>
+							{term}
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</div>
+</dialog>
+
+<style>
+	.announce {
+		background: var(--plum-deep);
+		color: var(--white);
+		font-size: 0.82rem;
+	}
+
+	.announce__inner {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		min-height: var(--announce-h);
+		text-align: center;
+		flex-wrap: wrap;
+		padding-block: 0.35rem;
+	}
+
+	.announce a {
+		color: var(--white);
+		font-weight: 800;
+		text-underline-offset: 3px;
+		display: inline-flex;
+		align-items: center;
+		min-height: 24px;
+	}
+
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 60;
+		background: rgb(255 251 246 / 0.96);
+		backdrop-filter: blur(8px);
+		border-bottom: 1px solid var(--line);
+	}
+
+	.site-header__inner {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		height: var(--header-h);
+	}
+
+	.site-header__brand {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
+		text-decoration: none;
+		color: var(--plum-deep);
+		flex: none;
+	}
+
+	.menu-btn {
+		display: none;
+	}
+
+	.main-nav {
+		flex: 1;
+		display: flex;
+		justify-content: center;
+	}
+
+	.main-nav > ul {
+		display: flex;
+		align-items: center;
+		gap: 0.15rem;
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.main-nav > ul > li {
+		position: relative;
+	}
+
+	.main-nav > ul > li > a,
+	.main-nav > ul > li > button {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		min-height: 44px;
+		padding: 0 0.7rem;
+		border: 0;
+		background: none;
+		font-size: 0.9rem;
+		font-weight: 600;
+		text-decoration: none;
+		border-radius: 999px;
+		white-space: nowrap;
+	}
+
+	.main-nav > ul > li > a:hover,
+	.main-nav > ul > li > button:hover,
+	.main-nav button[aria-expanded="true"] {
+		background: var(--lavender);
+		color: var(--plum-deep);
+	}
+
+	.main-nav > ul > li > a[aria-current="page"] {
+		color: var(--plum);
+		box-shadow: inset 0 -2px 0 var(--plum);
+		border-radius: 0;
+	}
+
+	.main-nav button[aria-expanded="true"] :global(svg) {
+		transform: rotate(180deg);
+	}
+
+	.dropdown {
+		position: absolute;
+		top: calc(100% + 0.5rem);
+		left: 50%;
+		transform: translateX(-50%);
+		min-width: 230px;
+		padding: 0.5rem;
+		background: var(--white);
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		box-shadow: var(--shadow);
+		z-index: 70;
+	}
+
+	.dropdown--wide {
+		min-width: 300px;
+	}
+
+	.dropdown--right {
+		left: auto;
+		right: 0;
+		transform: none;
+		min-width: 240px;
+	}
+
+	.dropdown ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+	}
+
+	.dropdown a,
+	.dropdown button {
+		display: grid;
+		gap: 0.05rem;
+		width: 100%;
+		min-height: 44px;
+		padding: 0.55rem 0.8rem;
+		border: 0;
+		background: none;
+		border-radius: var(--radius-s);
+		text-align: left;
+		text-decoration: none;
+		font-weight: 700;
+		font-size: 0.92rem;
+	}
+
+	.dropdown small {
+		font-weight: 500;
+		color: var(--muted);
+		font-size: 0.8rem;
+	}
+
+	.dropdown a:hover,
+	.dropdown button:hover {
+		background: var(--lavender);
+	}
+
+	.dropdown button[aria-pressed="true"] {
+		background: var(--lavender);
+		color: var(--plum-deep);
+		box-shadow: inset 3px 0 0 var(--plum);
+	}
+
+	:global(.dropdown__label) {
+		font-size: 0.75rem;
+		font-weight: 800;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--muted);
+		padding: 0.4rem 0.8rem 0.2rem;
+	}
+
+	.site-header__actions {
+		display: flex;
+		align-items: center;
+		gap: 0.1rem;
+		flex: none;
+	}
+
+	.currency {
+		position: relative;
+	}
+
+	.currency__btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		min-height: 44px;
+		padding: 0 0.6rem;
+		border: 0;
+		border-radius: 999px;
+		background: none;
+		font-weight: 800;
+		font-size: 0.85rem;
+	}
+
+	.currency__btn:hover,
+	.currency__btn[aria-expanded="true"] {
+		background: var(--lavender);
+	}
+
+	@media (max-width: 1180px) {
+		.main-nav {
+			display: none;
+		}
+
+		.menu-btn {
+			display: inline-grid;
+		}
+
+		.site-header__brand {
+			margin-right: auto;
+		}
+	}
+
+	@media (max-width: 700px) {
+		.site-header__inner {
+			gap: 0;
+			padding-inline: 0.4rem;
+		}
+
+		.site-header__brand {
+			position: absolute;
+			left: 50%;
+			transform: translateX(-50%);
+		}
+
+		.site-header__actions {
+			margin-left: auto;
+		}
+
+		.currency,
+		.account-btn {
+			display: none;
+		}
+
+		.announce {
+			font-size: 0.78rem;
+		}
+	}
+
+	/* drawer */
+	.drawer {
+		margin: 0;
+		height: 100dvh;
+		max-height: none;
+		width: min(400px, 88vw);
+		max-width: none;
+		padding: 0;
+		border: 0;
+		background: var(--ground);
+		color: var(--ink);
+		display: none;
+		flex-direction: column;
+		transform: translateX(-100%);
+		transition:
+			transform 0.35s var(--ease),
+			overlay 0.35s allow-discrete,
+			display 0.35s allow-discrete;
+	}
+
+	.drawer[open] {
+		display: flex;
+	}
+
+	.drawer:global(.is-open) {
+		transform: none;
+	}
+
+	.drawer::backdrop {
+		background: rgb(37 29 56 / 0.45);
+	}
+
+	.drawer__head {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		padding: 0.6rem 0.6rem 0.6rem 1rem;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.drawer__search {
+		flex: 1;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 44px;
+		padding: 0 0.75rem;
+		border-radius: 999px;
+		background: var(--lavender);
+		color: var(--plum-deep);
+	}
+
+	.drawer__search input {
+		flex: 1;
+		min-width: 0;
+		min-height: 44px;
+		border: 0;
+		background: transparent;
+		outline: none;
+	}
+
+	.drawer__nav {
+		flex: 1;
+		overflow-y: auto;
+		padding: 0.5rem 1.25rem;
+		display: grid;
+		align-content: start;
+	}
+
+	.drawer__nav > a,
+	.drawer__nav > button {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		min-height: 56px;
+		border: 0;
+		border-bottom: 1px solid var(--line);
+		background: none;
+		text-align: left;
+		text-decoration: none;
+		font-weight: 800;
+		font-size: 0.95rem;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+
+	.drawer__nav > button[aria-expanded="true"] :global(svg) {
+		transform: rotate(180deg);
+	}
+
+	.drawer__sub {
+		display: grid;
+		padding: 0.25rem 0 0.5rem 0.75rem;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.drawer__sub a {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		text-decoration: none;
+		font-weight: 600;
+		color: var(--muted);
+	}
+
+	.drawer__foot {
+		padding: 1rem 1.25rem 1.25rem;
+		border-top: 1px solid var(--line);
+		background: var(--paper);
+	}
+
+	.segmented {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 0.25rem;
+		padding: 0.25rem;
+		margin-top: 0.4rem;
+		border-radius: 999px;
+		background: var(--lavender);
+	}
+
+	.segmented button {
+		min-height: 44px;
+		border: 0;
+		border-radius: 999px;
+		background: transparent;
+		font-weight: 800;
+	}
+
+	.segmented button[aria-pressed="true"] {
+		background: var(--plum);
+		color: var(--white);
+	}
+
+	.search-form {
+		display: flex;
+		gap: 0.5rem;
+		margin-bottom: 1.25rem;
+	}
+
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		list-style: none;
+		padding: 0.5rem 0 0;
+		margin: 0;
+	}
+
+	:global(.chip) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		min-height: 40px;
+		padding: 0.35rem 0.95rem;
+		border: 1.5px solid var(--line);
+		border-radius: 999px;
+		background: var(--white);
+		text-decoration: none;
+		font-weight: 700;
+		font-size: 0.88rem;
+	}
+
+	:global(.chip:hover) {
+		border-color: var(--plum);
+		color: var(--plum-deep);
+	}
+</style>
+
+<script>
+	import { applyCurrency, onStore, readBag, readWishlist, setCurrency, KEYS, getCurrency, totals } from "../lib/store";
+	import { closeDialog, openDialog, wireDialog } from "../lib/ui";
+	import type { CurrencyCode } from "../lib/pricing";
+
+	/* dropdowns: click to open, Escape or outside click to close, focus returns to the toggle */
+	const toggles = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-menu-toggle]"));
+	const closeAll = (except?: HTMLButtonElement) => {
+		for (const toggle of toggles) {
+			if (toggle === except) continue;
+			toggle.setAttribute("aria-expanded", "false");
+			document.getElementById(toggle.getAttribute("aria-controls") ?? "")?.setAttribute("hidden", "");
+		}
+	};
+	for (const toggle of toggles) {
+		const panel = document.getElementById(toggle.getAttribute("aria-controls") ?? "");
+		toggle.addEventListener("click", () => {
+			const open = toggle.getAttribute("aria-expanded") !== "true";
+			closeAll(toggle);
+			toggle.setAttribute("aria-expanded", String(open));
+			panel?.toggleAttribute("hidden", !open);
+		});
+		panel?.addEventListener("keydown", (event) => {
+			if (event.key === "Escape") {
+				closeAll();
+				toggle.focus();
+			}
+		});
+	}
+	document.addEventListener("click", (event) => {
+		if (!(event.target as HTMLElement).closest(".has-menu")) closeAll();
+	});
+	document.addEventListener("keydown", (event) => {
+		if (event.key === "Escape" && toggles.some((toggle) => toggle.getAttribute("aria-expanded") === "true")) {
+			const open = toggles.find((toggle) => toggle.getAttribute("aria-expanded") === "true");
+			closeAll();
+			open?.focus();
+		}
+	});
+
+	/* drawer and search dialogs */
+	const drawer = document.getElementById("drawer") as HTMLDialogElement;
+	const search = document.getElementById("search-sheet") as HTMLDialogElement;
+	wireDialog(drawer);
+	wireDialog(search);
+	document.querySelector("[data-open-drawer]")?.addEventListener("click", () => openDialog(drawer));
+	document.querySelector("[data-open-search]")?.addEventListener("click", () => openDialog(search, search.querySelector("input")));
+	for (const button of drawer.querySelectorAll<HTMLButtonElement>("[data-accordion]")) {
+		button.addEventListener("click", () => {
+			const open = button.getAttribute("aria-expanded") !== "true";
+			button.setAttribute("aria-expanded", String(open));
+			document.getElementById(button.getAttribute("aria-controls") ?? "")?.toggleAttribute("hidden", !open);
+		});
+	}
+	const desktop = window.matchMedia("(min-width: 1181px)");
+	desktop.addEventListener("change", () => {
+		if (desktop.matches) void closeDialog(drawer);
+	});
+
+	/* currency */
+	const syncCurrency = () => {
+		const code = getCurrency();
+		for (const button of document.querySelectorAll<HTMLButtonElement>("[data-set-currency]")) {
+			button.setAttribute("aria-pressed", String(button.dataset.setCurrency === code));
+		}
+		applyCurrency();
+	};
+	for (const button of document.querySelectorAll<HTMLButtonElement>("[data-set-currency]")) {
+		button.addEventListener("click", () => {
+			setCurrency(button.dataset.setCurrency as CurrencyCode);
+			closeAll();
+		});
+	}
+	onStore([KEYS.currency], syncCurrency);
+	syncCurrency();
+
+	/* counts */
+	const syncCounts = () => {
+		const pieces = totals(readBag()).pieces;
+		const wishes = readWishlist().length;
+		for (const node of document.querySelectorAll<HTMLElement>("[data-bag-count]")) {
+			node.textContent = pieces ? String(pieces) : "";
+			node.dataset.count = String(pieces);
+		}
+		for (const node of document.querySelectorAll<HTMLElement>("[data-wish-count]")) {
+			node.textContent = wishes ? String(wishes) : "";
+			node.dataset.count = String(wishes);
+		}
+		for (const link of document.querySelectorAll<HTMLAnchorElement>('a[aria-label^="Bag"]')) {
+			link.setAttribute("aria-label", pieces ? `Bag, ${pieces} pieces` : "Bag");
+		}
+		for (const link of document.querySelectorAll<HTMLAnchorElement>('a[aria-label^="Wishlist"]')) {
+			link.setAttribute("aria-label", wishes ? `Wishlist, ${wishes} saved` : "Wishlist");
+		}
+	};
+	onStore([KEYS.bag, KEYS.wishlist], syncCounts);
+	syncCounts();
+</script>

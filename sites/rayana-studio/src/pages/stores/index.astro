@@ -1,0 +1,385 @@
+---
+import { breadcrumbNode, nodeId, postalAddress, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { BOUTIQUES } from "../../data/site";
+import { hoursText } from "../../lib/hours";
+
+const path = "/stores/";
+const title = "Store Locator: Rayana in Bekasi, Jakarta and Bandung";
+const description = `Rayana stores in Bekasi Timur, Tebet Jakarta and Jalan Riau Bandung, with opening hours, live open status, fitting rooms, free hemming and order pickup.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Store Locator", path },
+];
+const jsonLd = [
+	webPageNode({ path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	...BOUTIQUES.map((store) => ({
+		"@type": "ClothingStore",
+		"@id": nodeId(path, store.slug),
+		name: store.name,
+		description: store.summary,
+		telephone: store.telephone,
+		address: postalAddress({ streetAddress: store.streetAddress, addressLocality: store.addressLocality, addressRegion: store.addressRegion, postalCode: store.postalCode }),
+		parentOrganization: { "@id": nodeId("/", "organization") },
+		openingHoursSpecification: store.hours.map((entry) => ({
+			"@type": "OpeningHoursSpecification",
+			dayOfWeek: entry.days.map((day) => `https://schema.org/${day}`),
+			opens: entry.opens,
+			closes: entry.closes,
+		})),
+		amenityFeature: store.services.map((service) => ({ "@type": "LocationFeatureSpecification", name: service, value: true })),
+	})),
+];
+const CITIES = ["Bekasi", "Jakarta", "Bandung"];
+const mapsUrl = (store: (typeof BOUTIQUES)[number]) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${store.streetAddress}, ${store.addressLocality}`)}`;
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main" class="container">
+		<header class="page-head">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1>Store locator</h1>
+			<p class="lede">
+				Three Rayana stores: our workshop store in Bekasi Timur (every day 09.00 to 20.00 WIB), Tebet in Jakarta (closed Mondays) and Jalan Riau in Bandung. Every store has fitting rooms and
+				holds online orders for pickup.
+			</p>
+		</header>
+
+		<div class="filter" role="group" aria-label="Show stores in">
+			<button type="button" aria-pressed="true" data-city="">All stores</button>
+			{CITIES.map((city) => <button type="button" aria-pressed="false" data-city={city}>{city}</button>)}
+		</div>
+
+		<div class="layout">
+			<ul class="stores">
+				{
+					BOUTIQUES.map((store) => (
+						<li class="store" id={store.slug} data-store={store.city}>
+							<Photo src={store.photo} alt={store.photoAlt} ratio="16/10" sizes="(min-width: 1024px) 22vw, (min-width: 744px) 40vw, 90vw" widths={[400, 700]} class="store-photo" />
+							<div class="store-body">
+								<p class="status" data-status={store.slug}>
+									<span class="dot" /> <span data-label>{hoursText(store)}</span>
+								</p>
+								<h2>{store.name}</h2>
+								<p class="addr">
+									<Icon name="pin" size={18} />
+									<span>
+										{store.streetAddress}, {store.addressLocality}, {store.addressRegion} {store.postalCode}
+									</span>
+								</p>
+								<p class="summary">{store.summary}</p>
+								<table class="hours">
+									<caption class="visually-hidden">Opening hours of {store.name}</caption>
+									<tbody>
+										{store.hours.map((entry) => (
+											<tr>
+												<th scope="row">{entry.label}</th>
+												<td>
+													{entry.opens.replace(":", ".")} to {entry.closes.replace(":", ".")} WIB
+												</td>
+											</tr>
+										))}
+										{store.slug === "jakarta" && (
+											<tr>
+												<th scope="row">Monday</th>
+												<td>Closed</td>
+											</tr>
+										)}
+									</tbody>
+								</table>
+								<ul class="services">
+									{store.services.map((service) => (
+										<li>
+											<Icon name="check" size={16} /> {service}
+										</li>
+									))}
+								</ul>
+								<p class="muted small">{store.directions}.</p>
+								<div class="actions">
+									<a class="btn btn--outline" href={mapsUrl(store)} target="_blank" rel="noopener">
+										<Icon name="pin" size={18} /> Directions
+									</a>
+									<span class="phone"><Icon name="phone" size={18} /> {store.telephone}</span>
+								</div>
+							</div>
+						</li>
+					))
+				}
+			</ul>
+
+			<aside class="map-card" aria-label="Map of Rayana stores">
+				<svg class="map" viewBox="0 0 400 300" role="img" aria-labelledby="map-title">
+					<title id="map-title">Illustrated map of western Java with Rayana stores in Jakarta, Bekasi and Bandung</title>
+					<rect width="400" height="300" fill="#e3ecef" />
+					<path d="M0 70 C60 58 110 52 150 60 C190 68 230 62 270 70 C320 80 360 76 400 84 L400 300 L0 300 Z" fill="#f3e9dc" />
+					<path d="M0 70 C60 58 110 52 150 60 C190 68 230 62 270 70 C320 80 360 76 400 84" fill="none" stroke="#c9b49c" stroke-width="2" />
+					<path d="M60 300 C90 240 120 220 170 200 C220 180 250 200 300 170 C330 150 360 160 400 150" fill="none" stroke="#dcc6ab" stroke-width="18" stroke-linecap="round" opacity="0.6" />
+					<path d="M88 66 L150 110 L250 220" fill="none" stroke="#c9b49c" stroke-width="3" stroke-dasharray="6 6" />
+					<text x="20" y="40" fill="#6b574b" font-size="12" font-family="Source Sans 3 Variable, sans-serif" letter-spacing="2">JAVA SEA</text>
+					<text x="300" y="285" fill="#6b574b" font-size="12" font-family="Source Sans 3 Variable, sans-serif" letter-spacing="2">JAWA BARAT</text>
+					<text x="160" y="150" fill="#6b574b" font-size="11" font-family="Source Sans 3 Variable, sans-serif">Tol Cipularang</text>
+					{
+						BOUTIQUES.map((store) => (
+							<g transform={`translate(${store.map.x * 4} ${store.map.y * 3})`}>
+								<circle r="16" fill="#a4502f" opacity="0.18" />
+								<circle r="7" fill="#a4502f" stroke="#fffdf9" stroke-width="2.5" />
+								<text x="12" y="-10" fill="#2b1d16" font-size="15" font-weight="700" font-family="Source Sans 3 Variable, sans-serif">
+									{store.city}
+								</text>
+							</g>
+						))
+					}
+				</svg>
+				<ul class="legend">
+					<li><strong>Bekasi to Tebet</strong> about 45 minutes by car or 40 minutes by KRL and walk</li>
+					<li><strong>Bekasi to Bandung</strong> about 2.5 hours on the Cipularang toll road</li>
+				</ul>
+			</aside>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { BOUTIQUES } from "../../data/site";
+	import { openStatus } from "../../lib/hours";
+
+	const paint = () => {
+		document.querySelectorAll<HTMLElement>("[data-status]").forEach((node) => {
+			const store = BOUTIQUES.find((entry) => entry.slug === node.dataset.status);
+			if (!store) return;
+			const status = openStatus(store);
+			node.classList.toggle("is-open", status.open);
+			node.querySelector("[data-label]")!.textContent = status.label;
+		});
+	};
+	paint();
+	window.setInterval(paint, 60_000);
+
+	const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-city]"));
+	buttons.forEach((button) =>
+		button.addEventListener("click", () => {
+			const city = button.dataset.city ?? "";
+			buttons.forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+			document.querySelectorAll<HTMLElement>("[data-store]").forEach((store) => (store.hidden = Boolean(city) && store.dataset.store !== city));
+		}),
+	);
+</script>
+
+<style>
+	.filter {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		margin-bottom: 1.5rem;
+	}
+
+	.filter button {
+		min-height: 2.75rem;
+		padding: 0 1.1rem;
+		border: 1.5px solid var(--line-strong);
+		border-radius: 999px;
+		background: transparent;
+		font-weight: 600;
+	}
+
+	.filter button[aria-pressed="true"] {
+		border-color: var(--ink);
+		background: var(--ink);
+		color: var(--cream);
+	}
+
+	.layout {
+		display: grid;
+		gap: 2rem;
+		align-items: start;
+	}
+
+	@media (min-width: 1200px) {
+		.layout {
+			grid-template-columns: minmax(0, 1fr) 26rem;
+			gap: 3rem;
+		}
+		.map-card {
+			position: sticky;
+			top: calc(var(--header-h) + 1rem);
+			order: 2;
+		}
+	}
+
+	@media (max-width: 1199px) {
+		.map-card {
+			order: -1;
+		}
+	}
+
+	@media (min-width: 744px) and (max-width: 1199px) {
+		.map-card {
+			grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+			align-items: center;
+		}
+	}
+
+	.stores {
+		display: grid;
+		gap: 1.5rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.store {
+		display: grid;
+		overflow: hidden;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--white);
+	}
+
+	.store[hidden] {
+		display: none;
+	}
+
+	@media (min-width: 744px) {
+		.store {
+			grid-template-columns: 0.8fr 1fr;
+		}
+		.store :global(.store-photo) {
+			height: 100%;
+			aspect-ratio: auto !important;
+			min-height: 16rem;
+		}
+	}
+
+	.store-body {
+		display: grid;
+		align-content: start;
+		gap: 0.75rem;
+		padding: 1.25rem;
+	}
+
+	.store-body h2 {
+		font-size: var(--step-2);
+	}
+
+	.status {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-weight: 700;
+		font-size: 0.9375rem;
+		color: var(--muted);
+	}
+
+	.status .dot {
+		width: 0.65rem;
+		height: 0.65rem;
+		border-radius: 999px;
+		background: var(--line-strong);
+	}
+
+	.status.is-open {
+		color: var(--sage);
+	}
+
+	.status.is-open .dot {
+		background: var(--sage);
+		box-shadow: 0 0 0 4px var(--sage-pale);
+	}
+
+	.addr {
+		display: flex;
+		gap: 0.5rem;
+		font-weight: 600;
+	}
+
+	.addr :global(.icon) {
+		flex: none;
+		margin-top: 0.2rem;
+		color: var(--clay);
+	}
+
+	.summary {
+		color: var(--ink-soft);
+	}
+
+	.hours {
+		border-collapse: collapse;
+		font-size: 0.9375rem;
+	}
+
+	.hours th,
+	.hours td {
+		padding: 0.3rem 1rem 0.3rem 0;
+		text-align: left;
+		font-weight: 400;
+	}
+
+	.hours th {
+		color: var(--muted);
+	}
+
+	.services {
+		display: grid;
+		gap: 0.3rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.9375rem;
+	}
+
+	.services li {
+		display: flex;
+		gap: 0.4rem;
+		align-items: center;
+	}
+
+	.services :global(.icon) {
+		flex: none;
+		color: var(--sage);
+	}
+
+	.small {
+		font-size: 0.875rem;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1.25rem;
+	}
+
+	.phone {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		font-weight: 600;
+	}
+
+	.map-card {
+		display: grid;
+		gap: 1rem;
+		padding: 1rem;
+		border-radius: var(--radius);
+		background: var(--linen);
+	}
+
+	.map {
+		width: 100%;
+		height: auto;
+		border-radius: var(--radius-sm);
+	}
+
+	.legend {
+		display: grid;
+		gap: 0.4rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.9375rem;
+	}
+</style>

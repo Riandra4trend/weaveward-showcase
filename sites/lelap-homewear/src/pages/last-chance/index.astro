@@ -1,0 +1,82 @@
+---
+import { breadcrumbNode, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Countdown from "../../components/Countdown.astro";
+import ShopView from "../../components/ShopView.astro";
+import { inCollection, productPath } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { LAST_CHANCE_ENDS } from "../../data/products";
+
+const path = "/last-chance/";
+const products = inCollection("last-chance");
+const offs = products.map((p) => Math.round((1 - p.price / (p.compareAt ?? p.price)) * 100));
+const title = `Last Chance To Buy: up to ${Math.max(...offs)}% off`;
+const description = `Final sizes and colours at ${Math.min(...offs)}% to ${Math.max(...offs)}% off until 21 December 2026, 23.59 WITA. Size exchanges still free within 7 days.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Last chance to buy", path },
+];
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+		breadcrumbNode(path, crumbs),
+		itemListNode(path, products.map((p) => ({ name: p.name, path: productPath(p) })), "Last chance to buy"),
+	]}
+>
+	<main id="main" class="page">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="sale-head">
+				<div>
+					<p class="eyebrow">Ends 21 December 2026, 23.59 WITA</p>
+					<h1>Last chance to buy</h1>
+					<p class="lead">
+						The final sizes of colours we are retiring, marked down {Math.min(...offs)}% to {Math.max(...offs)}%. Tier prices still apply on top for reseller and grosir bags. Free size exchanges within 7 days, as always.
+					</p>
+				</div>
+				<Countdown until={LAST_CHANCE_ENDS} label="Ends in" />
+			</header>
+			<ShopView products={products} showCategory label="last chance pieces" />
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.sale-head {
+		display: grid;
+		grid-template-columns: 1.4fr auto;
+		gap: 1.5rem;
+		align-items: center;
+		margin: 0.75rem 0 2rem;
+		padding: clamp(1.25rem, 3vw, 2rem);
+		border-radius: var(--radius-l);
+		background: var(--blush);
+	}
+
+	.sale-head > div {
+		display: grid;
+		gap: 0.6rem;
+	}
+
+	.sale-head .eyebrow {
+		color: #6e2f2b;
+	}
+
+	.sale-head .lead {
+		color: #4a3440;
+	}
+
+	@media (max-width: 900px) {
+		.sale-head {
+			grid-template-columns: 1fr;
+		}
+
+		.sale-head :global(.countdown) {
+			justify-content: flex-start;
+		}
+	}
+</style>

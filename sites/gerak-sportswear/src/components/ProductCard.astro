@@ -1,0 +1,124 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { Image } from "astro:assets";
+import { photo } from "../data/photos";
+import { COLORS, discountPercent, isLowStock, type Product, totalStock } from "../data/products";
+import { productPath } from "../lib/catalog";
+import Icon from "./Icon.astro";
+
+interface Props {
+	product: Product;
+	eager?: boolean;
+	headingLevel?: 2 | 3;
+	sizes?: string;
+}
+
+const { product, eager = false, headingLevel = 3, sizes = "(max-width: 700px) 50vw, (max-width: 1100px) 33vw, 25vw" } = Astro.props;
+const Heading = `h${headingLevel}` as "h2" | "h3";
+const lead = product.images[product.variants[0].images[0]];
+const hoverIndex = product.variants[0].images.find((index) => index !== product.variants[0].images[0] && !product.images[index].detail);
+const hover = hoverIndex === undefined ? undefined : product.images[hoverIndex];
+const soldOut = totalStock(product) === 0;
+const low = isLowStock(product);
+const discount = discountPercent(product);
+const inStockSizes = product.sizes.filter((size) => product.variants.some((variant) => (variant.stock[size] ?? 0) > 0));
+const image = photo(lead.src);
+---
+
+<article
+	class:list={["card", { "is-sold": soldOut }]}
+	data-card
+	data-sku={product.sku}
+	data-category={product.category}
+	data-sizes={inStockSizes.join("|")}
+	data-colors={product.variants.map((variant) => variant.color).join("|")}
+	data-price={product.price}
+	data-new={product.isNew ? "1" : "0"}
+	data-sale={discount ? "1" : "0"}
+	data-instock={soldOut ? "0" : "1"}
+	data-featured={product.featured}
+	data-added={product.added}
+	data-rating={product.rating}
+	data-reviews={product.reviewCount}
+	data-name={product.name.toLowerCase()}
+	data-keywords={[product.name, product.short, product.fabric, ...product.variants.map((variant) => variant.color)].join(" ").toLowerCase()}
+>
+	<div class="card__media">
+		<Image
+			src={image}
+			alt={`${product.name}, ${product.variants[0].color}`}
+			widths={[320, 480, 640].filter((w) => w <= image.width)}
+			sizes={sizes}
+			width={640}
+			height={800}
+			loading={eager ? "eager" : "lazy"}
+			fetchpriority={eager ? "high" : undefined}
+			style={`object-position: ${lead.position ?? "50% 40%"}`}
+		/>
+		{
+			hover && (
+				<Image
+					class="card__hover"
+					src={photo(hover.src)}
+					alt=""
+					widths={[320, 480, 640]}
+					sizes={sizes}
+					width={640}
+					height={800}
+					loading="lazy"
+					style={`object-position: ${hover.position ?? "50% 40%"}`}
+				/>
+			)
+		}
+		<div class="card__badges">
+			{soldOut ? <span class="badge badge--sold">Sold out</span> : low ? <span class="badge badge--low">Low stock</span> : product.isNew && <span class="badge badge--new">New</span>}
+		</div>
+		<div class="card__sale">
+			{
+				discount > 0 && (
+					<>
+						<span class="badge badge--sale">-{discount}%</span>
+						<span class="badge badge--timer" data-sale-timer>
+							00:00:00
+						</span>
+					</>
+				)
+			}
+		</div>
+		<button class="card__wish" type="button" data-wish={product.sku} data-wish-name={product.name} aria-pressed="false" aria-label={`Save ${product.name} to wishlist`}>
+			<Icon name="heart" />
+		</button>
+	</div>
+	<div class="card__body">
+		{
+			product.variants.length > 1 && (
+				<ul class="card__dots" aria-label={`${product.variants.length} colours`}>
+					{product.variants.map((variant) => (
+						<li style={`--dot: ${COLORS[variant.color]}`} title={variant.color} />
+					))}
+				</ul>
+			)
+		}
+		<Heading class="card__name"><a href={href(productPath(product))}>{product.name}</a></Heading>
+		<p class="price">
+			{
+				product.compareAt && (
+					<span class="price__was">
+						<span class="visually-hidden">Was </span>
+						{formatRupiah(product.compareAt)}
+					</span>
+				)
+			}
+			<span class="price__now">
+				{product.compareAt && <span class="visually-hidden">Now </span>}
+				{formatRupiah(product.price)}
+			</span>
+		</p>
+	</div>
+</article>
+
+<script>
+	import { wireCards } from "../lib/cards";
+
+	wireCards();
+</script>

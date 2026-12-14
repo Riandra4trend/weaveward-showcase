@@ -1,0 +1,191 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Photo from "../../components/Photo.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { type Collab, collabProducts, COLLABS } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { productPath } from "../../lib/catalog";
+import { rupiah } from "../../lib/shipping";
+
+export function getStaticPaths() {
+	return COLLABS.map((collab) => ({ params: { id: collab.id }, props: { collab } }));
+}
+
+interface Props {
+	collab: Collab;
+}
+
+const { collab } = Astro.props;
+const products = collabProducts(collab.id).sort((a, b) => a.featured - b.featured);
+const path = `/collaboration/${collab.id}/`;
+const description = `${collab.season}: ${products.length} pieces made with ${collab.partner} of ${collab.city}, from ${rupiah(Math.min(...products.map((p) => p.price)))}. The story, the prints and the sizes.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: collab.name, path },
+];
+const other = COLLABS.find((entry) => entry.id !== collab.id);
+---
+
+<BaseLayout
+	title={`${collab.name}: ${collab.season}`}
+	description={description}
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: collab.name, description, hasBreadcrumb: true }),
+		breadcrumbNode(path, crumbs),
+		itemListNode(
+			path,
+			products.map((product) => ({ name: product.name, path: productPath(product) })),
+			collab.name,
+		),
+	]}
+>
+	<main id="main">
+		<section class="collab-hero">
+			<Photo class="collab-hero__photo" src={collab.image} alt="" position={collab.position} ratio="4/5" sizes="(min-width: 48rem) 45vw, 100vw" eager widths={[500, 800, 1100]} />
+			<div class="collab-hero__copy">
+				<Breadcrumbs crumbs={crumbs} />
+				<span class="eyebrow">Collaboration, {collab.city}</span>
+				<h1>
+					<span class="collab-hero__x">Mungil</span>
+					<span class="collab-hero__times" aria-hidden="true">x</span>
+					<span class="visually-hidden"> with </span>
+					<span>{collab.partner}</span>
+				</h1>
+				<p class="collab-hero__season">{collab.season}</p>
+				<p class="lede">{collab.intro}</p>
+			</div>
+		</section>
+
+		<section class="wrap collab-story" aria-labelledby="collab-story">
+			<h2 id="collab-story">How it was made</h2>
+			<div class="collab-story__text">
+				{collab.story.map((paragraph) => <p>{paragraph}</p>)}
+			</div>
+		</section>
+
+		<section class="wrap" aria-labelledby="collab-pieces">
+			<div class="section-head">
+				<h2 id="collab-pieces">The {products.length} pieces</h2>
+				<a class="link-arrow" href={href("/shop/")}>Shop the whole collection</a>
+			</div>
+			<ul class="collab-grid">
+				{
+					products.map((product) => (
+						<li>
+							<ProductCard product={product} sizes="(min-width: 64rem) 22vw, (min-width: 48rem) 45vw, 46vw" />
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		{
+			other && (
+				<section class="wrap collab-next" aria-labelledby="collab-next">
+					<span class="eyebrow">Also in collaboration</span>
+					<h2 id="collab-next">
+						<a href={href(`/collaboration/${other.id}/`)}>{other.name}</a>
+					</h2>
+					<p class="muted">{other.intro}</p>
+				</section>
+			)
+		}
+	</main>
+</BaseLayout>
+
+<style>
+	.collab-hero {
+		display: grid;
+		background: var(--milk-deep);
+	}
+
+	@media (min-width: 48rem) {
+		.collab-hero {
+			grid-template-columns: 5fr 6fr;
+			align-items: center;
+		}
+	}
+
+	.collab-hero__copy {
+		display: grid;
+		gap: var(--s-4);
+		padding: var(--s-6) var(--gutter);
+	}
+
+	.collab-hero h1 {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 0.3em;
+		font-size: var(--step-5);
+	}
+
+	.collab-hero__x {
+		font-family: var(--font-script);
+		font-weight: 600;
+		color: var(--blue);
+	}
+
+	.collab-hero__times {
+		font-size: 0.6em;
+		color: var(--butter-deep);
+	}
+
+	.collab-hero__season {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-size: var(--step-2);
+		color: var(--ink-soft);
+	}
+
+	.collab-story {
+		display: grid;
+		gap: var(--s-5);
+		padding-block: var(--section);
+	}
+
+	@media (min-width: 64rem) {
+		.collab-story {
+			grid-template-columns: 1fr 2fr;
+		}
+	}
+
+	.collab-story h2 {
+		font-size: var(--step-4);
+	}
+
+	.collab-story__text {
+		display: grid;
+		gap: var(--s-4);
+		max-width: 44rem;
+		font-size: var(--step-1);
+		color: var(--ink-soft);
+	}
+
+	.collab-grid {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-5) var(--s-3);
+	}
+
+	@media (min-width: 64rem) {
+		.collab-grid {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+			gap: var(--s-5);
+		}
+	}
+
+	.collab-next {
+		margin-top: var(--section);
+		display: grid;
+		gap: var(--s-3);
+		padding-top: var(--s-6);
+		border-top: 1px solid var(--rule);
+	}
+
+	.collab-next h2 {
+		font-size: var(--step-3);
+	}
+</style>

@@ -1,0 +1,370 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/track/";
+const title = "Track your order";
+const description = "Follow a Busana Raya order from payment to packing at Gudang Raya, Sragen, to the courier and your door, step by step.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Track an order", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap--narrow track" data-track data-pay-url={href("/checkout/payment/")}>
+		<header class="page-head">
+			<h1>Track your order</h1>
+			<p>Enter the order number from your confirmation and the email you used at checkout. Orders placed on this device appear automatically.</p>
+		</header>
+
+		<form class="track__form" data-form novalidate>
+			<div class="field">
+				<label for="track-number">Order number</label>
+				<input id="track-number" name="number" placeholder="BR-261214-1234" autocapitalize="characters" aria-describedby="track-error" />
+			</div>
+			<div class="field">
+				<label for="track-email">Email</label>
+				<input id="track-email" name="email" type="email" autocomplete="email" aria-describedby="track-error" />
+			</div>
+			<button class="btn btn--primary" type="submit"><Icon name="search" size={18} /> Track</button>
+			<p class="field__error track__error" id="track-error" role="alert" data-error></p>
+		</form>
+
+		<section class="track__result" data-result hidden aria-labelledby="track-title">
+			<div class="track__head">
+				<div>
+					<p class="track__kicker">Order <strong data-t="number"></strong></p>
+					<h2 id="track-title" data-t="headline"></h2>
+					<p class="muted" data-t="sub"></p>
+				</div>
+				<dl class="track__facts">
+					<div><dt>Courier</dt><dd data-t="courier"></dd></div>
+					<div><dt>Tracking number</dt><dd data-t="awb"></dd></div>
+					<div><dt>Estimated arrival</dt><dd data-t="eta"></dd></div>
+				</dl>
+			</div>
+			<div class="track__progress" aria-hidden="true"><span data-bar></span></div>
+			<ol class="timeline" data-timeline></ol>
+			<div class="track__pay" data-pay hidden>
+				<p>This order is waiting for payment.</p>
+				<a class="btn btn--saffron" href={href("/checkout/payment/")}>Complete payment</a>
+			</div>
+			<p class="track__help">Questions about a delivery? WhatsApp {SITE.whatsapp} or email {SITE.email}, {SITE.hours}.</p>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.track {
+		display: grid;
+		gap: 20px;
+	}
+
+	.track__form {
+		display: grid;
+		grid-template-columns: 1fr 1fr auto;
+		align-items: end;
+		gap: 14px;
+		padding: 20px;
+		border-radius: var(--radius-lg);
+		background: var(--canvas);
+		border: 1px solid var(--line);
+	}
+
+	.track__error {
+		grid-column: 1 / -1;
+	}
+
+	.track__result {
+		display: grid;
+		gap: 20px;
+		padding: clamp(18px, 3vw, 30px);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
+	}
+
+	.track__result[hidden],
+	.track__pay[hidden] {
+		display: none;
+	}
+
+	.track__head {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 20px;
+	}
+
+	.track__kicker {
+		font-size: 0.88rem;
+		color: var(--muted);
+	}
+
+	.track__head h2 {
+		margin-top: 4px;
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-size: clamp(1.4rem, 1.1rem + 1vw, 1.9rem);
+		color: var(--emerald-ink);
+	}
+
+	.track__facts {
+		display: grid;
+		gap: 8px;
+		margin: 0;
+		padding: 14px 16px;
+		border-radius: var(--radius);
+		background: var(--emerald-tint);
+		font-size: 0.9rem;
+	}
+
+	.track__facts div {
+		display: flex;
+		justify-content: space-between;
+		gap: 16px;
+	}
+
+	.track__facts dt {
+		color: var(--emerald-ink);
+	}
+
+	.track__facts dd {
+		margin: 0;
+		font-weight: 750;
+	}
+
+	.track__progress {
+		height: 8px;
+		border-radius: 99px;
+		background: var(--line);
+		overflow: hidden;
+	}
+
+	.track__progress span {
+		display: block;
+		height: 100%;
+		background: linear-gradient(90deg, var(--emerald), var(--saffron));
+		border-radius: 99px;
+	}
+
+	.timeline {
+		display: grid;
+		list-style: none;
+	}
+
+	.timeline :global(li) {
+		position: relative;
+		display: grid;
+		grid-template-columns: 34px 1fr auto;
+		gap: 14px;
+		padding-bottom: 22px;
+	}
+
+	.timeline :global(li::before) {
+		content: "";
+		position: absolute;
+		left: 16px;
+		top: 30px;
+		bottom: 0;
+		width: 2px;
+		background: var(--line);
+	}
+
+	.timeline :global(li:last-child::before) {
+		display: none;
+	}
+
+	.timeline :global(li.is-done::before) {
+		background: var(--emerald);
+	}
+
+	.timeline :global(.dot) {
+		display: grid;
+		place-items: center;
+		width: 34px;
+		height: 34px;
+		border-radius: 999px;
+		border: 2px solid var(--line-strong);
+		background: #fff;
+		color: var(--muted);
+		z-index: 1;
+	}
+
+	.timeline :global(li.is-done .dot) {
+		background: var(--emerald);
+		border-color: var(--emerald);
+		color: #fff;
+	}
+
+	.timeline :global(li.is-current .dot) {
+		background: var(--saffron);
+		border-color: var(--saffron);
+		color: var(--emerald-ink);
+		box-shadow: 0 0 0 6px var(--saffron-tint);
+	}
+
+	.timeline :global(strong) {
+		display: block;
+	}
+
+	.timeline :global(p) {
+		font-size: 0.9rem;
+		color: var(--muted);
+	}
+
+	.timeline :global(time) {
+		font-size: 0.84rem;
+		color: var(--muted);
+		white-space: nowrap;
+	}
+
+	.timeline :global(li.is-todo strong) {
+		color: var(--muted);
+	}
+
+	.track__pay {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 16px;
+		border-radius: var(--radius);
+		background: var(--saffron-tint);
+	}
+
+	.track__help {
+		font-size: 0.88rem;
+		color: var(--muted);
+	}
+
+	@media (max-width: 760px) {
+		.track__form {
+			grid-template-columns: 1fr;
+		}
+		.track__head {
+			grid-template-columns: 1fr;
+		}
+		.timeline :global(li) {
+			grid-template-columns: 34px 1fr;
+		}
+		.timeline :global(time) {
+			grid-column: 2;
+		}
+	}
+</style>
+
+<script>
+	import { iconSvg } from "../../lib/icons";
+	import { addDeliveryDays, courierDays, COURIERS, dispatchStart, sameDayStart } from "../../lib/shipping";
+	import { escapeHtml, onOrderChange, readOrder, type OrderRecord } from "../../lib/store";
+
+	const root = document.querySelector<HTMLElement>("[data-track]")!;
+	const form = root.querySelector<HTMLFormElement>("[data-form]")!;
+	const result = root.querySelector<HTMLElement>("[data-result]")!;
+	const errorNode = root.querySelector<HTMLElement>("[data-error]")!;
+	const set = (key: string, text: string) => root.querySelectorAll<HTMLElement>(`[data-t="${key}"]`).forEach((node) => (node.textContent = text));
+	const stamp = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+	const HOUR = 3_600_000;
+	const AWB: Record<string, string> = { "jne-reg": "JNE", "jne-yes": "JNE", jnt: "JT", sicepat: "SCP", anteraja: "AA", gosend: "GK" };
+
+	const timeline = (order: OrderRecord) => {
+		const start = new Date(order.paidAt ?? order.placedAt);
+		const sameDay = order.courier.id === "gosend";
+		const city = order.address.city;
+		const courier = COURIERS.find((entry) => entry.id === order.courier.id);
+		/* Work starts within warehouse hours; regular couriers collect from Gudang Raya at 17.00 that day. */
+		const work = sameDay ? sameDayStart(start) : dispatchStart(start);
+		const at = (hours: number) => new Date(work.getTime() + hours * HOUR);
+		const handover = sameDay ? at(2) : new Date(new Date(work).setHours(17, 0, 0, 0));
+		const span = handover.getTime() - work.getTime();
+		const packed = sameDay ? at(1) : new Date(work.getTime() + span * 0.4);
+		const checked = sameDay ? at(1.5) : new Date(work.getTime() + span * 0.75);
+		const deliverDays = courier ? courierDays(courier, city)[0] : 2;
+		const arrive = sameDay ? at(5) : new Date(addDeliveryDays(handover, deliverDays).setHours(14, 30, 0, 0));
+		const out = new Date(arrive.getTime() - (sameDay ? 1.5 : 4) * HOUR);
+		const transit = sameDay ? at(2.5) : new Date(handover.getTime() + 6 * HOUR);
+		return [
+			{ icon: "bag", title: "Order placed", text: `${order.lines.reduce((s, l) => s + l.qty, 0)} items from ${new Set(order.lines.map((l) => l.seller)).size} sellers`, at: new Date(order.placedAt) },
+			{ icon: order.status === "cod" ? "cash" : "check", title: order.status === "cod" ? "Cash on delivery confirmed" : "Payment confirmed", text: order.status === "cod" ? "You pay the courier on delivery" : `${order.payment.provider} payment received`, at: start },
+			{ icon: "store", title: "Sellers packed your items", text: "Items arrived at Gudang Raya, Sragen", at: packed },
+			{ icon: "shield", title: "Checked and packed", text: "Counted, inspected and packed into one parcel", at: checked },
+			{ icon: "truck", title: `Handed to ${order.courier.name}`, text: sameDay ? "Picked up from the Raya point in Cakung" : "Collected from Gudang Raya", at: handover },
+			{ icon: "pin", title: sameDay ? "On the way" : `In transit to ${city}`, text: sameDay ? "Rider is heading to your address" : `At the ${order.courier.name.split(" ")[0]} hub for ${city}`, at: transit },
+			{ icon: "truck", title: "Out for delivery", text: "The courier will call before arriving", at: out },
+			{ icon: "home", title: "Delivered", text: `To ${order.contact.name}, ${city}`, at: arrive },
+		] as const;
+	};
+
+	const show = (order: OrderRecord) => {
+		errorNode.textContent = "";
+		result.hidden = false;
+		set("number", order.number);
+		set("courier", order.courier.name);
+		set("eta", order.courier.eta);
+		const digits = order.number.replace(/\D/g, "");
+		set("awb", order.status === "awaiting" || order.status === "expired" ? "Issued after payment" : `${AWB[order.courier.id] ?? "BR"}${digits.padEnd(12, "7")}`);
+		const pay = root.querySelector<HTMLElement>("[data-pay]")!;
+		pay.hidden = !(order.status === "awaiting" || order.status === "expired");
+		const list = root.querySelector<HTMLElement>("[data-timeline]")!;
+		const bar = root.querySelector<HTMLElement>("[data-bar]")!;
+		if (order.status === "awaiting" || order.status === "expired") {
+			set("headline", order.status === "expired" ? "Payment time ran out" : "Waiting for payment");
+			set("sub", "Packing starts as soon as the payment arrives.");
+			list.innerHTML = `<li class="is-current"><span class="dot">${iconSvg("clock", 18)}</span><div><strong>Order placed</strong><p>Pay with ${escapeHtml(order.payment.provider)} to continue</p></div><time datetime="${order.placedAt}">${stamp.format(new Date(order.placedAt))}</time></li>`;
+			bar.style.width = "8%";
+			return;
+		}
+		const steps = timeline(order);
+		const now = Date.now();
+		let current = steps.findIndex((step) => step.at.getTime() > now) - 1;
+		if (current < 0) current = steps[0].at.getTime() > now ? 0 : steps.length - 1;
+		set("headline", steps[current].title);
+		set("sub", current === steps.length - 1 ? "Your parcel has arrived. We hope you love it." : `Next: ${steps[current + 1].title.toLowerCase()}, around ${stamp.format(steps[current + 1].at)}.`);
+		bar.style.width = `${Math.round(((current + 1) / steps.length) * 100)}%`;
+		list.innerHTML = steps
+			.map((step, index) => {
+				const state = index < current ? "is-done" : index === current ? (current === steps.length - 1 ? "is-done" : "is-current") : "is-todo";
+				const time = index <= current ? `<time datetime="${step.at.toISOString()}">${stamp.format(step.at)}</time>` : `<time datetime="${step.at.toISOString()}">Expected ${stamp.format(step.at)}</time>`;
+				return `<li class="${state}"${index === current ? ' aria-current="step"' : ""}><span class="dot">${iconSvg(step.icon, 18)}</span><div><strong>${escapeHtml(step.title)}</strong><p>${escapeHtml(step.text)}</p></div>${time}</li>`;
+			})
+			.join("");
+	};
+
+	const prefill = () => {
+		const order = readOrder();
+		if (!order) {
+			result.hidden = true;
+			return;
+		}
+		(form.elements.namedItem("number") as HTMLInputElement).value = order.number;
+		(form.elements.namedItem("email") as HTMLInputElement).value = order.contact.email;
+		show(order);
+	};
+
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const number = (form.elements.namedItem("number") as HTMLInputElement).value.trim().toUpperCase();
+		const email = (form.elements.namedItem("email") as HTMLInputElement).value.trim().toLowerCase();
+		if (!/^BR-\d{6}-\d{4}$/.test(number)) {
+			errorNode.textContent = "Enter the order number as it appears on your confirmation, for example BR-261214-1234.";
+			result.hidden = true;
+			return;
+		}
+		const order = readOrder();
+		if (!order || order.number !== number || order.contact.email.toLowerCase() !== email) {
+			errorNode.textContent = `We could not find order ${number} with that email on this device. Check both, or WhatsApp customer care.`;
+			result.hidden = true;
+			return;
+		}
+		show(order);
+	});
+
+	prefill();
+	onOrderChange(prefill);
+</script>

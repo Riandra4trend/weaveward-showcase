@@ -1,0 +1,137 @@
+---
+import { href } from "@showcase/seo";
+import Icon from "./Icon.astro";
+---
+
+<dialog class="sheet bag-drawer" id="bag-drawer" aria-labelledby="bag-drawer-title">
+	<div class="sheet__head">
+		<h2 id="bag-drawer-title"><Icon name="check" size={20} /> Added to your bag</h2>
+		<button class="icon-btn" type="button" aria-label="Close" data-close><Icon name="close" /></button>
+	</div>
+	<div class="bag-drawer__body" data-drawer-body></div>
+	<div class="bag-drawer__foot">
+		<p class="bag-drawer__subtotal"><span>Bag subtotal</span><strong data-drawer-subtotal></strong></p>
+		<a class="btn btn--primary btn--block" href={href("/cart/")}>View bag and checkout</a>
+		<button class="btn btn--ghost btn--block" type="button" data-close>Continue shopping</button>
+	</div>
+</dialog>
+
+<style>
+	.bag-drawer {
+		display: none;
+	}
+
+	.bag-drawer[open] {
+		display: grid;
+		grid-template-rows: auto 1fr auto;
+	}
+
+	.bag-drawer h2 {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		color: var(--emerald);
+	}
+
+	.bag-drawer__body {
+		overflow-y: auto;
+		padding: 18px;
+	}
+
+	.bag-drawer__foot {
+		display: grid;
+		gap: 10px;
+		padding: 16px 18px calc(18px + env(safe-area-inset-bottom));
+		border-top: 1px solid var(--line);
+	}
+
+	.bag-drawer__subtotal {
+		display: flex;
+		justify-content: space-between;
+		font-size: 1.02rem;
+	}
+
+	.bag-drawer__body :global(.drawer-line) {
+		display: grid;
+		grid-template-columns: 84px 1fr;
+		gap: 14px;
+	}
+
+	.bag-drawer__body :global(.drawer-line img) {
+		width: 84px;
+		height: 112px;
+		object-fit: cover;
+		border-radius: var(--radius-sm);
+	}
+
+	.bag-drawer__body :global(.drawer-line__seller) {
+		font-size: 0.8rem;
+		font-weight: 800;
+		color: var(--emerald-ink);
+	}
+
+	.bag-drawer__body :global(.drawer-line__name) {
+		font-weight: 650;
+	}
+
+	.bag-drawer__body :global(.drawer-line__meta) {
+		margin-top: 4px;
+		font-size: 0.86rem;
+		color: var(--muted);
+	}
+
+	.bag-drawer__body :global(.drawer-tier) {
+		margin-top: 18px;
+		padding: 14px 16px;
+		border-radius: var(--radius);
+		background: var(--emerald-tint);
+		color: var(--emerald-ink);
+		font-size: 0.92rem;
+	}
+
+	.bag-drawer__body :global(.drawer-tier__bar) {
+		height: 8px;
+		margin-top: 10px;
+		border-radius: 99px;
+		background: #fff;
+		overflow: hidden;
+	}
+
+	.bag-drawer__body :global(.drawer-tier__bar span) {
+		display: block;
+		height: 100%;
+		background: var(--emerald);
+		border-radius: 99px;
+	}
+</style>
+
+<script>
+	import { escapeHtml, itemBySku, rupiah, totals, variantLabel, type BagLine } from "../lib/store";
+	import { openDialog, wireDialog } from "../lib/ui";
+
+	const drawer = document.getElementById("bag-drawer") as HTMLDialogElement;
+	const body = drawer.querySelector<HTMLElement>("[data-drawer-body]")!;
+	const subtotal = drawer.querySelector<HTMLElement>("[data-drawer-subtotal]")!;
+	wireDialog(drawer);
+
+	window.addEventListener("busana:bag-added", (event) => {
+		const added = (event as CustomEvent<BagLine>).detail;
+		const item = itemBySku(added.sku);
+		if (!item) return;
+		const state = totals();
+		const line = state.lines.find((entry) => entry.sku === added.sku);
+		const productQty = line?.productQty ?? added.qty;
+		const thumb = item.colors.find((color) => color.name === added.color)?.thumb ?? item.thumb;
+		let tierHtml = "";
+		if (line?.next) {
+			const need = line.next.min - productQty;
+			const progress = Math.round((productQty / line.next.min) * 100);
+			tierHtml = `<div class="drawer-tier"><strong>Add ${need} more of this item</strong> (any colour or size) to pay ${rupiah(line.next.price)} each, the ${escapeHtml(line.next.label)} price.<div class="drawer-tier__bar" aria-hidden="true"><span style="width:${progress}%"></span></div></div>`;
+		} else if (line?.tier) {
+			tierHtml = `<div class="drawer-tier"><strong>${escapeHtml(line.tier.label)} price unlocked.</strong> You now pay ${rupiah(line.unit)} each for all ${productQty} pieces of this item.</div>`;
+		}
+		body.innerHTML = `<div class="drawer-line"><img src="${thumb}" alt="" width="84" height="112"><div><p class="drawer-line__seller">${escapeHtml(item.sellerName)}</p><p class="drawer-line__name">${escapeHtml(item.name)}</p><p class="drawer-line__meta">${escapeHtml(variantLabel(added))} &middot; Qty ${added.qty}</p><p class="drawer-line__meta"><strong>${rupiah(line?.unit ?? item.price)}</strong> each</p></div></div>${tierHtml}`;
+		subtotal.textContent = rupiah(state.subtotal);
+		openDialog(drawer, drawer.querySelector<HTMLElement>("[data-close]"));
+	});
+</script>

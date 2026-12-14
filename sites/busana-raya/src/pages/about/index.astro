@@ -1,0 +1,268 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import { PRODUCTS } from "../../data/products";
+import { SELLERS } from "../../data/sellers";
+import { POLICY, SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/about/";
+const title = "About Busana Raya, a modest-fashion marketplace from Sragen";
+const description = "Busana Raya started in Masaran, Sragen, in 2021 to bring Java's hijab, gamis, mukena and koko makers into one bag with fair retail and grosir prices.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "About", path },
+];
+const jsonLd = [webPageNode({ type: "AboutPage", path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+const cities = new Set(SELLERS.map((s) => s.city)).size;
+const numbers = [
+	{ value: String(SELLERS.length), label: "independent seller shops" },
+	{ value: String(cities), label: "cities across Java" },
+	{ value: String(PRODUCTS.length), label: "pieces in the current catalogue" },
+	{ value: "46", label: "people at Gudang Raya and customer care" },
+];
+const principles = [
+	{ icon: "tag", title: "Two honest prices", text: "Every piece shows its retail price and its grosir tiers. No hidden reseller lists, no prices that change after you message us." },
+	{ icon: "shield", title: "Checked by hand", text: "Every item is counted and inspected in Sragen before it ships, so one seller's mistake never reaches you." },
+	{ icon: "users", title: "Makers keep their name", text: "Sellers have their own shop pages, stories and ratings. We pay them twice a week and take a flat 9% commission." },
+	{ icon: "leaf", title: "Less waste", text: "Raya Rapi turns workshop offcuts into children's hijab and pouches, and our paper mailers are made to be reused for returns." },
+] as const;
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap about">
+		<header class="about-hero">
+			<div>
+				<p class="eyebrow">About us</p>
+				<h1>One bag for Java's modest-fashion makers</h1>
+				<p>
+					{SITE.description} We started in {SITE.founded} in a rented warehouse on Jalan Raya Sukowati in Masaran, a district where hijab workshops line the
+					back streets and resellers from across Indonesia come to buy by the kodi.
+				</p>
+			</div>
+			<Photo src="raya-group" alt="Seven women in colourful gamis and hijab laughing together in a bright room" ratio="4/5" position="50% 60%" sizes="(max-width: 760px) 100vw, 420px" eager widths={[420, 640, 840]} class="about-hero__photo" />
+		</header>
+
+		<ul class="numbers">
+			{
+				numbers.map((n) => (
+					<li>
+						<span class="display">{n.value}</span>
+						{n.label}
+					</li>
+				))
+			}
+		</ul>
+
+		<section class="story" aria-labelledby="story-title">
+			<div class="prose">
+				<h2 id="story-title">Why we built it</h2>
+				<p>
+					Our founder, Siti Rahayu, grew up packing pashmina for her aunt's stall at Pasar Bunder. The workshops around Masaran made beautiful pieces,
+					but buyers outside Sragen only found them through a chain of resellers, each adding a margin, or through marketplaces where a Rp 35.000
+					square competed with ten thousand others.
+				</p>
+				<p>
+					Busana Raya keeps the marketplace idea but keeps it small: a handful of sellers we know personally, each with its own shop page, and one
+					warehouse where every order is checked and combined. Customers pay retail for one piece and grosir for six or more, with the same returns
+					and support no matter who made the item.
+				</p>
+				<h2>How an order travels</h2>
+				<ol>
+					<li>You pay once for pieces from any of our sellers</li>
+					<li>Each seller brings its items to Gudang Raya within one working day</li>
+					<li>We count, inspect and pack them into one parcel</li>
+					<li>{POLICY.dispatch}</li>
+				</ol>
+			</div>
+			<Photo src="tailor-shop" alt="A tailor at work in a small shop full of colourful fabric" ratio="4/3" sizes="(max-width: 760px) 100vw, 520px" widths={[480, 720, 1040]} class="story__photo" />
+		</section>
+
+		<section class="principles" aria-labelledby="principles-title">
+			<h2 id="principles-title" class="section-title">What we hold to</h2>
+			<ul>
+				{
+					principles.map((p) => (
+						<li>
+							<span class="principles__icon">
+								<Icon name={p.icon} size={24} />
+							</span>
+							<h3>{p.title}</h3>
+							<p>{p.text}</p>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="about-cta" aria-labelledby="cta-title">
+			<h2 id="cta-title" class="display">Meet the sellers behind every piece</h2>
+			<div>
+				<a class="btn btn--saffron" href={href("/sellers/")}>Seller directory</a>
+				<a class="btn btn--light" href={href("/grosir/")}>How grosir works</a>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.about-hero {
+		display: grid;
+		grid-template-columns: 1.3fr 1fr;
+		gap: clamp(24px, 5vw, 64px);
+		align-items: center;
+		padding-top: 16px;
+	}
+
+	.about-hero h1 {
+		margin-top: 6px;
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 0;
+		font-size: clamp(2rem, 1.3rem + 2.8vw, 3.4rem);
+		color: var(--emerald-ink);
+	}
+
+	.about-hero p:last-child {
+		margin-top: 14px;
+		max-width: 60ch;
+		font-size: 1.05rem;
+	}
+
+	.about-hero :global(.about-hero__photo) {
+		border-radius: var(--radius-lg);
+	}
+
+	.numbers {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 14px;
+		margin-top: clamp(28px, 4vw, 48px);
+		list-style: none;
+	}
+
+	.numbers li {
+		display: grid;
+		gap: 4px;
+		padding: 20px;
+		border-radius: var(--radius-lg);
+		background: var(--saffron-tint);
+		color: #5c3c00;
+		font-weight: 600;
+	}
+
+	.numbers span {
+		font-size: clamp(2.2rem, 1.6rem + 2vw, 3rem);
+		line-height: 1;
+		color: var(--emerald-ink);
+	}
+
+	.story {
+		display: grid;
+		grid-template-columns: 1.2fr 1fr;
+		gap: clamp(24px, 5vw, 64px);
+		align-items: center;
+		margin-top: clamp(36px, 5vw, 64px);
+	}
+
+	.story h2:first-child {
+		margin-top: 0;
+	}
+
+	.story ol {
+		padding-left: 22px;
+		display: grid;
+		gap: 6px;
+	}
+
+	.story :global(.story__photo) {
+		border-radius: var(--radius-lg);
+	}
+
+	.principles {
+		margin-top: clamp(36px, 5vw, 64px);
+	}
+
+	.principles ul {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 16px;
+		margin-top: 16px;
+		list-style: none;
+	}
+
+	.principles li {
+		display: grid;
+		align-content: start;
+		gap: 8px;
+		padding: 20px;
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
+	}
+
+	.principles__icon {
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border-radius: 999px;
+		background: var(--emerald-tint);
+		color: var(--emerald);
+	}
+
+	.principles h3 {
+		font-size: 1.05rem;
+	}
+
+	.principles p {
+		font-size: 0.94rem;
+		color: var(--muted);
+	}
+
+	.about-cta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 18px;
+		margin-top: clamp(36px, 5vw, 64px);
+		padding: clamp(24px, 4vw, 44px);
+		border-radius: var(--radius-lg);
+		background: var(--plum);
+		color: #fff;
+	}
+
+	.about-cta h2 {
+		font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.2rem);
+		color: var(--saffron);
+		max-width: 22ch;
+	}
+
+	.about-cta div {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+
+	@media (max-width: 1100px) {
+		.numbers,
+		.principles ul {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (max-width: 760px) {
+		.about-hero,
+		.story {
+			grid-template-columns: 1fr;
+		}
+		.numbers li {
+			padding: 16px;
+		}
+		.principles ul {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

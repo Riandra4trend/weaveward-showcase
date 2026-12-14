@@ -1,0 +1,328 @@
+---
+import { breadcrumbNode, faqNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { ALL_FAQ, FAQ } from "../../data/faq";
+import { POLICY, SITE } from "../../data/site";
+import { SIZE_CHART } from "../../data/sizing";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { COD_FEE, rateTable, rupiah } from "../../lib/shipping";
+
+const path = "/help/";
+const description = `Mungil help: the age size guide, shipping rates by region, free regular shipping from ${rupiah(POLICY.freeShippingThreshold)}, ${POLICY.exchangeDays}-day exchanges, payment and care.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Help", path },
+];
+const rates = rateTable();
+const quick = [
+	{ icon: "truck", title: "Shipping", body: `${POLICY.dispatch}. Free regular shipping from ${rupiah(POLICY.freeShippingThreshold)}.` },
+	{ icon: "return", title: "Exchanges", body: `Free size exchange within ${POLICY.exchangeDays} days; refunds within ${POLICY.returnDays} days.` },
+	{ icon: "card", title: "Payment", body: `QRIS, virtual accounts, e-wallets, cards and cash on delivery around Jakarta (${rupiah(COD_FEE)} fee).` },
+	{ icon: "clock", title: "Customer care", body: "WhatsApp and email, Monday to Friday 09:00 to 17:00, Saturday 09:00 to 14:00." },
+] as const;
+---
+
+<BaseLayout
+	title="Help: size guide, shipping, exchanges and FAQ"
+	description={description}
+	jsonLd={[webPageNode({ path, name: "Help and FAQ", description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs), faqNode(path, ALL_FAQ)]}
+>
+	<main id="main" class="wrap help">
+		<div class="page-head">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1>Help and sizing</h1>
+			<p class="lede">Sizes, shipping, exchanges and care, answered by the team that packs your parcel in Kembangan, Jakarta Barat.</p>
+		</div>
+
+		<ul class="quick">
+			{
+				quick.map((item) => (
+					<li>
+						<Icon name={item.icon} size={24} />
+						<h2>{item.title}</h2>
+						<p>{item.body}</p>
+					</li>
+				))
+			}
+		</ul>
+
+		<nav class="help-toc" aria-label="On this page">
+			<a class="chip" href="#size-guide">Size guide</a>
+			<a class="chip" href="#rates">Shipping rates</a>
+			{FAQ.map((group) => <a class="chip" href={`#${group.id}`}>{group.title}</a>)}
+		</nav>
+
+		<section class="help-section" id="size-guide" aria-labelledby="size-title">
+			<div class="help-section__head">
+				<h2 id="size-title">Size guide</h2>
+				<p class="muted">Every Mungil piece is sized by age. Height is the best guide, weight second; between sizes, size up.</p>
+				<a class="btn btn--butter" href={href("/size-finder/")}><Icon name="ruler" size={18} /> Use the size finder</a>
+			</div>
+			<div class="size-guide">
+				<div class="table-wrap">
+					<table class="table">
+						<caption class="visually-hidden">Mungil sizes by age, height, weight and garment measurements</caption>
+						<thead>
+							<tr>
+								<th scope="col">Size</th>
+								<th scope="col">Age</th>
+								<th scope="col">Height</th>
+								<th scope="col">Weight</th>
+								<th scope="col">Chest</th>
+								<th scope="col">Length</th>
+							</tr>
+						</thead>
+						<tbody>
+							{
+								SIZE_CHART.map((row) => (
+									<tr>
+										<th scope="row">{row.id}</th>
+										<td>{row.age}</td>
+										<td>{row.height[0]} to {row.height[1]} cm</td>
+										<td>{row.weight[0]} to {row.weight[1]} kg</td>
+										<td>{row.chest} cm</td>
+										<td>{row.length} cm</td>
+									</tr>
+								))
+							}
+						</tbody>
+					</table>
+				</div>
+				<figure class="measure">
+					<svg viewBox="0 0 220 260" width="220" height="260" role="img" aria-labelledby="measure-title">
+						<title id="measure-title">How to measure: height from heel to crown, chest across the widest point</title>
+						<rect x="0" y="0" width="220" height="260" rx="20" fill="#e3e9f1" />
+						<circle cx="110" cy="58" r="26" fill="#fbf8f1" stroke="#3c5a80" stroke-width="3" />
+						<path d="M76 96 Q110 84 144 96 L150 168 Q110 176 70 168 Z" fill="#f3d98b" stroke="#3c5a80" stroke-width="3" stroke-linejoin="round" />
+						<path d="M76 100 L52 140 M144 100 L168 140" stroke="#3c5a80" stroke-width="3" stroke-linecap="round" />
+						<path d="M86 170 L84 228 M134 170 L136 228" stroke="#3c5a80" stroke-width="3" stroke-linecap="round" />
+						<path d="M184 30 V232" stroke="#2b3140" stroke-width="2" stroke-dasharray="5 5" />
+						<path d="M178 30 H190 M178 232 H190" stroke="#2b3140" stroke-width="2" />
+						<path d="M70 124 H150" stroke="#2b3140" stroke-width="2" stroke-dasharray="5 5" />
+						<text x="196" y="136" font-size="12" font-family="sans-serif" fill="#2b3140" transform="rotate(90 196 136)">Height</text>
+						<text x="110" y="118" font-size="12" font-family="sans-serif" fill="#2b3140" text-anchor="middle">Chest</text>
+					</svg>
+					<figcaption>
+						<strong>How to measure.</strong> Height: lying flat for babies, standing against a wall for toddlers, heel to crown. Chest: around the widest point under the arms. Compare with the garment chest above, which already includes room to move.
+					</figcaption>
+				</figure>
+			</div>
+		</section>
+
+		<section class="help-section" id="rates" aria-labelledby="rates-title">
+			<div class="help-section__head">
+				<h2 id="rates-title">Shipping rates</h2>
+				<p class="muted">From our studio in Jakarta Barat, per kilogram. Most orders weigh under 1 kg. From {rupiah(POLICY.freeShippingThreshold)}, regular shipping is free up to Rp 30.000.</p>
+			</div>
+			<div class="table-wrap">
+				<table class="table rates-table">
+					<caption class="visually-hidden">Regular shipping from the cheapest courier, by region</caption>
+					<thead>
+						<tr>
+							<th scope="col">Destination</th>
+							<th scope="col">Regular from</th>
+							<th scope="col">Delivery</th>
+						</tr>
+					</thead>
+					<tbody>
+						{
+							rates.map((rate) => (
+								<tr>
+									<th scope="row">{rate.label}</th>
+									<td>{rupiah(rate.from)} per kg</td>
+									<td>{rate.days}</td>
+								</tr>
+							))
+						}
+					</tbody>
+				</table>
+			</div>
+			<p class="small muted help-note">Couriers: JNE REG and YES, J&T Express, SiCepat, AnterAja, and GoSend or GrabExpress Same Day in Jakarta (from Rp 24.000, order before 14:00 WIB).</p>
+		</section>
+
+		{
+			FAQ.map((group) => (
+				<section class="help-section" id={group.id} aria-labelledby={`${group.id}-title`}>
+					<div class="help-section__head">
+						<h2 id={`${group.id}-title`}>{group.title}</h2>
+					</div>
+					<div class="accordion">
+						{group.items.map((item, index) => (
+							<div class="accordion__item">
+								<h3>
+									<button class="accordion__trigger" type="button" aria-expanded={index === 0 ? "true" : "false"} aria-controls={`${group.id}-${index}`} id={`${group.id}-${index}-btn`}>
+										{item.question} <Icon name="chevron-down" size={18} />
+									</button>
+								</h3>
+								<div class="accordion__panel" id={`${group.id}-${index}`} role="region" aria-labelledby={`${group.id}-${index}-btn`} hidden={index !== 0}>
+									<p>{item.answer}</p>
+								</div>
+							</div>
+						))}
+					</div>
+				</section>
+			))
+		}
+
+		<section class="contact panel panel--milk" aria-labelledby="contact-title">
+			<h2 id="contact-title">Still need help?</h2>
+			<p>WhatsApp <strong>{SITE.whatsapp}</strong>, call <strong>{SITE.telephone}</strong> or email <a href={`mailto:${SITE.email}`}>{SITE.email}</a>. We answer within one working hour.</p>
+			<a class="btn btn--ghost" href={href("/track/")}>Track an order</a>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	document.querySelectorAll<HTMLButtonElement>(".help .accordion__trigger").forEach((button) =>
+		button.addEventListener("click", () => {
+			const open = button.getAttribute("aria-expanded") !== "true";
+			button.setAttribute("aria-expanded", String(open));
+			const panel = document.getElementById(button.getAttribute("aria-controls") ?? "");
+			if (panel) panel.hidden = !open;
+		}),
+	);
+</script>
+
+<style>
+	.quick {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	@media (min-width: 40rem) {
+		.quick {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.quick {
+			grid-template-columns: repeat(4, 1fr);
+		}
+	}
+
+	.quick li {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding: var(--s-4);
+		border-radius: var(--r-3);
+		background: var(--blue-mist);
+	}
+
+	.quick :global(.icon) {
+		color: var(--blue);
+	}
+
+	.quick h2 {
+		font-size: var(--step-1);
+	}
+
+	.quick p {
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.help-toc {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: var(--s-6);
+	}
+
+	.help-toc .chip {
+		min-height: 2.75rem;
+	}
+
+	.help-section {
+		display: grid;
+		gap: var(--s-4);
+		margin-top: var(--s-8);
+	}
+
+	@media (min-width: 64rem) {
+		.help-section {
+			grid-template-columns: 18rem 1fr;
+			gap: var(--s-7);
+		}
+	}
+
+	.help-section__head {
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		justify-items: start;
+	}
+
+	.help-section__head h2 {
+		font-size: var(--step-3);
+	}
+
+	.help-section__head p {
+		font-size: var(--step--1);
+	}
+
+	.rates-table th,
+	.rates-table td {
+		white-space: normal;
+	}
+
+	.help-section > .table-wrap,
+	.help-section > .accordion,
+	.help-note {
+		min-width: 0;
+	}
+
+	@media (min-width: 64rem) {
+		.help-note {
+			grid-column: 2;
+		}
+	}
+
+	.size-guide {
+		display: grid;
+		gap: var(--s-5);
+		min-width: 0;
+	}
+
+	@media (min-width: 64rem) {
+		.size-guide {
+			grid-template-columns: minmax(0, 1fr) 13rem;
+			align-items: start;
+		}
+	}
+
+	.measure {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.measure svg {
+		width: 100%;
+		max-width: 13rem;
+		height: auto;
+	}
+
+	@media (min-width: 48rem) and (max-width: 63.99rem) {
+		.measure {
+			grid-template-columns: 11rem 1fr;
+			align-items: center;
+		}
+	}
+
+	.contact {
+		display: grid;
+		gap: var(--s-3);
+		justify-items: start;
+		margin-top: var(--s-8);
+	}
+
+	.contact h2 {
+		font-size: var(--step-3);
+	}
+</style>

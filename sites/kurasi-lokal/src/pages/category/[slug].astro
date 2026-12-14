@@ -1,0 +1,130 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Listing from "../../components/Listing.astro";
+import Photo from "../../components/Photo.astro";
+import { CATEGORIES, type Category, PRODUCTS, productPath } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+export function getStaticPaths() {
+	return CATEGORIES.map((category) => ({ params: { slug: category.id }, props: { category } }));
+}
+
+const { category } = Astro.props as { category: Category };
+const path = `/category/${category.id}/`;
+const products = PRODUCTS.filter((p) => p.category === category.id).sort((a, b) => b.popularity - a.popularity);
+const types = [...new Set(products.map((p) => p.type))].sort();
+const title = `${category.label}: Indonesian labels`;
+const description = category.intro.length > 158 ? `${category.intro.slice(0, category.intro.lastIndexOf(" ", 150))}.` : category.intro;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Shop all", path: "/shop/" },
+	{ name: category.label, path },
+];
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		products.map((p) => ({ name: p.name, path: productPath(p) })),
+		category.label,
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap">
+		<header class="cat-hero">
+			<div class="cat-hero__text">
+				<p class="eyebrow">{products.length} pieces</p>
+				<h1>{category.label}</h1>
+				<p>{category.intro}</p>
+				<ul class="cat-hero__types" aria-label={`${category.label} by type`}>
+					{
+						types.map((type) => (
+							<li>
+								<a href={href(`${path}?type=${encodeURIComponent(type)}`)}>{type}</a>
+							</li>
+						))
+					}
+				</ul>
+			</div>
+			<Photo src={category.image} alt={category.imageAlt} ratio="16/9" position={category.position} sizes="(max-width: 767px) 100vw, 50vw" widths={[480, 800, 1200]} eager class="cat-hero__photo" />
+		</header>
+		<Listing products={products} groups={["dept", "brand", "type", "price", "avail"]} label={category.label} />
+	</main>
+</BaseLayout>
+
+<style>
+	.cat-hero {
+		display: grid;
+		grid-template-columns: 1fr 1.2fr;
+		gap: var(--s-6);
+		align-items: center;
+		margin-block: var(--s-5) var(--s-4);
+		padding: var(--s-5);
+		border-radius: var(--r-3);
+		background: var(--card);
+		border: 1px solid var(--rule);
+	}
+
+	.cat-hero__text {
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-3);
+	}
+
+	.cat-hero h1 {
+		font-size: var(--step-5);
+	}
+
+	.cat-hero__text > p:not(.eyebrow) {
+		color: var(--ink-soft);
+	}
+
+	.cat-hero :global(.cat-hero__photo) {
+		border-radius: var(--r-2);
+	}
+
+	.cat-hero__types {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		padding: 0;
+		list-style: none;
+	}
+
+	.cat-hero__types a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		padding: 0 var(--s-4);
+		border-radius: var(--r-pill);
+		background: var(--navy-mist);
+		font-size: var(--step--1);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.cat-hero__types a:hover {
+		background: var(--navy);
+		color: var(--ivory);
+	}
+
+	@media (max-width: 767px) {
+		.cat-hero {
+			grid-template-columns: 1fr;
+			padding: var(--s-3);
+			gap: var(--s-3);
+		}
+
+		.cat-hero :global(.cat-hero__photo) {
+			order: -1;
+		}
+
+		.cat-hero__text {
+			padding: var(--s-2);
+		}
+	}
+</style>

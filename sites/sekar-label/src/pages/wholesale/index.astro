@@ -1,0 +1,843 @@
+---
+import { breadcrumbNode, faqNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Accordion from "../../components/Accordion.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import { CATEGORIES, productBySlug, type Product } from "../../data/products";
+import { CURRENCIES, SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/wholesale/";
+const title = "Export and reseller: wholesale hijab from Bandung";
+const description =
+	"Trade terms for resellers in Indonesia and buyers in Saudi Arabia and Qatar: 15% off from 12 pieces, 25% from 60, export cartons of 120 by air cargo.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Export and reseller", path },
+];
+
+const SAR = CURRENCIES.find((currency) => currency.code === "SAR")?.rate ?? 4250;
+const QAR = CURRENCIES.find((currency) => currency.code === "QAR")?.rate ?? 4380;
+const guide = (value: number, rate: number) => (value / rate).toFixed(2);
+const examples = ["kebun-teh-printed-pashmina", "braga-marmer-printed-voal-square", "melati-senja-printed-voal-square", "embun-jersey-bergo", "polos-voal-square"]
+	.map((slug) => productBySlug(slug))
+	.filter((product): product is Product => Boolean(product))
+	.map((product) => {
+		const reseller = Math.round((product.price * 0.85) / 100) * 100;
+		const wholesale = Math.round((product.price * 0.75) / 100) * 100;
+		return { name: product.name, retail: product.price, reseller, wholesale, sar: guide(wholesale, SAR), qar: guide(wholesale, QAR) };
+	});
+
+const tiers = [
+	{ name: "Reseller", min: "From 12 pieces", off: "15% off retail", text: "Mix any products, colours and sizes. For online shops, live sellers and boutiques in Indonesia. Reorder at any quantity once you have bought 12." },
+	{ name: "Wholesale", min: "From 60 pieces", off: "25% off retail", text: "Mix freely across the catalogue, at least 6 pieces per colourway. First access to each new collection three weeks before launch." },
+	{ name: "Export carton", min: "120 pieces per carton", off: "Wholesale price, 25% off", text: "Cartons of 120 pieces, mixed by colourway in sets of 10, packed and documented for air cargo to Saudi Arabia and Qatar." },
+];
+
+const lead = [
+	{ label: "Reseller orders", value: "Packed in 1 to 2 working days" },
+	{ label: "Wholesale orders", value: "Packed in 3 to 5 working days" },
+	{ label: "Export cartons", value: "7 to 10 working days to pack and prepare documents, then 3 to 5 days by air" },
+	{ label: "New collections", value: "Confirm 3 weeks before launch; each run of 300 holds up to 60 pieces per colourway for trade buyers" },
+];
+
+const faq = [
+	{ id: "trade-minimum", question: "What is the minimum order for resellers?", answer: "12 pieces in one order, mixed across any products, colours and sizes, at 15% off retail. From 60 pieces the discount is 25%. Once you have placed a first reseller order, you can reorder at the reseller price in any quantity." },
+	{ id: "trade-shipping", question: "Can you ship to Riyadh, Jeddah or Doha?", answer: "Yes. Export cartons of 120 pieces fly as air cargo from Jakarta to Riyadh, Jeddah and Doha, handled by the freight forwarder we work with. Door-to-door delivery usually takes 3 to 5 days after the carton leaves Bandung. Import duties and VAT in the destination country are paid by the buyer." },
+	{ id: "trade-currency", question: "Which currency do you invoice in?", answer: "Every invoice is in Indonesian rupiah (IDR), paid by international bank transfer before dispatch. The SAR and QAR prices on this page are guides at our display rates, to help you plan your own retail price." },
+	{ id: "trade-label", question: "Can we sell the pieces under our own label?", answer: "No. Every piece carries a sewn Sekar Label tag and a care card in English and Arabic. You are welcome to add your shop's own sticker to the outer carton or the paper bag." },
+];
+
+const countries = ["Saudi Arabia", "Qatar", "Indonesia", "United Arab Emirates", "Kuwait", "Malaysia", "Another country"];
+const quantities = [
+	{ value: "12-59", label: "12 to 59 pieces (reseller)" },
+	{ value: "60-119", label: "60 to 119 pieces (wholesale)" },
+	{ value: "120-359", label: "120 to 359 pieces (1 to 3 export cartons)" },
+	{ value: "360+", label: "360 pieces or more" },
+];
+
+const jsonLd = [
+	webPageNode({ path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	faqNode(
+		path,
+		faq.map((item) => ({ question: item.question, answer: item.answer })),
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<header class="hero paper-grain">
+			<div class="wrap">
+				<Breadcrumbs crumbs={crumbs} />
+			</div>
+			<div class="wrap hero__grid">
+				<div class="hero__text">
+					<p class="eyebrow eyebrow--rose">Export and reseller</p>
+					<h1 class="display hero__title">Sekar Label for your shop, from Bandung to the Gulf</h1>
+					<p class="lede">
+						Resellers across Indonesia and boutiques in Riyadh, Jeddah and Doha stock our printed squares, pashmina and bergo. Prices are quoted in rupiah, with SAR and QAR guides, and every order is packed in our studio in Cihapit.
+					</p>
+					<ul class="hero__facts">
+						<li><strong>Reseller</strong> from 12 pieces, 15% off</li>
+						<li><strong>Wholesale</strong> from 60 pieces, 25% off</li>
+						<li><strong>Export</strong> cartons of 120, by air cargo</li>
+					</ul>
+					<div class="hero__actions">
+						<a class="btn" href="#enquiry">Send an enquiry</a>
+						<a class="link-arrow" href={`mailto:${SITE.wholesaleEmail}`}>
+							<Icon name="mail" size={18} />
+							{SITE.wholesaleEmail}
+						</a>
+					</div>
+				</div>
+				<div class="hero__media">
+					<Photo src="studio-packing" alt="A team member packing a parcel at the studio packing table" ratio="4/5" position="50% 40%" sizes="(min-width: 64rem) 36vw, (min-width: 48rem) 44vw, 100vw" widths={[480, 800, 1200]} eager />
+					<p class="corner-labels hero__labels">
+						<span>Bandung, Riyadh, Jeddah, Doha</span>
+						<span>&copy; 2026</span>
+					</p>
+				</div>
+			</div>
+		</header>
+
+		<section class="wrap section" aria-labelledby="tiers-title">
+			<div class="section-head">
+				<div>
+					<span class="eyebrow eyebrow--rose">Trade tiers</span>
+					<h2 id="tiers-title">Three ways to buy</h2>
+				</div>
+				<p class="muted section-note">All tiers mix freely across the catalogue, including the current motif collection while stock lasts.</p>
+			</div>
+			<ol class="tiers">
+				{
+					tiers.map((tier, index) => (
+						<li class="tier">
+							<span class="tier__num">0{index + 1}</span>
+							<h3 class="tier__name">{tier.name}</h3>
+							<p class="tier__min">{tier.min}</p>
+							<p class="tier__off">{tier.off}</p>
+							<p class="tier__text">{tier.text}</p>
+						</li>
+					))
+				}
+			</ol>
+
+			<div class="prices">
+				<h3 class="sub" id="prices-title">Example trade prices</h3>
+				<div class="table-wrap" role="region" aria-labelledby="prices-title" tabindex="0">
+					<table>
+						<thead>
+							<tr>
+								<th scope="col">Product</th>
+								<th scope="col">Retail</th>
+								<th scope="col">Reseller, 15% off</th>
+								<th scope="col">Wholesale and export, 25% off</th>
+								<th scope="col">SAR guide</th>
+								<th scope="col">QAR guide</th>
+							</tr>
+						</thead>
+						<tbody>
+							{
+								examples.map((row) => (
+									<tr>
+										<th scope="row">{row.name}</th>
+										<td>{formatRupiah(row.retail)}</td>
+										<td>{formatRupiah(row.reseller)}</td>
+										<td class="strong">{formatRupiah(row.wholesale)}</td>
+										<td>SAR {row.sar}</td>
+										<td>QAR {row.qar}</td>
+									</tr>
+								))
+							}
+						</tbody>
+					</table>
+				</div>
+				<p class="muted small">
+					Invoices are always in rupiah. SAR and QAR guides use our display rates of Rp {SAR.toLocaleString("id-ID")} per riyal and Rp {QAR.toLocaleString("id-ID")} per Qatari riyal and are rounded to two decimals.
+				</p>
+			</div>
+		</section>
+
+		<section class="logistics paper-grain" aria-labelledby="logistics-title">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<span class="eyebrow eyebrow--rose">Logistics</span>
+						<h2 id="logistics-title">Lead times, shipping and packaging</h2>
+					</div>
+				</div>
+				<div class="logistics__grid">
+					<div class="block">
+						<h3 class="sub"><Icon name="clock" size={20} /> Lead times</h3>
+						<dl class="lead">
+							{
+								lead.map((item) => (
+									<div>
+										<dt>{item.label}</dt>
+										<dd>{item.value}</dd>
+									</div>
+								))
+							}
+						</dl>
+					</div>
+					<div class="block">
+						<h3 class="sub"><Icon name="globe" size={20} /> Shipping</h3>
+						<ul class="ticks">
+							<li>Export cartons fly as air cargo from Jakarta to Riyadh, Jeddah and Doha, handled by our freight forwarder</li>
+							<li>Door-to-door delivery in about 3 to 5 days after the carton leaves Bandung</li>
+							<li>We prepare the commercial invoice and packing list; a certificate of origin is available on request</li>
+							<li>Import duties and VAT in the destination are paid by the buyer</li>
+							<li>Domestic resellers ship with JNE, J&amp;T Express, SiCepat or AnterAja, or by truck cargo from 60 pieces, at cost</li>
+						</ul>
+					</div>
+					<div class="block">
+						<h3 class="sub"><Icon name="box" size={20} /> Labels and packaging</h3>
+						<ul class="ticks">
+							<li>Sewn Sekar Label tag on every piece, with fabric and size</li>
+							<li>Care card in English and Arabic, folded into each sleeve</li>
+							<li>Each piece in a paper sleeve, ready for your shelf or your own live</li>
+							<li>Export cartons of 60 x 40 x 40 cm, about 13 kg for 120 voal squares</li>
+							<li>Barcode stickers with our SKU on every sleeve</li>
+						</ul>
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<section class="wrap section enquiry" id="enquiry" aria-labelledby="enquiry-title">
+			<div class="enquiry__grid">
+				<div class="enquiry__intro">
+					<span class="eyebrow eyebrow--rose">Enquiry</span>
+					<h2 id="enquiry-title" class="display enquiry__title">Tell us about your shop</h2>
+					<p class="muted">
+						We reply within one working day with the current stock list, trade prices and, for export, a forwarder quote to your city. You can also write to <a href={`mailto:${SITE.wholesaleEmail}`}>{SITE.wholesaleEmail}</a>.
+					</p>
+				</div>
+
+				<form class="form panel" novalidate data-enquiry>
+					<div class="form__grid">
+						<div class="field">
+							<label for="wh-company">Company or shop name</label>
+							<input class="input" id="wh-company" name="company" autocomplete="organization" required aria-describedby="wh-company-error" />
+							<p class="field-error" id="wh-company-error" />
+						</div>
+						<div class="field">
+							<label for="wh-country">Country</label>
+							<select class="select" id="wh-country" name="country" required aria-describedby="wh-country-error">
+								<option value="">Choose a country</option>
+								{countries.map((country) => <option value={country}>{country}</option>)}
+							</select>
+							<p class="field-error" id="wh-country-error" />
+						</div>
+						<div class="field">
+							<label for="wh-city">City</label>
+							<input class="input" id="wh-city" name="city" autocomplete="address-level2" required aria-describedby="wh-city-error" />
+							<p class="field-error" id="wh-city-error" />
+						</div>
+						<div class="field">
+							<label for="wh-email">Email</label>
+							<input class="input" id="wh-email" name="email" type="email" inputmode="email" autocomplete="email" required aria-describedby="wh-email-error" />
+							<p class="field-error" id="wh-email-error" />
+						</div>
+						<div class="field">
+							<label for="wh-whatsapp">WhatsApp number</label>
+							<input class="input" id="wh-whatsapp" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" required aria-describedby="wh-whatsapp-hint wh-whatsapp-error" />
+							<p class="field-hint" id="wh-whatsapp-hint">With country code, for example +966 or +62</p>
+							<p class="field-error" id="wh-whatsapp-error" />
+						</div>
+						<div class="field">
+							<label for="wh-quantity">Estimated quantity per order</label>
+							<select class="select" id="wh-quantity" name="quantity" required aria-describedby="wh-quantity-error">
+								<option value="">Choose a quantity</option>
+								{quantities.map((option) => <option value={option.value}>{option.label}</option>)}
+							</select>
+							<p class="field-error" id="wh-quantity-error" />
+						</div>
+						<fieldset class="interests" aria-describedby="wh-interest-error">
+							<legend>Which categories interest you?</legend>
+							<div class="interests__list">
+								{
+									CATEGORIES.map((category) => (
+										<label class="check">
+											<input type="checkbox" name="interest" value={category.id} />
+											<span>{category.label}</span>
+										</label>
+									))
+								}
+							</div>
+							<p class="field-error" id="wh-interest-error" />
+						</fieldset>
+						<div class="field field--wide">
+							<label for="wh-message">Message <span class="muted">(optional)</span></label>
+							<textarea class="input" id="wh-message" name="message" rows="4" maxlength="1000" aria-describedby="wh-message-hint"></textarea>
+							<p class="field-hint" id="wh-message-hint">Your shop, your customers, the colours they ask for</p>
+						</div>
+					</div>
+					<button class="btn form__submit" type="submit">
+						Send enquiry <Icon name="arrow-right" size={18} />
+					</button>
+				</form>
+
+				<div class="done panel" role="status" tabindex="-1" data-enquiry-done hidden>
+					<Icon name="check" size={28} />
+					<h3 class="done__title">Thank you, your enquiry is ready</h3>
+					<p data-enquiry-summary></p>
+					<p class="notice notice--rose">This is a demo store, so nothing was sent and no one will contact you. In the real store, our export team at {SITE.wholesaleEmail} would reply within one working day.</p>
+					<button class="btn btn--ghost" type="button" data-enquiry-again>Write another enquiry</button>
+				</div>
+			</div>
+		</section>
+
+		<section class="wrap faq" aria-labelledby="faq-title">
+			<div class="faq__grid">
+				<div>
+					<span class="eyebrow eyebrow--rose">Questions</span>
+					<h2 id="faq-title" class="display faq__title">Trade questions</h2>
+					<p class="muted">More about shipping and payment on the <a href={href("/help/")}>help page</a>.</p>
+				</div>
+				<Accordion headingLevel={3} items={faq.map((item) => ({ id: item.id, title: item.question, body: item.answer }))} />
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	const form = document.querySelector<HTMLFormElement>("[data-enquiry]");
+	const done = document.querySelector<HTMLElement>("[data-enquiry-done]");
+	const summary = document.querySelector<HTMLElement>("[data-enquiry-summary]");
+	const again = document.querySelector<HTMLButtonElement>("[data-enquiry-again]");
+	const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+	if (form && done && summary) {
+		type Field = HTMLInputElement | HTMLSelectElement;
+		const get = (name: string) => form.elements.namedItem(name) as Field | null;
+		const rules: Record<string, (value: string) => string> = {
+			company: (value) => (value.length < 2 ? "Enter your company or shop name." : ""),
+			country: (value) => (!value ? "Choose the country you would ship to." : ""),
+			city: (value) => (value.length < 2 ? "Enter the city, for example Riyadh, Doha or Surabaya." : ""),
+			email: (value) => (!value ? "Enter an email address for our reply." : !EMAIL.test(value) ? "Check the email address: it should look like name@shop.com." : ""),
+			whatsapp: (value) => {
+				const digits = value.replace(/[^\d]/g, "");
+				if (!value) return "Enter a WhatsApp number so we can send the stock list.";
+				if (!/^\+?[\d\s()-]+$/.test(value) || digits.length < 8 || digits.length > 15) return "Use digits only, with the country code, for example +974 5512 3456.";
+				return "";
+			},
+			quantity: (value) => (!value ? "Choose an estimated quantity." : ""),
+		};
+
+		const setError = (field: Field, message: string) => {
+			const error = document.getElementById(`${field.id}-error`);
+			if (error) error.textContent = message;
+			field.setAttribute("aria-invalid", message ? "true" : "false");
+		};
+		const check = (name: string) => {
+			const field = get(name);
+			if (!field) return true;
+			const message = rules[name](field.value.trim());
+			setError(field, message);
+			return !message;
+		};
+		const interestError = document.getElementById("wh-interest-error");
+		const interests = () => Array.from(form.querySelectorAll<HTMLInputElement>('input[name="interest"]'));
+		const checkInterests = () => {
+			const ok = interests().some((box) => box.checked);
+			if (interestError) interestError.textContent = ok ? "" : "Tick at least one category.";
+			return ok;
+		};
+
+		Object.keys(rules).forEach((name) => {
+			const field = get(name);
+			field?.addEventListener("blur", () => {
+				if (field.value.trim() || field.getAttribute("aria-invalid") === "true") check(name);
+			});
+			field?.addEventListener(field instanceof HTMLSelectElement ? "change" : "input", () => {
+				if (field.getAttribute("aria-invalid") === "true") check(name);
+			});
+		});
+		interests().forEach((box) => box.addEventListener("change", () => interestError?.textContent && checkInterests()));
+
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const invalid = Object.keys(rules).filter((name) => !check(name));
+			const interestsOk = checkInterests();
+			if (invalid.length) {
+				get(invalid[0])?.focus();
+				return;
+			}
+			if (!interestsOk) {
+				interests()[0]?.focus();
+				return;
+			}
+			const picked = interests()
+				.filter((box) => box.checked)
+				.map((box) => box.nextElementSibling?.textContent?.trim() ?? box.value);
+			const quantity = get("quantity") as HTMLSelectElement;
+			summary.textContent = `${get("company")?.value.trim()} in ${get("city")?.value.trim()}, ${get("country")?.value}: ${quantity.selectedOptions[0]?.textContent ?? ""}, interested in ${picked.join(", ").toLowerCase()}. Reply to ${get("email")?.value.trim()} or WhatsApp ${get("whatsapp")?.value.trim()}.`;
+			form.hidden = true;
+			done.hidden = false;
+			done.focus();
+		});
+
+		again?.addEventListener("click", () => {
+			form.reset();
+			form.querySelectorAll("[aria-invalid]").forEach((field) => field.setAttribute("aria-invalid", "false"));
+			done.hidden = true;
+			form.hidden = false;
+			get("company")?.focus();
+		});
+	}
+</script>
+
+<style>
+	.hero {
+		padding-block: var(--s-5) var(--s-8);
+	}
+
+	.hero__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+		gap: var(--s-8);
+		align-items: end;
+		margin-top: var(--s-5);
+	}
+
+	.hero__text {
+		display: grid;
+		gap: var(--s-5);
+		min-width: 0;
+	}
+
+	.hero__title {
+		font-size: var(--step-6);
+		line-height: 0.92;
+		max-width: 13ch;
+	}
+
+	.hero__facts {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-block: 1px solid var(--rule-strong);
+	}
+
+	.hero__facts li {
+		padding: var(--s-4);
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.hero__facts li + li {
+		border-left: 1px solid var(--rule);
+	}
+
+	.hero__facts strong {
+		display: block;
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		font-weight: 400;
+		color: var(--ink);
+	}
+
+	.hero__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-4) var(--s-6);
+	}
+
+	.hero__media {
+		display: grid;
+		gap: var(--s-3);
+		min-width: 0;
+	}
+
+	.hero__labels {
+		color: var(--ink-soft);
+	}
+
+	.section-note {
+		max-width: 24rem;
+		font-size: var(--step--1);
+	}
+
+	.tiers {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.tier {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding: var(--s-6);
+		background: var(--paper-light);
+		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+	}
+
+	.tier:nth-child(2) {
+		background: var(--teal);
+		border-color: var(--teal);
+		color: var(--paper-light);
+	}
+
+	.tier__num {
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		color: var(--rose-text);
+	}
+
+	.tier:nth-child(2) .tier__num,
+	.tier:nth-child(2) .tier__off {
+		color: var(--rose-light);
+	}
+
+	.tier__name {
+		font-size: var(--step-4);
+	}
+
+	.tier__min {
+		font-weight: 700;
+	}
+
+	.tier__off {
+		font-size: var(--step--1);
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--rose-text);
+	}
+
+	.tier__text {
+		margin-top: var(--s-2);
+		font-size: var(--step--1);
+		line-height: 1.6;
+		opacity: 0.92;
+	}
+
+	.prices {
+		display: grid;
+		gap: var(--s-4);
+		margin-top: var(--s-8);
+	}
+
+	.sub {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-family: var(--font-ui);
+		font-size: var(--step-0);
+		font-weight: 700;
+		letter-spacing: 0.02em;
+	}
+
+	.sub :global(.icon) {
+		color: var(--rose-text);
+	}
+
+	.table-wrap {
+		overflow-x: auto;
+		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+		background: var(--paper-light);
+	}
+
+	table {
+		width: 100%;
+		min-width: 44rem;
+		border-collapse: collapse;
+		font-size: var(--step--1);
+	}
+
+	th,
+	td {
+		padding: var(--s-3) var(--s-4);
+		text-align: left;
+		border-top: 1px solid var(--rule);
+	}
+
+	thead th {
+		border-top: 0;
+		background: var(--paper-deep);
+		font-weight: 600;
+	}
+
+	tbody th {
+		font-weight: 600;
+	}
+
+	.strong {
+		font-weight: 700;
+		color: var(--rose-text);
+	}
+
+	.small {
+		font-size: var(--step--1);
+		max-width: 48rem;
+	}
+
+	.logistics {
+		padding-block: var(--section);
+	}
+
+	.logistics__grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-6);
+	}
+
+	.block {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--rule-strong);
+	}
+
+	.lead {
+		display: grid;
+		gap: var(--s-4);
+		margin: 0;
+	}
+
+	.lead dt {
+		font-weight: 700;
+	}
+
+	.lead dd {
+		margin: var(--s-1) 0 0;
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.ticks {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding-left: 1.2em;
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.enquiry__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+		gap: var(--s-8);
+		align-items: start;
+	}
+
+	.enquiry__intro {
+		position: sticky;
+		top: calc(var(--header-h) + var(--s-6));
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.enquiry__title {
+		font-size: var(--step-5);
+	}
+
+	.form {
+		display: grid;
+		gap: var(--s-6);
+		padding: var(--s-6);
+	}
+
+	.form[hidden],
+	.done[hidden] {
+		display: none;
+	}
+
+	.form__grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-5);
+	}
+
+	.field--wide,
+	.interests {
+		grid-column: 1 / -1;
+	}
+
+	.interests {
+		margin: 0;
+		padding: 0;
+		border: 0;
+		min-width: 0;
+	}
+
+	.interests legend {
+		margin-bottom: var(--s-3);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	.interests__list {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-2) var(--s-4);
+	}
+
+	.form__submit {
+		justify-self: start;
+	}
+
+	.done {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+		padding: var(--s-6);
+	}
+
+	.done > :global(.icon) {
+		color: var(--success);
+	}
+
+	.done__title {
+		font-size: var(--step-3);
+	}
+
+	.faq {
+		padding-bottom: var(--section);
+	}
+
+	.faq__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+		gap: var(--s-8);
+		align-items: start;
+		padding-top: var(--s-7);
+		border-top: 1px solid var(--rule-strong);
+	}
+
+	.faq__title {
+		margin-block: var(--s-3);
+		font-size: var(--step-4);
+	}
+
+	@media (max-width: 63.99rem) {
+		.hero__grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: var(--s-6);
+		}
+
+		.hero__title {
+			font-size: var(--step-5);
+		}
+
+		.hero__facts {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.hero__facts li + li {
+			border-left: 0;
+			border-top: 1px solid var(--rule);
+		}
+
+		.hero__facts li {
+			padding: var(--s-3) 0;
+		}
+
+		.tiers {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.tier {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+			column-gap: var(--s-6);
+		}
+
+		.tier > :not(.tier__text) {
+			grid-column: 1;
+		}
+
+		.tier .tier__text {
+			grid-column: 2;
+			grid-row: 1 / span 4;
+			margin-top: 0;
+			align-self: center;
+		}
+
+		.logistics__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+
+		.logistics__grid .block:last-child {
+			grid-column: 1 / -1;
+		}
+
+		.enquiry__grid,
+		.faq__grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-6);
+		}
+
+		.enquiry__intro {
+			position: static;
+		}
+	}
+
+	@media (max-width: 47.99rem) {
+		.hero {
+			padding-bottom: var(--s-6);
+		}
+
+		.hero__grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.hero__media {
+			order: -1;
+		}
+
+		.hero__title {
+			font-size: clamp(2.5rem, 0.8rem + 9vw, 3.5rem);
+		}
+
+		.hero__actions .btn {
+			flex: 1 1 100%;
+		}
+
+		.tier {
+			grid-template-columns: minmax(0, 1fr);
+			padding: var(--s-5);
+		}
+
+		.tier .tier__text {
+			grid-column: 1;
+			grid-row: auto;
+			margin-top: var(--s-2);
+		}
+
+		.logistics__grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.form {
+			padding: var(--s-5) var(--s-4);
+			margin-inline: calc(-1 * var(--s-2));
+		}
+
+		.form__grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.interests__list {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.form__submit {
+			justify-self: stretch;
+		}
+	}
+</style>

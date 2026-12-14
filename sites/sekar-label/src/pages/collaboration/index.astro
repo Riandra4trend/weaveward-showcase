@@ -1,0 +1,509 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { COLLABS } from "../../data/collabs";
+import { photo } from "../../data/photos";
+import { productBySlug, type Product } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/collaboration/";
+const title = "Collaborations with Bandung and Doha partners";
+const description =
+	"Sekar Label capsules with partners: a Doha boutique, a Cigadung sewing group of mothers and a Bandung watercolour illustrator dropping on our January live.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Collaboration", path },
+];
+const capsules = COLLABS.map((collab) => ({
+	...collab,
+	items: collab.products.map((slug) => productBySlug(slug)).filter((product): product is Product => Boolean(product)),
+}));
+const STATUS_CLASS = { Available: "", "Sold out": "badge--ink", "Coming soon": "badge--rose" } as const;
+const image = photo(COLLABS[0].photo.src).src;
+
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, image, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(
+		path,
+		COLLABS.map((collab) => ({ name: `Sekar x ${collab.partner}: ${collab.title}`, path: `${path}#${collab.slug}`, image: photo(collab.photo.src).src })),
+		"Sekar Label collaboration capsules",
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={image} imageAlt={COLLABS[0].photo.alt}>
+	<main id="main">
+		<header class="wrap page-head head">
+			<Breadcrumbs crumbs={crumbs} />
+			<div class="head__grid">
+				<div>
+					<p class="eyebrow eyebrow--rose">Collaboration</p>
+					<h1 class="display">Made with people we admire</h1>
+				</div>
+				<p class="lede">
+					Small capsules with a boutique that sells our squares in Doha, the sewing group that finishes our girls' line and a Bandung illustrator. Every partner is paid for their work, and every piece is sold at the same price as the rest of the shop.
+				</p>
+			</div>
+			<nav class="jump" aria-label="Capsules on this page">
+				<ul>
+					{
+						capsules.map((collab) => (
+							<li>
+								<a href={`#${collab.slug}`}>
+									<span class="jump__partner">Sekar x {collab.partner}</span>
+									<span class="jump__meta">
+										{collab.title}, {collab.status.toLowerCase()}
+									</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</nav>
+		</header>
+
+		{
+			capsules.map((collab, index) => (
+				<section class:list={["capsule", { "capsule--flip": index % 2 === 1, "paper-grain": index % 2 === 0 }]} id={collab.slug} aria-labelledby={`${collab.slug}-title`}>
+					<div class="wrap">
+						<p class="corner-labels capsule__labels">
+							<span>Sekar x {collab.partner}</span>
+							<span>{collab.city}</span>
+						</p>
+						<div class="capsule__grid">
+							<Photo
+								class="capsule__photo"
+								src={collab.photo.src}
+								alt={collab.photo.alt}
+								ratio="4/5"
+								position={collab.photo.position}
+								sizes="(min-width: 64rem) 40vw, (min-width: 48rem) 44vw, 100vw"
+								widths={[480, 800, 1200]}
+								eager={index === 0}
+								reveal={index > 0}
+							/>
+							<div class="capsule__text">
+								<p class="capsule__meta">
+									<span class:list={["badge", STATUS_CLASS[collab.status]]}>{collab.status}</span>
+									<span>
+										<Icon name="calendar" size={16} /> {collab.date}
+									</span>
+									<span>
+										<Icon name="pin" size={16} /> {collab.city}
+									</span>
+								</p>
+								<h2 id={`${collab.slug}-title`} class="display capsule__title">
+									{collab.title}
+								</h2>
+								<p class="capsule__partner">
+									with <strong>{collab.partner}</strong>
+								</p>
+								<p class="capsule__summary">{collab.summary}</p>
+								{collab.paragraphs.map((paragraph) => (
+									<p class="capsule__para">{paragraph}</p>
+								))}
+
+								{collab.status === "Coming soon" && (
+									<form class="remind panel" novalidate data-remind-form data-partner={collab.partner}>
+										<h3 class="remind__title">Get a reminder before the drop</h3>
+										<p class="muted remind__hint">One email, an hour before the live starts. Nothing else.</p>
+										<div class="remind__row" data-remind-fields>
+											<div class="field">
+												<label for={`${collab.slug}-email`}>Email address</label>
+												<input
+													class="input"
+													id={`${collab.slug}-email`}
+													name="email"
+													type="email"
+													autocomplete="email"
+													inputmode="email"
+													required
+													aria-describedby={`${collab.slug}-email-error`}
+												/>
+												<p class="field-error" id={`${collab.slug}-email-error`} aria-live="polite" />
+											</div>
+											<button class="btn" type="submit">
+												<Icon name="bell" size={18} /> Remind me
+											</button>
+										</div>
+										<p class="notice remind__done" role="status" tabindex="-1" data-remind-done hidden />
+									</form>
+								)}
+							</div>
+						</div>
+
+						{collab.items.length > 0 && (
+							<div class="capsule__products">
+								<p class="capsule__subtitle" id={`${collab.slug}-pieces`}>From the capsule</p>
+								<ul class="capsule__cards" aria-labelledby={`${collab.slug}-pieces`}>
+									{collab.items.map((product) => (
+										<li>
+											<ProductCard product={product} headingLevel={3} sizes="(min-width: 64rem) 20vw, (min-width: 48rem) 30vw, 66vw" />
+										</li>
+									))}
+								</ul>
+							</div>
+						)}
+					</div>
+				</section>
+			))
+		}
+
+		<section class="band" aria-labelledby="band-title">
+			<div class="wrap band__grid">
+				<div>
+					<p class="eyebrow band__eyebrow">Export and reseller</p>
+					<h2 id="band-title" class="display band__title">Stock Sekar Label in your own shop</h2>
+				</div>
+				<div class="band__text">
+					<p>Resellers from 12 pieces at 15% off, wholesale from 60 pieces at 25% off and mixed export cartons of 120 pieces, sent by air cargo to Riyadh, Jeddah and Doha.</p>
+					<a class="btn btn--light" href={href("/wholesale/")}>
+						See wholesale terms <Icon name="arrow-right" size={18} />
+					</a>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+	document.querySelectorAll<HTMLFormElement>("[data-remind-form]").forEach((form) => {
+		const input = form.querySelector<HTMLInputElement>('input[name="email"]');
+		const error = input ? document.getElementById(input.getAttribute("aria-describedby") ?? "") : null;
+		const done = form.querySelector<HTMLElement>("[data-remind-done]");
+		const fields = form.querySelector<HTMLElement>("[data-remind-fields]");
+		if (!input || !error || !done || !fields) return;
+
+		const validate = () => {
+			const value = input.value.trim();
+			const message = !value ? "Enter your email address so we can remind you." : !EMAIL.test(value) ? "Check the email address: it should look like nama@contoh.com." : "";
+			error.textContent = message;
+			input.setAttribute("aria-invalid", message ? "true" : "false");
+			return !message;
+		};
+
+		input.addEventListener("blur", () => {
+			if (input.value.trim()) validate();
+		});
+		input.addEventListener("input", () => {
+			if (input.getAttribute("aria-invalid") === "true") validate();
+		});
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			if (!validate()) {
+				input.focus();
+				return;
+			}
+			fields.hidden = true;
+			done.hidden = false;
+			done.textContent = `Thank you. In the real store, a reminder for Sekar x ${form.dataset.partner ?? "our partner"} would go to ${input.value.trim()} an hour before the live. This is a demo, so nothing was sent or saved.`;
+			done.focus();
+		});
+	});
+</script>
+
+<style>
+	.head__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+		gap: var(--s-7);
+		align-items: end;
+		margin-top: var(--s-5);
+	}
+
+	.head h1 {
+		max-width: 12ch;
+	}
+
+	.jump ul {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		margin: var(--s-7) 0 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--rule-strong);
+	}
+
+	.jump li + li {
+		border-left: 1px solid var(--rule);
+	}
+
+	.jump a {
+		display: grid;
+		gap: var(--s-1);
+		min-height: 44px;
+		padding: var(--s-4) var(--s-5);
+		text-decoration: none;
+		transition: background-color var(--dur-2) var(--ease-out);
+	}
+
+	.jump a:hover {
+		background: var(--paper-deep);
+	}
+
+	.jump__partner {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1.1;
+	}
+
+	.jump__meta {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.capsule {
+		padding-block: var(--section);
+		scroll-margin-top: var(--header-h);
+	}
+
+	.capsule__labels {
+		padding-bottom: var(--s-3);
+		margin-bottom: var(--s-6);
+		border-bottom: 1px solid var(--rule-strong);
+	}
+
+	.capsule__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+		gap: var(--s-8);
+		align-items: start;
+	}
+
+	.capsule--flip .capsule__grid {
+		grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+	}
+
+	.capsule--flip .capsule__grid > :global(.capsule__photo) {
+		order: 2;
+	}
+
+	.capsule__text {
+		display: grid;
+		gap: var(--s-4);
+		align-content: start;
+		min-width: 0;
+	}
+
+	.capsule__meta {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2) var(--s-4);
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.capsule__meta > span:not(.badge) {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-1);
+	}
+
+	.capsule__title {
+		font-size: var(--step-5);
+		overflow-wrap: break-word;
+	}
+
+	.capsule__partner {
+		font-size: var(--step-1);
+		color: var(--rose-text);
+	}
+
+	.capsule__summary {
+		font-size: var(--step-1);
+		line-height: 1.5;
+	}
+
+	.capsule__para {
+		color: var(--ink-soft);
+		max-width: 40rem;
+	}
+
+	.remind {
+		display: grid;
+		gap: var(--s-3);
+		margin-top: var(--s-3);
+	}
+
+	.remind__title {
+		font-family: var(--font-ui);
+		font-size: var(--step-0);
+		font-weight: 700;
+	}
+
+	.remind__hint {
+		font-size: var(--step--1);
+	}
+
+	.remind__row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		gap: var(--s-3);
+		align-items: start;
+	}
+
+	.remind__row .btn {
+		margin-top: 1.6rem;
+	}
+
+	.remind__row[hidden],
+	.remind__done[hidden] {
+		display: none;
+	}
+
+	.capsule__products {
+		margin-top: var(--s-8);
+	}
+
+	.capsule__subtitle {
+		margin-bottom: var(--s-5);
+		font-family: var(--font-ui);
+		font-size: var(--step--1);
+		font-weight: 700;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		text-align: center;
+	}
+
+	.capsule__cards {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 18rem));
+		justify-content: center;
+		gap: var(--s-6) var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.band {
+		background: var(--teal);
+		color: var(--paper-light);
+		padding-block: var(--s-9);
+	}
+
+	.band__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--s-8);
+		align-items: end;
+	}
+
+	.band__eyebrow {
+		color: var(--rose-light);
+	}
+
+	.band__title {
+		margin-top: var(--s-3);
+		font-size: var(--step-5);
+		color: var(--paper-light);
+	}
+
+	.band__text {
+		display: grid;
+		gap: var(--s-5);
+		justify-items: start;
+		color: var(--paper);
+		font-size: var(--step-1);
+		line-height: 1.5;
+	}
+
+	@media (max-width: 63.99rem) {
+		.head__grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-4);
+		}
+
+		.capsule__grid,
+		.capsule--flip .capsule__grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: var(--s-6);
+		}
+
+		.capsule__title {
+			font-size: var(--step-4);
+		}
+
+		.capsule__cards {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+
+		.band__grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-5);
+		}
+	}
+
+	@media (max-width: 47.99rem) {
+		.jump ul {
+			grid-template-columns: minmax(0, 1fr);
+			margin-top: var(--s-6);
+		}
+
+		.jump li + li {
+			border-left: 0;
+			border-top: 1px solid var(--rule);
+		}
+
+		.jump a {
+			padding: var(--s-3) 0;
+		}
+
+		.capsule__grid,
+		.capsule--flip .capsule__grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.capsule--flip .capsule__grid > :global(.capsule__photo) {
+			order: 0;
+		}
+
+		.capsule__labels {
+			margin-bottom: var(--s-4);
+		}
+
+		.remind__row {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.remind__row .btn {
+			margin-top: 0;
+			width: 100%;
+		}
+
+		.capsule__products {
+			margin-top: var(--s-6);
+		}
+
+		.capsule__subtitle {
+			text-align: left;
+		}
+
+		.capsule__cards {
+			--rail-w: 66vw;
+			grid-template-columns: none;
+			grid-auto-flow: column;
+			grid-auto-columns: var(--rail-w);
+			justify-content: start;
+			margin-inline: calc(-1 * var(--gutter));
+			padding: 0 var(--gutter) var(--s-3);
+			overflow-x: auto;
+			scroll-snap-type: x mandatory;
+			scroll-padding-inline: var(--gutter);
+			overscroll-behavior-x: contain;
+		}
+
+		.capsule__cards > li {
+			scroll-snap-align: start;
+		}
+
+		.band__text .btn {
+			width: 100%;
+		}
+	}
+</style>

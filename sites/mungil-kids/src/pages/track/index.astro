@@ -1,0 +1,221 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { POLICY, SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/track/";
+const description = "Track a Mungil order: payment, packing at our Kembangan studio, the courier hand-over and delivery, with the courier tracking number.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Track an order", path },
+];
+---
+
+<BaseLayout title="Track an order" description={description} noindex jsonLd={[webPageNode({ path, name: "Track an order", description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}>
+	<main id="main" class="wrap track" data-track>
+		<div class="page-head">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1>Track an order</h1>
+			<p class="lede">Enter your order number and email. {POLICY.dispatch}; most Jakarta orders arrive the next working day.</p>
+		</div>
+
+		<div class="track-grid">
+			<form class="panel track-form" data-form novalidate>
+				<div class="field">
+					<label for="order-number">Order number</label>
+					<input class="input" id="order-number" name="number" placeholder="MG-261214-1234" autocomplete="off" aria-describedby="order-number-error" />
+					<p class="field-error" id="order-number-error" hidden></p>
+				</div>
+				<div class="field">
+					<label for="order-email">Email used at checkout</label>
+					<input class="input" id="order-email" name="email" type="email" autocomplete="email" aria-describedby="order-email-error" />
+					<p class="field-error" id="order-email-error" hidden></p>
+				</div>
+				<button class="btn" type="submit"><Icon name="search" size={18} /> Find my order</button>
+				<p class="small muted" data-last hidden></p>
+				<div class="track-help">
+					<h2>Need a hand?</h2>
+					<p class="small">WhatsApp {SITE.whatsapp} or email <a href={`mailto:${SITE.email}`}>{SITE.email}</a>, Monday to Friday 09:00 to 17:00 and Saturday until 14:00.</p>
+				</div>
+			</form>
+
+			<section class="panel track-result" data-result aria-live="polite" aria-labelledby="result-title">
+				<div data-empty>
+					<h2 id="result-title">Your order status</h2>
+					<p class="muted" data-empty-text>Orders placed in this demo are kept on this device. Place an order, or enter its number and email to see the timeline.</p>
+					<a class="btn btn--ghost" href={href("/shop/")}>Shop the collection</a>
+				</div>
+				<div data-found hidden>
+					<div class="track-head">
+						<div>
+							<p class="eyebrow" data-status></p>
+							<h2 data-number></h2>
+							<p class="muted small" data-summary></p>
+						</div>
+						<div class="track-awb">
+							<span class="small muted">Tracking number</span>
+							<strong data-awb></strong>
+							<span class="small" data-courier></span>
+						</div>
+					</div>
+					<div data-timeline></div>
+					<div class="track-actions">
+						<a class="btn" href={href("/checkout/payment/")} data-pay hidden>Go to payment</a>
+						<button class="btn btn--ghost" type="button" data-advance>Simulate the next update (demo)</button>
+						<a class="btn btn--ghost" href={href("/checkout/confirmation/")}>View confirmation</a>
+					</div>
+				</div>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { escapeHtml, readOrder, rupiah, saveOrder, subscribe } from "../../lib/store";
+	import { timeline, timelineHtml } from "../../lib/tracking";
+
+	const root = document.querySelector<HTMLElement>("[data-track]");
+	if (root) {
+		const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
+		const form = root.querySelector<HTMLFormElement>("[data-form]")!;
+		const number = form.elements.namedItem("number") as HTMLInputElement;
+		const email = form.elements.namedItem("email") as HTMLInputElement;
+		let unlocked = false;
+
+		const setError = (input: HTMLInputElement, message: string) => {
+			const error = document.getElementById(`${input.id}-error`)!;
+			input.setAttribute("aria-invalid", String(Boolean(message)));
+			error.textContent = message;
+			error.hidden = !message;
+		};
+
+		const render = () => {
+			const order = readOrder();
+			const last = $("[data-last]");
+			last.hidden = !order;
+			if (order) last.innerHTML = `Last order on this device: <strong>${escapeHtml(order.number)}</strong>`;
+			if (order && !number.value) {
+				number.value = order.number;
+				email.value = order.email;
+				unlocked = true;
+			}
+			const show = Boolean(order && unlocked);
+			$("[data-empty]").hidden = show;
+			$("[data-found]").hidden = !show;
+			if (!order || !show) return;
+			const steps = timeline(order);
+			const current = steps.find((step) => step.state === "current" || step.state === "problem");
+			const delivered = steps[steps.length - 1]?.state === "done";
+			$("[data-status]").textContent = delivered ? "Delivered" : (current?.title ?? "In progress");
+			$("[data-number]").textContent = `Order ${order.number}`;
+			$("[data-summary]").textContent = `${order.lines.reduce((sum, line) => sum + line.qty, 0) + order.boxes.length} items, ${rupiah(order.total)}, to ${order.city}`;
+			$("[data-awb]").textContent = order.awb;
+			$("[data-courier]").textContent = `${order.courier}, expected ${order.arrival}`;
+			$("[data-timeline]").innerHTML = timelineHtml(steps, escapeHtml);
+			$("[data-pay]").hidden = !(order.status === "awaiting" || order.status === "expired");
+			const advance = $("[data-advance]") as HTMLButtonElement;
+			advance.hidden = !(order.status === "paid" || order.status === "cod") || delivered;
+		};
+
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const order = readOrder();
+			const value = number.value.trim().toUpperCase();
+			setError(number, /^MG-\d{6}-\d{4}$/.test(value) ? "" : "Order numbers look like MG-261214-1234.");
+			setError(email, /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.value.trim()) ? "" : "Enter the email you used at checkout.");
+			if (number.getAttribute("aria-invalid") === "true" || email.getAttribute("aria-invalid") === "true") return;
+			if (!order || order.number !== value || order.email.toLowerCase() !== email.value.trim().toLowerCase()) {
+				unlocked = false;
+				render();
+				$("[data-empty-text]").textContent = `We could not find order ${value} with that email on this device. Check both, or WhatsApp us and we will look it up.`;
+				return;
+			}
+			unlocked = true;
+			render();
+		});
+		$("[data-advance]").addEventListener("click", () => {
+			const order = readOrder();
+			if (order) saveOrder({ ...order, progress: (order.progress ?? 0) + 1 });
+		});
+		subscribe(render);
+	}
+</script>
+
+<style>
+	.track-grid {
+		display: grid;
+		gap: var(--s-5);
+		align-items: start;
+	}
+
+	@media (min-width: 48rem) {
+		.track-grid {
+			grid-template-columns: minmax(16rem, 1fr) minmax(0, 1.6fr);
+		}
+	}
+
+	.track-form {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.track-form .btn {
+		justify-self: start;
+	}
+
+	.track-help {
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--rule);
+	}
+
+	.track-help h2 {
+		font-size: var(--step-1);
+		margin-bottom: var(--s-2);
+	}
+
+	.track-result {
+		min-width: 0;
+	}
+
+	.track-result [data-empty] {
+		display: grid;
+		gap: var(--s-3);
+		justify-items: start;
+	}
+
+	.track-result h2 {
+		font-size: var(--step-3);
+	}
+
+	.track-head {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--s-4);
+		margin-bottom: var(--s-5);
+		padding-bottom: var(--s-4);
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.track-awb {
+		display: grid;
+		align-content: start;
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-2);
+		background: var(--blue-mist);
+	}
+
+	.track-awb strong {
+		font-size: var(--step-1);
+		letter-spacing: 0.04em;
+	}
+
+	.track-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		margin-top: var(--s-5);
+	}
+</style>

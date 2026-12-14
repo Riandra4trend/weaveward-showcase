@@ -1,0 +1,707 @@
+---
+import { formatRupiah, href, itemListNode, webPageNode } from "@showcase/seo";
+import Icon from "../components/Icon.astro";
+import Photo from "../components/Photo.astro";
+import ProductCard from "../components/ProductCard.astro";
+import { ARTICLES } from "../data/journal";
+import { CATEGORIES, PRODUCTS } from "../data/products";
+import { SELLERS } from "../data/sellers";
+import { POLICY, VOUCHERS } from "../data/site";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { productPath } from "../lib/catalog";
+
+const title = "Busana Raya | Hijab, gamis and mukena with grosir prices";
+const description =
+	"Shop hijab, gamis, tunik, rok, mukena and koko from eight independent sellers in Central and West Java, with retail and grosir prices on every piece.";
+const newArrivals = [...PRODUCTS].sort((a, b) => b.added.localeCompare(a.added)).slice(0, 10);
+const bestSellers = [...PRODUCTS].sort((a, b) => b.sold - a.sold).slice(0, 8);
+const memberVoucher = VOUCHERS.find((voucher) => voucher.membersOnly)!;
+const lead = ARTICLES[0];
+const productCount = PRODUCTS.length;
+
+const jsonLd = [
+	webPageNode({ path: "/", name: title, description, image: "/favicon.svg" }),
+	itemListNode(
+		"/",
+		newArrivals.map((product) => ({ name: product.name, path: productPath(product) })),
+		"New arrivals at Busana Raya",
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main" class="home wrap--narrow">
+		<section class="hero" aria-labelledby="hero-title">
+			<div class="hero__copy">
+				<p class="hero__mark">Busana Raya</p>
+				<h1 id="hero-title" class="display">Modest fashion, <span>one piece</span> or a whole kodi.</h1>
+				<p class="hero__sub">Hijab from Rp 29.000. Grosir prices from 6 pieces. Eight trusted sellers, one bag.</p>
+				<div class="hero__actions">
+					<a class="btn btn--saffron" href={href("/shop/")}>Shop all {productCount} pieces</a>
+					<a class="btn btn--light" href={href("/grosir/")}>How grosir works</a>
+				</div>
+			</div>
+			<div class="hero__media">
+				<Photo src="hero-rack" alt="Woman in a soft brown hijab holding up a white lace gamis beside a clothing rail" ratio="4/5" position="40% 30%" sizes="(max-width: 760px) 100vw, 480px" eager widths={[480, 720, 960]} />
+			</div>
+		</section>
+
+		<section class="strip tone-plum" aria-labelledby="new-title">
+			<h2 id="new-title" class="display">New Arrivals</h2>
+			<div class="strip__aside">
+				<p>Fresh this week: pleated pashmina, a lilac payet gamis and Lebaran koko.</p>
+				<a class="link-arrow" href={href("/shop/?sort=new")}>Shop now <Icon name="chevronRight" size={16} /></a>
+			</div>
+		</section>
+		<div class="rail" role="region" aria-label="New arrivals" tabindex="0">
+			<ul class="rail__track">
+				{
+					newArrivals.map((product, index) => (
+						<li>
+							<ProductCard product={product} eager={index < 2} sizes="(max-width: 760px) 44vw, 210px" />
+						</li>
+					))
+				}
+			</ul>
+		</div>
+
+		<section class="block" aria-labelledby="cat-title">
+			<h2 id="cat-title" class="block__title display">Pick a category to get started</h2>
+			<ul class="tiles">
+				{
+					CATEGORIES.map((category) => (
+						<li>
+							<a class:list={["tile", `tone-${category.tone}`]} href={href(`/category/${category.id}/`)}>
+								<span class="tile__label display">{category.tab}</span>
+								<Photo src={category.tile} alt="" ratio="4/5" position={category.tilePosition} sizes="(max-width: 760px) 44vw, 260px" widths={[320, 480, 640]} />
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="banner banner--member" aria-labelledby="member-title">
+			<h2 id="member-title" class="display">Sign up now to unlock a {formatRupiah(memberVoucher.cap ?? 0)} voucher</h2>
+			<p>Raya Member is free: 10% off your first order with code {memberVoucher.code}, birthday vouchers and early access to Lebaran drops.</p>
+			<a class="link-arrow" href={href("/member/")}>Sign up now <Icon name="chevronRight" size={16} /></a>
+		</section>
+
+		<section class="banner banner--care" aria-labelledby="care-title">
+			<span class="banner__seal" aria-hidden="true"><Icon name="leaf" size={34} /></span>
+			<h2 id="care-title" class="banner__caps">Raya Rapi</h2>
+			<p>
+				Offcuts from our sellers' workshops become children's hijab and mukena pouches, and every parcel leaves Gudang Raya in a paper mailer you can
+				reuse for returns.
+			</p>
+		</section>
+
+		<section class="block" aria-labelledby="sellers-title">
+			<div class="block__head tone-rose">
+				<h2 id="sellers-title" class="display">Top sellers on Busana Raya</h2>
+			</div>
+			<ul class="seller-tiles">
+				{
+					SELLERS.map((seller) => (
+						<li>
+							<a class="seller-tile" href={href(`/sellers/${seller.slug}/`)}>
+								<Photo src={seller.photo} alt="" ratio="1/1" position={seller.photoPosition} sizes="(max-width: 760px) 44vw, 260px" widths={[320, 480, 640]} />
+								<span class="seller-tile__name">{seller.name}</span>
+								<span class="seller-tile__city">{seller.city}</span>
+							</a>
+						</li>
+					))
+				}
+			</ul>
+			<p class="block__more">
+				<a class="link-arrow" href={href("/sellers/")}>All sellers and their shops <Icon name="chevronRight" size={16} /></a>
+			</p>
+		</section>
+
+		<section class="block" aria-labelledby="best-title">
+			<div class="block__row">
+				<h2 id="best-title" class="block__title block__title--left display">Best sellers this week</h2>
+				<a class="link-arrow" href={href("/shop/?sort=popular")}>See all <Icon name="chevronRight" size={16} /></a>
+			</div>
+			<ul class="grid">
+				{
+					bestSellers.map((product) => (
+						<li>
+							<ProductCard product={product} />
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="benefits" aria-label="Why shop at Busana Raya">
+			<ul>
+				<li>
+					<span class="benefits__num display">{POLICY.returnDays}</span>
+					<span><strong>Day free returns</strong><small>On every seller, from Gudang Raya</small></span>
+				</li>
+				<li>
+					<Icon name="shield" size={34} />
+					<span><strong>Checked before it ships</strong><small>Every parcel is counted and inspected in Sragen</small></span>
+				</li>
+				<li>
+					<Icon name="tag" size={34} />
+					<span><strong>Grosir from 6 pieces</strong><small>Colours and sizes mixed</small></span>
+				</li>
+				<li>
+					<Icon name="cash" size={34} />
+					<span><strong>COD on Java</strong><small>Up to {formatRupiah(POLICY.codLimit)}</small></span>
+				</li>
+			</ul>
+		</section>
+
+		<section class="editorial" aria-labelledby="journal-title">
+			<div class="editorial__copy">
+				<p class="editorial__mark display">Raya Journal</p>
+				<h2 id="journal-title">{lead.title}</h2>
+				<p>{lead.dek}</p>
+				<a class="link-arrow" href={href(`/journal/${lead.slug}/`)}>Read more <Icon name="chevronRight" size={16} /></a>
+			</div>
+			<div class="editorial__media">
+				<Photo src={lead.image} alt={lead.imageAlt} ratio="4/3" position={lead.imagePosition} sizes="(max-width: 760px) 100vw, 520px" widths={[480, 720, 1040]} />
+			</div>
+		</section>
+
+		<section class="seo-text" aria-labelledby="seo-title">
+			<h2 id="seo-title">Shop modest fashion online at Busana Raya</h2>
+			<p>
+				Busana Raya is a modest-fashion marketplace from Sragen, Central Java, that brings together eight independent seller shops: hijab workshops in
+				Masaran and Sambungmacan, a gamis boutique in Laweyan, Solo, an outfit label in Bandung, an instant hijab studio in Yogyakarta, a mukena
+				embroidery house in Tasikmalaya, a koko workshop in Pekalongan and a children's shop in Klaten. You shop from all of them in one bag, pay once
+				and receive one parcel from Gudang Raya, our packing warehouse in Masaran.
+			</p>
+			<p>
+				Every product shows two prices. The retail price is what you pay for a single piece. The grosir price applies when you buy 6 or more of the
+				same product, and a second tier starts at 1 lusin (12 pieces) or 1 kodi (20 pieces). You can mix colours and sizes of one product to reach a
+				tier, which is how resellers, school committees, pengajian groups and families buying seragam for Lebaran use Busana Raya. Hijab segi empat
+				start at Rp 29.000 retail and drop to Rp 21.000 per piece by the kodi; pashmina run from Rp 42.000; gamis from Rp 189.000 in sizes S to
+				XXL; mukena from Rp 139.000; koko from Rp 159.000.
+			</p>
+			<p>
+				Orders paid before 15.00 WIB, Monday to Saturday, leave Sragen the same day with JNE, J&T Express, SiCepat or AnterAja. Solo Raya usually
+				receives parcels the next day, the rest of Java in two to four days, and Jakarta can choose GoSend Same Day from our pick-up point in
+				Cakung. Pay by QRIS, BCA, Mandiri, BNI or BRI virtual account, GoPay, OVO, DANA, ShopeePay, card, or cash on delivery on Java for orders up
+				to Rp 1.000.000. Returns are free within 14 days of delivery for unworn pieces with tags attached.
+			</p>
+			<p>
+				Not sure about a size? Every gamis, tunik, rok and koko lists its measurements in centimetres, and the size guide on the help page converts
+				your bust and hip measurements to the right size. Members of Raya Member get 10% off the first order, birthday vouchers and early access to
+				Ramadan and Lebaran collections.
+			</p>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.home {
+		display: grid;
+		gap: clamp(18px, 2.4vw, 28px);
+		padding-top: clamp(16px, 2.4vw, 28px);
+	}
+
+	/* hero */
+	.hero {
+		display: grid;
+		grid-template-columns: 1.15fr 1fr;
+		align-items: stretch;
+		border-radius: var(--radius-lg);
+		background: var(--emerald);
+		color: #fff;
+		overflow: hidden;
+	}
+
+	.hero__copy {
+		display: grid;
+		align-content: center;
+		gap: 18px;
+		padding: clamp(28px, 4.5vw, 60px);
+	}
+
+	.hero__mark {
+		font-size: 0.86rem;
+		font-weight: 800;
+		letter-spacing: 0.3em;
+		text-transform: uppercase;
+		color: #cde6db;
+	}
+
+	.hero h1 {
+		font-size: clamp(2.3rem, 1.4rem + 3.6vw, 4rem);
+		line-height: 1.02;
+	}
+
+	.hero h1 span {
+		display: block;
+		color: var(--saffron);
+	}
+
+	.hero__sub {
+		max-width: 38ch;
+		font-size: 1.05rem;
+		color: #e2f0e9;
+	}
+
+	.hero__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px;
+	}
+
+	.hero__media {
+		position: relative;
+		min-height: 100%;
+	}
+
+	.hero__media :global(.photo) {
+		position: absolute;
+		inset: 0;
+		aspect-ratio: auto !important;
+	}
+
+	/* new arrivals strip */
+	.strip {
+		display: grid;
+		grid-template-columns: 1fr 1.2fr;
+		align-items: center;
+		gap: 24px;
+		padding: clamp(22px, 3vw, 34px) clamp(24px, 4vw, 56px);
+		border-radius: var(--radius-lg);
+		background: var(--tone);
+		color: #fff;
+	}
+
+	.strip h2 {
+		font-size: clamp(1.9rem, 1.3rem + 2vw, 2.8rem);
+		color: var(--saffron);
+	}
+
+	.strip__aside {
+		display: grid;
+		justify-items: center;
+		gap: 4px;
+		text-align: center;
+	}
+
+	.rail {
+		overflow-x: auto;
+		scroll-snap-type: x mandatory;
+		scrollbar-width: thin;
+		padding-bottom: 8px;
+	}
+
+	.rail__track {
+		display: grid;
+		grid-auto-flow: column;
+		grid-auto-columns: calc((100% - 4 * 16px) / 5);
+		gap: 16px;
+		list-style: none;
+	}
+
+	.rail__track li {
+		scroll-snap-align: start;
+	}
+
+	/* blocks */
+	.block {
+		display: grid;
+		gap: 18px;
+		margin-top: 12px;
+	}
+
+	.block__title {
+		text-align: center;
+		font-size: clamp(1.45rem, 1.1rem + 1.3vw, 2rem);
+		color: var(--emerald-ink);
+	}
+
+	.block__title--left {
+		text-align: left;
+	}
+
+	.block__row {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 16px;
+	}
+
+	.block__head {
+		padding: clamp(22px, 3vw, 34px);
+		border-radius: var(--radius-lg);
+		background: var(--tone-tint);
+		text-align: center;
+	}
+
+	.block__head h2 {
+		font-size: clamp(1.45rem, 1.1rem + 1.3vw, 2rem);
+		color: var(--emerald-ink);
+	}
+
+	.block__more {
+		text-align: center;
+	}
+
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 14px;
+		list-style: none;
+	}
+
+	.tile {
+		position: relative;
+		display: grid;
+		border-radius: var(--radius);
+		overflow: hidden;
+		background: var(--tone);
+		text-decoration: none;
+	}
+
+	.tile :global(.photo) {
+		margin: 0 12px 12px;
+		border-radius: 10px;
+	}
+
+	.tile__label {
+		padding: 12px 14px 10px;
+		font-size: clamp(1.3rem, 0.9rem + 1.3vw, 1.9rem);
+		line-height: 1;
+		color: #fff;
+		text-transform: uppercase;
+		letter-spacing: 0.01em;
+	}
+
+	.tile.tone-saffron .tile__label,
+	.tile.tone-sand .tile__label {
+		color: var(--emerald-ink);
+	}
+
+	.tile.tone-saffron {
+		--tone: var(--saffron);
+	}
+
+	.tile.tone-sand {
+		--tone: #e2c597;
+	}
+
+	.tile:hover :global(img) {
+		transform: scale(1.04);
+	}
+
+	.tile :global(img) {
+		transition: transform 0.5s ease;
+	}
+
+	/* banners */
+	.banner {
+		display: grid;
+		justify-items: center;
+		gap: 10px;
+		padding: clamp(28px, 4.5vw, 56px) clamp(20px, 5vw, 80px);
+		border-radius: var(--radius-lg);
+		text-align: center;
+	}
+
+	.banner h2 {
+		font-size: clamp(1.45rem, 1rem + 1.8vw, 2.25rem);
+		max-width: 32ch;
+	}
+
+	.banner p {
+		max-width: 60ch;
+	}
+
+	.banner--member {
+		background: #0b4a52;
+		color: #fff;
+	}
+
+	.banner--member h2 {
+		color: #f7d38a;
+	}
+
+	.banner--member p {
+		color: #d7ecec;
+	}
+
+	.banner--care {
+		background: var(--saffron);
+		color: var(--emerald-ink);
+	}
+
+	.banner--care p {
+		font-size: 1.08rem;
+		font-weight: 550;
+	}
+
+	.banner__seal {
+		display: grid;
+		place-items: center;
+		width: 72px;
+		height: 72px;
+		border: 2.5px solid currentColor;
+		border-radius: 999px;
+	}
+
+	.banner__caps {
+		font-size: 1.15rem !important;
+		font-weight: 800;
+		letter-spacing: 0.35em;
+		text-transform: uppercase;
+	}
+
+	/* sellers */
+	.seller-tiles {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 14px;
+		list-style: none;
+	}
+
+	.seller-tile {
+		position: relative;
+		display: block;
+		border-radius: var(--radius);
+		overflow: hidden;
+		color: #fff;
+		text-decoration: none;
+	}
+
+	.seller-tile::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(180deg, rgb(8 30 22 / 0%) 35%, rgb(8 30 22 / 82%) 100%);
+	}
+
+	.seller-tile__name,
+	.seller-tile__city {
+		position: absolute;
+		left: 14px;
+		right: 14px;
+		z-index: 1;
+	}
+
+	.seller-tile__name {
+		bottom: 34px;
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-size: clamp(1.05rem, 0.85rem + 0.7vw, 1.35rem);
+		font-weight: 650;
+		line-height: 1.15;
+	}
+
+	.seller-tile__city {
+		bottom: 12px;
+		font-size: 0.82rem;
+		font-weight: 600;
+		color: #e2efe8;
+	}
+
+	.seller-tile:hover .seller-tile__name {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 28px 16px;
+		list-style: none;
+	}
+
+	/* benefits */
+	.benefits {
+		margin-top: 12px;
+		padding: 22px clamp(18px, 3vw, 34px);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
+		box-shadow: var(--shadow);
+	}
+
+	.benefits ul {
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 18px;
+		list-style: none;
+	}
+
+	.benefits li {
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		color: var(--emerald);
+	}
+
+	.benefits li span:last-child {
+		display: grid;
+		color: var(--ink);
+	}
+
+	.benefits strong {
+		font-size: 0.95rem;
+	}
+
+	.benefits small {
+		font-size: 0.82rem;
+		color: var(--muted);
+	}
+
+	.benefits__num {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 44px;
+		height: 44px;
+		border-radius: 999px;
+		background: var(--emerald);
+		color: #fff;
+		font-size: 1.2rem;
+	}
+
+	/* editorial */
+	.editorial {
+		display: grid;
+		grid-template-columns: 1fr 1.1fr;
+		align-items: center;
+		gap: 28px;
+		padding: clamp(24px, 3.5vw, 44px);
+		border-radius: var(--radius-lg);
+		background: var(--plum);
+		color: #fff;
+	}
+
+	.editorial__mark {
+		font-size: clamp(2rem, 1.4rem + 2vw, 3rem);
+		font-style: italic;
+		color: var(--saffron);
+	}
+
+	.editorial h2 {
+		margin-top: 14px;
+		font-size: clamp(1.25rem, 1rem + 0.9vw, 1.6rem);
+	}
+
+	.editorial__copy > p:not(.editorial__mark) {
+		margin-top: 10px;
+		color: #f1e2ec;
+	}
+
+	.editorial__copy .link-arrow {
+		margin-top: 12px;
+		color: #fff;
+	}
+
+	.editorial__media :global(.photo) {
+		border-radius: var(--radius);
+	}
+
+	/* seo */
+	.seo-text {
+		margin-top: 20px;
+		font-size: 0.88rem;
+		color: var(--muted);
+	}
+
+	.seo-text h2 {
+		margin-bottom: 12px;
+		font-size: 1.2rem;
+		color: var(--ink);
+	}
+
+	.seo-text p + p {
+		margin-top: 12px;
+	}
+
+	@media (max-width: 1100px) {
+		.rail__track {
+			grid-auto-columns: calc((100% - 3 * 14px) / 3.4);
+			gap: 14px;
+		}
+		.grid {
+			grid-template-columns: repeat(3, 1fr);
+		}
+		.grid li:nth-child(n + 7) {
+			display: none;
+		}
+		.benefits ul {
+			grid-template-columns: repeat(2, 1fr);
+		}
+	}
+
+	@media (max-width: 760px) {
+		.home {
+			width: 100%;
+			gap: 18px;
+			padding-top: 0;
+		}
+		.home > :not(.hero, .rail) {
+			margin-inline: var(--gutter);
+		}
+		.hero {
+			grid-template-columns: 1fr;
+			border-radius: 0;
+		}
+		.hero__media {
+			order: -1;
+			min-height: 0;
+		}
+		.hero__media :global(.photo) {
+			position: relative;
+			aspect-ratio: 4 / 3.4 !important;
+		}
+		.hero__copy {
+			padding: 24px var(--gutter) 28px;
+		}
+		.hero h1 span {
+			display: inline;
+		}
+		.strip {
+			grid-template-columns: 1fr;
+			gap: 8px;
+			text-align: center;
+		}
+		.rail {
+			padding-inline: var(--gutter);
+			scroll-padding-inline: var(--gutter);
+		}
+		.rail__track {
+			grid-auto-columns: 44%;
+			gap: 12px;
+		}
+		.tiles {
+			grid-template-columns: repeat(2, 1fr);
+			gap: 10px;
+		}
+		.tile :global(.photo) {
+			margin: 0 8px 8px;
+			aspect-ratio: 1 / 1 !important;
+		}
+		.seller-tiles {
+			grid-template-columns: repeat(2, 1fr);
+			gap: 10px;
+		}
+		.grid {
+			grid-template-columns: repeat(2, 1fr);
+			gap: 22px 12px;
+		}
+		.grid li:nth-child(n + 7) {
+			display: block;
+		}
+		.benefits ul {
+			grid-template-columns: 1fr;
+			gap: 14px;
+		}
+		.editorial {
+			grid-template-columns: 1fr;
+		}
+		.editorial__media {
+			order: -1;
+		}
+	}
+</style>

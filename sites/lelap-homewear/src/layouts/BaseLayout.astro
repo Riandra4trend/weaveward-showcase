@@ -1,0 +1,120 @@
+---
+import "@fontsource-variable/fraunces/soft.css";
+import "@fontsource-variable/nunito/wght.css";
+import "../styles/global.css";
+import { href, type JsonLdNode, organizationNode, serializeJsonLd, websiteNode } from "@showcase/seo";
+import SeoHead from "@showcase/seo/SeoHead.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import Icon from "../components/Icon.astro";
+import { SITE } from "../data/site";
+import { buildCatalog } from "../lib/catalog";
+
+interface Props {
+	title: string;
+	description: string;
+	/** This page's graph nodes; the layout adds the ClothingStore and WebSite nodes. */
+	jsonLd?: JsonLdNode[];
+	image?: string;
+	imageAlt?: string;
+	type?: "website" | "article" | "product";
+	noindex?: boolean;
+	/** Pages with their own sticky action bar on mobile reserve space for it. */
+	stickyBar?: boolean;
+}
+
+const { title, description, jsonLd = [], stickyBar = false, ...seo } = Astro.props;
+const fullTitle = title.includes(SITE.name) ? title : `${title} | ${SITE.name}`;
+
+const siteNodes: JsonLdNode[] = [
+	organizationNode({
+		type: SITE.schemaType,
+		name: SITE.name,
+		description: SITE.description,
+		logo: "/favicon.svg",
+		email: SITE.email,
+		telephone: SITE.telephone,
+		address: SITE.address,
+		extra: {
+			legalName: SITE.legalName,
+			slogan: SITE.tagline,
+			priceRange: SITE.priceRange,
+			currenciesAccepted: "IDR",
+			paymentAccepted: "QRIS, bank virtual account (BCA, Mandiri, BNI, BRI), GoPay, OVO, DANA, ShopeePay, credit or debit card, cash on delivery",
+			foundingDate: SITE.founded,
+			areaServed: ["Indonesia", "Malaysia", "Singapore"],
+			openingHours: "Mo-Sa 08:00-20:00",
+		},
+	}),
+	websiteNode({ name: SITE.name, description: SITE.description, searchPath: "/search/?q={search_term_string}" }),
+];
+
+const catalog = await buildCatalog();
+const waText = encodeURIComponent("Halo Lelap, I have a question about an order.");
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
+		<SeoHead
+			title={fullTitle}
+			description={description}
+			siteName={SITE.name}
+			jsonLd={[...siteNodes, ...jsonLd]}
+			themeColor={SITE.themeColor}
+			{...seo}
+		/>
+		<script is:inline>
+			if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js-motion");
+		</script>
+	</head>
+	<body class:list={{ "has-sticky-bar": stickyBar }}>
+		<a class="skip-link" href="#main">Skip to content</a>
+		<Header />
+		<slot />
+		<Footer />
+		<a class="wa-float" href={`${SITE.whatsappLink}?text=${waText}`} target="_blank" rel="noopener" aria-label="Chat with Lelap on WhatsApp">
+			<Icon name="whatsapp" size={26} />
+		</a>
+		<script type="application/json" id="lelap-catalog" set:html={serializeJsonLd(catalog)} />
+		<script>
+			import "../scripts/site";
+		</script>
+	</body>
+</html>
+
+<style>
+	.wa-float {
+		position: fixed;
+		left: 1rem;
+		bottom: calc(1rem + var(--sticky-space, 0px));
+		z-index: 55;
+		width: 52px;
+		height: 52px;
+		display: grid;
+		place-items: center;
+		border-radius: 999px;
+		background: var(--plum);
+		color: var(--white);
+		box-shadow: var(--shadow);
+		transition: transform 0.2s var(--ease);
+	}
+
+	.wa-float:hover {
+		transform: scale(1.06);
+		background: var(--plum-deep);
+	}
+
+	@media (max-width: 700px) {
+		:global(body.has-sticky-bar) {
+			--sticky-space: 76px;
+		}
+
+		:global(body.has-sticky-bar) .wa-float {
+			display: none;
+		}
+	}
+</style>

@@ -1,0 +1,287 @@
+---
+import { DEMO_NOTICE, breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const path = "/checkout/confirmation/";
+const title = "Order Confirmation";
+const description = "Your Rayana order number, payment and delivery details. This is a demo store, so nothing was ordered, charged or shipped.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Checkout", path: "/checkout/" },
+	{ name: "Confirmation", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex focused>
+	<main id="main" class="container confirm">
+		<Breadcrumbs crumbs={crumbs} class="crumbs-top" />
+
+		<section class="hero" aria-labelledby="confirm-title">
+			<span class="tick" data-tick hidden><Icon name="check" size={34} /></span>
+			<p class="eyebrow" data-eyebrow>Order confirmation</p>
+			<h1 id="confirm-title" class="title" data-title>No recent order</h1>
+			<p class="lede" data-lede>We could not find an order on this device. Orders are kept in this browser only.</p>
+			<p class="notice notice--demo demo" data-demo hidden><Icon name="info" size={20} /><span><strong>Nothing was ordered or paid.</strong> {DEMO_NOTICE}</span></p>
+			<div class="actions">
+				<a class="btn" href={href("/track/")} data-track hidden>Track this order</a>
+				<a class="btn btn--outline" href={href("/checkout/payment/")} data-pay-link hidden>Go to payment</a>
+				<a class="btn btn--outline" href={href("/shop/")}>Continue shopping</a>
+			</div>
+		</section>
+
+		<div class="grid" data-order hidden>
+			<section class="panel" aria-labelledby="details-title">
+				<h2 id="details-title">Order details</h2>
+				<dl class="facts" data-facts></dl>
+			</section>
+			<section class="panel" aria-labelledby="items-title">
+				<h2 id="items-title">Pieces</h2>
+				<ul class="items" data-items></ul>
+				<dl class="totals" data-totals></dl>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { bankById, methodById, walletById } from "../../../lib/payment";
+	import { escapeHtml, onOrderChange, readOrder, rupiah } from "../../../lib/store";
+	import { formatStamp } from "../../../lib/tracking";
+
+	const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+
+	const render = () => {
+		const order = readOrder();
+		$("[data-order]").hidden = !order;
+		$("[data-demo]").hidden = !order;
+		$("[data-tick]").hidden = !order;
+		if (!order) return;
+
+		const paymentLabel =
+			order.method === "va" ? `${bankById(order.bank ?? "bca").name} virtual account` : order.method === "ewallet" ? walletById(order.wallet ?? "gopay").name : order.method === "card" ? `${order.cardLast4 ?? "Card"}` : methodById(order.method).label;
+		const firstName = order.name.split(" ")[0];
+		const states = {
+			paid: { eyebrow: "Payment received", title: `Thank you, ${firstName}`, lede: `Order ${order.number} is paid and goes to our packing table next. We sent the details to ${order.email} and WhatsApp updates to ${order.phone}.`, tick: "ok" },
+			cod: { eyebrow: "Order confirmed, cash on delivery", title: `Thank you, ${firstName}`, lede: `Order ${order.number} is confirmed. Please have ${rupiah(order.total)} ready in cash for the ${order.courier} driver.`, tick: "ok" },
+			awaiting: { eyebrow: "Waiting for payment", title: "Almost there", lede: `Order ${order.number} is waiting for payment by ${paymentLabel}. Complete it before the timer runs out.`, tick: "wait" },
+			expired: { eyebrow: "Payment expired", title: "This order was cancelled", lede: `We did not receive a payment for order ${order.number} in time, so nothing was charged.`, tick: "fail" },
+		}[order.status];
+
+		$("[data-eyebrow]").textContent = states.eyebrow;
+		$("[data-title]").textContent = states.title;
+		$("[data-lede]").textContent = states.lede;
+		$("[data-tick]").dataset.state = states.tick;
+		$("[data-tick]").hidden = order.status === "expired";
+		$("[data-pay-link]").hidden = order.status !== "awaiting";
+		$("[data-track]").hidden = order.status === "expired" || order.status === "awaiting";
+		document.title = `${states.eyebrow}, ${order.number} | Rayana`;
+
+		const rows: [string, string][] = [
+			["Order number", order.number],
+			["Placed", formatStamp(new Date(order.placedAt))],
+			["Payment", order.status === "paid" && order.paidAt ? `${paymentLabel}, paid ${formatStamp(new Date(order.paidAt))}` : order.status === "cod" ? "Cash on delivery" : paymentLabel],
+			["Deliver to", `${order.name}, ${order.address}, ${order.city} ${order.postcode}`],
+			["Contact", `${order.email} · ${order.phone}`],
+			["Courier", `${order.courier}, arrives ${order.arrival}`],
+		];
+		$("[data-facts]").innerHTML = rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join("");
+		$("[data-items]").innerHTML = order.lines
+			.map((line) => `<li><img src="${line.thumb}" alt="" width="56" height="75" /><span><a href="${line.url}">${escapeHtml(line.name)}</a><span>${escapeHtml(line.color)} · Size ${escapeHtml(line.size)} · Qty ${line.qty}</span></span><strong>${rupiah(line.price * line.qty)}</strong></li>`)
+			.join("");
+		$("[data-totals]").innerHTML = [
+			["Subtotal", rupiah(order.subtotal)],
+			...(order.discount ? [[`Voucher ${order.promo ?? ""}`, `-${rupiah(order.discount)}`]] : []),
+			["Shipping", order.shipping ? rupiah(order.shipping) : "Free"],
+			[order.status === "cod" ? "To pay on delivery" : "Total", rupiah(order.total)],
+		]
+			.map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${value}</dd></div>`)
+			.join("");
+	};
+
+	render();
+	onOrderChange(render);
+</script>
+
+<style>
+	.confirm {
+		padding-top: 1rem;
+	}
+
+	.grid[hidden],
+	.tick[hidden],
+	.demo[hidden] {
+		display: none;
+	}
+
+	.hero {
+		display: grid;
+		justify-items: center;
+		gap: 0.75rem;
+		max-width: 44rem;
+		margin: 1.5rem auto 2.5rem;
+		text-align: center;
+	}
+
+	.tick {
+		display: grid;
+		place-items: center;
+		width: 4.5rem;
+		height: 4.5rem;
+		border-radius: 999px;
+		background: var(--sage);
+		color: var(--white);
+	}
+
+	.tick[data-state="wait"] {
+		background: var(--clay);
+	}
+
+	.tick[data-state="fail"] {
+		background: var(--error);
+	}
+
+	.title {
+		font-size: var(--step-4);
+	}
+
+	.lede {
+		margin-inline: auto;
+	}
+
+	.demo {
+		text-align: left;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.75rem;
+		margin-top: 0.5rem;
+	}
+
+	.actions [hidden] {
+		display: none;
+	}
+
+	.grid {
+		display: grid;
+		gap: 1.25rem;
+		align-items: start;
+	}
+
+	@media (min-width: 1024px) {
+		.grid {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.panel {
+		display: grid;
+		gap: 1rem;
+		padding: 1.25rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--white);
+	}
+
+	.panel h2 {
+		font-size: var(--step-2);
+	}
+
+	.facts {
+		display: grid;
+		gap: 0.75rem;
+		margin: 0;
+	}
+
+	.facts :global(div) {
+		display: grid;
+		gap: 0.1rem;
+	}
+
+	@media (min-width: 744px) {
+		.facts :global(div) {
+			grid-template-columns: 9rem 1fr;
+			gap: 1rem;
+		}
+	}
+
+	.facts :global(dt) {
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	.facts :global(dd) {
+		margin: 0;
+		font-weight: 600;
+	}
+
+	.items {
+		display: grid;
+		gap: 0.75rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.items :global(li) {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		gap: 0.75rem;
+		align-items: center;
+	}
+
+	.items :global(img) {
+		width: 3.5rem;
+		height: 4.7rem;
+		object-fit: cover;
+		border-radius: 4px;
+	}
+
+	.items :global(li > span) {
+		display: grid;
+	}
+
+	.items :global(li > span a) {
+		display: inline-flex;
+		align-items: center;
+		min-height: 1.75rem;
+		color: var(--ink);
+		font-weight: 600;
+		text-decoration: none;
+	}
+
+	.items :global(li > span span) {
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+
+	.totals {
+		display: grid;
+		gap: 0.5rem;
+		margin: 0;
+		padding-top: 1rem;
+		border-top: 1px solid var(--line);
+	}
+
+	.totals :global(div) {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
+	.totals :global(dd) {
+		margin: 0;
+		font-weight: 600;
+	}
+
+	.totals :global(div:last-child) {
+		padding-top: 0.6rem;
+		border-top: 1px solid var(--line);
+		font-size: 1.125rem;
+	}
+</style>

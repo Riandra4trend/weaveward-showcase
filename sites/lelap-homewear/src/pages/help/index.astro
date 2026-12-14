@@ -1,0 +1,247 @@
+---
+import { breadcrumbNode, faqNode, webPageNode } from "@showcase/seo";
+import Accordion from "../../components/Accordion.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import SizeGuide from "../../components/SizeGuide.astro";
+import { FAQ } from "../../data/faq";
+import { POLICY, SITE } from "../../data/site";
+import { SIZE_CHARTS } from "../../data/sizing";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { rupiah } from "../../lib/pricing";
+import { COURIERS, zoneSummary } from "../../lib/shipping";
+
+const path = "/help/";
+const title = "Help, Shipping, Exchanges and Size Guide";
+const description = `Answers on payment, COD, shipping from Denpasar to Indonesia, Malaysia and Singapore, free exchanges within ${POLICY.exchangeDays} days, nursing zips and our size guide.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Help", path },
+];
+const zones = zoneSummary();
+const allItems = FAQ.flatMap((group) => group.items);
+const quick = [
+	{ icon: "truck" as const, label: "Shipping and couriers", target: "#shipping-rates" },
+	{ icon: "return" as const, label: "Exchanges", target: "#returns" },
+	{ icon: "ruler" as const, label: "Size guide", target: "#size-guide" },
+	{ icon: "users" as const, label: "Reseller questions", target: "#reseller-faq" },
+];
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs), faqNode(path, allItems.map((item) => ({ question: item.question, answer: item.answer })))]}
+>
+	<main id="main" class="page">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="help-head">
+				<h1>Help and FAQ</h1>
+				<p class="lead">
+					{POLICY.dispatch}. Free standard shipping in Indonesia from {rupiah(POLICY.freeShippingThreshold)}, free size exchanges within {POLICY.exchangeDays} days and customer care on WhatsApp {SITE.hours}.
+				</p>
+				<ul class="quick">
+					{
+						quick.map((item) => (
+							<li>
+								<a href={item.target}>
+									<Icon name={item.icon} size={22} />
+									<span>{item.label}</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</header>
+
+			<div class="help-grid">
+				<div class="faq">
+					{
+						FAQ.map((group) => (
+							<section class="faq__group" id={group.id} aria-labelledby={`${group.id}-title`}>
+								<h2 id={`${group.id}-title`}>{group.title}</h2>
+								<Accordion items={group.items.map((item) => ({ id: item.id, title: item.question, body: item.answer }))} />
+							</section>
+						))
+					}
+				</div>
+				<aside class="contact">
+					<h2>Still need help?</h2>
+					<p>Message our team in Denpasar. We answer within an hour, {SITE.hours}.</p>
+					<a class="btn btn--block" href={`${SITE.whatsappLink}?text=${encodeURIComponent("Halo Lelap, I need help with an order.")}`} target="_blank" rel="noopener"><Icon name="whatsapp" size={20} /> WhatsApp {SITE.whatsapp}</a>
+					<a class="btn btn--outline btn--block" href={`mailto:${SITE.email}`}><Icon name="mail" size={20} /> {SITE.email}</a>
+					<p class="muted contact__addr">{SITE.legalName}<br />{SITE.address.streetAddress}, {SITE.address.addressLocality} {SITE.address.postalCode}</p>
+				</aside>
+			</div>
+
+			<section class="section rates" id="shipping-rates" aria-labelledby="rates-title">
+				<h2 id="rates-title">Shipping rates from Denpasar</h2>
+				<p class="muted">Per kilogram, rounded up per parcel. A pajama set weighs about 300 to 380 g and a daster 160 to 280 g, so most retail orders ship as 1 kg.</p>
+				<div class="table-wrap" tabindex="0" role="region" aria-label="Shipping rates table">
+					<table class="table">
+						<caption class="visually-hidden">Standard shipping per kilogram by destination</caption>
+						<thead><tr><th scope="col">Destination</th><th scope="col">Per kg</th><th scope="col">Delivery time</th></tr></thead>
+						<tbody>
+							{
+								zones.map((zone) => (
+									<tr>
+										<th scope="row">{zone.label}</th>
+										<td>{zone.from === zone.to ? rupiah(zone.from) : `${rupiah(zone.from)} to ${rupiah(zone.to)}`}</td>
+										<td>{zone.days}</td>
+									</tr>
+								))
+							}
+						</tbody>
+					</table>
+				</div>
+				<ul class="couriers">
+					{
+						COURIERS.map((courier) => (
+							<li>
+								<strong>{courier.name}</strong> <span class="muted">{courier.note}</span>
+							</li>
+						))
+					}
+				</ul>
+			</section>
+
+			<section class="section size" id="size-guide" aria-labelledby="size-title">
+				<h2 id="size-title">Size guide</h2>
+				<p class="muted">All measurements are in centimetres, measured flat and doubled, with a tolerance of 1 to 2 cm. Enter your own measurement under any chart to get a size.</p>
+				<div class="size__grid">{SIZE_CHARTS.map((chart) => <SizeGuide chart={chart} />)}</div>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.help-head {
+		display: grid;
+		gap: 0.75rem;
+		margin: 0.75rem 0 2rem;
+	}
+
+	.help-head .lead {
+		max-width: 70ch;
+	}
+
+	.quick {
+		list-style: none;
+		margin: 0.5rem 0 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(4, 1fr);
+		gap: 0.75rem;
+	}
+
+	.quick a {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-height: 64px;
+		padding: 0.75rem 1rem;
+		border-radius: var(--radius);
+		background: var(--lavender);
+		color: var(--plum-deep);
+		font-weight: 800;
+		text-decoration: none;
+	}
+
+	.quick a:hover {
+		background: var(--lavender-2);
+	}
+
+	.help-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 340px;
+		gap: clamp(1.5rem, 4vw, 3rem);
+		align-items: start;
+	}
+
+	.faq {
+		display: grid;
+		gap: 2rem;
+	}
+
+	.faq__group h2 {
+		margin-bottom: 0.5rem;
+	}
+
+	.contact {
+		position: sticky;
+		top: calc(var(--header-h) + 1rem);
+		display: grid;
+		gap: 0.75rem;
+		padding: 1.4rem;
+		border-radius: var(--radius-l);
+		background: var(--white);
+		border: 1px solid var(--line);
+	}
+
+	.contact h2 {
+		font-size: 1.3rem;
+	}
+
+	.contact .btn {
+		word-break: break-word;
+	}
+
+	.contact__addr {
+		font-size: 0.85rem;
+	}
+
+	.rates,
+	.size {
+		display: grid;
+		gap: 1rem;
+	}
+
+	.couriers {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 0.5rem 1.5rem;
+		font-size: 0.9rem;
+	}
+
+	.couriers li {
+		display: grid;
+	}
+
+	.size__grid {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 2rem;
+	}
+
+	@media (max-width: 1100px) {
+		.quick {
+			grid-template-columns: repeat(2, 1fr);
+		}
+
+		.help-grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.contact {
+			position: static;
+		}
+
+		.couriers {
+			grid-template-columns: repeat(2, 1fr);
+		}
+
+		.size__grid {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (max-width: 700px) {
+		.couriers {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

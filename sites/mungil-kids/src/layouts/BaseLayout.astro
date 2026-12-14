@@ -1,0 +1,116 @@
+---
+import "@fontsource-variable/fraunces/soft.css";
+import "@fontsource-variable/nunito/wght.css";
+import "@fontsource-variable/dancing-script/wght.css";
+import "../styles/global.css";
+import { href, type JsonLdNode, organizationNode, serializeJsonLd, websiteNode } from "@showcase/seo";
+import SeoHead from "@showcase/seo/SeoHead.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import MiniBag from "../components/MiniBag.astro";
+import { SITE } from "../data/site";
+import { buildCatalog } from "../lib/catalog";
+
+interface Props {
+	title: string;
+	description: string;
+	/** This page's graph nodes; the layout adds the ClothingStore and WebSite nodes. */
+	jsonLd?: JsonLdNode[];
+	image?: string;
+	imageAlt?: string;
+	type?: "website" | "article" | "product";
+	noindex?: boolean;
+	/** Pages with their own sticky action bar on mobile reserve space for it. */
+	stickyBar?: boolean;
+}
+
+const { title, description, jsonLd = [], stickyBar = false, ...seo } = Astro.props;
+const fullTitle = title.includes(SITE.name) ? title : `${title} | ${SITE.name}`;
+
+const siteNodes: JsonLdNode[] = [
+	organizationNode({
+		type: SITE.schemaType,
+		name: SITE.name,
+		description: SITE.description,
+		logo: "/favicon.svg",
+		email: SITE.email,
+		telephone: SITE.telephone,
+		address: SITE.address,
+		extra: {
+			slogan: SITE.tagline,
+			priceRange: SITE.priceRange,
+			currenciesAccepted: "IDR",
+			paymentAccepted: "QRIS, bank virtual account (BCA, Mandiri, BNI, BRI), GoPay, OVO, DANA, ShopeePay, credit card, cash on delivery",
+			foundingDate: SITE.founded,
+			areaServed: { "@type": "Country", name: "Indonesia" },
+			openingHoursSpecification: [
+				{ "@type": "OpeningHoursSpecification", dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "09:00", closes: "17:00" },
+				{ "@type": "OpeningHoursSpecification", dayOfWeek: "Saturday", opens: "09:00", closes: "14:00" },
+			],
+		},
+	}),
+	websiteNode({ name: SITE.name, description: SITE.description, searchPath: "/search/?q={search_term_string}" }),
+];
+
+const catalog = await buildCatalog();
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
+		<SeoHead title={fullTitle} description={description} siteName={SITE.name} jsonLd={[...siteNodes, ...jsonLd]} themeColor={SITE.themeColor} {...seo} />
+		<script is:inline>
+			if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("js-motion");
+		</script>
+	</head>
+	<body class:list={{ "has-sticky-bar": stickyBar }}>
+		<a class="skip-link" href="#main">Skip to content</a>
+		<Header />
+		<slot />
+		<Footer />
+		<MiniBag />
+		<script type="application/json" id="mungil-catalog" set:html={serializeJsonLd(catalog)} />
+		<script>
+			import { wireWishButtons } from "../lib/ui";
+
+			wireWishButtons();
+
+			/*
+			 * One scroll sweep: reveals anything whose top has entered the viewport and starts
+			 * loading lazy images within two and a half screens of it, so fast scrolls never miss.
+			 */
+			const motion = document.documentElement.classList.contains("js-motion");
+			let reveals = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+			if (!motion) {
+				reveals.forEach((target) => target.classList.add("is-in"));
+				reveals = [];
+			}
+			let lazy = Array.from(document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]'));
+			let frame = 0;
+			const sweep = () => {
+				frame = 0;
+				const view = window.innerHeight;
+				reveals = reveals.filter((target) => {
+					if (target.getBoundingClientRect().top >= view * 0.94) return true;
+					target.classList.add("is-in");
+					return false;
+				});
+				lazy = lazy.filter((img) => {
+					if (img.closest("dialog") || img.getBoundingClientRect().top >= view * 2.5) return true;
+					img.loading = "eager";
+					return false;
+				});
+				if (!reveals.length && !lazy.some((img) => !img.closest("dialog"))) window.removeEventListener("scroll", onScroll);
+			};
+			const onScroll = () => {
+				if (!frame) frame = requestAnimationFrame(sweep);
+			};
+			window.addEventListener("scroll", onScroll, { passive: true });
+			window.addEventListener("resize", onScroll, { passive: true });
+			sweep();
+		</script>
+	</body>
+</html>

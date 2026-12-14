@@ -1,0 +1,784 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const path = "/checkout/payment/";
+const title = "Complete your payment";
+const description = "Pay for your Busana Raya order by QRIS, bank virtual account, e-wallet or card before the countdown ends. Demo only, no money moves.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Checkout", path: "/checkout/" },
+	{ name: "Payment", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap--narrow pay" data-pay data-confirm-url={href("/checkout/confirmation/")} data-shop-url={href("/shop/")}>
+		<header class="page-head">
+			<h1>Complete your payment</h1>
+			<p data-pay-intro>Your order is reserved while you pay. Stock is held until the countdown ends.</p>
+		</header>
+
+		<div class="pay__none" data-none hidden>
+			<p>There is no order waiting for payment on this device.</p>
+			<a class="btn btn--primary" href={href("/shop/")}>Go to the shop</a>
+		</div>
+
+		<div class="pay__layout" data-body hidden>
+			<section class="pay__card" aria-labelledby="method-title">
+				<div class="pay__top">
+					<div>
+						<p class="pay__kicker">Order <strong data-p="number"></strong></p>
+						<h2 id="method-title" data-p="method-title"></h2>
+					</div>
+					<div class="pay__timer" data-timer-box>
+						<Icon name="clock" size={18} />
+						<span>Pay within</span>
+						<strong data-timer role="timer" aria-live="off"></strong>
+					</div>
+				</div>
+				<p class="pay__amount">Amount to pay <strong data-p="amount"></strong></p>
+				<p class="pay__deadline" data-p="deadline"></p>
+
+				<div class="pay__panel" data-panel="qris" hidden>
+					<div class="qris">
+						<div class="qris__code" data-qr role="img" aria-label="QRIS payment code for this order"></div>
+						<div class="qris__info">
+							<p class="qris__merchant">Busana Raya, Sragen</p>
+							<p class="muted">NMID shown for the demo: ID1026BUSANARAYA</p>
+							<ol class="steps-list">
+								<li>Open any mobile banking or e-wallet app that supports QRIS</li>
+								<li>Choose Scan or Pay, then scan this code</li>
+								<li>Check that the merchant reads Busana Raya and the amount matches</li>
+								<li>Confirm with your PIN; this page updates once the payment arrives</li>
+							</ol>
+						</div>
+					</div>
+				</div>
+
+				<div class="pay__panel" data-panel="va" hidden>
+					<div class="va">
+						<p class="va__label"><span data-p="bank"></span> virtual account number</p>
+						<div class="va__row">
+							<strong class="va__number" data-p="va"></strong>
+							<button class="btn btn--ghost" type="button" data-copy><Icon name="copy" size={18} /> Copy</button>
+						</div>
+						<p class="va__copied" role="status" data-copied></p>
+						<p class="muted">The name shown at your bank will be BUSANA RAYA. Pay the exact amount; partial transfers are rejected.</p>
+					</div>
+					<div class="channels" data-channels></div>
+				</div>
+
+				<div class="pay__panel" data-panel="ewallet" hidden>
+					<div class="ewallet">
+						<div class="ewallet__phone" aria-hidden="true">
+							<div class="ewallet__notice">
+								<strong data-p="wallet-app"></strong>
+								<span>Payment request from Busana Raya</span>
+								<span data-p="wallet-amount"></span>
+							</div>
+						</div>
+						<div>
+							<p class="ewallet__lead">We sent a payment request to <strong data-p="wallet-phone"></strong>.</p>
+							<ol class="steps-list">
+								<li>Open <span data-p="wallet-name"></span> on your phone; a notification is waiting</li>
+								<li>Check the merchant name, Busana Raya, and the amount</li>
+								<li>Approve with your PIN within the countdown</li>
+							</ol>
+							<a class="btn btn--ghost" href="#" data-deeplink>Open <span data-p="wallet-name2"></span></a>
+							<p class="muted ewallet__note">On a phone, this button opens the app directly. On a computer, approve the notification on your phone.</p>
+						</div>
+					</div>
+				</div>
+
+				<div class="pay__panel" data-panel="card" hidden>
+					<form class="otp" data-otp novalidate>
+						<p class="otp__bank"><Icon name="shield" size={18} /> 3-D Secure verification</p>
+						<p>Your bank sent a 6-digit code to <strong data-p="otp-phone"></strong> to confirm a payment of <strong data-p="otp-amount"></strong> to Busana Raya with <span data-p="card"></span>.</p>
+						<div class="field">
+							<label for="otp-code">One-time code</label>
+							<input id="otp-code" name="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="otp-hint otp-error" />
+							<p class="field__hint" id="otp-hint">Demo: the code is 123456</p>
+							<p class="field__error" id="otp-error" data-otp-error></p>
+						</div>
+						<button class="btn btn--primary" type="submit">Verify and pay</button>
+					</form>
+				</div>
+
+				<div class="pay__expired" data-expired hidden>
+					<Icon name="clock" size={34} />
+					<h3>Payment time ran out</h3>
+					<p>We released the reserved stock. Your items are still listed below: choose a method to try again, or start a new order.</p>
+					<div class="pay__retry" data-retry>
+						<button class="chip" type="button" data-switch="qris">Pay with QRIS</button>
+						<button class="chip" type="button" data-switch="va">Bank virtual account</button>
+						<button class="chip" type="button" data-switch="ewallet">E-wallet</button>
+					</div>
+				</div>
+
+				<div class="demo" data-demo>
+					<p><strong>Demo store.</strong> No money moves. Use the button to act as if the payment arrived.</p>
+					<button class="btn btn--saffron" type="button" data-simulate>Simulate successful payment</button>
+				</div>
+
+				<div class="pay__switch" data-switch-box>
+					<p class="muted">Pay another way:</p>
+					<button class="chip" type="button" data-switch="qris">QRIS</button>
+					<button class="chip" type="button" data-switch="va">Virtual account</button>
+					<button class="chip" type="button" data-switch="ewallet">E-wallet</button>
+				</div>
+			</section>
+
+			<aside class="pay__summary" aria-labelledby="pay-summary-title">
+				<h2 id="pay-summary-title">Order summary</h2>
+				<ul class="pay__lines" data-lines></ul>
+				<dl class="pay__rows" data-rows></dl>
+				<p class="pay__ship" data-ship></p>
+			</aside>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.pay__none {
+		display: grid;
+		justify-items: start;
+		gap: 12px;
+		padding: 24px;
+		border-radius: var(--radius);
+		background: var(--saffron-tint);
+	}
+
+	.pay__none[hidden],
+	.pay__layout[hidden],
+	.pay__panel[hidden],
+	.pay__expired[hidden] {
+		display: none;
+	}
+
+	.pay__layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 340px;
+		gap: clamp(20px, 3vw, 36px);
+		align-items: start;
+	}
+
+	.pay__card {
+		display: grid;
+		gap: 16px;
+		padding: clamp(18px, 3vw, 30px);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
+	}
+
+	.pay__top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.pay__kicker {
+		font-size: 0.88rem;
+		color: var(--muted);
+	}
+
+	.pay__top h2 {
+		margin-top: 4px;
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-size: clamp(1.4rem, 1.1rem + 1vw, 1.8rem);
+	}
+
+	.pay__timer {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		padding: 10px 14px;
+		border-radius: 999px;
+		background: var(--plum-tint);
+		color: var(--plum-deep);
+		font-size: 0.9rem;
+	}
+
+	.pay__timer strong {
+		font-variant-numeric: tabular-nums;
+		font-size: 1.1rem;
+	}
+
+	.pay__timer.is-low {
+		background: #fbe3e3;
+		color: var(--sale);
+	}
+
+	.pay__amount {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 10px;
+		font-size: 1rem;
+	}
+
+	.pay__amount strong {
+		font-size: 1.7rem;
+		color: var(--emerald-ink);
+	}
+
+	.pay__deadline {
+		margin-top: -10px;
+		font-size: 0.86rem;
+		color: var(--muted);
+	}
+
+	/* qris */
+	.qris {
+		display: grid;
+		grid-template-columns: 240px 1fr;
+		gap: 24px;
+		align-items: center;
+	}
+
+	.qris__code {
+		padding: 14px;
+		border: 2px solid var(--ink);
+		border-radius: var(--radius);
+		background: #fff;
+	}
+
+	.qris__code :global(svg) {
+		width: 100%;
+		height: auto;
+	}
+
+	.qris__merchant {
+		font-weight: 800;
+		font-size: 1.1rem;
+	}
+
+	.steps-list {
+		display: grid;
+		gap: 8px;
+		margin-top: 12px;
+		padding-left: 22px;
+		font-size: 0.94rem;
+	}
+
+	/* va */
+	.va {
+		display: grid;
+		gap: 8px;
+		padding: 18px;
+		border-radius: var(--radius);
+		background: var(--emerald-tint);
+	}
+
+	.va__label {
+		font-weight: 700;
+		color: var(--emerald-ink);
+	}
+
+	.va__row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px;
+	}
+
+	.va__number {
+		font-size: clamp(1.35rem, 1rem + 1.4vw, 1.9rem);
+		letter-spacing: 0.06em;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.va__row .btn {
+		min-height: 44px;
+		background: #fff;
+	}
+
+	.va__copied {
+		font-size: 0.86rem;
+		font-weight: 700;
+		color: var(--emerald);
+	}
+
+	.va__copied:empty {
+		display: none;
+	}
+
+	.channels :global(.channel) {
+		border-bottom: 1px solid var(--line);
+	}
+
+	.channels :global(.channel h3) {
+		font-size: 1rem;
+	}
+
+	.channels :global(.channel button) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		width: 100%;
+		min-height: 52px;
+		padding: 0;
+		border: 0;
+		background: none;
+		font-weight: 750;
+	}
+
+	.channels :global(.channel button[aria-expanded="true"] svg) {
+		transform: rotate(180deg);
+	}
+
+	.channels :global(.channel ol) {
+		display: grid;
+		gap: 6px;
+		padding: 0 0 16px 22px;
+		font-size: 0.92rem;
+	}
+
+	.channels :global(.channel ol[hidden]) {
+		display: none;
+	}
+
+	/* ewallet */
+	.ewallet {
+		display: grid;
+		grid-template-columns: 200px 1fr;
+		gap: 24px;
+		align-items: center;
+	}
+
+	.ewallet__phone {
+		position: relative;
+		height: 300px;
+		border: 10px solid var(--ink);
+		border-radius: 32px;
+		background: linear-gradient(160deg, var(--emerald-tint), var(--plum-tint));
+	}
+
+	.ewallet__notice {
+		position: absolute;
+		top: 36px;
+		left: 10px;
+		right: 10px;
+		display: grid;
+		gap: 2px;
+		padding: 10px 12px;
+		border-radius: 14px;
+		background: #fff;
+		box-shadow: var(--shadow);
+		font-size: 0.78rem;
+	}
+
+	.ewallet__lead {
+		font-size: 1.02rem;
+	}
+
+	.ewallet .btn {
+		margin-top: 14px;
+	}
+
+	.ewallet__note {
+		margin-top: 8px;
+		font-size: 0.84rem;
+	}
+
+	/* otp */
+	.otp {
+		display: grid;
+		gap: 14px;
+		max-width: 460px;
+		padding: 20px;
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--radius);
+	}
+
+	.otp__bank {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font-weight: 800;
+		color: var(--emerald);
+	}
+
+	.otp input {
+		letter-spacing: 0.4em;
+		font-size: 1.3rem;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.otp .btn {
+		justify-self: start;
+	}
+
+	/* expired and demo */
+	.pay__expired {
+		display: grid;
+		justify-items: start;
+		gap: 8px;
+		padding: 20px;
+		border-radius: var(--radius);
+		background: #fbe3e3;
+		color: #6d1219;
+	}
+
+	.pay__expired h3 {
+		font-size: 1.2rem;
+	}
+
+	.pay__retry,
+	.pay__switch {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.pay__retry .chip,
+	.pay__switch .chip {
+		min-height: 40px;
+	}
+
+	.demo {
+		display: grid;
+		gap: 10px;
+		padding: 16px;
+		border: 2px dashed var(--saffron);
+		border-radius: var(--radius);
+		background: var(--saffron-tint);
+	}
+
+	.demo .btn {
+		justify-self: start;
+	}
+
+	.demo[hidden],
+	.pay__switch[hidden] {
+		display: none;
+	}
+
+	/* summary */
+	.pay__summary {
+		display: grid;
+		gap: 12px;
+		padding: 20px;
+		border-radius: var(--radius-lg);
+		background: var(--canvas);
+		border: 1px solid var(--line);
+	}
+
+	.pay__summary h2 {
+		font-size: 1.1rem;
+	}
+
+	.pay__lines {
+		display: grid;
+		gap: 10px;
+		list-style: none;
+	}
+
+	.pay__lines :global(li) {
+		display: grid;
+		grid-template-columns: 48px 1fr auto;
+		gap: 10px;
+		align-items: center;
+		font-size: 0.86rem;
+	}
+
+	.pay__lines :global(img) {
+		width: 48px;
+		height: 64px;
+		object-fit: cover;
+		border-radius: 8px;
+	}
+
+	.pay__lines :global(small) {
+		display: block;
+		color: var(--muted);
+	}
+
+	.pay__rows {
+		display: grid;
+		gap: 6px;
+		margin: 0;
+		padding-top: 10px;
+		border-top: 1px solid var(--line);
+		font-size: 0.92rem;
+	}
+
+	.pay__rows :global(div) {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.pay__rows :global(dd) {
+		margin: 0;
+		font-weight: 650;
+	}
+
+	.pay__rows :global(.is-total) {
+		padding-top: 8px;
+		border-top: 1px solid var(--line);
+		font-size: 1.05rem;
+	}
+
+	.pay__ship {
+		font-size: 0.84rem;
+		color: var(--muted);
+	}
+
+	@media (max-width: 900px) {
+		.pay__layout {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (max-width: 640px) {
+		.qris,
+		.ewallet {
+			grid-template-columns: 1fr;
+		}
+		.qris__code {
+			width: min(260px, 100%);
+			justify-self: center;
+		}
+		.ewallet__phone {
+			width: 180px;
+			height: 220px;
+			justify-self: center;
+		}
+	}
+</style>
+
+<script>
+	import qrcode from "qrcode-generator";
+	import { iconSvg } from "../../../lib/icons";
+	import { toast } from "../../../lib/ui";
+	import { escapeHtml, onOrderChange, readOrder, rupiah, saveOrder, type OrderRecord, type PaymentMethod } from "../../../lib/store";
+
+	const root = document.querySelector<HTMLElement>("[data-pay]")!;
+	const set = (key: string, text: string) => root.querySelectorAll<HTMLElement>(`[data-p="${key}"]`).forEach((node) => (node.textContent = text));
+	const timerNode = root.querySelector<HTMLElement>("[data-timer]")!;
+	const timerBox = root.querySelector<HTMLElement>("[data-timer-box]")!;
+	let tick = 0;
+
+	const VA_PREFIX: Record<string, string> = { BCA: "39358", Mandiri: "89608", BNI: "98829", BRI: "26215" };
+	const CHANNELS: Record<string, { title: string; steps: string[] }[]> = {
+		BCA: [
+			{ title: "BCA ATM", steps: ["Insert your card and enter your PIN", "Choose Other Transactions, then Transfer, then To BCA Virtual Account", "Enter the virtual account number above", "Check the name BUSANA RAYA and the amount, then confirm"] },
+			{ title: "BCA mobile", steps: ["Open BCA mobile and choose m-Transfer", "Choose BCA Virtual Account and enter the number above", "Check the details and enter your m-BCA PIN"] },
+			{ title: "KlikBCA internet banking", steps: ["Log in to KlikBCA Individual", "Choose Fund Transfer, then Transfer to BCA Virtual Account", "Enter the number, check the amount and confirm with your KeyBCA token"] },
+		],
+		Mandiri: [
+			{ title: "Mandiri ATM", steps: ["Insert your card and enter your PIN", "Choose Pay/Purchase, then Others, then Multi Payment", "Enter company code 89608 and the virtual account number", "Check BUSANA RAYA and the amount, then press 1 and confirm"] },
+			{ title: "Livin' by Mandiri", steps: ["Open Livin' and choose Pay, then E-commerce", "Search Busana Raya and enter the virtual account number", "Check the details and confirm with your PIN"] },
+			{ title: "Mandiri internet banking", steps: ["Log in and choose Payment, then Multi Payment", "Choose Busana Raya as the provider and enter the number", "Confirm with your token code"] },
+		],
+		BNI: [
+			{ title: "BNI ATM", steps: ["Insert your card and enter your PIN", "Choose Other Menu, then Transfer, then Virtual Account Billing", "Enter the virtual account number and confirm the amount"] },
+			{ title: "BNI Mobile Banking", steps: ["Open BNI Mobile Banking and choose Transfer", "Choose Virtual Account Billing and enter the number", "Check BUSANA RAYA and confirm with your transaction password"] },
+			{ title: "BNI internet banking", steps: ["Log in and choose Transfer, then Virtual Account Billing", "Enter the number and confirm with your token"] },
+		],
+		BRI: [
+			{ title: "BRI ATM", steps: ["Insert your card and enter your PIN", "Choose Other Transactions, then Payment, then BRIVA", "Enter the virtual account number and confirm"] },
+			{ title: "BRImo", steps: ["Open BRImo and choose BRIVA", "Enter the virtual account number", "Check BUSANA RAYA and the amount, then confirm with your PIN"] },
+			{ title: "BRI internet banking", steps: ["Log in and choose Payment, then BRIVA", "Enter the number and confirm with your mToken"] },
+		],
+	};
+	const TITLES: Record<PaymentMethod, string> = { qris: "Scan to pay with QRIS", va: "Pay by bank virtual account", ewallet: "Approve in your e-wallet", card: "Confirm your card payment", cod: "Cash on delivery" };
+	const MINUTES: Record<PaymentMethod, number> = { qris: 15, va: 24 * 60, ewallet: 10, card: 5, cod: 0 };
+
+	const pad = (value: number) => String(value).padStart(2, "0");
+	const formatLeft = (ms: number) => {
+		const total = Math.max(0, Math.floor(ms / 1000));
+		const h = Math.floor(total / 3600);
+		const m = Math.floor((total % 3600) / 60);
+		const s = total % 60;
+		return h ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+	};
+	const maskPhone = (phone: string) => phone.replace(/\s/g, "").replace(/^(\d{4})\d+(\d{3})$/, "$1 **** $2");
+	const deadlineFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+	const qrSvg = (text: string) => {
+		const qr = qrcode(0, "M");
+		qr.addData(text);
+		qr.make();
+		const count = qr.getModuleCount();
+		let path = "";
+		for (let row = 0; row < count; row += 1) for (let col = 0; col < count; col += 1) if (qr.isDark(row, col)) path += `M${col} ${row}h1v1h-1z`;
+		return `<svg viewBox="-2 -2 ${count + 4} ${count + 4}" shape-rendering="crispEdges" aria-hidden="true"><rect x="-2" y="-2" width="${count + 4}" height="${count + 4}" fill="#fff"/><path d="${path}" fill="#1f2421"/></svg>`;
+	};
+
+	const goConfirm = () => (location.href = root.dataset.confirmUrl!);
+
+	const render = () => {
+		window.clearInterval(tick);
+		const order = readOrder();
+		const none = root.querySelector<HTMLElement>("[data-none]")!;
+		const body = root.querySelector<HTMLElement>("[data-body]")!;
+		if (!order || order.payment.method === "cod") {
+			none.hidden = false;
+			body.hidden = true;
+			return;
+		}
+		if (order.status === "paid") {
+			goConfirm();
+			return;
+		}
+		none.hidden = true;
+		body.hidden = false;
+		const method = order.payment.method;
+		set("number", order.number);
+		set("method-title", TITLES[method]);
+		set("amount", rupiah(order.total));
+		set("deadline", `Pay before ${deadlineFormat.format(new Date(order.expiresAt))} WIB`);
+		root.querySelectorAll<HTMLElement>("[data-panel]").forEach((panel) => (panel.hidden = panel.dataset.panel !== method));
+
+		if (method === "qris") {
+			root.querySelector<HTMLElement>("[data-qr]")!.innerHTML = qrSvg(`00020101021226BUSANARAYA${order.number}5303360540${order.total}5802ID5911BUSANA RAYA6006SRAGEN`);
+		}
+		if (method === "va") {
+			const bank = order.payment.provider;
+			const digits = order.contact.phone.replace(/\D/g, "").slice(-8).padStart(8, "0");
+			const number = `${VA_PREFIX[bank] ?? "88000"}${digits}`;
+			set("bank", bank);
+			set("va", number.replace(/(\d{4})(?=\d)/g, "$1 "));
+			root.querySelector<HTMLElement>("[data-copy]")!.dataset.value = number;
+			root.querySelector<HTMLElement>("[data-channels]")!.innerHTML = (CHANNELS[bank] ?? CHANNELS.BCA)
+				.map(
+					(channel, index) =>
+						`<section class="channel"><h3><button type="button" aria-expanded="${index === 0}" aria-controls="ch-${index}" data-channel>${escapeHtml(channel.title)}${iconSvg("chevronDown", 18)}</button></h3><ol id="ch-${index}" ${index === 0 ? "" : "hidden"}>${channel.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol></section>`,
+				)
+				.join("");
+		}
+		if (method === "ewallet") {
+			const wallet = order.payment.provider;
+			set("wallet-app", wallet);
+			set("wallet-name", wallet);
+			set("wallet-name2", wallet);
+			set("wallet-amount", rupiah(order.total));
+			set("wallet-phone", maskPhone(order.contact.phone));
+		}
+		if (method === "card") {
+			set("otp-phone", maskPhone(order.contact.phone));
+			set("otp-amount", rupiah(order.total));
+			set("card", order.payment.provider.toLowerCase());
+		}
+
+		const expired = root.querySelector<HTMLElement>("[data-expired]")!;
+		const demo = root.querySelector<HTMLElement>("[data-demo]")!;
+		const switchBox = root.querySelector<HTMLElement>("[data-switch-box]")!;
+		const update = () => {
+			const left = new Date(order.expiresAt).getTime() - Date.now();
+			timerNode.textContent = formatLeft(left);
+			timerBox.classList.toggle("is-low", left < 2 * 60_000);
+			if (left <= 0) {
+				window.clearInterval(tick);
+				if (order.status !== "expired") {
+					order.status = "expired";
+					saveOrder(order);
+				}
+				expired.hidden = false;
+				demo.hidden = true;
+				switchBox.hidden = true;
+				root.querySelectorAll<HTMLElement>("[data-panel]").forEach((panel) => (panel.hidden = true));
+				timerNode.textContent = "00:00";
+			}
+		};
+		expired.hidden = true;
+		demo.hidden = false;
+		switchBox.hidden = false;
+		if (order.status === "expired") order.expiresAt = new Date(0).toISOString();
+		update();
+		if (order.status !== "expired") tick = window.setInterval(update, 1000);
+
+		root.querySelector<HTMLElement>("[data-lines]")!.innerHTML = order.lines
+			.map((line) => `<li><img src="${line.thumb}" alt="" width="48" height="64"><span>${escapeHtml(line.name)}<small>${escapeHtml([line.color, line.size].join(", "))} &middot; ${line.qty} x ${rupiah(line.unit)}</small></span><strong>${rupiah(line.unit * line.qty)}</strong></li>`)
+			.join("");
+		const rows: [string, string, string?][] = [
+			["Subtotal", rupiah(order.subtotal)],
+			...(order.discount ? ([[`Voucher ${order.voucher ?? ""}`, `- ${rupiah(order.discount)}`]] as [string, string][]) : []),
+			[`Shipping, ${order.courier.name}`, rupiah(order.shipping)],
+			...(order.shippingDiscount ? ([["Shipping voucher", `- ${rupiah(order.shippingDiscount)}`]] as [string, string][]) : []),
+			["Total", rupiah(order.total), "is-total"],
+		];
+		root.querySelector<HTMLElement>("[data-rows]")!.innerHTML = rows.map(([label, amount, cls]) => `<div class="${cls ?? ""}"><dt>${escapeHtml(label)}</dt><dd>${amount}</dd></div>`).join("");
+		root.querySelector<HTMLElement>("[data-ship]")!.textContent = `Delivering to ${order.contact.name}, ${order.address.city}. ${order.courier.name}, estimated ${order.courier.eta}.`;
+	};
+
+	const markPaid = () => {
+		const order = readOrder();
+		if (!order) return;
+		order.status = "paid";
+		order.paidAt = new Date().toISOString();
+		saveOrder(order);
+		goConfirm();
+	};
+
+	const switchMethod = (method: PaymentMethod) => {
+		const order = readOrder();
+		if (!order) return;
+		const provider = method === "va" ? "BCA" : method === "ewallet" ? "GoPay" : "QRIS";
+		const next: OrderRecord = { ...order, payment: { method, provider }, status: "awaiting", expiresAt: new Date(Date.now() + MINUTES[method] * 60_000).toISOString() };
+		saveOrder(next);
+		render();
+		root.querySelector<HTMLElement>("#method-title")?.focus();
+	};
+
+	root.addEventListener("click", (event) => {
+		const target = event.target as HTMLElement;
+		if (target.closest("[data-simulate]")) markPaid();
+		const switcher = target.closest<HTMLButtonElement>("[data-switch]");
+		if (switcher) switchMethod(switcher.dataset.switch as PaymentMethod);
+		const channel = target.closest<HTMLButtonElement>("[data-channel]");
+		if (channel) {
+			const open = channel.getAttribute("aria-expanded") === "true";
+			channel.setAttribute("aria-expanded", String(!open));
+			const list = document.getElementById(channel.getAttribute("aria-controls") ?? "");
+			if (list) list.hidden = open;
+		}
+		const copy = target.closest<HTMLButtonElement>("[data-copy]");
+		if (copy) {
+			const status = root.querySelector<HTMLElement>("[data-copied]")!;
+			navigator.clipboard
+				?.writeText(copy.dataset.value ?? "")
+				.then(() => (status.textContent = "Virtual account number copied"))
+				.catch(() => (status.textContent = `Copy this number: ${copy.dataset.value}`));
+			if (!navigator.clipboard) status.textContent = `Copy this number: ${copy.dataset.value}`;
+		}
+		if (target.closest("[data-deeplink]")) {
+			event.preventDefault();
+			toast(`Demo: the live store opens ${readOrder()?.payment.provider ?? "your e-wallet"} here`);
+		}
+	});
+
+	const otp = root.querySelector<HTMLFormElement>("[data-otp]")!;
+	otp.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const input = otp.querySelector<HTMLInputElement>("input")!;
+		const error = otp.querySelector<HTMLElement>("[data-otp-error]")!;
+		if (!/^\d{6}$/.test(input.value)) {
+			error.textContent = "Enter the 6-digit code from the SMS.";
+			input.setAttribute("aria-invalid", "true");
+			input.focus();
+			return;
+		}
+		if (input.value !== "123456") {
+			error.textContent = "That code is not correct. For this demo, the code is 123456.";
+			input.setAttribute("aria-invalid", "true");
+			input.focus();
+			return;
+		}
+		markPaid();
+	});
+
+	root.querySelector<HTMLElement>("#method-title")?.setAttribute("tabindex", "-1");
+	render();
+	onOrderChange(render);
+</script>

@@ -1,0 +1,104 @@
+---
+import "@fontsource-variable/bodoni-moda/opsz.css";
+import "@fontsource-variable/jost/wght.css";
+import "../styles/global.css";
+import { absoluteUrl, href, type JsonLdNode, nodeId, organizationNode, serializeJsonLd, websiteNode } from "@showcase/seo";
+import SeoHead from "@showcase/seo/SeoHead.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import { BRANDS } from "../data/brands";
+import { SITE } from "../data/site";
+import { buildCatalog } from "../lib/catalog";
+
+interface Props {
+	title: string;
+	description: string;
+	/** This page's graph nodes; the layout adds the OnlineStore and WebSite nodes. */
+	jsonLd?: JsonLdNode[];
+	image?: string;
+	imageAlt?: string;
+	type?: "website" | "article" | "product";
+	noindex?: boolean;
+	/** Pages with their own sticky action bar on phones reserve room for it instead of the tab bar. */
+	stickyBar?: boolean;
+	/** Checkout and payment pages use a reduced header. */
+	focused?: boolean;
+}
+
+const { title, description, jsonLd = [], stickyBar = false, focused = false, ...seo } = Astro.props;
+const fullTitle = title.includes(SITE.name) ? title : `${title} | ${SITE.name}`;
+
+const siteNodes: JsonLdNode[] = [
+	organizationNode({
+		type: SITE.schemaType,
+		name: SITE.name,
+		description: SITE.description,
+		logo: "/favicon.svg",
+		email: SITE.email,
+		telephone: SITE.telephone,
+		address: SITE.address,
+		extra: {
+			slogan: SITE.tagline,
+			priceRange: SITE.priceRange,
+			currenciesAccepted: "IDR",
+			paymentAccepted: "QRIS, bank virtual account (BCA, Mandiri, BNI, BRI), GoPay, OVO, DANA, ShopeePay, credit or debit card, cash on delivery",
+			brand: BRANDS.map((brand) => ({
+				"@type": "Brand",
+				"@id": nodeId(`/brands/${brand.slug}/`, "brand"),
+				name: brand.name,
+				url: absoluteUrl(`/brands/${brand.slug}/`),
+				description: brand.short,
+			})),
+			foundingDate: SITE.founded,
+		},
+	}),
+	websiteNode({ name: SITE.name, description: SITE.description, searchPath: "/search/?q={search_term_string}" }),
+];
+
+const catalog = await buildCatalog();
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="icon" type="image/svg+xml" href={href("/favicon.svg")} />
+		<SeoHead
+			title={fullTitle}
+			description={description}
+			siteName={SITE.name}
+			jsonLd={[...siteNodes, ...jsonLd]}
+			themeColor={SITE.themeColor}
+			{...seo}
+		/>
+	</head>
+	<body class:list={{ "has-sticky-bar": stickyBar, "is-focused": focused }}>
+		<a class="skip-link" href="#main">Skip to content</a>
+		<Header focused={focused} />
+		<slot />
+		<Footer focused={focused} />
+		<script type="application/json" id="kurasi-catalog" set:html={serializeJsonLd(catalog)} />
+		<script>
+			import { wireAccordions, wireDialogTriggers, wireRails } from "../lib/ui";
+
+			wireRails();
+			wireAccordions();
+			wireDialogTriggers();
+
+			/* Lazy images start loading a screen and a half before they scroll into view. */
+			const lazy = Array.from(document.querySelectorAll<HTMLImageElement>('img[loading="lazy"]'));
+			const observer = new IntersectionObserver(
+				(entries) => {
+					for (const entry of entries) {
+						if (!entry.isIntersecting) continue;
+						(entry.target as HTMLImageElement).loading = "eager";
+						observer.unobserve(entry.target);
+					}
+				},
+				{ rootMargin: "150% 150%" },
+			);
+			lazy.forEach((img) => observer.observe(img));
+		</script>
+	</body>
+</html>

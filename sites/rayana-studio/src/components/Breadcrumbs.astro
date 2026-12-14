@@ -1,0 +1,63 @@
+---
+import { type Crumb, href } from "@showcase/seo";
+
+interface Props {
+	crumbs: Crumb[];
+	class?: string;
+}
+
+const { crumbs, class: className } = Astro.props;
+---
+
+<nav class:list={["crumbs", className]} aria-label="Breadcrumb">
+	<ol>
+		{
+			crumbs.map((crumb, index) =>
+				index === crumbs.length - 1 ? (
+					<li aria-current="page">{crumb.name}</li>
+				) : (
+					<li>
+						<a href={href(crumb.path)}>{crumb.name}</a>
+					</li>
+				),
+			)
+		}
+	</ol>
+</nav>
+
+<style>
+	.crumbs ol {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.5rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: 0.875rem;
+		color: var(--muted);
+	}
+	.crumbs li {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.crumbs li + li::before {
+		content: "/";
+		color: var(--line-strong);
+	}
+	.crumbs a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2rem;
+		padding-inline: 0.15rem;
+		color: var(--muted);
+		text-decoration: none;
+	}
+	.crumbs a:hover {
+		color: var(--clay);
+		text-decoration: underline;
+	}
+	.crumbs [aria-current] {
+		color: var(--ink);
+	}
+</style>

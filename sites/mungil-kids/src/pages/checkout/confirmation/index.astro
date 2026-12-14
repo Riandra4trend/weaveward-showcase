@@ -1,0 +1,276 @@
+---
+import { breadcrumbNode, DEMO_NOTICE, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const path = "/checkout/confirmation/";
+const description = "Your Mungil order confirmation: order number, delivery and payment details and what happens next. A demo: nothing was ordered or paid.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Checkout", path: "/checkout/" },
+	{ name: "Confirmation", path },
+];
+---
+
+<BaseLayout title="Order confirmed" description={description} noindex jsonLd={[webPageNode({ path, name: "Order confirmation", description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}>
+	<main id="main" class="wrap confirm" data-confirm>
+		<div class="page-head">
+			<Breadcrumbs crumbs={crumbs} />
+		</div>
+
+		<section class="confirm-hero" data-hero>
+			<span class="confirm-hero__icon" data-hero-icon><Icon name="check" size={34} /></span>
+			<p class="eyebrow" data-eyebrow>Order confirmed</p>
+			<h1 data-heading>Thank you</h1>
+			<p class="lede" data-lede>Your order details are below.</p>
+			<p class="confirm-demo"><Icon name="info" size={20} /> <span><strong>Nothing was ordered and nothing was paid.</strong> {DEMO_NOTICE}</span></p>
+		</section>
+
+		<div class="confirm-none panel" data-none hidden>
+			<h2>No recent order on this device</h2>
+			<p class="muted">Orders placed in this demo are kept in your browser only.</p>
+			<a class="btn" href={href("/shop/")}>Shop the collection</a>
+		</div>
+
+		<div class="confirm-grid" data-grid hidden>
+			<section class="panel confirm-details" aria-labelledby="details-title">
+				<h2 id="details-title">Order details</h2>
+				<dl class="confirm-dl" data-details></dl>
+				<h3 class="confirm-h3">What happens next</h3>
+				<div data-timeline></div>
+				<div class="confirm-actions">
+					<a class="btn" href={href("/track/")}><Icon name="truck" size={18} /> Track this order</a>
+					<a class="btn btn--ghost" href={href("/shop/")}>Continue shopping</a>
+					<a class="btn btn--ghost" href={href("/checkout/payment/")} data-pay-link hidden>Go to payment</a>
+				</div>
+			</section>
+			<aside class="panel confirm-items" aria-labelledby="items-title">
+				<h2 id="items-title">Items</h2>
+				<ul class="confirm-lines" data-lines></ul>
+				<div data-sums></div>
+			</aside>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { escapeHtml, readOrder, rupiah, subscribe } from "../../../lib/store";
+	import { formatTime, timeline, timelineHtml } from "../../../lib/tracking";
+
+	const root = document.querySelector<HTMLElement>("[data-confirm]");
+	if (root) {
+		const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
+		const render = () => {
+			const order = readOrder();
+			$("[data-none]").hidden = Boolean(order);
+			$("[data-grid]").hidden = !order;
+			if (!order) {
+				$("[data-heading]").textContent = "No order to show";
+				$("[data-lede]").textContent = "Place an order in the demo to see its confirmation here.";
+				$("[data-eyebrow]").textContent = "Confirmation";
+				return;
+			}
+			const first = order.name.split(" ")[0] ?? order.name;
+			const waiting = order.status === "awaiting" || order.status === "expired";
+			$("[data-hero]").classList.toggle("is-waiting", waiting);
+			$("[data-eyebrow]").textContent = waiting ? "Waiting for payment" : order.status === "cod" ? "Confirmed, pay on delivery" : "Payment received";
+			$("[data-heading]").textContent = waiting ? `Almost there, ${first}` : `Thank you, ${first}`;
+			$("[data-lede]").innerHTML = waiting
+				? `Order <strong>${escapeHtml(order.number)}</strong> is reserved. Finish paying to send it to the studio.`
+				: `Order <strong>${escapeHtml(order.number)}</strong> is confirmed. A receipt would go to ${escapeHtml(order.email)}, and ${escapeHtml(order.courier)} should bring it ${escapeHtml(order.arrival)}.`;
+			$("[data-pay-link]").hidden = !waiting;
+
+			const payment =
+				order.status === "cod"
+					? `Cash on delivery, ${rupiah(order.total)} to the courier`
+					: order.status === "paid"
+						? `${escapeHtml(order.payment.label)}, paid ${order.paidAt ? formatTime(new Date(order.paidAt)) : ""}`
+						: `${escapeHtml(order.payment.label)}, not paid yet`;
+			$("[data-details]").innerHTML = [
+				["Order number", escapeHtml(order.number)],
+				["Placed", formatTime(new Date(order.placedAt))],
+				["Deliver to", `${escapeHtml(order.name)}<br />${escapeHtml(order.address)}<br />${escapeHtml(order.city)} ${escapeHtml(order.postcode)}${order.notes ? `<br /><span class="muted">${escapeHtml(order.notes)}</span>` : ""}`],
+				["Contact", `${escapeHtml(order.email)}<br />${escapeHtml(order.phone)}`],
+				["Courier", `${escapeHtml(order.courier)}, ${escapeHtml(order.arrival)}<br /><span class="muted">Tracking ${escapeHtml(order.awb)}</span>`],
+				["Payment", payment],
+			]
+				.map(([term, value]) => `<div><dt>${term}</dt><dd>${value}</dd></div>`)
+				.join("");
+			$("[data-timeline]").innerHTML = timelineHtml(timeline(order), escapeHtml);
+			$("[data-lines]").innerHTML = [
+				...order.lines.map((line) => `<li><img src="${line.thumb}" alt="" width="56" height="70" /><span><a href="${line.url}">${escapeHtml(line.name)}</a><small>${escapeHtml([line.size, line.variant].filter(Boolean).join(", "))} &times; ${line.qty}</small></span><span>${rupiah(line.price * line.qty)}</span></li>`),
+				...order.boxes.map(
+					(box) =>
+						`<li><img src="${box.items[0]?.thumb ?? ""}" alt="" width="56" height="70" /><span>Gift box for ${escapeHtml(box.to || "a little one")}<small>${escapeHtml(box.wrap)}: ${box.items.map((item) => escapeHtml(`${item.name} ${item.size}`)).join(", ")}</small>${box.message ? `<small>Card: &ldquo;${escapeHtml(box.message)}&rdquo;</small>` : ""}</span><span>${rupiah(box.price)}</span></li>`,
+				),
+			].join("");
+			$("[data-sums]").innerHTML = [
+				`<p class="sum-row"><span>Subtotal</span><span>${rupiah(order.subtotal)}</span></p>`,
+				order.discount ? `<p class="sum-row sum-row--saving"><span>${escapeHtml(order.promo ?? "Promo")}</span><span>&minus;${rupiah(order.discount)}</span></p>` : "",
+				order.giftWrap ? `<p class="sum-row"><span>Gift wrap</span><span>${rupiah(order.giftWrap)}</span></p>` : "",
+				`<p class="sum-row"><span>Shipping</span><span>${order.shipping ? rupiah(order.shipping) : "Free"}</span></p>`,
+				order.codFee ? `<p class="sum-row"><span>Cash on delivery fee</span><span>${rupiah(order.codFee)}</span></p>` : "",
+				`<p class="sum-row sum-row--total"><span>Total</span><span>${rupiah(order.total)}</span></p>`,
+			].join("");
+		};
+		subscribe(render);
+	}
+</script>
+
+<style>
+	.confirm-hero {
+		display: grid;
+		justify-items: center;
+		gap: var(--s-3);
+		max-width: 44rem;
+		margin: 0 auto var(--s-7);
+		text-align: center;
+	}
+
+	.confirm-hero__icon {
+		display: grid;
+		place-items: center;
+		width: 4.5rem;
+		height: 4.5rem;
+		border-radius: var(--r-pill);
+		background: var(--success-soft);
+		color: var(--success);
+	}
+
+	.confirm-hero.is-waiting .confirm-hero__icon {
+		background: var(--butter-soft);
+		color: var(--ink);
+	}
+
+	.confirm-hero h1 {
+		font-size: var(--step-5);
+	}
+
+	.confirm-hero .lede {
+		max-width: 36rem;
+	}
+
+	.confirm-demo {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+		margin-top: var(--s-3);
+		padding: var(--s-4);
+		border-radius: var(--r-2);
+		background: var(--butter-soft);
+		text-align: left;
+		font-size: var(--step--1);
+	}
+
+	.confirm-demo :global(.icon) {
+		flex: none;
+		margin-top: 2px;
+	}
+
+	.confirm-none {
+		display: grid;
+		gap: var(--s-3);
+		justify-items: start;
+		max-width: 34rem;
+		margin-inline: auto;
+	}
+
+	.confirm-grid {
+		display: grid;
+		gap: var(--s-5);
+		align-items: start;
+	}
+
+	@media (min-width: 64rem) {
+		.confirm-grid {
+			grid-template-columns: minmax(0, 1.5fr) minmax(20rem, 1fr);
+			gap: var(--s-7);
+		}
+	}
+
+	.confirm-details,
+	.confirm-items {
+		display: grid;
+		gap: var(--s-4);
+		min-width: 0;
+	}
+
+	.confirm-details h2,
+	.confirm-items h2 {
+		font-size: var(--step-2);
+	}
+
+	.confirm-h3 {
+		font-size: var(--step-1);
+		margin-top: var(--s-3);
+	}
+
+	.confirm-dl {
+		display: grid;
+		gap: var(--s-4);
+		margin: 0;
+	}
+
+	@media (min-width: 40rem) {
+		.confirm-dl {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.confirm-dl :global(dt) {
+		font-size: var(--step--2);
+		font-weight: 800;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		color: var(--blue);
+	}
+
+	.confirm-dl :global(dd) {
+		margin: var(--s-1) 0 0;
+		font-size: var(--step--1);
+	}
+
+	.confirm-actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+	}
+
+	.confirm-items :global(.confirm-lines) {
+		list-style: none;
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.confirm-items :global(.confirm-lines li) {
+		display: grid;
+		grid-template-columns: 56px 1fr auto;
+		gap: var(--s-3);
+		align-items: center;
+		font-size: var(--step--1);
+	}
+
+	.confirm-items :global(.confirm-lines img) {
+		width: 56px;
+		height: 70px;
+		object-fit: cover;
+		border-radius: var(--r-1);
+	}
+
+	.confirm-items :global(.confirm-lines span) {
+		display: grid;
+		min-width: 0;
+		font-weight: 800;
+	}
+
+	.confirm-items :global(.confirm-lines a) {
+		text-decoration: none;
+		min-height: 1.5rem;
+	}
+
+	.confirm-items :global(.confirm-lines small) {
+		font-weight: 600;
+		color: var(--ink-muted);
+	}
+</style>

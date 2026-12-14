@@ -1,0 +1,506 @@
+---
+import { breadcrumbNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { CATEGORIES } from "../../data/products";
+import { VOUCHERS } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/member/";
+const title = "Raya Member: join free for a Rp 50.000 voucher";
+const description = "Join Raya Member free: 10% off your first order up to Rp 50.000, birthday vouchers, points on every order and early access to Lebaran drops.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Raya Member", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+const welcome = VOUCHERS.find((voucher) => voucher.membersOnly)!;
+const levels = [
+	{ name: "Raya Hijau", spend: "From your first order", perks: ["10% welcome voucher", "1 point per Rp 10.000", "Birthday voucher Rp 25.000"] },
+	{ name: "Raya Kunyit", spend: "Rp 1.500.000 a year", perks: ["1.5 points per Rp 10.000", "Free shipping voucher every month", "Early access to Lebaran drops"] },
+	{ name: "Raya Ungu", spend: "Rp 5.000.000 a year", perks: ["2 points per Rp 10.000", "Priority packing at Gudang Raya", "Reseller price alerts"] },
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap member" data-member data-shop-url={href("/shop/")}>
+		<section class="member__intro">
+			<p class="eyebrow">Raya Member</p>
+			<h1>Join free and get 10% off your first order</h1>
+			<p>
+				Members get {welcome.value}% off the first order, up to {formatRupiah(welcome.cap ?? 0)} on orders from {formatRupiah(welcome.minSpend)}, with code <strong>{welcome.code}</strong>, points on every order, a birthday voucher and early access
+				to Ramadan and Lebaran collections. No fees, no card needed.
+			</p>
+			<ul class="levels">
+				{
+					levels.map((level, index) => (
+						<li class:list={["level", `level--${index}`]}>
+							<p class="level__name display">{level.name}</p>
+							<p class="level__spend">{level.spend}</p>
+							<ul>
+								{level.perks.map((perk) => (
+									<li>
+										<Icon name="check" size={16} /> {perk}
+									</li>
+								))}
+							</ul>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="member__panel" aria-labelledby="signup-title">
+			<form class="signup" data-signup novalidate>
+				<h2 id="signup-title">Create your account</h2>
+				<p class="signup__summary field__error" role="alert" data-summary></p>
+				<div class="field">
+					<label for="m-name">Full name</label>
+					<input id="m-name" name="name" autocomplete="name" aria-describedby="m-name-error" />
+					<p class="field__error" id="m-name-error" data-error="name"></p>
+				</div>
+				<div class="field">
+					<label for="m-email">Email</label>
+					<input id="m-email" name="email" type="email" autocomplete="email" aria-describedby="m-email-error" />
+					<p class="field__error" id="m-email-error" data-error="email"></p>
+				</div>
+				<div class="field">
+					<label for="m-phone">Mobile number</label>
+					<input id="m-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0812 3456 7890" aria-describedby="m-phone-error" />
+					<p class="field__error" id="m-phone-error" data-error="phone"></p>
+				</div>
+				<div class="field">
+					<label for="m-password">Password</label>
+					<input id="m-password" name="password" type="password" autocomplete="new-password" aria-describedby="m-password-hint m-password-error" />
+					<div class="meter" aria-hidden="true"><span data-meter></span></div>
+					<p class="field__hint" id="m-password-hint" data-meter-text>At least 8 characters with a letter and a number</p>
+					<p class="field__error" id="m-password-error" data-error="password"></p>
+				</div>
+				<div class="field">
+					<label for="m-birthday">Birthday (optional, for your birthday voucher)</label>
+					<input id="m-birthday" name="birthday" type="date" aria-describedby="m-birthday-error" />
+					<p class="field__error" id="m-birthday-error" data-error="birthday"></p>
+				</div>
+				<fieldset class="interests">
+					<legend>What do you shop for? (optional)</legend>
+					<div class="interests__list">
+						{
+							CATEGORIES.map((category) => (
+								<label class="interest">
+									<input type="checkbox" name="interest" value={category.id} />
+									<span>{category.tab}</span>
+								</label>
+							))
+						}
+					</div>
+				</fieldset>
+				<label class="check">
+					<input type="checkbox" name="reseller" />
+					<span>I buy to resell and want grosir price alerts</span>
+				</label>
+				<label class="check">
+					<input type="checkbox" name="terms" aria-describedby="m-terms-error" />
+					<span>I agree to the member terms and the privacy notice</span>
+				</label>
+				<p class="field__error" id="m-terms-error" data-error="terms"></p>
+				<button class="btn btn--primary btn--block" type="submit">Join Raya Member</button>
+				<p class="signup__fine">Demo store: your details stay in this browser and no account is created on a server.</p>
+			</form>
+
+			<div class="welcome" data-welcome hidden tabindex="-1">
+				<span class="welcome__icon" aria-hidden="true"><Icon name="sparkle" size={30} /></span>
+				<h2 data-welcome-title>Welcome to Raya Member</h2>
+				<p>Your welcome voucher is ready. Use it at checkout on orders of Rp 150.000 or more.</p>
+				<div class="welcome__code">
+					<span>Voucher code</span>
+					<strong>{welcome.code}</strong>
+					<button class="btn btn--ghost" type="button" data-copy-code={welcome.code}>Copy</button>
+				</div>
+				<p class="welcome__copied" role="status" data-copied></p>
+				<a class="btn btn--primary" href={href("/shop/")}>Start shopping</a>
+				<button class="link welcome__out" type="button" data-signout>Sign out on this device</button>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.member {
+		display: grid;
+		grid-template-columns: 1.1fr 1fr;
+		gap: clamp(24px, 5vw, 64px);
+		align-items: start;
+		padding-top: 20px;
+	}
+
+	.member__intro h1 {
+		margin-top: 6px;
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 0;
+		font-size: clamp(2rem, 1.3rem + 2.4vw, 3.1rem);
+		color: var(--emerald-ink);
+	}
+
+	.member__intro > p:not(.eyebrow) {
+		margin-top: 12px;
+		max-width: 56ch;
+	}
+
+	.levels {
+		display: grid;
+		gap: 12px;
+		margin-top: 24px;
+		list-style: none;
+	}
+
+	.level {
+		padding: 18px 20px;
+		border-radius: var(--radius-lg);
+	}
+
+	.level--0 {
+		background: var(--emerald-tint);
+	}
+
+	.level--1 {
+		background: var(--saffron-tint);
+	}
+
+	.level--2 {
+		background: var(--plum-tint);
+	}
+
+	.level__name {
+		font-size: 1.4rem;
+		color: var(--emerald-ink);
+	}
+
+	.level--2 .level__name {
+		color: var(--plum-deep);
+	}
+
+	.level--1 .level__name {
+		color: #5c3c00;
+	}
+
+	.level__spend {
+		font-size: 0.86rem;
+		font-weight: 700;
+		color: var(--muted);
+	}
+
+	.level ul {
+		display: grid;
+		gap: 4px;
+		margin-top: 10px;
+		list-style: none;
+		font-size: 0.92rem;
+	}
+
+	.level li {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.member__panel {
+		position: sticky;
+		top: 16px;
+		padding: clamp(20px, 3vw, 32px);
+		border: 1px solid var(--line);
+		border-radius: var(--radius-lg);
+		box-shadow: var(--shadow);
+	}
+
+	.signup {
+		display: grid;
+		gap: 14px;
+	}
+
+	.signup[hidden] {
+		display: none;
+	}
+
+	.signup h2,
+	.welcome h2 {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-size: 1.5rem;
+	}
+
+	.meter {
+		height: 6px;
+		border-radius: 99px;
+		background: var(--line);
+		overflow: hidden;
+	}
+
+	.meter span {
+		display: block;
+		width: 0;
+		height: 100%;
+		border-radius: 99px;
+		transition:
+			width 0.3s ease,
+			background-color 0.3s ease;
+	}
+
+	.interests {
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+
+	.interests legend {
+		margin-bottom: 8px;
+		font-size: 0.88rem;
+		font-weight: 650;
+	}
+
+	.interests__list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.interest {
+		position: relative;
+		cursor: pointer;
+	}
+
+	.interest input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.interest span {
+		display: inline-flex;
+		align-items: center;
+		min-height: 40px;
+		padding: 0 14px;
+		border: 1.5px solid var(--line-strong);
+		border-radius: 999px;
+		font-size: 0.88rem;
+		font-weight: 650;
+	}
+
+	.interest input:checked + span {
+		background: var(--emerald-ink);
+		border-color: var(--emerald-ink);
+		color: #fff;
+	}
+
+	.interest input:focus-visible + span {
+		outline: 3px solid var(--focus);
+		outline-offset: 2px;
+	}
+
+	.signup__fine {
+		font-size: 0.8rem;
+		color: var(--muted);
+	}
+
+	.welcome {
+		display: grid;
+		justify-items: start;
+		gap: 12px;
+	}
+
+	.welcome[hidden] {
+		display: none;
+	}
+
+	.welcome__icon {
+		display: grid;
+		place-items: center;
+		width: 60px;
+		height: 60px;
+		border-radius: 999px;
+		background: var(--saffron);
+		color: var(--emerald-ink);
+	}
+
+	.welcome__code {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		gap: 2px 14px;
+		width: 100%;
+		padding: 16px;
+		border: 2px dashed var(--emerald);
+		border-radius: var(--radius);
+		background: var(--emerald-tint);
+	}
+
+	.welcome__code span {
+		grid-column: 1;
+		font-size: 0.82rem;
+		color: var(--emerald-ink);
+	}
+
+	.welcome__code strong {
+		grid-column: 1;
+		font-size: 1.5rem;
+		letter-spacing: 0.08em;
+	}
+
+	.welcome__code .btn {
+		grid-column: 2;
+		grid-row: 1 / span 2;
+		background: #fff;
+	}
+
+	.welcome__copied {
+		font-weight: 700;
+		color: var(--emerald);
+	}
+
+	.welcome__copied:empty {
+		display: none;
+	}
+
+	.welcome__out {
+		min-height: 44px;
+		border: 0;
+		background: none;
+		padding: 0;
+	}
+
+	@media (max-width: 900px) {
+		.member {
+			grid-template-columns: 1fr;
+		}
+		.member__panel {
+			position: static;
+			order: -1;
+		}
+		.member__intro {
+			order: 0;
+		}
+	}
+
+	@media (min-width: 761px) and (max-width: 900px) {
+		.levels {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+</style>
+
+<script>
+	import { clearMember, readMember, saveMember } from "../../lib/store";
+
+	const root = document.querySelector<HTMLElement>("[data-member]")!;
+	const form = root.querySelector<HTMLFormElement>("[data-signup]")!;
+	const welcome = root.querySelector<HTMLElement>("[data-welcome]")!;
+	const summary = root.querySelector<HTMLElement>("[data-summary]")!;
+	const meter = root.querySelector<HTMLElement>("[data-meter]")!;
+	const meterText = root.querySelector<HTMLElement>("[data-meter-text]")!;
+	const value = (name: string) => ((form.elements.namedItem(name) as HTMLInputElement | null)?.value ?? "").trim();
+	const checked = (name: string) => (form.elements.namedItem(name) as HTMLInputElement).checked;
+
+	const rules: Record<string, () => string> = {
+		name: () => (value("name").length < 3 ? "Enter your full name, at least 3 letters." : /\d/.test(value("name")) ? "Names cannot contain numbers." : ""),
+		email: () => (!value("email") ? "Enter your email address." : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value("email")) ? "" : "That email does not look right, for example nama@email.com."),
+		phone: () => (/^(\+62|62|0)8[1-9][0-9]{7,11}$/.test(value("phone").replace(/[\s-]/g, "")) ? "" : "Enter an Indonesian mobile number starting with 08 or +62 8."),
+		password: () => {
+			const pw = (form.elements.namedItem("password") as HTMLInputElement).value;
+			if (pw.length < 8) return "Use at least 8 characters.";
+			if (!/[a-z]/i.test(pw) || !/\d/.test(pw)) return "Include at least one letter and one number.";
+			return "";
+		},
+		birthday: () => {
+			const raw = value("birthday");
+			if (!raw) return "";
+			const date = new Date(raw);
+			const now = new Date();
+			const age = now.getFullYear() - date.getFullYear() - (now < new Date(now.getFullYear(), date.getMonth(), date.getDate()) ? 1 : 0);
+			if (Number.isNaN(date.getTime()) || date > now) return "Enter a birthday in the past.";
+			return age < 13 ? "Members must be 13 or older. Ask a parent to join for you." : "";
+		},
+		terms: () => (checked("terms") ? "" : "Please agree to the member terms to continue."),
+	};
+
+	const validate = (name: string) => {
+		const message = rules[name]();
+		const node = form.querySelector<HTMLElement>(`[data-error="${name}"]`)!;
+		node.textContent = message;
+		const input = form.elements.namedItem(name) as HTMLInputElement;
+		if (message) input.setAttribute("aria-invalid", "true");
+		else input.removeAttribute("aria-invalid");
+		return !message;
+	};
+
+	form.addEventListener(
+		"blur",
+		(event) => {
+			const target = event.target as HTMLInputElement;
+			if (rules[target.name] && target.type !== "checkbox" && target.value) validate(target.name);
+		},
+		true,
+	);
+	form.addEventListener("input", (event) => {
+		const target = event.target as HTMLInputElement;
+		if (target.getAttribute("aria-invalid") === "true" && rules[target.name]) validate(target.name);
+		if (target.name === "password") {
+			const pw = target.value;
+			const score = [pw.length >= 8, /[a-z]/i.test(pw) && /\d/.test(pw), pw.length >= 12, /[^a-z0-9]/i.test(pw)].filter(Boolean).length;
+			const labels = ["At least 8 characters with a letter and a number", "Weak password", "Fair password", "Good password", "Strong password"];
+			const colors = ["transparent", "#b02a37", "#d98a00", "#0e6b50", "#0a4f3b"];
+			meter.style.width = `${score * 25}%`;
+			meter.style.backgroundColor = colors[score];
+			meterText.textContent = pw ? labels[score] : labels[0];
+		}
+	});
+	form.addEventListener("change", (event) => {
+		const target = event.target as HTMLInputElement;
+		if (target.name === "terms" && target.checked) validate("terms");
+	});
+
+	const showWelcome = (focus: boolean) => {
+		const member = readMember();
+		form.hidden = !!member;
+		welcome.hidden = !member;
+		if (member) {
+			root.querySelector<HTMLElement>("[data-welcome-title]")!.textContent = `Welcome, ${member.name.split(" ")[0]}`;
+			if (focus) welcome.focus();
+		}
+	};
+
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const results = Object.keys(rules).map((name) => [name, validate(name)] as const);
+		const failed = results.filter(([, ok]) => !ok).map(([name]) => name);
+		if (failed.length) {
+			summary.textContent = `Please fix ${failed.length} ${failed.length === 1 ? "field" : "fields"} below.`;
+			(form.elements.namedItem(failed[0]) as HTMLInputElement).focus();
+			return;
+		}
+		summary.textContent = "";
+		saveMember({ name: value("name"), email: value("email"), phone: value("phone"), joinedAt: new Date().toISOString() });
+		showWelcome(true);
+	});
+
+	const copyButton = root.querySelector<HTMLButtonElement>("[data-copy-code]")!;
+	copyButton.addEventListener("click", () => {
+		const status = root.querySelector<HTMLElement>("[data-copied]")!;
+		const code = copyButton.dataset.copyCode ?? "";
+		navigator.clipboard?.writeText(code).then(
+			() => (status.textContent = "Code copied. Paste it in your bag."),
+			() => (status.textContent = `Copy the code ${code} by hand.`),
+		);
+	});
+	root.querySelector<HTMLButtonElement>("[data-signout]")!.addEventListener("click", () => {
+		clearMember();
+		form.reset();
+		showWelcome(false);
+		form.querySelector<HTMLInputElement>("input")?.focus();
+	});
+
+	showWelcome(false);
+</script>

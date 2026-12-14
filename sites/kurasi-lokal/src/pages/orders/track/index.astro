@@ -1,0 +1,319 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import { SITE } from "../../../data/site";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+
+const path = "/orders/track/";
+const title = "Track your order";
+const description = "Follow your Kurasi order from payment and packing at the label's workshop to the courier and your door, with a step-by-step status timeline.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Track order", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap track">
+		<header class="page-head">
+			<h1>Track your order</h1>
+			<p>Enter your order number and email, or open this page in the browser you ordered from to see your latest order.</p>
+		</header>
+		<div class="track__layout">
+			<form class="panel track__form" data-lookup novalidate>
+				<h2>Find an order</h2>
+				<div class="field">
+					<label for="t-number">Order number</label>
+					<input class="input" id="t-number" name="number" placeholder="KR-261214-1234" autocomplete="off" aria-describedby="t-err" />
+				</div>
+				<div class="field">
+					<label for="t-email">Email used at checkout</label>
+					<input class="input" id="t-email" name="email" type="email" autocomplete="email" aria-describedby="t-err" />
+				</div>
+				<p class="error" id="t-err" data-err aria-live="polite"></p>
+				<button class="btn btn--block" type="submit">Track order</button>
+				<p class="hint">Need help? Email {SITE.email} or call {SITE.telephone}, {SITE.serviceHours}.</p>
+			</form>
+
+			<section class="track__result" data-result hidden aria-labelledby="r-title">
+				<div class="panel track__summary">
+					<div>
+						<p class="muted">Order</p>
+						<h2 id="r-title" data-number></h2>
+					</div>
+					<div>
+						<p class="muted">Status</p>
+						<p class="track__status" data-status></p>
+					</div>
+					<div>
+						<p class="muted">Courier</p>
+						<p><strong data-courier></strong> <span class="muted" data-awb></span></p>
+					</div>
+					<div>
+						<p class="muted">Deliver to</p>
+						<p data-address></p>
+					</div>
+				</div>
+				<ol class="timeline" data-timeline aria-label="Order progress"></ol>
+				<div class="panel">
+					<h3 class="track__h">In this order</h3>
+					<div data-lines></div>
+				</div>
+				<p class="notice" data-pay-note hidden>
+					<Icon name="clock" size={18} />
+					<span>This order is waiting for payment. <a class="link" href={href("/checkout/payment/")}>Complete the payment</a> to start packing.</span>
+				</p>
+			</section>
+
+			<section class="empty track__none" data-none hidden aria-labelledby="n-title">
+				<Icon name="package" size={36} />
+				<h2 id="n-title">No order in this browser yet</h2>
+				<p>Once you place an order here, its progress appears on this page automatically.</p>
+				<a class="btn btn--ghost" href={href("/shop/")}>Start shopping</a>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { iconSvg } from "../../../lib/icons";
+	import { timeline } from "../../../lib/payment";
+	import { escapeHtml, onOrderChange, readOrder, rupiah, type Order } from "../../../lib/store";
+
+	const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+	const fmt = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+
+	const show = (order: Order | null) => {
+		$("[data-result]").hidden = !order;
+		$("[data-none]").hidden = Boolean(order);
+		if (!order) return;
+		const steps = timeline(order);
+		const current = [...steps].reverse().find((s) => s.done);
+		$("[data-number]").textContent = order.number;
+		$("[data-status]").textContent =
+			order.status === "awaiting_payment" ? "Waiting for payment" : order.status === "expired" ? "Payment expired" : (current?.label ?? "Order placed");
+		$("[data-courier]").textContent = order.courier.name;
+		$("[data-awb]").textContent = order.status === "paid" || order.status === "cod" ? `Tracking number ${order.number.replace(/\D/g, "").slice(-8)}KR` : "";
+		$("[data-address]").textContent = `${order.address.street}, ${order.address.city} ${order.address.postcode}`;
+		$("[data-pay-note]").hidden = order.status !== "awaiting_payment";
+		$("[data-timeline]").innerHTML = steps
+			.map((step, i) => {
+				const isCurrent = step === current;
+				return `<li class="timeline__step${step.done ? " is-done" : ""}${isCurrent ? " is-current" : ""}"${isCurrent ? ' aria-current="step"' : ""}>
+					<span class="timeline__dot">${step.done ? iconSvg("check", 16) : String(i + 1)}</span>
+					<span class="timeline__text"><strong>${escapeHtml(step.label)}</strong><span class="muted">${escapeHtml(step.detail)}</span>${step.at && step.done ? `<span class="timeline__at">${fmt.format(step.at).replace(":", ".")} WIB</span>` : ""}</span>
+				</li>`;
+			})
+			.join("");
+		$("[data-lines]").innerHTML = `<ul class="t-lines">${order.lines
+			.map(
+				(l) =>
+					`<li><img src="${l.thumb}" alt="" width="56" height="70" /><span><strong>${escapeHtml(l.name)}</strong><span class="muted">${escapeHtml(l.brandName)} · Qty ${l.qty}</span>${l.preorder ? `<span class="t-lines__pre">Pre-order, ships ${escapeHtml(l.preorder)}</span>` : ""}</span><span>${rupiah(l.price * l.qty)}</span></li>`,
+			)
+			.join("")}</ul>`;
+	};
+
+	$("[data-lookup]").addEventListener("submit", (event) => {
+		event.preventDefault();
+		const form = event.currentTarget as HTMLFormElement;
+		const number = (form.elements.namedItem("number") as HTMLInputElement).value.trim().toUpperCase();
+		const email = (form.elements.namedItem("email") as HTMLInputElement).value.trim().toLowerCase();
+		const error = $("[data-err]");
+		if (!number || !email) {
+			error.textContent = "Enter both the order number and the email you used at checkout";
+			return;
+		}
+		const order = readOrder();
+		if (order && order.number === number && order.contact.email.toLowerCase() === email) {
+			error.textContent = "";
+			show(order);
+			$("[data-result]").scrollIntoView({ behavior: "smooth", block: "start" });
+		} else {
+			error.textContent = "We could not find an order with those details. Check the number on your confirmation email, starting with KR-.";
+		}
+	});
+
+	show(readOrder());
+	onOrderChange(show);
+</script>
+
+<style>
+	.track {
+		padding-bottom: var(--section);
+	}
+
+	.track__layout {
+		display: grid;
+		grid-template-columns: 22rem minmax(0, 1fr);
+		gap: var(--s-6);
+		align-items: start;
+	}
+
+	.track__form {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.track__form h2 {
+		font-size: var(--step-2);
+	}
+
+	.track__result {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.track__summary {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--s-4);
+		font-size: var(--step--1);
+	}
+
+	.track__summary h2 {
+		font-family: var(--font-ui);
+		font-size: var(--step-1);
+		font-weight: 700;
+		letter-spacing: 0;
+	}
+
+	.track__status {
+		font-weight: 700;
+		color: var(--navy);
+	}
+
+	.track__h {
+		font-family: var(--font-ui);
+		font-size: var(--step-0);
+		font-weight: 700;
+		letter-spacing: 0;
+		margin-bottom: var(--s-3);
+	}
+
+	.timeline {
+		display: grid;
+		padding: var(--s-5);
+		margin: 0;
+		list-style: none;
+		border-radius: var(--r-2);
+		background: var(--card);
+		border: 1px solid var(--rule);
+	}
+
+	.timeline :global(.timeline__step) {
+		position: relative;
+		display: flex;
+		gap: var(--s-4);
+		padding-bottom: var(--s-5);
+	}
+
+	.timeline :global(.timeline__step:last-child) {
+		padding-bottom: 0;
+	}
+
+	.timeline :global(.timeline__step:not(:last-child)::before) {
+		content: "";
+		position: absolute;
+		left: 0.9rem;
+		top: 2rem;
+		bottom: 0.2rem;
+		width: 2px;
+		background: var(--rule);
+	}
+
+	.timeline :global(.timeline__step.is-done:not(:last-child)::before) {
+		background: var(--navy);
+	}
+
+	.timeline :global(.timeline__dot) {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 1.9rem;
+		height: 1.9rem;
+		border-radius: 50%;
+		border: 2px solid var(--rule-strong);
+		background: var(--ivory);
+		font-size: 0.8125rem;
+		font-weight: 700;
+		color: var(--ink-muted);
+	}
+
+	.timeline :global(.is-done .timeline__dot) {
+		border-color: var(--navy);
+		background: var(--navy);
+		color: var(--ivory);
+	}
+
+	.timeline :global(.is-current .timeline__dot) {
+		box-shadow: 0 0 0 4px var(--brass-pale);
+	}
+
+	.timeline :global(.timeline__text) {
+		display: grid;
+		font-size: var(--step--1);
+	}
+
+	.timeline :global(.timeline__at) {
+		font-size: var(--step--2);
+		color: var(--brass-text);
+		font-weight: 600;
+	}
+
+	:global(.t-lines) {
+		display: grid;
+		gap: var(--s-3);
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+
+	:global(.t-lines li) {
+		display: grid;
+		grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+		gap: var(--s-3);
+		font-size: var(--step--1);
+	}
+
+	:global(.t-lines img) {
+		width: 3.5rem;
+		height: 4.375rem;
+		object-fit: cover;
+		border-radius: var(--r-1);
+		background: var(--frame);
+	}
+
+	:global(.t-lines li > span:nth-child(2)) {
+		display: grid;
+	}
+
+	:global(.t-lines__pre) {
+		color: var(--brass-text);
+		font-size: var(--step--2);
+		font-weight: 600;
+	}
+
+	.track__none {
+		border: 1px dashed var(--rule-strong);
+		border-radius: var(--r-3);
+		background: var(--card);
+		padding-block: var(--s-7);
+	}
+
+	@media (max-width: 1023px) {
+		.track__layout {
+			grid-template-columns: 1fr;
+		}
+
+		.track__result {
+			order: -1;
+		}
+
+		.track__summary {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+</style>

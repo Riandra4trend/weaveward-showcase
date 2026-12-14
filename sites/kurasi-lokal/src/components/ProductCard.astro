@@ -1,0 +1,253 @@
+---
+import { formatRupiah, href } from "@showcase/seo";
+import { brandName } from "../data/brands";
+import { discountOf, type Product, productPath, shipWindow } from "../data/products";
+import Icon from "./Icon.astro";
+import Photo from "./Photo.astro";
+
+interface Props {
+	product: Product;
+	/** Heading level for the product name inside lists. */
+	headingLevel?: "h2" | "h3";
+	sizes?: string;
+	eager?: boolean;
+	/** Shown above the price in the live rail. */
+	live?: boolean;
+}
+
+const { product, headingLevel = "h3", sizes = "(max-width: 600px) 45vw, (max-width: 1023px) 30vw, 15vw", eager = false, live = false } = Astro.props;
+const Heading = headingLevel;
+const off = discountOf(product);
+const image = product.images[0];
+const searchText = [product.name, brandName(product.brand), product.type, product.category, ...product.colours.map((c) => c.name)].join(" ").toLowerCase();
+---
+
+<article
+	class="card"
+	data-card
+	data-slug={product.slug}
+	data-brand={product.brand}
+	data-category={product.category}
+	data-dept={product.department}
+	data-type={product.type}
+	data-price={product.price}
+	data-off={off}
+	data-added={product.added}
+	data-popularity={product.popularity}
+	data-rating={product.rating}
+	data-preorder={product.preorder ? "true" : "false"}
+	data-colours={product.colours.map((c) => c.name).join("|")}
+	data-search={searchText}
+>
+	<a class="card__media" href={href(productPath(product))} tabindex="-1" aria-hidden="true">
+		<Photo src={image.src} alt="" ratio="4/5" position={image.position} sizes={sizes} widths={[320, 480, 720]} eager={eager} />
+		{
+			(live || product.badge) && (
+				<span
+					class:list={[
+						"badge",
+						"card__badge",
+						{ "badge--preorder": product.badge === "Pre-order", "badge--early": product.badge === "Early access", "badge--live": live },
+					]}
+				>
+					{live ? "Live price" : product.badge}
+				</span>
+			)
+		}
+		{product.preorder && <span class="card__strip">Ships {shipWindow(product.preorder)}</span>}
+	</a>
+	<button class="card__wish" type="button" data-wish={product.slug} aria-pressed="false" aria-label={`Save ${product.name} to wishlist`}>
+		<Icon name="heart" size={20} />
+	</button>
+	<div class="card__body">
+		<p class="card__brand">{brandName(product.brand)}</p>
+		<Heading class="card__name">
+			<a href={href(productPath(product))}>{product.name}</a>
+		</Heading>
+		{product.preorder && <p class="visually-hidden">Pre-order, estimated ship date {shipWindow(product.preorder)}</p>}
+		<p class="price-row">
+			<span class="price">{formatRupiah(product.price)}</span>
+			{
+				product.compareAt && (
+					<>
+						<span class="strike">
+							<span class="visually-hidden">was </span>
+							{formatRupiah(product.compareAt)}
+						</span>
+						<span class="chip-off">-{off}%</span>
+					</>
+				)
+			}
+		</p>
+		<p class="card__meta">
+			<span class="card__rating">
+				<Icon name="star" size={14} filled />
+				<span class="visually-hidden">Rated</span>
+				{product.rating.toFixed(1)}
+				<span class="muted">({product.reviewCount})</span>
+			</span>
+			{product.colours.length > 1 && <span class="muted">{product.colours.length} colours</span>}
+		</p>
+	</div>
+</article>
+
+<script>
+	import { onWishlistChange, readWishlist, toggleWish } from "../lib/store";
+	import { toast } from "../lib/ui";
+	import { href } from "@showcase/seo";
+
+	const sync = (list: string[]) => {
+		for (const button of document.querySelectorAll<HTMLButtonElement>("[data-wish]")) {
+			button.setAttribute("aria-pressed", String(list.includes(button.dataset.wish ?? "")));
+		}
+	};
+	sync(readWishlist());
+	onWishlistChange(sync);
+	document.addEventListener("click", (event) => {
+		const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-wish]");
+		if (!button?.dataset.wish) return;
+		const added = toggleWish(button.dataset.wish);
+		toast(added ? "Saved to your wishlist" : "Removed from your wishlist", added ? { label: "View", href: href("/wishlist/") } : undefined);
+	});
+</script>
+
+<style>
+	.card {
+		position: relative;
+		display: grid;
+		grid-template-rows: auto 1fr;
+		height: 100%;
+		background: var(--card);
+		border-radius: var(--r-2);
+		overflow: hidden;
+		box-shadow: var(--e-1);
+		transition: box-shadow var(--dur-2) var(--ease-out);
+	}
+
+	.card:hover {
+		box-shadow: var(--e-2);
+	}
+
+	.card__media {
+		position: relative;
+		display: block;
+	}
+
+	.card__media :global(img) {
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+
+	.card:hover .card__media :global(img) {
+		transform: scale(1.03);
+	}
+
+	.card__badge {
+		position: absolute;
+		top: var(--s-2);
+		left: var(--s-2);
+	}
+
+	.card__strip {
+		position: absolute;
+		inset: auto 0 0;
+		padding: 0.3rem var(--s-2);
+		background: rgb(18 32 58 / 0.86);
+		color: var(--ivory);
+		font-size: 0.75rem;
+		font-weight: 500;
+		text-align: center;
+	}
+
+	.card__wish {
+		position: absolute;
+		top: var(--s-1);
+		right: var(--s-1);
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border: 0;
+		border-radius: 50%;
+		background: transparent;
+		color: var(--navy);
+	}
+
+	.card__wish :global(svg) {
+		padding: 0.35rem;
+		box-sizing: content-box;
+		border-radius: 50%;
+		background: rgb(255 253 248 / 0.92);
+	}
+
+	.card__wish[aria-pressed="true"] {
+		color: var(--sale);
+	}
+
+	.card__wish[aria-pressed="true"] :global(svg) {
+		fill: currentColor;
+	}
+
+	.card__body {
+		display: grid;
+		align-content: start;
+		gap: 0.2rem;
+		padding: var(--s-3) var(--s-3) var(--s-4);
+	}
+
+	.card__brand {
+		font-size: 0.8125rem;
+		font-weight: 700;
+		letter-spacing: 0.01em;
+	}
+
+	.card__name {
+		font-family: var(--font-ui);
+		font-size: 0.9375rem;
+		font-weight: 400;
+		line-height: 1.35;
+		letter-spacing: 0;
+	}
+
+	/* The link itself carries the two-line clamp so its box is two lines tall, a comfortable tap target. */
+	.card__name a {
+		min-height: calc(2 * 1.35em);
+		display: -webkit-box;
+		-webkit-line-clamp: 2;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+		text-decoration: none;
+	}
+
+	.card__name a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: 0;
+	}
+
+	.card__name a:hover {
+		text-decoration: underline;
+	}
+
+	.card__wish {
+		z-index: 1;
+	}
+
+	.card__meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1) var(--s-3);
+		font-size: 0.8125rem;
+		margin-top: 0.15rem;
+	}
+
+	.card__rating {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.2rem;
+	}
+
+	.card__rating :global(svg) {
+		color: var(--brass);
+	}
+</style>

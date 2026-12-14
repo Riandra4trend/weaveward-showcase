@@ -1,0 +1,511 @@
+---
+import { breadcrumbNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductRail from "../../components/ProductRail.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { BEST_SELLERS } from "../../data/products";
+import { PAYMENT_LABELS, POLICY } from "../../data/site";
+
+const path = "/cart/";
+const title = "Your Bag";
+const description = "Review the pieces in your Rayana bag, change quantities, apply a voucher and see how far you are from free shipping before checkout.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Bag", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex stickyBar>
+	<main id="main" class="container cart" data-cart>
+		<header class="page-head head">
+			<Breadcrumbs crumbs={crumbs} />
+			<h1>My bag <span class="count" data-head-count></span></h1>
+		</header>
+
+		<section class="empty" data-empty hidden aria-labelledby="empty-title">
+			<Icon name="bag" size={44} />
+			<h2 id="empty-title">Your bag is empty</h2>
+			<p class="muted">Add a set, a pair of kulot or anything you saved to your wishlist. Your bag is kept on this device.</p>
+			<div class="empty-actions">
+				<a class="btn btn--outline" href={href("/shop/")}>Continue shopping</a>
+				<a class="btn" href={href("/wishlist/")}>Open my wishlist</a>
+			</div>
+		</section>
+
+		<div class="filled" data-filled hidden>
+			<section class="lines-wrap" aria-labelledby="lines-title">
+				<h2 id="lines-title" class="visually-hidden">Pieces in your bag</h2>
+				<div class="free" data-free></div>
+				<ul class="lines" data-lines></ul>
+			</section>
+
+			<aside class="summary" aria-labelledby="summary-title">
+				<h2 id="summary-title">Order summary</h2>
+				<form class="promo" data-promo novalidate>
+					<label for="promo-code">Voucher code</label>
+					<div class="promo-row">
+						<input class="input" id="promo-code" name="code" autocomplete="off" placeholder={POLICY.promo.code} aria-describedby="promo-msg" />
+						<button class="btn btn--outline" type="submit">Apply</button>
+					</div>
+					<p class="hint" id="promo-msg" data-promo-msg>{POLICY.promo.code}: {POLICY.promo.percent}% off orders from {formatRupiah(POLICY.promo.minimum)}.</p>
+				</form>
+				<dl class="totals">
+					<div><dt>Subtotal <span data-sum-count></span></dt><dd data-sum-subtotal></dd></div>
+					<div data-sum-discount-row hidden><dt>Voucher <span data-sum-code></span> <button class="link-btn small" type="button" data-remove-promo>Remove</button></dt><dd data-sum-discount></dd></div>
+					<div><dt>Shipping</dt><dd class="muted" data-sum-shipping>Calculated at checkout</dd></div>
+					<div class="total"><dt>Total</dt><dd data-sum-total></dd></div>
+				</dl>
+				<a class="btn btn--block" href={href("/checkout/")} data-checkout>Checkout</a>
+				<p class="pay">
+					<Icon name="lock" size={16} /> Pay with {PAYMENT_LABELS.slice(0, 5).join(", ")}, e-wallets, cards or COD
+				</p>
+			</aside>
+		</div>
+	</main>
+
+	<ProductRail id="popular-title" title="Popular this week" products={BEST_SELLERS.slice(0, 10)} link={{ label: "Best selling", path: "/best-selling/" }} showSold />
+
+	<div class="sticky-bar" data-sticky hidden>
+		<p><span class="muted">Total</span> <strong data-sticky-total></strong></p>
+		<a class="btn" href={href("/checkout/")}>Checkout</a>
+	</div>
+</BaseLayout>
+
+<script>
+	import { POLICY } from "../../data/site";
+	import { MAX_QTY, applyPromo, clearPromo, colorThumb, escapeHtml, itemBySku, lineKey, onBagChange, readBag, removeLine, restoreLine, rupiah, setQty, totals } from "../../lib/store";
+	import { iconSvg } from "../../lib/icons";
+	import { toast } from "../../lib/ui";
+
+	const root = document.querySelector<HTMLElement>("[data-cart]")!;
+	const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+	const linesEl = $("[data-lines]");
+
+	const render = () => {
+		const state = readBag();
+		const sum = totals(state);
+		const empty = state.lines.length === 0;
+		$("[data-empty]").hidden = !empty;
+		$("[data-filled]").hidden = empty;
+		$("[data-sticky]").hidden = empty;
+		document.body.classList.toggle("has-sticky-bar", !empty);
+		$("[data-head-count]").textContent = empty ? "" : `(${sum.count})`;
+		if (empty) return;
+
+		linesEl.innerHTML = state.lines
+			.map((line) => {
+				const item = itemBySku(line.sku)!;
+				const key = lineKey(line);
+				const was = item.compareAt ? `<s>${rupiah(item.compareAt * line.qty)}</s>` : "";
+				return `<li class="line" data-key="${escapeHtml(key)}">
+					<a class="thumb" href="${item.url}" tabindex="-1" aria-hidden="true"><img src="${colorThumb(item, line.color)}" alt="" width="96" height="128" /></a>
+					<div class="line-body">
+						<p class="line-cat">${escapeHtml(item.category)}</p>
+						<h3><a href="${item.url}">${escapeHtml(item.name)}</a></h3>
+						<p class="line-meta">${escapeHtml(line.color)} · Size ${escapeHtml(line.size)}</p>
+						<p class="line-unit">${rupiah(item.price)} each</p>
+						<div class="line-actions">
+							<div class="stepper" role="group" aria-label="Quantity of ${escapeHtml(item.name)}">
+								<button class="icon-btn" type="button" data-step="-1" aria-label="One fewer">${iconSvg("minus", 18)}</button>
+								<span class="qty" aria-live="polite">${line.qty}</span>
+								<button class="icon-btn" type="button" data-step="1" aria-label="One more" ${line.qty >= MAX_QTY ? "disabled" : ""}>${iconSvg("plus", 18)}</button>
+							</div>
+							<button class="link-btn remove" type="button" data-remove>${iconSvg("trash", 18)} Remove</button>
+						</div>
+					</div>
+					<p class="price line-price ${item.compareAt ? "price--sale" : ""}">${rupiah(item.price * line.qty)} ${was}</p>
+				</li>`;
+			})
+			.join("");
+
+		const progress = Math.min(100, Math.round((sum.merchandise / POLICY.freeShippingThreshold) * 100));
+		$("[data-free]").innerHTML =
+			sum.toFreeShipping > 0
+				? `<p>Add <strong>${rupiah(sum.toFreeShipping)}</strong> more for free shipping with JNE REG, J&amp;T, SiCepat or AnterAja.</p><div class="bar" role="progressbar" aria-label="Progress to free shipping" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><span style="width:${progress}%"></span></div>`
+				: `<p>${iconSvg("truck", 20)} <strong>Free standard shipping</strong> is unlocked for this order.</p><div class="bar is-full" aria-hidden="true"><span style="width:100%"></span></div>`;
+
+		$("[data-sum-count]").textContent = `(${sum.count} item${sum.count === 1 ? "" : "s"})`;
+		$("[data-sum-subtotal]").textContent = rupiah(sum.subtotal);
+		$("[data-sum-discount-row]").hidden = !sum.discount;
+		$("[data-sum-discount]").textContent = `-${rupiah(sum.discount)}`;
+		$("[data-sum-code]").textContent = state.promo ?? "";
+		$("[data-sum-total]").textContent = rupiah(sum.merchandise);
+		$("[data-sticky-total]").textContent = rupiah(sum.merchandise);
+	};
+
+	linesEl.addEventListener("click", (event) => {
+		const target = event.target as HTMLElement;
+		const row = target.closest<HTMLElement>("[data-key]");
+		if (!row) return;
+		const key = row.dataset.key ?? "";
+		const step = target.closest<HTMLButtonElement>("[data-step]");
+		if (step) {
+			const line = readBag().lines.find((entry) => lineKey(entry) === key);
+			if (line) setQty(key, line.qty + Number(step.dataset.step));
+			if (line && line.qty + Number(step.dataset.step) <= 0) toast(`${itemBySku(line.sku)?.name} removed`, { label: "Undo", run: () => restoreLine(line, 0) });
+			window.requestAnimationFrame(() => root.querySelector<HTMLButtonElement>(`[data-key="${CSS.escape(key)}"] [data-step="${step.dataset.step}"]`)?.focus());
+			return;
+		}
+		if (target.closest("[data-remove]")) {
+			const removed = removeLine(key);
+			if (removed) toast(`${itemBySku(removed.line.sku)?.name} removed`, { label: "Undo", run: () => restoreLine(removed.line, removed.index) });
+		}
+	});
+
+	const promoForm = $<HTMLFormElement>("[data-promo]");
+	const promoMsg = $("[data-promo-msg]");
+	const promoInput = promoForm.querySelector<HTMLInputElement>("input")!;
+	promoForm.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const result = applyPromo(promoInput.value);
+		promoInput.setAttribute("aria-invalid", String(result !== "ok"));
+		promoMsg.classList.toggle("field-error", result !== "ok");
+		promoMsg.classList.toggle("hint", result === "ok");
+		promoMsg.textContent =
+			result === "ok"
+				? `${POLICY.promo.code} applied: ${POLICY.promo.percent}% off.`
+				: result === "minimum"
+					? `${POLICY.promo.code} needs a subtotal of at least ${rupiah(POLICY.promo.minimum)}.`
+					: `"${promoInput.value.trim() || "Empty"}" is not a valid code. Try ${POLICY.promo.code}.`;
+		if (result === "ok") promoInput.value = "";
+	});
+	$("[data-remove-promo]").addEventListener("click", () => clearPromo());
+
+	render();
+	onBagChange(render);
+</script>
+
+<style>
+	.head h1 .count {
+		font-family: var(--font-body);
+		font-size: 0.5em;
+		color: var(--muted);
+	}
+
+	.empty {
+		display: grid;
+		justify-items: center;
+		gap: 0.75rem;
+		max-width: 34rem;
+		margin: 1rem auto 0;
+		padding: clamp(2rem, 1.5rem + 3vw, 4rem) 1.5rem;
+		border-radius: var(--radius);
+		background: var(--linen);
+		text-align: center;
+	}
+
+	.empty[hidden],
+	.filled[hidden] {
+		display: none;
+	}
+
+	.empty > :global(.icon) {
+		color: var(--clay);
+	}
+
+	.empty-actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.75rem;
+		margin-top: 0.5rem;
+	}
+
+	.filled {
+		display: grid;
+		gap: 2rem;
+		align-items: start;
+	}
+
+	@media (min-width: 1024px) {
+		.filled {
+			grid-template-columns: minmax(0, 1fr) 24rem;
+			gap: 3rem;
+		}
+		.summary {
+			position: sticky;
+			top: calc(var(--header-h) + 1rem);
+		}
+	}
+
+	.free {
+		display: grid;
+		gap: 0.6rem;
+		padding: 1rem 1.1rem;
+		border-radius: var(--radius);
+		background: var(--linen);
+	}
+
+	.free :global(p) {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		flex-wrap: wrap;
+	}
+
+	.free :global(.icon) {
+		color: var(--sage);
+	}
+
+	.free :global(.bar) {
+		height: 0.4rem;
+		border-radius: 999px;
+		background: var(--sand-deep);
+		overflow: hidden;
+	}
+
+	.free :global(.bar span) {
+		display: block;
+		height: 100%;
+		background: var(--clay);
+	}
+
+	.free :global(.bar.is-full span) {
+		background: var(--sage);
+	}
+
+	.lines {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.lines :global(.line) {
+		display: grid;
+		grid-template-columns: 6rem minmax(0, 1fr) auto;
+		gap: 1rem;
+		padding: 1.25rem 0;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.lines :global(.thumb img) {
+		width: 6rem;
+		height: 8rem;
+		object-fit: cover;
+		border-radius: var(--radius-sm);
+	}
+
+	.lines :global(.line-body) {
+		display: grid;
+		align-content: start;
+		gap: 0.15rem;
+		min-width: 0;
+	}
+
+	.lines :global(.line-cat) {
+		font-size: 0.75rem;
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--clay);
+	}
+
+	.lines :global(h3) {
+		font-family: var(--font-body);
+		font-size: 1.0625rem;
+		font-weight: 600;
+		letter-spacing: 0;
+	}
+
+	.lines :global(h3 a) {
+		color: var(--ink);
+		text-decoration: none;
+	}
+
+	.lines :global(h3 a:hover) {
+		color: var(--clay);
+		text-decoration: underline;
+	}
+
+	.lines :global(.line-meta),
+	.lines :global(.line-unit) {
+		font-size: 0.9375rem;
+		color: var(--muted);
+	}
+
+	.lines :global(.line-actions) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1.25rem;
+		margin-top: 0.6rem;
+	}
+
+	.lines :global(.stepper) {
+		display: inline-flex;
+		align-items: center;
+		border: 1.5px solid var(--line-strong);
+		border-radius: 999px;
+		background: var(--white);
+	}
+
+	.lines :global(.stepper .qty) {
+		min-width: 2rem;
+		text-align: center;
+		font-weight: 600;
+	}
+
+	.lines :global(.stepper button[disabled]) {
+		opacity: 0.35;
+		cursor: not-allowed;
+	}
+
+	.lines :global(.remove) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		color: var(--muted);
+		text-decoration: none;
+		font-weight: 500;
+	}
+
+	.lines :global(.remove:hover) {
+		color: var(--error);
+	}
+
+	.lines :global(.line-price) {
+		flex-direction: column;
+		align-items: end;
+		text-align: right;
+	}
+
+	@media (max-width: 743px) {
+		.lines :global(.line) {
+			grid-template-columns: 5rem minmax(0, 1fr);
+		}
+		.lines :global(.thumb img) {
+			width: 5rem;
+			height: 6.7rem;
+		}
+		.lines :global(.line-price) {
+			grid-column: 2;
+			flex-direction: row;
+			align-items: baseline;
+			text-align: left;
+		}
+	}
+
+	.summary {
+		display: grid;
+		gap: 1.1rem;
+		padding: 1.25rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--white);
+	}
+
+	.summary h2 {
+		font-size: var(--step-2);
+	}
+
+	.promo {
+		display: grid;
+		gap: 0.4rem;
+	}
+
+	.promo label {
+		font-weight: 600;
+		font-size: 0.9375rem;
+	}
+
+	.promo-row {
+		display: flex;
+		gap: 0.5rem;
+	}
+
+	.promo-row .btn {
+		min-height: 3rem;
+		padding-inline: 1rem;
+	}
+
+	.totals {
+		display: grid;
+		gap: 0.6rem;
+		margin: 0;
+		padding-top: 1rem;
+		border-top: 1px solid var(--line);
+	}
+
+	.totals div {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 1rem;
+	}
+
+	.totals div[hidden] {
+		display: none;
+	}
+
+	.totals dt {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.5rem;
+	}
+
+	.totals dd {
+		margin: 0;
+		font-weight: 600;
+		text-align: right;
+	}
+
+	.totals .small {
+		min-height: 2.75rem;
+		font-size: 0.875rem;
+	}
+
+	.totals .total {
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--line);
+		font-size: 1.125rem;
+	}
+
+	.pay {
+		display: flex;
+		gap: 0.5rem;
+		font-size: 0.8125rem;
+		color: var(--muted);
+	}
+
+	.pay :global(.icon) {
+		flex: none;
+		margin-top: 0.15rem;
+	}
+
+	.sticky-bar {
+		position: fixed;
+		inset: auto 0 0;
+		z-index: 30;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+		padding: 0.75rem var(--gutter) calc(0.75rem + env(safe-area-inset-bottom));
+		border-top: 1px solid var(--line);
+		background: var(--cream);
+		box-shadow: 0 -10px 30px -20px rgb(43 29 22 / 0.4);
+	}
+
+	.sticky-bar p {
+		display: grid;
+		line-height: 1.25;
+	}
+
+	.sticky-bar .btn {
+		flex: 1;
+		max-width: 16rem;
+	}
+
+	.sticky-bar[hidden] {
+		display: none;
+	}
+
+	@media (min-width: 1024px) {
+		.sticky-bar {
+			display: none !important;
+		}
+	}
+</style>

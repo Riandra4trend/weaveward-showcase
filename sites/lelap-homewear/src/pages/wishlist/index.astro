@@ -1,0 +1,85 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { inCollection, PRODUCTS } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/wishlist/";
+const title = "Your Wishlist";
+const description = "Pieces you saved on this device with the heart button. Your Lelap wishlist stays in this browser, with no account needed.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Wishlist", path },
+];
+const suggestions = [...inCollection("best-selling")].sort((a, b) => b.sold - a.sold).slice(0, 4);
+---
+
+<BaseLayout title={title} description={description} noindex jsonLd={[webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}>
+	<main id="main" class="page">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="page-head wish-head">
+				<h1>Wishlist</h1>
+				<p data-wish-summary>Saved on this device. Tap the heart on any piece to keep it here.</p>
+			</header>
+			<div class="product-grid wish-grid" data-wish-grid>
+				{PRODUCTS.map((product) => <ProductCard product={product} hidden headingLevel="h2" />)}
+			</div>
+			<div class="empty" data-wish-empty hidden>
+				<div class="empty__icon"><Icon name="heart" size={28} /></div>
+				<h2>Nothing saved yet</h2>
+				<p>Tap the heart on a daster or pajama set to keep it here while you decide, compare colours or plan a reseller order.</p>
+				<div class="empty__actions">
+					<a class="btn" href={href("/shop/")}>Browse available items</a>
+					<a class="btn btn--outline" href={href("/best-selling/")}>See best sellers</a>
+				</div>
+			</div>
+			<section class="wish-suggest" aria-labelledby="suggest-title" data-wish-suggest hidden>
+				<h2 class="section-title" id="suggest-title">Customers love these</h2>
+				<div class="product-grid">{suggestions.map((product) => <ProductCard product={product} />)}</div>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.wish-grid {
+		--cols: 4;
+	}
+
+	.wish-suggest {
+		margin-top: clamp(2.5rem, 5vw, 4rem);
+	}
+
+	@media (max-width: 700px) {
+		.wish-grid {
+			--cols: 2;
+		}
+	}
+</style>
+
+<script>
+	import { KEYS, onStore, readWishlist } from "../../lib/store";
+
+	const grid = document.querySelector<HTMLElement>("[data-wish-grid]")!;
+	const empty = document.querySelector<HTMLElement>("[data-wish-empty]")!;
+	const suggest = document.querySelector<HTMLElement>("[data-wish-suggest]")!;
+	const summary = document.querySelector<HTMLElement>("[data-wish-summary]")!;
+	const render = () => {
+		const list = readWishlist();
+		const cards = Array.from(grid.querySelectorAll<HTMLElement>("[data-card]"));
+		for (const card of cards) card.hidden = !list.includes(card.dataset.sku ?? "");
+		const ordered = list.map((sku) => cards.find((card) => card.dataset.sku === sku)).filter((card): card is HTMLElement => Boolean(card));
+		grid.prepend(...ordered);
+		grid.hidden = list.length === 0;
+		empty.hidden = list.length > 0;
+		suggest.hidden = list.length > 0;
+		summary.textContent = list.length
+			? `${list.length} ${list.length === 1 ? "piece" : "pieces"} saved on this device. Open one to choose a size and add it to your bag.`
+			: "Saved on this device. Tap the heart on any piece to keep it here.";
+	};
+	onStore([KEYS.wishlist], render);
+	render();
+</script>

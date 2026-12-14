@@ -1,0 +1,76 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import ShopView from "../../components/ShopView.astro";
+import { PRODUCTS } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/search/";
+const title = "Search Daster, Pajamas and Nursing Wear";
+const description = "Search every Lelap daster, pajama set, busui nursing piece, kulot and hot pants by name, colour, fabric or size, then refine with filters.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Search", path },
+];
+const popular = ["daster busui", "piyama satin", "lavender", "kulot", "all size", "hot pants"];
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[webPageNode({ type: "SearchResultsPage", path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}
+>
+	<main id="main" class="page">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+			<header class="page-head">
+				<h1 data-search-title>Search</h1>
+				<p data-search-summary>Type a word such as daster, satin, busui or a colour. Results update as you type and filters stay in the address bar.</p>
+				<ul class="popular" aria-label="Popular searches">
+					{
+						popular.map((term) => (
+							<li>
+								<a class="chip" href={`${href(path)}?q=${encodeURIComponent(term)}`}>
+									{term}
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</header>
+			<ShopView products={PRODUCTS} search label="search results" />
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.popular {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+		list-style: none;
+		margin: 0.25rem 0 0;
+		padding: 0;
+	}
+</style>
+
+<script>
+	const heading = document.querySelector<HTMLElement>("[data-search-title]");
+	const summary = document.querySelector<HTMLElement>("[data-search-summary]");
+	const sync = (q: string, shown: number) => {
+		if (!heading || !summary) return;
+		heading.textContent = q ? `Search results for "${q}"` : "Search";
+		summary.textContent = q
+			? `${shown} ${shown === 1 ? "piece matches" : "pieces match"} "${q}". Narrow down with size, colour, fabric or price.`
+			: "Type a word such as daster, satin, busui or a colour. Results update as you type and filters stay in the address bar.";
+		document.title = q ? `Search results for "${q}" | Lelap` : "Search Daster, Pajamas and Nursing Wear | Lelap";
+	};
+	document.addEventListener("lelap:search", (event) => {
+		const { q, shown } = (event as CustomEvent<{ q: string; shown: number }>).detail;
+		sync(q, shown);
+	});
+	requestAnimationFrame(() => {
+		const q = (new URLSearchParams(location.search).get("q") ?? "").trim();
+		sync(q, Number(document.querySelector(".toolbar__count [data-count]")?.textContent ?? 0));
+	});
+</script>

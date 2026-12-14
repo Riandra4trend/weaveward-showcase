@@ -1,0 +1,199 @@
+---
+import { absoluteUrl, breadcrumbNode, nodeId, webPageNode } from "@showcase/seo";
+import type { GetStaticPaths } from "astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Photo from "../../components/Photo.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { ARTICLES, type Article } from "../../data/journal";
+import { productBySlug } from "../../data/products";
+import { SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { imageUrl } from "../../lib/catalog";
+
+export const getStaticPaths = (() => ARTICLES.map((article) => ({ params: { slug: article.slug }, props: { article } }))) satisfies GetStaticPaths;
+
+const { article } = Astro.props as { article: Article };
+const path = `/journal/${article.slug}/`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Raya Journal", path: "/journal/" },
+	{ name: article.title, path },
+];
+const image = await imageUrl(article.image, 1200);
+const products = article.products.map((slug) => productBySlug(slug)).filter((p) => p !== undefined);
+const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const jsonLd = [
+	webPageNode({ path, name: article.title, description: article.dek, image, hasBreadcrumb: true, mainEntity: nodeId(path, "article") }),
+	breadcrumbNode(path, crumbs),
+	{
+		"@type": "Article",
+		"@id": nodeId(path, "article"),
+		headline: article.title,
+		description: article.dek,
+		image: absoluteUrl(image),
+		datePublished: article.date,
+		author: { "@type": "Person", name: article.author, jobTitle: article.authorRole },
+		publisher: { "@id": nodeId("/", "organization") },
+		mainEntityOfPage: { "@id": nodeId(path, "webpage") },
+		about: products.map((p) => p.name),
+		inLanguage: "en-ID",
+	},
+];
+const words = article.sections.flatMap((s) => s.paragraphs).join(" ").split(/\s+/).length;
+---
+
+<BaseLayout title={article.title} description={article.dek} jsonLd={jsonLd} image={image} imageAlt={article.imageAlt} type="article">
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap article">
+		<header class="article__head">
+			<p class="eyebrow">Raya Journal</p>
+			<h1>{article.title}</h1>
+			<p class="article__dek">{article.dek}</p>
+			<p class="article__meta">By <strong>{article.author}</strong>, {article.authorRole} &middot; {dateFormat.format(new Date(article.date))} &middot; {article.readMinutes} min read ({words} words)</p>
+		</header>
+		<Photo src={article.image} alt={article.imageAlt} ratio="16/8" position={article.imagePosition} sizes="(max-width: 760px) 100vw, 1120px" widths={[640, 960, 1280]} eager class="article__photo" />
+
+		<div class="article__layout">
+			<nav class="article__toc" aria-label="In this article">
+				<p>In this article</p>
+				<ol>
+					{
+						article.sections.map((section, index) => (
+							<li>
+								<a href={`#s-${index}`}>{section.heading}</a>
+							</li>
+						))
+					}
+				</ol>
+			</nav>
+			<div class="prose">
+				{
+					article.sections.map((section, index) => (
+						<section>
+							<h2 id={`s-${index}`}>{section.heading}</h2>
+							{section.paragraphs.map((paragraph) => (
+								<p>{paragraph}</p>
+							))}
+						</section>
+					))
+				}
+				<p class="article__sign">Written for {SITE.name}. Prices and tiers quoted are those listed on the day of publication.</p>
+			</div>
+		</div>
+
+		<section class="article__shop" aria-labelledby="shop-title">
+			<h2 id="shop-title" class="section-title">Pieces in this story</h2>
+			<div class="article__grid">{products.map((product) => <ProductCard product={product} />)}</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.article__head {
+		max-width: 820px;
+		padding-block: 18px 24px;
+	}
+
+	.article__head h1 {
+		margin-top: 8px;
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100, "WONK" 0;
+		font-size: clamp(2rem, 1.3rem + 2.6vw, 3.2rem);
+		color: var(--emerald-ink);
+	}
+
+	.article__dek {
+		margin-top: 12px;
+		font-size: 1.15rem;
+		color: var(--muted);
+	}
+
+	.article__meta {
+		margin-top: 12px;
+		font-size: 0.9rem;
+	}
+
+	.article :global(.article__photo) {
+		border-radius: var(--radius-lg);
+	}
+
+	.article__layout {
+		display: grid;
+		grid-template-columns: 240px minmax(0, 1fr);
+		gap: clamp(20px, 5vw, 64px);
+		margin-top: clamp(24px, 4vw, 44px);
+	}
+
+	.article__toc {
+		position: sticky;
+		top: 16px;
+		align-self: start;
+		padding: 16px;
+		border-radius: var(--radius);
+		background: var(--sage-tint);
+	}
+
+	.article__toc p {
+		font-size: 0.8rem;
+		font-weight: 800;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: #2f4528;
+	}
+
+	.article__toc ol {
+		display: grid;
+		gap: 2px;
+		margin-top: 8px;
+		padding-left: 18px;
+		font-size: 0.92rem;
+	}
+
+	.article__toc a {
+		display: inline-block;
+		padding-block: 6px;
+	}
+
+	.prose {
+		font-size: 1.05rem;
+	}
+
+	.prose section:first-child h2 {
+		margin-top: 0;
+	}
+
+	.article__sign {
+		margin-top: 28px !important;
+		font-size: 0.88rem;
+		color: var(--muted);
+	}
+
+	.article__shop {
+		margin-top: clamp(36px, 5vw, 64px);
+	}
+
+	.article__grid {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 28px 18px;
+		margin-top: 16px;
+	}
+
+	@media (max-width: 1100px) {
+		.article__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 760px) {
+		.article__layout {
+			grid-template-columns: 1fr;
+		}
+		.article__toc {
+			position: static;
+		}
+		.article__grid {
+			gap: 24px 12px;
+		}
+	}
+</style>

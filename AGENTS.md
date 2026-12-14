@@ -1,6 +1,6 @@
 # Weaveward Showcase
 
-Fifteen responsive demo websites and three business apps that show what Weaveward designs and builds. Every brand, person, product, price and review in this repository is fictional. The public build is served from GitHub Pages at `https://riandra4trend.github.io/weaveward-showcase/<slug>/`.
+Twenty-two responsive demo websites and four business apps that show what Weaveward designs and builds. Every brand, person, product, price and review in this repository is fictional. The public build is served from GitHub Pages at `https://riandra4trend.github.io/weaveward-showcase/<slug>/`; projects whose manifest names a `domain` are also deployed to that Weaveward subdomain on Cloudflare.
 
 This file is the single source of truth for anyone, human or agent, working in this repository.
 
@@ -11,7 +11,7 @@ This file is the single source of truth for anyone, human or agent, working in t
 | `sites/<slug>/` | One Astro 7 website per folder, statically generated |
 | `apps/<slug>/` | One React 19 + Vite 8 business app per folder, client-side with IndexedDB |
 | `packages/seo/` | `@showcase/seo`: the head tags, JSON-LD builders, `llms.txt`, `robots.txt` and base-path helpers every site uses |
-| `scripts/` | Generators, the QA gate, page captures, the GitHub Pages assembly and the install lock |
+| `scripts/` | Generators, the QA gate, page captures, the GitHub Pages assembly, the Cloudflare subdomain deploy and the install lock |
 | `showcase/` | The landing page that lists every project at the root of the Pages site |
 | `<project>/showcase.json` | The project's manifest: name, category, tagline, summary and every page with its JSON-LD types |
 
@@ -92,6 +92,7 @@ The manifest feeds the QA gate, the page captures, the Pages landing page and th
 | `typography` | `{ "display": "...", "body": "..." }` and any third family |
 | `stack` | The tools actually used, for example `["Astro 7", "TypeScript", "CSS custom properties", "three.js"]` |
 | `clock` | Optional ISO date-time, for example `"2026-12-07T14:30:00+07:00"`: QA and captures start the browser clock there, for screens that depend on the time of day such as today's sales or open slots |
+| `domain` | Optional host on `weaveward.com`, for example `"gerak.weaveward.com"`: `scripts/deploy-cloudflare.mjs` builds the project at the root of that host and serves it from a static-assets Cloudflare Worker attached as a custom domain |
 | `pages` | Every page template: `{ "key", "name", "path", "summary", "jsonLd": [types] }`; add `"capture": "viewport"` for a page whose content lives in one pinned screen (3D scroll scenes, app screens), `"motion": true` to capture with animation on, `"settleMs"` to wait longer before a capture, and `"setup"` (a JavaScript expression) to put the page into a state first, such as opening a dialog |
 
 ## Dependencies
@@ -114,6 +115,7 @@ Never run a bare `npm install`, and never delete `node_modules` or `package-lock
 | `node scripts/qa.mjs <slug>` | Serves `dist/` like GitHub Pages and checks every manifest page at laptop, iPad and mobile sizes; screenshots and `report.json` go to `.qa/<slug>/` |
 | `node scripts/capture.mjs <slug>` | Full-page WebP captures for the Weaveward portfolio in `.captures/<slug>/` |
 | `npm run build:pages` | Builds everything and assembles the GitHub Pages artifact in `_site/` |
+| `node scripts/deploy-cloudflare.mjs <slug>` | Builds a project with a `domain` for the root of that host and deploys it with Wrangler (signed in to the account that holds `weaveward.com`); `--all` deploys every such project, `--dry-run` builds without deploying |
 | `npm run serve` | Serves `_site/` (or every built `dist/`) at `http://127.0.0.1:4300/weaveward-showcase/` |
 
 ## Definition of done for a project

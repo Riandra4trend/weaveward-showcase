@@ -1,0 +1,655 @@
+---
+import { breadcrumbNode, faqNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Accordion from "../../components/Accordion.astro";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import SizeGuide from "../../components/SizeGuide.astro";
+import { ALL_FAQ, FAQ } from "../../data/faq";
+import { POLICY, SITE } from "../../data/site";
+import type { IconName } from "../../lib/icons";
+import { BANKS, METHODS, WALLETS } from "../../lib/payment";
+import { CITIES, COURIERS, daysLabel, ZONE_LABEL, type Zone } from "../../lib/shipping";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/help/";
+const title = "Help: shipping, returns, payment and sizes";
+const description = `Courier rates by zone, same-day dispatch for orders paid before 15.00 WIB, ${POLICY.returnDays}-day returns, payment methods, live drop answers and our hijab size guide.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Help", path },
+];
+
+const zones = Object.keys(ZONE_LABEL).map((key) => Number(key) as Zone);
+const zoneCities = (zone: Zone) =>
+	CITIES.filter((city) => city.zone === zone)
+		.map((city) => city.name)
+		.slice(0, 4)
+		.join(", ");
+
+const quick: { label: string; note: string; to: string; icon: IconName }[] = [
+	{ label: "Shipping", note: "Rates, couriers, dispatch", to: "#shipping", icon: "truck" },
+	{ label: "Returns and claims", note: `${POLICY.returnDays} days, unboxing video`, to: "#returns", icon: "return" },
+	{ label: "Payment", note: "QRIS, VA, e-wallet, COD", to: "#payment", icon: "wallet" },
+	{ label: "Size guide", note: "Bergo, girls and squares", to: "#size-guide", icon: "ruler" },
+	{ label: "Live drops", note: "Schedule and live code", to: "#live", icon: "live" },
+	{ label: "Track an order", note: "Order number and email", to: "/track/", icon: "box" },
+	{ label: "Contact us", note: "Email, WhatsApp, hours", to: "#contact", icon: "whatsapp" },
+];
+
+const sections = [...FAQ.map((group) => ({ id: group.id, title: group.title })), { id: "size-guide", title: "Size guide" }, { id: "contact", title: "Contact" }];
+
+const jsonLd = [
+	webPageNode({ path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	faqNode(
+		path,
+		ALL_FAQ.map((item) => ({ question: item.question, answer: item.answer })),
+	),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<main id="main">
+		<header class="wrap page-head head">
+			<Breadcrumbs crumbs={crumbs} />
+			<div class="head__grid">
+				<div>
+					<p class="eyebrow eyebrow--rose">Help centre</p>
+					<h1 class="display">How can we help?</h1>
+				</div>
+				<ul class="head__facts">
+					<li><Icon name="clock" size={18} /> {POLICY.dispatch}</li>
+					<li><Icon name="truck" size={18} /> Regular shipping is free on orders of {formatRupiah(POLICY.freeShippingThreshold)} or more after discounts</li>
+					<li><Icon name="return" size={18} /> Returns and free exchanges within {POLICY.returnDays} days of delivery</li>
+				</ul>
+			</div>
+			<nav class="quick" aria-label="Help topics">
+				<ul>
+					{
+						quick.map((item) => (
+							<li>
+								<a href={item.to.startsWith("#") ? item.to : href(item.to)}>
+									<Icon name={item.icon} size={22} />
+									<span class="quick__label">{item.label}</span>
+									<span class="quick__note">{item.note}</span>
+								</a>
+							</li>
+						))
+					}
+				</ul>
+			</nav>
+		</header>
+
+		<div class="wrap layout">
+			<nav class="toc" aria-label="On this page">
+				<p class="eyebrow eyebrow--muted">On this page</p>
+				<ul>
+					{
+						sections.map((section) => (
+							<li>
+								<a href={`#${section.id}`}>{section.title}</a>
+							</li>
+						))
+					}
+				</ul>
+			</nav>
+
+			<div class="content">
+				{
+					FAQ.map((group) => (
+						<section class="group" id={group.id} aria-labelledby={`${group.id}-title`}>
+							<h2 id={`${group.id}-title`} class="group__title">
+								{group.id === "shipping" ? "Shipping and delivery" : group.title}
+							</h2>
+
+							{group.id === "shipping" && (
+								<div class="group__intro">
+									<p class="notice">
+										<Icon name="clock" size={20} />
+										<span>
+											<strong>Dispatch:</strong> {POLICY.dispatch}. Orders paid after 15.00 WIB or on Sunday leave on the next working day. Same-day courier orders must be paid before 13.00 WIB.
+										</span>
+									</p>
+									<div class="table-wrap" role="region" aria-labelledby="rates-caption" tabindex="0">
+										<table class="rates">
+											<caption id="rates-caption">Shipping rates and delivery time by courier and zone, from Bandung</caption>
+											<thead>
+												<tr>
+													<th scope="col">Courier</th>
+													{zones.map((zone) => (
+														<th scope="col">
+															<span class="rates__zone">Zone {zone}</span>
+															<span class="rates__label">{ZONE_LABEL[zone]}</span>
+														</th>
+													))}
+												</tr>
+											</thead>
+											<tbody>
+												{COURIERS.map((courier) => (
+													<tr>
+														<th scope="row">
+															<span class="rates__courier">{courier.name}</span>
+															<span class="rates__note">{`${courier.note}${courier.standard ? ", free over the threshold" : ", always charged"}`}</span>
+														</th>
+														{zones.map((zone) => {
+															const rate = courier.rates[zone];
+															return rate ? (
+																<td>
+																	<span class="rates__price">{formatRupiah(rate.price)}</span>
+																	<span class="rates__days">{daysLabel(rate.days)}</span>
+																</td>
+															) : (
+																<td class="rates__none">Not available</td>
+															);
+														})}
+													</tr>
+												))}
+											</tbody>
+										</table>
+									</div>
+									<ul class="zones">
+										{zones.map((zone) => (
+											<li>
+												<strong>Zone {zone}, {ZONE_LABEL[zone]}:</strong> {zoneCities(zone)} and nearby
+											</li>
+										))}
+									</ul>
+									<p class="muted small">
+										Regular couriers (JNE REG, J&amp;T Express, SiCepat and AnterAja) are free on orders of {formatRupiah(POLICY.freeShippingThreshold)} or more after discounts. JNE YES and same-day services are always charged. Cash on delivery runs with J&amp;T Express and SiCepat only.
+									</p>
+								</div>
+							)}
+
+							{group.id === "returns" && (
+								<div class="group__intro two">
+									<div>
+										<h3 class="sub">Returns and exchanges</h3>
+										<ul class="ticks">
+											<li>Within {POLICY.returnDays} days of delivery, unworn and unwashed, with the tag attached</li>
+											<li>Exchanges for another colour or size are free</li>
+											<li>Faulty or wrong items: we pay the return shipping and refund in full</li>
+											<li>Live drop pieces follow the same rules as everything else</li>
+										</ul>
+									</div>
+									<div class="panel claim">
+										<h3 class="sub">Claims need an unboxing video</h3>
+										<ol class="claim__steps">
+											<li>Record one continuous, unedited video from the sealed parcel to the opened item</li>
+											<li>Send it with your order number to {SITE.email} or WhatsApp {SITE.whatsapp} within 2 days of delivery</li>
+											<li>We approve most claims the same working day and send the replacement or refund</li>
+										</ol>
+									</div>
+								</div>
+							)}
+
+							{group.id === "payment" && (
+								<div class="group__intro">
+									<ul class="methods">
+										{METHODS.map((method) => (
+											<li>
+												<span class="methods__label">{method.label}</span>
+												<span class="methods__note">{method.note}</span>
+											</li>
+										))}
+									</ul>
+									<p class="muted small">
+										Virtual accounts: {BANKS.map((bank) => bank.name).join(", ")}. E-wallets: {WALLETS.map((wallet) => wallet.name).join(", ")}. QRIS, virtual account and e-wallet payments stay open for {POLICY.paymentWindowMinutes} minutes. Cash on delivery adds {formatRupiah(POLICY.codFee)} and is available for orders up to {formatRupiah(POLICY.codMax)}. Checkout always charges rupiah, even when prices are shown in SAR or QAR.
+									</p>
+								</div>
+							)}
+
+							{group.id === "live" && (
+								<p class="group__lede">
+									Lives run at 10.00, 15.00 and 20.00 WIB. The code {POLICY.promo.code} gives {POLICY.promo.percent}% off your bag. <a href={href("/live/")}>See this week's schedule</a>.
+								</p>
+							)}
+
+							<Accordion headingLevel={3} items={group.items.map((item) => ({ id: item.id, title: item.question, body: item.answer }))} />
+						</section>
+					))
+				}
+
+				<section class="group" id="size-guide" aria-labelledby="size-guide-title">
+					<h2 id="size-guide-title" class="group__title">Size guide</h2>
+					<p class="group__lede">Squares and pashmina are one size. Bergo come in S to XL by face measurement, and Sekar Kecil by age with a head measurement for each size.</p>
+					<SizeGuide mode="inline" kind="all" headingLevel={2} />
+				</section>
+
+				<section class="group contact" id="contact" aria-labelledby="contact-title">
+					<h2 id="contact-title" class="group__title">Still need a hand?</h2>
+					<ul class="contact__list">
+						<li>
+							<Icon name="mail" size={22} />
+							<div>
+								<span class="contact__label">Email</span>
+								<a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+								<span class="muted">Replies within one working day</span>
+							</div>
+						</li>
+						<li>
+							<Icon name="whatsapp" size={22} />
+							<div>
+								<span class="contact__label">WhatsApp</span>
+								<a href={`tel:${SITE.whatsapp.replace(/\s/g, "")}`}>{SITE.whatsapp}</a>
+								<span class="muted">Chat 09.00 to 21.00 WIB, every day</span>
+							</div>
+						</li>
+						<li>
+							<Icon name="phone" size={22} />
+							<div>
+								<span class="contact__label">Phone</span>
+								<a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a>
+								<span class="muted">Monday to Saturday, 10.00 to 17.00 WIB</span>
+							</div>
+						</li>
+						<li>
+							<Icon name="pin" size={22} />
+							<div>
+								<span class="contact__label">Studio</span>
+								<span>
+									{SITE.address.streetAddress}, {SITE.address.addressLocality} {SITE.address.postalCode}
+								</span>
+								<span class="muted">{SITE.studioHours}</span>
+							</div>
+						</li>
+					</ul>
+					<p class="muted small">Export, reseller and wholesale questions go to {SITE.wholesaleEmail}, or use the form on <a href={href("/wholesale/")}>Export and reseller</a>.</p>
+				</section>
+			</div>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.head__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+		gap: var(--s-7);
+		align-items: end;
+		margin-top: var(--s-5);
+	}
+
+	.head__facts {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		color: var(--ink-soft);
+	}
+
+	.head__facts li {
+		display: flex;
+		gap: var(--s-3);
+		align-items: flex-start;
+	}
+
+	.head__facts :global(.icon) {
+		flex: none;
+		margin-top: 0.2rem;
+		color: var(--rose-text);
+	}
+
+	.quick ul {
+		display: grid;
+		grid-template-columns: repeat(7, minmax(0, 1fr));
+		gap: var(--s-3);
+		margin: var(--s-7) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.quick a {
+		display: grid;
+		gap: var(--s-1);
+		align-content: start;
+		height: 100%;
+		min-height: 44px;
+		padding: var(--s-4);
+		background: var(--paper-light);
+		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+		text-decoration: none;
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			transform var(--dur-2) var(--ease-out);
+	}
+
+	.quick a:hover {
+		border-color: var(--teal);
+		transform: translateY(-2px);
+	}
+
+	.quick :global(.icon) {
+		margin-bottom: var(--s-2);
+		color: var(--teal);
+	}
+
+	.quick__label {
+		font-weight: 700;
+	}
+
+	.quick__note {
+		font-size: var(--step--2);
+		color: var(--ink-muted);
+	}
+
+	.layout {
+		display: grid;
+		grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+		gap: var(--s-8);
+		align-items: start;
+		padding-bottom: var(--section);
+	}
+
+	.toc {
+		position: sticky;
+		top: calc(var(--header-h) + var(--s-5));
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	.toc ul {
+		display: grid;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-left: 1px solid var(--rule-strong);
+	}
+
+	.toc a {
+		display: flex;
+		align-items: center;
+		min-height: 44px;
+		padding-left: var(--s-4);
+		text-decoration: none;
+		color: var(--ink-soft);
+	}
+
+	.toc a:hover {
+		color: var(--teal);
+		text-decoration: underline;
+	}
+
+	.content {
+		display: grid;
+		gap: var(--s-9);
+		min-width: 0;
+	}
+
+	.group {
+		display: grid;
+		gap: var(--s-5);
+		scroll-margin-top: calc(var(--header-h) + var(--s-4));
+		min-width: 0;
+	}
+
+	.group__title {
+		font-size: var(--step-4);
+	}
+
+	.group__lede {
+		max-width: var(--measure);
+		color: var(--ink-soft);
+	}
+
+	.group__intro {
+		display: grid;
+		gap: var(--s-5);
+		min-width: 0;
+	}
+
+	.two {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: var(--s-6);
+		align-items: start;
+	}
+
+	.sub {
+		margin-bottom: var(--s-3);
+		font-family: var(--font-ui);
+		font-size: var(--step-0);
+		font-weight: 700;
+		letter-spacing: 0.02em;
+	}
+
+	.small {
+		font-size: var(--step--1);
+		max-width: 48rem;
+	}
+
+	.notice :global(.icon) {
+		flex: none;
+		color: var(--teal);
+	}
+
+	.table-wrap {
+		overflow-x: auto;
+		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+		background: var(--paper-light);
+	}
+
+	.table-wrap:focus-visible {
+		outline-offset: 2px;
+	}
+
+	.rates {
+		width: 100%;
+		min-width: 46rem;
+		border-collapse: collapse;
+		font-size: var(--step--1);
+	}
+
+	.rates caption {
+		padding: var(--s-4);
+		text-align: left;
+		font-weight: 600;
+		caption-side: top;
+	}
+
+	.rates th,
+	.rates td {
+		padding: var(--s-3) var(--s-4);
+		text-align: left;
+		vertical-align: top;
+		border-top: 1px solid var(--rule);
+	}
+
+	.rates thead th {
+		background: var(--paper-deep);
+		font-weight: 600;
+	}
+
+	.rates__zone,
+	.rates__courier,
+	.rates__price {
+		display: block;
+		font-weight: 700;
+	}
+
+	.rates__label,
+	.rates__note,
+	.rates__days {
+		display: block;
+		font-size: var(--step--2);
+		font-weight: 400;
+		color: var(--ink-muted);
+	}
+
+	.rates tbody th {
+		position: sticky;
+		left: 0;
+		background: var(--paper-light);
+		min-width: 11rem;
+	}
+
+	.rates__price {
+		color: var(--rose-text);
+	}
+
+	.rates__none {
+		color: var(--ink-muted);
+	}
+
+	.zones {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-2) var(--s-6);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.ticks {
+		display: grid;
+		gap: var(--s-2);
+		margin: 0;
+		padding-left: 1.2em;
+		color: var(--ink-soft);
+	}
+
+	.claim {
+		background: var(--rose-pale);
+		border-color: transparent;
+	}
+
+	.claim__steps {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding-left: 1.3em;
+		font-size: var(--step--1);
+	}
+
+	.methods {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.methods li {
+		display: grid;
+		gap: var(--s-1);
+		padding: var(--s-4);
+		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+		background: var(--paper-light);
+	}
+
+	.methods__label {
+		font-weight: 700;
+	}
+
+	.methods__note {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.contact {
+		padding: var(--s-7);
+		background: var(--teal-mist);
+		border-radius: var(--r-2);
+	}
+
+	.contact__list {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.contact__list li {
+		display: flex;
+		gap: var(--s-4);
+		align-items: flex-start;
+	}
+
+	.contact__list li > :global(.icon) {
+		flex: none;
+		color: var(--teal);
+	}
+
+	.contact__list div {
+		display: grid;
+		gap: 0.15rem;
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.contact__label {
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+	}
+
+	.contact__list .muted {
+		font-size: var(--step--1);
+	}
+
+	@media (max-width: 63.99rem) {
+		.head__grid {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-5);
+		}
+
+		.quick ul {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+
+		.layout {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.toc {
+			display: none;
+		}
+
+		.content {
+			gap: var(--s-8);
+		}
+	}
+
+	@media (max-width: 47.99rem) {
+		.quick ul {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--s-2);
+			margin-top: var(--s-6);
+		}
+
+		.quick li:last-child {
+			grid-column: 1 / -1;
+		}
+
+		.quick a {
+			padding: var(--s-3);
+		}
+
+		.two,
+		.zones,
+		.contact__list {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.rates tbody th {
+			min-width: 8.5rem;
+		}
+
+		.contact {
+			padding: var(--s-5);
+			margin-inline: calc(-1 * var(--s-2));
+		}
+
+		.content {
+			gap: var(--s-7);
+		}
+	}
+</style>

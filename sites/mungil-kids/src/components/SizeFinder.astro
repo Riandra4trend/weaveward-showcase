@@ -1,0 +1,263 @@
+---
+import { href } from "@showcase/seo";
+import { SIZE_CHART } from "../data/sizing";
+import Icon from "./Icon.astro";
+
+interface Props {
+	/** A unique prefix so the finder can appear in a dialog and on a page. */
+	id: string;
+	/** The sizes a product carries; the finder then picks the nearest one and offers to select it. */
+	available?: string[];
+}
+
+const { id, available } = Astro.props;
+---
+
+<form class="finder" data-finder data-available={available?.join("|")} novalidate>
+	<div class="finder__fields">
+		<fieldset class="field finder__age">
+			<legend>Age</legend>
+			<div class="finder__pair">
+				<label class="visually-hidden" for={`${id}-years`}>Years</label>
+				<select class="select" id={`${id}-years`} name="years">
+					{[0, 1, 2, 3, 4, 5, 6].map((years) => <option value={years}>{years} {years === 1 ? "year" : "years"}</option>)}
+				</select>
+				<label class="visually-hidden" for={`${id}-months`}>Months</label>
+				<select class="select" id={`${id}-months`} name="months">
+					{Array.from({ length: 12 }, (_, months) => <option value={months}>{months} {months === 1 ? "month" : "months"}</option>)}
+				</select>
+			</div>
+		</fieldset>
+		<div class="field">
+			<label for={`${id}-height`}>Height in cm <span class="muted">(best)</span></label>
+			<input class="input" id={`${id}-height`} name="height" type="number" inputmode="decimal" min="40" max="130" step="0.5" placeholder="For example 86" aria-describedby={`${id}-height-error`} />
+			<p class="field-error" id={`${id}-height-error`} data-error="height" hidden>Enter a height between 40 and 130 cm.</p>
+		</div>
+		<div class="field">
+			<label for={`${id}-weight`}>Weight in kg</label>
+			<input class="input" id={`${id}-weight`} name="weight" type="number" inputmode="decimal" min="2" max="30" step="0.1" placeholder="For example 11.5" aria-describedby={`${id}-weight-error`} />
+			<p class="field-error" id={`${id}-weight-error`} data-error="weight" hidden>Enter a weight between 2 and 30 kg.</p>
+		</div>
+	</div>
+	<button class="btn" type="submit"><Icon name="ruler" size={18} /> Find the size</button>
+
+	<div class="finder__result" data-result aria-live="polite" hidden>
+		<p class="eyebrow">Your Mungil size</p>
+		<p class="finder__size" data-result-size></p>
+		<p class="finder__age-label" data-result-age></p>
+		<ul class="finder__notes" data-result-notes></ul>
+		<p class="finder__product" data-result-product hidden></p>
+		<div class="finder__actions">
+			{available ? <button class="btn btn--butter" type="button" data-pick>Select this size</button> : <a class="btn btn--butter" href={href("/shop/")} data-shop-link>Shop this size</a>}
+		</div>
+	</div>
+	<details class="finder__chart">
+		<summary>See the size chart</summary>
+		<div class="table-wrap">
+			<table class="table">
+				<caption class="visually-hidden">Mungil age size chart</caption>
+				<thead>
+					<tr><th scope="col">Size</th><th scope="col">Age</th><th scope="col">Height</th><th scope="col">Weight</th></tr>
+				</thead>
+				<tbody>
+					{
+						SIZE_CHART.map((row) => (
+							<tr data-row={row.id}>
+								<th scope="row">{row.id}</th>
+								<td>{row.age}</td>
+								<td>{row.height[0]} to {row.height[1]} cm</td>
+								<td>{row.weight[0]} to {row.weight[1]} kg</td>
+							</tr>
+						))
+					}
+				</tbody>
+			</table>
+		</div>
+	</details>
+</form>
+
+<script>
+	import { href } from "@showcase/seo";
+	import { findSize, nearestAvailable, sizeRow, type SizeId } from "../data/sizing";
+
+	const FINDER_KEY = "mungil:finder:v1";
+
+	document.querySelectorAll<HTMLFormElement>("[data-finder]").forEach((form) => {
+		const available = form.dataset.available ? form.dataset.available.split("|") : null;
+		const result = form.querySelector<HTMLElement>("[data-result]")!;
+		const readNumber = (name: string) => {
+			const input = form.elements.namedItem(name) as HTMLInputElement;
+			const raw = input.value.replace(",", ".").trim();
+			return raw === "" ? null : Number(raw);
+		};
+		const check = (name: "height" | "weight", min: number, max: number) => {
+			const value = readNumber(name);
+			const input = form.elements.namedItem(name) as HTMLInputElement;
+			const error = form.querySelector<HTMLElement>(`[data-error="${name}"]`)!;
+			const bad = value !== null && (!Number.isFinite(value) || value < min || value > max);
+			input.setAttribute("aria-invalid", String(bad));
+			error.hidden = !bad;
+			return bad ? undefined : value;
+		};
+
+		/* Restore the last measurements so the dialog and the page agree */
+		try {
+			const saved = JSON.parse(localStorage.getItem(FINDER_KEY) ?? "null") as { years: string; months: string; height: string; weight: string } | null;
+			if (saved) {
+				(form.elements.namedItem("years") as HTMLSelectElement).value = saved.years;
+				(form.elements.namedItem("months") as HTMLSelectElement).value = saved.months;
+				(form.elements.namedItem("height") as HTMLInputElement).value = saved.height;
+				(form.elements.namedItem("weight") as HTMLInputElement).value = saved.weight;
+			}
+		} catch {
+			/* ignore unreadable saved measurements */
+		}
+
+		form.addEventListener("submit", (event) => {
+			event.preventDefault();
+			const height = check("height", 40, 130);
+			const weight = check("weight", 2, 30);
+			if (height === undefined || weight === undefined) return;
+			const years = Number((form.elements.namedItem("years") as HTMLSelectElement).value);
+			const monthsPart = Number((form.elements.namedItem("months") as HTMLSelectElement).value);
+			const months = years * 12 + monthsPart;
+			const found = findSize({ months: months || (height || weight ? null : 0.5), heightCm: height, weightKg: weight });
+			if (!found) return;
+			localStorage.setItem(
+				FINDER_KEY,
+				JSON.stringify({ years: String(years), months: String(monthsPart), height: height === null ? "" : String(height), weight: weight === null ? "" : String(weight) }),
+			);
+			let size: string = found.size;
+			const productNote = form.querySelector<HTMLElement>("[data-result-product]")!;
+			productNote.hidden = true;
+			if (available) {
+				const nearest = nearestAvailable(found.size, available);
+				if (nearest && nearest !== found.size) {
+					productNote.hidden = false;
+					productNote.textContent = `This piece does not come in ${found.size}; ${nearest} is the closest size it does come in.`;
+					size = nearest;
+				}
+				if (available.includes("One size")) {
+					productNote.hidden = false;
+					productNote.textContent = "This piece is one size. Your child's size is shown so you can match the rest of the outfit.";
+				}
+			}
+			form.querySelector<HTMLElement>("[data-result-size]")!.textContent = size;
+			form.querySelector<HTMLElement>("[data-result-age]")!.textContent = `Our ${size} fits ${sizeRow(size)?.age ?? "one size"}${sizeRow(size) ? `, ${sizeRow(size)!.height[0]} to ${sizeRow(size)!.height[1]} cm` : ""}.`;
+			form.querySelector<HTMLElement>("[data-result-notes]")!.innerHTML = found.notes.map((note) => `<li>${note}</li>`).join("");
+			form.querySelectorAll<HTMLTableRowElement>("[data-row]").forEach((row) => row.classList.toggle("is-highlight", row.dataset.row === size));
+			const shop = form.querySelector<HTMLAnchorElement>("[data-shop-link]");
+			if (shop) shop.href = `${href("/shop/")}?size=${encodeURIComponent(size)}&stock=1`;
+			const pick = form.querySelector<HTMLButtonElement>("[data-pick]");
+			if (pick) {
+				pick.dataset.size = size;
+				pick.hidden = available?.includes("One size") ?? false;
+			}
+			result.hidden = false;
+			form.dispatchEvent(new CustomEvent("mungil:size-found", { bubbles: true, detail: { size: size as SizeId } }));
+		});
+
+		form.querySelector<HTMLButtonElement>("[data-pick]")?.addEventListener("click", (event) => {
+			const size = (event.currentTarget as HTMLButtonElement).dataset.size;
+			if (size) form.dispatchEvent(new CustomEvent("mungil:size-picked", { bubbles: true, detail: { size } }));
+		});
+	});
+</script>
+
+<style>
+	.finder {
+		display: grid;
+		gap: var(--s-4);
+		container-type: inline-size;
+	}
+
+	.finder__fields {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	@container (min-width: 24rem) {
+		.finder__fields {
+			grid-template-columns: 1fr 1fr;
+			align-items: start;
+		}
+
+		.finder__age {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@container (min-width: 42rem) {
+		.finder__fields {
+			grid-template-columns: 1.4fr 1fr 1fr;
+		}
+
+		.finder__age {
+			grid-column: auto;
+		}
+	}
+
+	.finder__age legend {
+		margin-bottom: var(--s-2);
+	}
+
+	.finder__pair {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: var(--s-2);
+	}
+
+	.finder > .btn {
+		justify-self: start;
+	}
+
+	.finder__result {
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-5);
+		border-radius: var(--r-3);
+		background: var(--butter-soft);
+	}
+
+	.finder__size {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-size: var(--step-5);
+		line-height: 1;
+		color: var(--blue);
+	}
+
+	.finder__age-label {
+		font-weight: 800;
+	}
+
+	.finder__notes {
+		padding-left: 1.2rem;
+		display: grid;
+		gap: var(--s-1);
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.finder__product {
+		font-size: var(--step--1);
+		font-weight: 700;
+	}
+
+	.finder__actions {
+		margin-top: var(--s-2);
+	}
+
+	.finder__chart summary {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		font-weight: 800;
+		color: var(--blue);
+		cursor: pointer;
+	}
+
+	.finder__chart .table-wrap {
+		margin-top: var(--s-2);
+	}
+</style>

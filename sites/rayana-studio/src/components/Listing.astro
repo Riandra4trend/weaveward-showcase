@@ -1,0 +1,739 @@
+---
+/**
+ * The product listing used by Available Items, categories, Best Selling, Last
+ * Chance To Buy and search: a filter sidebar (a sheet on phones and iPads),
+ * sort, active filter chips and load more. Every filter lives in the URL.
+ */
+import { CATEGORIES, COLOR_FAMILIES, PRICE_BANDS, type Product, SIZE_ORDER, familiesOf } from "../data/products";
+import Icon from "./Icon.astro";
+import ProductCard from "./ProductCard.astro";
+
+interface Props {
+	products: Product[];
+	/** Hides the category filter on a category page. */
+	hideCategory?: boolean;
+	defaultSort?: "featured" | "newest" | "best" | "price-asc" | "price-desc" | "rating" | "name";
+	showSold?: boolean;
+	ranked?: boolean;
+	/** Search page: the query box is the page's main control. */
+	searchMode?: boolean;
+}
+
+const { products, hideCategory = false, defaultSort = "featured", showSold = false, ranked = false, searchMode = false } = Astro.props;
+
+const sizes = SIZE_ORDER.filter((size) => products.some((p) => p.sizes.includes(size)));
+const families = COLOR_FAMILIES.filter((family) => products.some((p) => familiesOf(p).includes(family.id)));
+const categories = CATEGORIES.filter((category) => products.some((p) => p.category === category.id));
+const SORTS = [
+	["featured", "Featured"],
+	["best", "Best selling"],
+	["newest", "Newest"],
+	["rating", "Top rated"],
+	["price-asc", "Price, low to high"],
+	["price-desc", "Price, high to low"],
+	["name", "Name, A to Z"],
+];
+const PAGE = 12;
+---
+
+<div class="listing" data-listing data-default-sort={defaultSort} data-page={PAGE}>
+	<aside class="sidebar" aria-label="Filters" data-sidebar>
+		<form class="filters" data-filters>
+			<div class="filters-head">
+				<h2>Filter</h2>
+				<button class="link-btn" type="button" data-clear>Clear all</button>
+			</div>
+			{
+				!searchMode && (
+					<div class="search">
+						<Icon name="search" size={18} />
+						<label class="visually-hidden" for="filter-q">Search within these pieces</label>
+						<input id="filter-q" name="q" type="search" placeholder="Search" autocomplete="off" />
+					</div>
+				)
+			}
+			{
+				!hideCategory && categories.length > 1 && (
+					<fieldset>
+						<legend>Category</legend>
+						{categories.map((category) => (
+							<label class="check">
+								<input type="checkbox" name="category" value={category.id} />
+								<span>{category.label}</span>
+							</label>
+						))}
+					</fieldset>
+				)
+			}
+			<fieldset>
+				<legend>Product type</legend>
+				<label class="check"><input type="radio" name="type" value="" checked /><span>All products</span></label>
+				<label class="check"><input type="radio" name="type" value="featured" /><span>Featured</span></label>
+				<label class="check"><input type="radio" name="type" value="sale" /><span>On sale</span></label>
+				<label class="check"><input type="radio" name="type" value="new" /><span>New this month</span></label>
+			</fieldset>
+			<fieldset>
+				<legend>Availability</legend>
+				<label class="check"><input type="radio" name="stock" value="" checked /><span>All</span></label>
+				<label class="check"><input type="radio" name="stock" value="low" /><span>Low stock, last pieces</span></label>
+			</fieldset>
+			<fieldset>
+				<legend>Price</legend>
+				<label class="check"><input type="radio" name="price" value="" checked /><span>Any price</span></label>
+				{
+					PRICE_BANDS.map((band) => (
+						<label class="check">
+							<input type="radio" name="price" value={band.id} data-min={band.min} data-max={band.max} />
+							<span>{band.label}</span>
+						</label>
+					))
+				}
+			</fieldset>
+			<fieldset>
+				<legend>Colour</legend>
+				<div class="swatches">
+					{
+						families.map((family) => (
+							<label class="swatch">
+								<input type="checkbox" name="color" value={family.id} />
+								<span class="dot" style={`background:${family.hex}`} />
+								<span>{family.label}</span>
+							</label>
+						))
+					}
+				</div>
+			</fieldset>
+			<fieldset>
+				<legend>Size</legend>
+				<div class="sizes">
+					{
+						sizes.map((size) => (
+							<label class="size">
+								<input type="checkbox" name="size" value={size} />
+								<span>{size}</span>
+							</label>
+						))
+					}
+				</div>
+			</fieldset>
+			<div class="sheet-actions">
+				<button class="btn btn--block" type="button" data-close-filters><span data-apply-label>Show pieces</span></button>
+			</div>
+		</form>
+	</aside>
+
+	<div class="results">
+		<div class="toolbar">
+			<button class="btn btn--outline filter-btn" type="button" aria-haspopup="dialog" aria-controls="filter-sheet" data-open-filters>
+				<Icon name="filter" size={18} /> Filter <span class="filter-count" data-filter-count hidden></span>
+			</button>
+			<p class="count" aria-live="polite" data-count>{products.length} pieces</p>
+			<div class="sort">
+				<label for="sort">Sort by</label>
+				<select class="select" id="sort" name="sort" data-sort>
+					{SORTS.map(([value, label]) => <option value={value} selected={value === defaultSort}>{label}</option>)}
+				</select>
+			</div>
+		</div>
+		<ul class="chips" data-chips aria-label="Active filters"></ul>
+		<h2 class="visually-hidden">Products</h2>
+		<div class="grid" data-grid>
+			{products.map((product, index) => <ProductCard product={product} eager={index < 2} showSold={showSold} rank={ranked ? index + 1 : undefined} />)}
+		</div>
+		<div class="empty" data-empty hidden>
+			<p><strong>No pieces match these filters.</strong></p>
+			<p class="muted">Try another size or colour, or clear the filters to see everything.</p>
+			<button class="btn btn--outline" type="button" data-clear>Clear filters</button>
+		</div>
+		<div class="more" data-more-wrap hidden>
+			<p class="muted" data-shown></p>
+			<button class="btn btn--outline" type="button" data-more>Load more</button>
+		</div>
+	</div>
+</div>
+
+<dialog class="sheet sheet--bottom filter-sheet" id="filter-sheet" aria-label="Filters">
+	<div class="dialog-head">
+		<h2>Filter and sort</h2>
+		<button class="icon-btn" type="button" aria-label="Close filters" data-close><Icon name="close" size={22} /></button>
+	</div>
+	<div class="dialog-body" data-sheet-body></div>
+</dialog>
+
+<script>
+	import { openDialog, closeDialog, wireDialog } from "../lib/ui";
+
+	const root = document.querySelector<HTMLElement>("[data-listing]");
+	if (root) {
+		const form = root.querySelector<HTMLFormElement>("[data-filters]")!;
+		const sidebar = root.querySelector<HTMLElement>("[data-sidebar]")!;
+		const grid = root.querySelector<HTMLElement>("[data-grid]")!;
+		const cards = Array.from(grid.querySelectorAll<HTMLElement>("[data-card]"));
+		const original = cards.slice();
+		const sort = root.querySelector<HTMLSelectElement>("[data-sort]")!;
+		const count = root.querySelector<HTMLElement>("[data-count]")!;
+		const chips = root.querySelector<HTMLElement>("[data-chips]")!;
+		const empty = root.querySelector<HTMLElement>("[data-empty]")!;
+		const moreWrap = root.querySelector<HTMLElement>("[data-more-wrap]")!;
+		const shown = root.querySelector<HTMLElement>("[data-shown]")!;
+		const filterCount = root.querySelector<HTMLElement>("[data-filter-count]")!;
+		const applyLabel = root.querySelector<HTMLElement>("[data-apply-label]")!;
+		const sheet = document.getElementById("filter-sheet") as HTMLDialogElement;
+		const sheetBody = sheet.querySelector<HTMLElement>("[data-sheet-body]")!;
+		const defaultSort = root.dataset.defaultSort ?? "featured";
+		const pageSize = Number(root.dataset.page ?? 12);
+		const multi = ["category", "color", "size"];
+		const single = ["type", "stock", "price"];
+		let limit = pageSize;
+
+		const labelFor = (name: string, value: string) =>
+			form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${CSS.escape(value)}"]`)?.closest("label")?.textContent?.trim() ?? value;
+
+		/* URL to form. */
+		const readUrl = () => {
+			const params = new URLSearchParams(location.search);
+			for (const name of multi) {
+				const values = (params.get(name) ?? "").split(",").filter(Boolean);
+				form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach((input) => (input.checked = values.includes(input.value)));
+			}
+			for (const name of single) {
+				const value = params.get(name) ?? "";
+				form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]`).forEach((input) => (input.checked = input.value === value));
+			}
+			const q = form.querySelector<HTMLInputElement>('input[name="q"]');
+			if (q) q.value = params.get("q") ?? "";
+			const sortValue = params.get("sort");
+			sort.value = sortValue && Array.from(sort.options).some((o) => o.value === sortValue) ? sortValue : defaultSort;
+		};
+
+		/* Form to URL, keeping parameters this listing does not own (such as the search page's q). */
+		const writeUrl = () => {
+			const params = new URLSearchParams(location.search);
+			for (const name of multi) {
+				const values = Array.from(form.querySelectorAll<HTMLInputElement>(`input[name="${name}"]:checked`)).map((input) => input.value);
+				if (values.length) params.set(name, values.join(","));
+				else params.delete(name);
+			}
+			for (const name of single) {
+				const value = form.querySelector<HTMLInputElement>(`input[name="${name}"]:checked`)?.value ?? "";
+				if (value) params.set(name, value);
+				else params.delete(name);
+			}
+			const q = form.querySelector<HTMLInputElement>('input[name="q"]');
+			if (q) {
+				if (q.value.trim()) params.set("q", q.value.trim());
+				else params.delete("q");
+			}
+			if (sort.value !== defaultSort) params.set("sort", sort.value);
+			else params.delete("sort");
+			const query = params.toString();
+			history.replaceState(null, "", query ? `?${query}` : location.pathname);
+		};
+
+		const apply = () => {
+			const params = new URLSearchParams(location.search);
+			const words = (params.get("q") ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+			const pick = (name: string) => (params.get(name) ?? "").split(",").filter(Boolean);
+			const categories = pick("category");
+			const colors = pick("color");
+			const sizes = pick("size");
+			const type = params.get("type") ?? "";
+			const stock = params.get("stock") ?? "";
+			const band = form.querySelector<HTMLInputElement>(`input[name="price"][value="${CSS.escape(params.get("price") ?? "")}"]`);
+			const min = Number(band?.dataset.min ?? 0);
+			const max = Number(band?.dataset.max ?? Number.MAX_SAFE_INTEGER);
+
+			const matches = original.filter((card) => {
+				const d = card.dataset;
+				const price = Number(d.price);
+				if (words.length && !words.every((word) => (d.search ?? "").includes(word))) return false;
+				if (categories.length && !categories.includes(d.category ?? "")) return false;
+				if (colors.length && !(d.colors ?? "").split("|").some((c) => colors.includes(c))) return false;
+				if (sizes.length && !(d.sizes ?? "").split("|").some((s) => sizes.includes(s))) return false;
+				if (type === "featured" && d.featured !== "1") return false;
+				if (type === "sale" && d.sale !== "1") return false;
+				if (type === "new" && d.new !== "1") return false;
+				if (stock === "low" && Number(d.stock) >= 10) return false;
+				return price >= min && price <= max;
+			});
+
+			const by = sort.value;
+			const sorted = [...matches].sort((a, b) => {
+				const da = a.dataset;
+				const db = b.dataset;
+				if (by === "price-asc") return Number(da.price) - Number(db.price);
+				if (by === "price-desc") return Number(db.price) - Number(da.price);
+				if (by === "best") return Number(db.sold) - Number(da.sold);
+				if (by === "rating") return Number(db.rating) - Number(da.rating);
+				if (by === "newest") return Number(db.new) - Number(da.new);
+				if (by === "name") return (a.querySelector(".name")?.textContent ?? "").localeCompare(b.querySelector(".name")?.textContent ?? "");
+				return original.indexOf(a) - original.indexOf(b);
+			});
+
+			for (const card of original) card.hidden = true;
+			sorted.forEach((card, index) => {
+				grid.append(card);
+				card.hidden = index >= limit;
+			});
+
+			const total = sorted.length;
+			count.textContent = `${total} piece${total === 1 ? "" : "s"}`;
+			applyLabel.textContent = `Show ${total} piece${total === 1 ? "" : "s"}`;
+			empty.hidden = total > 0;
+			grid.hidden = total === 0;
+			moreWrap.hidden = total <= limit;
+			shown.textContent = `Showing ${Math.min(limit, total)} of ${total}`;
+
+			/* Active chips. */
+			const active: { name: string; value: string; label: string }[] = [];
+			for (const name of multi) for (const value of pick(name)) active.push({ name, value, label: labelFor(name, value) });
+			for (const name of single) {
+				const value = params.get(name);
+				if (value) active.push({ name, value, label: labelFor(name, value) });
+			}
+			const q = form.querySelector<HTMLInputElement>('input[name="q"]');
+			if (q && params.get("q")) active.push({ name: "q", value: params.get("q") ?? "", label: `"${params.get("q")}"` });
+			chips.innerHTML = active
+				.map(
+					(chip) =>
+						`<li><button type="button" data-chip-name="${chip.name}" data-chip-value="${chip.value.replace(/"/g, "&quot;")}" aria-label="Remove filter ${chip.label.replace(/"/g, "&quot;")}">${chip.label.replace(/</g, "&lt;")}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></li>`,
+				)
+				.join("");
+			chips.hidden = active.length === 0;
+			filterCount.textContent = String(active.length);
+			filterCount.hidden = active.length === 0;
+			document.dispatchEvent(new CustomEvent("rayana:cards-rendered"));
+		};
+
+		const update = () => {
+			limit = pageSize;
+			writeUrl();
+			apply();
+		};
+
+		form.addEventListener("change", update);
+		form.addEventListener("input", (event) => {
+			if ((event.target as HTMLInputElement).name === "q") update();
+		});
+		form.addEventListener("submit", (event) => event.preventDefault());
+		sort.addEventListener("change", update);
+		root.querySelector("[data-more]")?.addEventListener("click", () => {
+			limit += pageSize;
+			apply();
+		});
+		root.querySelectorAll("[data-clear]").forEach((button) =>
+			button.addEventListener("click", () => {
+				form.querySelectorAll<HTMLInputElement>("input[type=checkbox]").forEach((input) => (input.checked = false));
+				form.querySelectorAll<HTMLInputElement>('input[type=radio][value=""]').forEach((input) => (input.checked = true));
+				const q = form.querySelector<HTMLInputElement>('input[name="q"]');
+				if (q) q.value = "";
+				update();
+			}),
+		);
+		chips.addEventListener("click", (event) => {
+			const chip = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-chip-name]");
+			if (!chip) return;
+			const name = chip.dataset.chipName ?? "";
+			const value = chip.dataset.chipValue ?? "";
+			if (name === "q") {
+				const q = form.querySelector<HTMLInputElement>('input[name="q"]');
+				if (q) q.value = "";
+			} else if (single.includes(name)) {
+				form.querySelector<HTMLInputElement>(`input[name="${name}"][value=""]`)!.checked = true;
+			} else {
+				const input = form.querySelector<HTMLInputElement>(`input[name="${name}"][value="${CSS.escape(value)}"]`);
+				if (input) input.checked = false;
+			}
+			update();
+		});
+
+		/* Phones and iPads: the same form moves into a bottom sheet. */
+		wireDialog(sheet);
+		root.querySelector("[data-open-filters]")?.addEventListener("click", () => {
+			sheetBody.append(form);
+			openDialog(sheet);
+		});
+		root.querySelector("[data-close-filters]")?.addEventListener("click", () => closeDialog(sheet));
+		sheet.addEventListener("close", () => sidebar.append(form));
+
+		/* The search page's own box reloads with a new q; reflect it here too. */
+		window.addEventListener("rayana:search", update);
+
+		readUrl();
+		apply();
+	}
+</script>
+
+<style>
+	.listing {
+		display: grid;
+		gap: 2rem;
+		align-items: start;
+	}
+
+	@media (min-width: 1024px) {
+		.listing {
+			grid-template-columns: 15.5rem minmax(0, 1fr);
+			gap: 2.5rem;
+		}
+	}
+
+	.sidebar {
+		display: none;
+	}
+
+	@media (min-width: 1024px) {
+		.sidebar {
+			display: block;
+			position: sticky;
+			top: calc(var(--header-h) + 1rem);
+			max-height: calc(100vh - var(--header-h) - 2rem);
+			overflow-x: hidden;
+			overflow-y: auto;
+			border: 1px solid var(--line);
+			border-radius: var(--radius);
+			background: var(--white);
+			scrollbar-width: thin;
+		}
+		.sidebar .sheet-actions {
+			display: none;
+		}
+	}
+
+	.filters {
+		display: grid;
+		min-width: 0;
+	}
+
+	.filters-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0.5rem 1rem;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.filters-head h2 {
+		font-family: var(--font-body);
+		font-size: 1rem;
+		font-weight: 700;
+	}
+
+	.search {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin: 0.75rem 1rem;
+		padding: 0 0.75rem;
+		border: 1.5px solid var(--line-strong);
+		border-radius: 999px;
+	}
+
+	.search:focus-within {
+		outline: 2px solid var(--clay);
+	}
+
+	.search input {
+		flex: 1;
+		min-width: 0;
+		min-height: 2.6rem;
+		border: 0;
+		background: none;
+		outline: none;
+	}
+
+	fieldset {
+		min-width: 0;
+		margin: 0;
+		padding: 0.85rem 1rem 1rem;
+		border: 0;
+		border-top: 1px solid var(--line);
+	}
+
+	legend {
+		float: left;
+		width: 100%;
+		margin-bottom: 0.4rem;
+		font-weight: 700;
+		font-size: 0.9375rem;
+	}
+
+	.check {
+		clear: left;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		min-height: 2.5rem;
+		font-size: 0.9375rem;
+		cursor: pointer;
+	}
+
+	.check input {
+		width: 1.15rem;
+		height: 1.15rem;
+		accent-color: var(--clay);
+	}
+
+	.swatches {
+		clear: left;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.25rem 0.5rem;
+	}
+
+	.swatch {
+		position: relative;
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 2.5rem;
+		font-size: 0.875rem;
+		cursor: pointer;
+	}
+
+	.swatch input,
+	.size input {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.dot {
+		flex: none;
+		width: 1.4rem;
+		height: 1.4rem;
+		border-radius: 999px;
+		box-shadow:
+			inset 0 0 0 1px rgb(43 29 22 / 0.2),
+			0 0 0 2px var(--white),
+			0 0 0 3px transparent;
+	}
+
+	.swatch input:checked + .dot {
+		box-shadow:
+			inset 0 0 0 1px rgb(43 29 22 / 0.2),
+			0 0 0 2px var(--white),
+			0 0 0 4px var(--clay);
+	}
+
+	.swatch input:focus-visible + .dot,
+	.size input:focus-visible + span {
+		outline: 2px solid var(--clay);
+		outline-offset: 3px;
+	}
+
+	.sizes {
+		clear: left;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+
+	.size {
+		position: relative;
+		cursor: pointer;
+	}
+
+	.size span {
+		display: inline-grid;
+		place-items: center;
+		min-width: 2.75rem;
+		min-height: 2.75rem;
+		padding: 0 0.6rem;
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--radius-sm);
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+
+	.size input:checked + span {
+		border-color: var(--clay);
+		background: var(--clay);
+		color: var(--white);
+	}
+
+	.sheet-actions {
+		position: sticky;
+		bottom: 0;
+		padding: 1rem 0 0.25rem;
+		background: var(--cream);
+	}
+
+	.toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+		margin-bottom: 0.75rem;
+	}
+
+	.filter-btn {
+		min-height: 2.75rem;
+		padding-inline: 1rem;
+	}
+
+	@media (min-width: 1024px) {
+		.filter-btn {
+			display: none;
+		}
+	}
+
+	.filter-count {
+		display: inline-grid;
+		place-items: center;
+		min-width: 1.3rem;
+		height: 1.3rem;
+		border-radius: 999px;
+		background: var(--clay);
+		color: var(--white);
+		font-size: 0.75rem;
+	}
+
+	.filter-count[hidden] {
+		display: none;
+	}
+
+	.count {
+		color: var(--muted);
+		font-size: 0.9375rem;
+	}
+
+	.sort {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		margin-left: auto;
+	}
+
+	.sort label {
+		font-size: 0.875rem;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+
+	.sort .select {
+		width: auto;
+		min-height: 2.75rem;
+		padding-block: 0.4rem;
+		font-size: 0.9375rem;
+	}
+
+	@media (max-width: 520px) {
+		.count {
+			order: 3;
+			width: 100%;
+		}
+		.sort label {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip: rect(0 0 0 0);
+		}
+		.sort .select {
+			max-width: 11.5rem;
+		}
+	}
+
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin: 0 0 1rem;
+		padding: 0;
+		list-style: none;
+	}
+
+	.chips[hidden] {
+		display: none;
+	}
+
+	.chips :global(button) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		min-height: 2.5rem;
+		padding: 0 0.85rem;
+		border: 0;
+		border-radius: 999px;
+		background: var(--sand);
+		font-size: 0.875rem;
+		font-weight: 600;
+	}
+
+	.chips :global(button:hover) {
+		background: var(--sand-deep);
+	}
+
+	.grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1.75rem 0.85rem;
+	}
+
+	@media (min-width: 744px) {
+		.grid {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 2.25rem 1.25rem;
+		}
+	}
+
+	.grid :global([data-card][hidden]) {
+		display: none;
+	}
+
+	.empty {
+		display: grid;
+		justify-items: start;
+		gap: 0.5rem;
+		padding: 2.5rem;
+		border: 1px dashed var(--line-strong);
+		border-radius: var(--radius);
+	}
+
+	.empty .btn {
+		margin-top: 0.5rem;
+	}
+
+	.more {
+		display: grid;
+		justify-items: center;
+		gap: 0.75rem;
+		margin-top: 2.5rem;
+	}
+
+	.more[hidden],
+	.empty[hidden] {
+		display: none;
+	}
+
+	.filter-sheet {
+		width: min(100%, 30rem);
+	}
+
+	.filter-sheet .dialog-body {
+		padding-top: 0;
+	}
+
+	.filter-sheet :global(fieldset) {
+		padding-inline: 0;
+	}
+
+	.filter-sheet :global(.filters-head) {
+		padding-inline: 0;
+	}
+
+	.filter-sheet :global(.search) {
+		margin-inline: 0;
+	}
+
+	@media (min-width: 744px) and (max-width: 1023px) {
+		.filter-sheet .dialog-body :global(.swatches) {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+</style>

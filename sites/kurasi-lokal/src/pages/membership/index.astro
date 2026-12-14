@@ -1,0 +1,326 @@
+---
+import { breadcrumbNode, faqNode, formatRupiah, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { POINTS, TIERS } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/membership/";
+const title = "Kurasi Points and member tiers";
+const description = `Kurasi Points give ${TIERS[0].rate}% to ${TIERS[2].rate}% back on every order, worth Rp 1 each. Join free as Sahabat and move up to Kerabat and Kurator.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Kurasi Points", path },
+];
+
+const FAQ = [
+	{ question: "How much is one Kurasi Point worth?", answer: "One Kurasi Point is worth Rp 1 off a later Kurasi order. Points can pay for up to half of an order and are valid for 12 months from the day they are credited." },
+	{ question: "When are points credited?", answer: `Points are credited ${POINTS.creditDays} days after your order is delivered, once the return window is clear. Pending points show on your order confirmation and in your account.` },
+	{ question: "How do I move up a tier?", answer: `Tiers follow what you spend in the last 12 months, after discounts and before shipping. Kerabat starts at ${formatRupiah(TIERS[1].threshold)} and Kurator at ${formatRupiah(TIERS[2].threshold)}.` },
+	{ question: "Do pre-orders earn points?", answer: "Yes. Pre-order pieces earn points at your tier's rate, credited after the pre-order is delivered." },
+	{ question: "Do I earn points as a guest?", answer: "No. Points are only collected by signed-in members, so register before checkout. Registering is free and adds 10.000 welcome points." },
+];
+
+const jsonLd = [
+	webPageNode({ path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	faqNode(path, FAQ),
+];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main">
+		<section class="mem-hero">
+			<div class="wrap mem-hero__inner">
+				<div>
+					<p class="eyebrow">Kurasi Points</p>
+					<h1>Cashback in points on every order</h1>
+					<p class="lede">
+						Earn {TIERS[0].rate}% to {TIERS[2].rate}% of every order back as Kurasi Points, each worth Rp 1 off your next order. Register free and start with {POINTS.welcome.toLocaleString("id-ID")} welcome points.
+					</p>
+					<div class="mem-hero__actions">
+						<a class="btn btn--brass" href={href("/account/?mode=register")}>Register free</a>
+						<a class="btn btn--light" href={href("/account/")}>Sign in</a>
+					</div>
+				</div>
+				<ul class="mem-facts">
+					<li><strong>Rp 1</strong><span>value of one point</span></li>
+					<li><strong>{POINTS.validMonths} months</strong><span>points stay valid</span></li>
+					<li><strong>{POINTS.maxShare}%</strong><span>of an order payable with points</span></li>
+					<li><strong>{POINTS.creditDays} days</strong><span>after delivery, points are credited</span></li>
+				</ul>
+			</div>
+		</section>
+
+		<section class="wrap section" aria-labelledby="tiers-title">
+			<div class="section-head">
+				<div>
+					<h2 id="tiers-title">Three tiers, by what you spend in 12 months</h2>
+					<p>Spend counts after discounts and before shipping. Tiers update as soon as a payment is confirmed.</p>
+				</div>
+			</div>
+			<ul class="tiers">
+				{
+					TIERS.map((tier, index) => (
+						<li class:list={["tier", `tier--${tier.id}`]}>
+							<p class="tier__level">Tier {index + 1}</p>
+							<h3>{tier.name}</h3>
+							<p class="tier__rate">{tier.rate}% back</p>
+							<p class="tier__from">{tier.threshold ? `From ${formatRupiah(tier.threshold)} a year` : "Free when you register"}</p>
+							<ul>
+								{tier.perks.map((perk) => (
+									<li>
+										<Icon name="check" size={16} /> {perk}
+									</li>
+								))}
+							</ul>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="section section--tint" aria-labelledby="calc-title">
+			<div class="wrap calc">
+				<div>
+					<h2 id="calc-title">Points calculator</h2>
+					<p class="muted">See what an order earns at each tier.</p>
+				</div>
+				<form class="calc__form panel" data-calc novalidate>
+					<div class="field">
+						<label for="calc-spend">Order total before shipping (Rp)</label>
+						<input class="input" id="calc-spend" name="spend" inputmode="numeric" value="459.000" aria-describedby="calc-out" />
+					</div>
+					<output class="calc__out" id="calc-out" for="calc-spend" data-out aria-live="polite"></output>
+				</form>
+			</div>
+		</section>
+
+		<section class="wrap section" aria-labelledby="mem-faq-title">
+			<h2 id="mem-faq-title" class="faq-title">Questions about points</h2>
+			<div class="faq">
+				{
+					FAQ.map((item, i) => (
+						<div class="acc">
+							<h3>
+								<button class="acc__btn" type="button" aria-expanded={i === 0 ? "true" : "false"} aria-controls={`mfaq-${i}`}>
+									{item.question} <Icon name="chevron-down" size={18} />
+								</button>
+							</h3>
+							<div class="acc__panel" id={`mfaq-${i}`} hidden={i !== 0}>
+								<p>{item.answer}</p>
+							</div>
+						</div>
+					))
+				}
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import { TIERS } from "../../data/site";
+	import { formatPoints, pointsFor } from "../../lib/store";
+
+	const form = document.querySelector<HTMLFormElement>("[data-calc]")!;
+	const input = form.querySelector<HTMLInputElement>("input")!;
+	const out = form.querySelector<HTMLOutputElement>("[data-out]")!;
+	const render = () => {
+		const spend = Number(input.value.replace(/\D/g, "")) || 0;
+		out.innerHTML = TIERS.map(
+			(tier) => `<span class="calc__row"><span>${tier.name} (${tier.rate}%)</span><strong>${formatPoints(pointsFor(spend, tier))} points</strong></span>`,
+		).join("");
+	};
+	input.addEventListener("input", () => {
+		const digits = input.value.replace(/\D/g, "").slice(0, 10);
+		input.value = digits ? Number(digits).toLocaleString("id-ID") : "";
+		render();
+	});
+	form.addEventListener("submit", (event) => event.preventDefault());
+	render();
+</script>
+
+<style>
+	.mem-hero {
+		background: var(--navy);
+		color: var(--ivory);
+		padding-block: var(--section);
+	}
+
+	.mem-hero__inner {
+		display: grid;
+		grid-template-columns: 1.3fr 1fr;
+		gap: var(--s-7);
+		align-items: center;
+	}
+
+	.mem-hero .eyebrow {
+		color: var(--brass-light);
+	}
+
+	.mem-hero h1 {
+		font-size: var(--step-5);
+		margin-block: var(--s-3);
+	}
+
+	.mem-hero .lede {
+		color: rgb(247 243 234 / 0.86);
+	}
+
+	.mem-hero__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-3);
+		margin-top: var(--s-5);
+	}
+
+	.mem-facts {
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: var(--s-3);
+		padding: 0;
+		list-style: none;
+	}
+
+	.mem-facts li {
+		display: grid;
+		padding: var(--s-4);
+		border: 1px solid rgb(247 243 234 / 0.25);
+		border-radius: var(--r-2);
+	}
+
+	.mem-facts strong {
+		font-family: var(--font-display);
+		font-size: var(--step-3);
+		color: var(--brass-light);
+	}
+
+	.mem-facts span {
+		font-size: var(--step--1);
+	}
+
+	.tiers {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-4);
+		padding: 0;
+		list-style: none;
+	}
+
+	.tier {
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		padding: var(--s-6);
+		border-radius: var(--r-3);
+		background: var(--card);
+		border: 1px solid var(--rule);
+	}
+
+	.tier--kerabat {
+		background: var(--brass-pale);
+		border-color: transparent;
+	}
+
+	.tier--kurator {
+		background: var(--ink);
+		color: var(--ivory);
+	}
+
+	.tier__level {
+		font-size: var(--step--2);
+		font-weight: 600;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+	}
+
+	.tier h3 {
+		font-size: var(--step-4);
+	}
+
+	.tier__rate {
+		font-size: var(--step-2);
+		font-weight: 700;
+	}
+
+	.tier__from {
+		font-size: var(--step--1);
+		opacity: 0.85;
+		margin-bottom: var(--s-3);
+	}
+
+	.tier ul {
+		display: grid;
+		gap: var(--s-2);
+		padding: 0;
+		list-style: none;
+		font-size: var(--step--1);
+	}
+
+	.tier li {
+		display: flex;
+		gap: var(--s-2);
+	}
+
+	.tier li :global(svg) {
+		flex: none;
+		margin-top: 0.25rem;
+	}
+
+	.calc {
+		display: grid;
+		grid-template-columns: 1fr 1.4fr;
+		gap: var(--s-6);
+		align-items: center;
+	}
+
+	.calc h2 {
+		font-size: var(--step-3);
+	}
+
+	.calc__form {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.calc__out {
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.calc__out :global(.calc__row) {
+		display: flex;
+		justify-content: space-between;
+		padding: var(--s-2) 0;
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.faq-title {
+		font-size: var(--step-3);
+		margin-bottom: var(--s-4);
+	}
+
+	.faq {
+		max-width: 48rem;
+	}
+
+	.faq h3 {
+		font-family: var(--font-ui);
+		font-size: var(--step-0);
+		letter-spacing: 0;
+	}
+
+	@media (max-width: 1023px) {
+		.mem-hero__inner,
+		.calc {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (max-width: 700px) {
+		.tiers {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

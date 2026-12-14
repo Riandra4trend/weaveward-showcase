@@ -1,0 +1,1436 @@
+---
+import { absoluteUrl, breadcrumbNode, href, nodeId, webPageNode } from "@showcase/seo";
+import { Image } from "astro:assets";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import { HOSTS, SESSIONS, hostById, type LiveSession } from "../../data/live";
+import { photo } from "../../data/photos";
+import { productBySlug, productPath, type Product } from "../../data/products";
+import { POLICY } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/live/";
+const title = "Live drops: daily at 10.00, 15.00 and 20.00 WIB";
+const description =
+	"Watch Sekar Label live every day at 10.00, 15.00 and 20.00 WIB: styling, restocks and last-piece drops, with the code SEKARLIVE for 10% off your bag.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Live", path },
+];
+
+const TZ = "Asia/Jakarta";
+const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: TZ });
+const time = (date: Date) => clock.format(date).replace(":", ".");
+const dayKey = (date: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(date);
+const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: TZ });
+const weekdayShort = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: TZ });
+const dayMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: TZ });
+const SLOTS = ["10.00", "15.00", "20.00"] as const;
+const SLOT_NAMES = ["Morning", "Afternoon", "Evening"] as const;
+const KIND_CLASS: Record<LiveSession["kind"], string> = { Drop: "badge--rose", Styling: "", Restock: "badge--ink", "Sekar Kecil": "badge--paper" };
+
+const sessions = SESSIONS.map((session) => {
+	const start = new Date(session.start);
+	const end = new Date(start.getTime() + session.minutes * 60_000);
+	const host = hostById(session.host);
+	return {
+		...session,
+		start,
+		end,
+		startLabel: time(start),
+		endLabel: time(end),
+		dayLabel: `${weekday.format(start)} ${dayMonth.format(start)}`,
+		key: dayKey(start),
+		hostName: host?.name ?? "the Sekar team",
+		hostRole: host?.role ?? "",
+		items: session.products.map((slug) => productBySlug(slug)).filter((product): product is Product => Boolean(product)),
+	};
+});
+type Row = (typeof sessions)[number];
+
+const days = [...new Set(sessions.map((session) => session.key))].map((key) => {
+	const list = sessions.filter((session) => session.key === key);
+	const first = list[0].start;
+	return {
+		key,
+		long: weekday.format(first),
+		short: weekdayShort.format(first),
+		date: dayMonth.format(first),
+		number: first.toLocaleDateString("en-GB", { day: "numeric", timeZone: TZ }),
+		slots: SLOTS.map((slot) => list.find((session) => session.startLabel === slot) ?? null) as (Row | null)[],
+	};
+});
+
+const channels = SESSIONS[0].channels;
+const hosts = HOSTS.map((host) => {
+	const own = sessions.filter((session) => session.host === host.id);
+	const usual = [...new Set(own.map((session) => session.startLabel))];
+	return { ...host, count: own.length, usual, initial: host.name.split(" ").pop()?.charAt(0) ?? "S" };
+});
+const liveImage = photo("live-host").src;
+
+const jsonLd = [
+	webPageNode({ path, name: title, description, image: liveImage, hasBreadcrumb: true, mainEntity: nodeId(path, "itemlist") }),
+	breadcrumbNode(path, crumbs),
+	{
+		"@type": "ItemList",
+		"@id": nodeId(path, "itemlist"),
+		name: "Sekar Label live sessions, 14 to 20 December 2026",
+		numberOfItems: sessions.length,
+		itemListElement: sessions.map((session, index) => ({
+			"@type": "ListItem",
+			position: index + 1,
+			item: {
+				"@type": "Event",
+				"@id": nodeId(path, `session-${session.id}`),
+				name: `${session.title} (Sekar Label live)`,
+				description: session.summary,
+				startDate: session.start.toISOString().replace(".000Z", "Z"),
+				endDate: session.end.toISOString().replace(".000Z", "Z"),
+				eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode",
+				eventStatus: "https://schema.org/EventScheduled",
+				location: { "@type": "VirtualLocation", url: absoluteUrl(`${path}#session-${session.id}`) },
+				organizer: { "@id": nodeId("/", "organization") },
+				performer: { "@type": "Person", name: session.hostName },
+				image: [absoluteUrl(liveImage)],
+				isAccessibleForFree: true,
+				url: absoluteUrl(`${path}#session-${session.id}`),
+			},
+		})),
+	},
+];
+const firstSession = sessions[0];
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} image={liveImage} imageAlt="A Sekar Label live host smiling at the ring light before a session">
+	<main id="main">
+		<header class="hero">
+			<div class="wrap">
+				<Breadcrumbs crumbs={crumbs} />
+			</div>
+			<div class="wrap hero__grid">
+				<div class="hero__text">
+					<p class="eyebrow eyebrow--rose hero__eyebrow"><span class="dot" aria-hidden="true"></span> Live drops, every day</p>
+					<h1 class="display hero__title">Shop the prints live, three times a day</h1>
+					<p class="lede">
+						Our hosts fold, pin and compare every colourway on camera, answer your sizing questions and drop the last pieces of each run. Everything shown is linked below, so you can add it to your bag here while you watch.
+					</p>
+					<dl class="facts">
+						<div>
+							<dt><Icon name="clock" size={18} /> When</dt>
+							<dd>Every day at 10.00, 15.00 and 20.00 WIB. Friday and Saturday afternoons are off for packing, and Sunday has one 15.00 lookback.</dd>
+						</div>
+						<div>
+							<dt><Icon name="live" size={18} /> Where</dt>
+							<dd>
+								<ul class="channels">
+									{channels.map((channel) => <li>{channel}</li>)}
+								</ul>
+							</dd>
+						</div>
+						<div>
+							<dt><Icon name="tag" size={18} /> Live code</dt>
+							<dd>
+								<strong class="code">{POLICY.promo.code}</strong> gives {POLICY.promo.percent}% off your bag, read out in every live. One code per order.
+							</dd>
+						</div>
+					</dl>
+				</div>
+				<div class="hero__media">
+					<Photo
+						src="live-host"
+						alt="A Sekar Label live host in a dusty rose hijab smiling at the ring light before a session"
+						ratio="4/5"
+						position="50% 30%"
+						sizes="(min-width: 64rem) 40vw, (min-width: 48rem) 46vw, 100vw"
+						widths={[480, 800, 1200]}
+						eager
+					/>
+					<section class="next" aria-labelledby="next-title" data-next>
+						<p class="next__state">
+							<span class="badge badge--live" data-next-badge hidden><span class="dot dot--light" aria-hidden="true"></span> On air now</span>
+							<span class="eyebrow" data-next-label>Next live</span>
+						</p>
+						<h2 id="next-title" class="next__title" data-next-title>{firstSession.title}</h2>
+						<p class="next__when" data-next-when>{firstSession.dayLabel}, {firstSession.startLabel} WIB with {firstSession.hostName}</p>
+						<p class="next__count">
+							<span data-next-prefix>Starts in</span>
+							<span class="next__timer" role="timer" aria-live="off" data-next-count>--:--:--</span>
+						</p>
+						<div class="next__actions">
+							<button class="btn btn--sm remind" type="button" aria-pressed="false" data-remind={firstSession.id} data-next-remind>
+								<Icon name="bell" size={18} />
+								<span data-remind-label>Remind me</span>
+							</button>
+							<a class="btn btn--sm btn--ghost" href={`#session-${firstSession.id}`} data-next-link>See the session</a>
+						</div>
+					</section>
+				</div>
+			</div>
+		</header>
+
+		<section class="schedule paper-grain" aria-labelledby="schedule-title">
+			<div class="wrap">
+				<div class="section-head">
+					<div>
+						<span class="eyebrow eyebrow--rose">14 to 20 December 2026</span>
+						<h2 id="schedule-title">This week on the live</h2>
+					</div>
+					<p class="schedule__note muted">Times in WIB (UTC+7). Reminders are saved in this browser, and each one can be added to your calendar as an .ics file.</p>
+				</div>
+
+				<div class="tabs" role="tablist" aria-label="Choose a day" data-tablist hidden>
+					{
+						days.map((day, index) => (
+							<button
+								class="tab"
+								type="button"
+								role="tab"
+								id={`tab-${day.key}`}
+								aria-controls={`day-${day.key}`}
+								aria-selected={index === 0 ? "true" : "false"}
+								tabindex={index === 0 ? 0 : -1}
+								data-tab={day.key}
+							>
+								<span class="tab__day">{day.short}</span>
+								<span class="tab__num">{day.number}</span>
+							</button>
+						))
+					}
+				</div>
+
+				<div class="slots-head" aria-hidden="true">
+					<span></span>
+					{
+						SLOTS.map((slot, index) => (
+							<span>
+								{SLOT_NAMES[index]} <strong>{slot}</strong>
+							</span>
+						))
+					}
+				</div>
+
+				<div class="days">
+					{
+						days.map((day) => (
+							<section class="day" id={`day-${day.key}`} aria-labelledby={`day-title-${day.key}`} data-day={day.key}>
+								<h3 class="day__title" id={`day-title-${day.key}`}>
+									<span class="day__name">{day.long}</span>
+									<span class="day__date">{day.date}</span>
+								</h3>
+								<ol class="day__list">
+									{day.slots.map((session, index) =>
+										session ? (
+											<li class="slot">
+												<article
+													class="session"
+													id={`session-${session.id}`}
+													aria-labelledby={`session-title-${session.id}`}
+													data-session={session.id}
+													data-start={session.start.toISOString()}
+													data-end={session.end.toISOString()}
+													data-title={session.title}
+													data-summary={session.summary}
+													data-host={session.hostName}
+													data-when={`${session.dayLabel}, ${session.startLabel} WIB`}
+													data-day-key={day.key}
+													data-channels={session.channels.join(", ")}
+												>
+													<div class="session__top">
+														<p class="session__time">
+															<time datetime={session.start.toISOString()}>{session.startLabel}</time>
+															<span>to {session.endLabel} WIB</span>
+														</p>
+														<p class="session__badges">
+															<span class:list={["badge", KIND_CLASS[session.kind]]}>{session.kind}</span>
+															<span class="session__status" data-status />
+														</p>
+													</div>
+													<h4 class="session__title" id={`session-title-${session.id}`}>
+														{session.title}
+													</h4>
+													<p class="session__host">
+														with {session.hostName}{session.hostRole && <span class="muted">, {session.hostRole.toLowerCase()}</span>}
+													</p>
+													<p class="session__summary">{session.summary}</p>
+													{session.items.length > 0 && (
+														<ul class="thumbs" aria-label={`Pieces shown in ${session.title}`}>
+															{session.items.map((product) => (
+																<li>
+																	<a class="thumb" href={href(productPath(product))} title={product.name}>
+																		<Image
+																			src={photo(product.images[0].src)}
+																			alt={product.name}
+																			width={112}
+																			widths={[112, 224]}
+																			sizes="56px"
+																			loading="lazy"
+																			style={`object-position: ${product.images[0].position ?? "50% 30%"}`}
+																		/>
+																	</a>
+																</li>
+															))}
+														</ul>
+													)}
+													<div class="session__actions">
+														<button class="btn btn--sm btn--ghost remind" type="button" aria-pressed="false" data-remind={session.id} aria-describedby={`session-title-${session.id}`}>
+															<Icon name="bell" size={18} />
+															<span data-remind-label>Remind me</span>
+														</button>
+														<button class="btn btn--sm btn--ghost ics" type="button" data-ics={session.id} aria-describedby={`session-title-${session.id}`} hidden>
+															<Icon name="calendar" size={18} />
+															Add to calendar
+														</button>
+													</div>
+												</article>
+											</li>
+										) : (
+											<li class="slot slot--empty">
+												<p>
+													<span class="slot__time">{SLOTS[index]}</span> No live in this slot
+												</p>
+											</li>
+										),
+									)}
+								</ol>
+							</section>
+						))
+					}
+				</div>
+			</div>
+		</section>
+
+		<section class="wrap section" aria-labelledby="hosts-title">
+			<div class="section-head">
+				<div>
+					<span class="eyebrow eyebrow--rose">On camera</span>
+					<h2 id="hosts-title">Your three hosts</h2>
+				</div>
+			</div>
+			<ul class="hosts">
+				{
+					hosts.map((host) => (
+						<li class="host">
+							<span class="host__mark" aria-hidden="true">
+								{host.initial}
+							</span>
+							<div>
+								<h3 class="host__name">{host.name}</h3>
+								<p class="eyebrow eyebrow--muted">{host.role}</p>
+							</div>
+							<p class="host__bio">{host.bio}</p>
+							<p class="host__slots">
+								<Icon name="calendar" size={16} /> {host.count} lives this week, usually at {host.usual.join(" and ")} WIB
+							</p>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="how" aria-labelledby="how-title">
+			<div class="wrap how__grid">
+				<Photo
+					class="how__photo"
+					src="live-setup"
+					alt="A host adjusting a phone on the ring light stand before going live"
+					ratio="4/5"
+					position="50% 40%"
+					sizes="(min-width: 64rem) 30vw, (min-width: 48rem) 40vw, 100vw"
+					widths={[400, 700, 1000]}
+					reveal
+				/>
+				<div class="how__text">
+					<span class="eyebrow how__eyebrow">How it works</span>
+					<h2 id="how-title" class="display how__title">Buying during a live</h2>
+					<ol class="how__steps">
+						<li>
+							<h3>Watch and pick</h3>
+							<p>Tune in on our site, TikTok or Instagram. Every piece the host holds up is linked under that session on this page, with live stock on the product page.</p>
+						</li>
+						<li>
+							<h3>Add it to your bag here</h3>
+							<p>Choose the colourway and size and add it to your bag on this site. No app needed, and no comment-to-order: your bag holds the piece while you pay.</p>
+						</li>
+						<li>
+							<h3>Use the live code and pay</h3>
+							<p>
+								Enter {POLICY.promo.code} in your bag for {POLICY.promo.percent}% off, then pay by QRIS, virtual account or e-wallet within {POLICY.paymentWindowMinutes} minutes. Orders paid before 15.00 WIB leave the studio the same day.
+							</p>
+						</li>
+					</ol>
+					<div class="how__links">
+						<a class="btn btn--light" href={href("/shop/")}>Browse the shop</a>
+						<a class="link-arrow how__faq" href={href("/help/#live")}>
+							Live drop questions <Icon name="arrow-right" size={18} />
+						</a>
+					</div>
+				</div>
+			</div>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import { toast } from "../../lib/ui";
+
+	const KEY = "sekar:reminders";
+	const DESKTOP = window.matchMedia("(min-width: 64rem)");
+	const sessionEls = Array.from(document.querySelectorAll<HTMLElement>("[data-session]"));
+	const sessions = sessionEls
+		.map((el) => ({
+			el,
+			id: el.dataset.session ?? "",
+			start: new Date(el.dataset.start ?? ""),
+			end: new Date(el.dataset.end ?? ""),
+			title: el.dataset.title ?? "",
+			summary: el.dataset.summary ?? "",
+			host: el.dataset.host ?? "",
+			when: el.dataset.when ?? "",
+			day: el.dataset.dayKey ?? "",
+			channels: el.dataset.channels ?? "",
+		}))
+		.sort((a, b) => a.start.getTime() - b.start.getTime());
+	const byId = new Map(sessions.map((session) => [session.id, session]));
+
+	/* Reminders, kept in this browser only */
+	const readReminders = (): string[] => {
+		try {
+			const value = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+			return Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
+		} catch {
+			return [];
+		}
+	};
+	const writeReminders = (ids: string[]) => {
+		try {
+			localStorage.setItem(KEY, JSON.stringify(ids));
+		} catch {
+			/* Private mode: the toggle still works for this visit. */
+		}
+	};
+	let reminders = readReminders();
+
+	const syncReminders = () => {
+		const now = Date.now();
+		document.querySelectorAll<HTMLButtonElement>("[data-remind]").forEach((button) => {
+			const id = button.dataset.remind ?? "";
+			const session = byId.get(id);
+			const on = reminders.includes(id);
+			const over = session ? session.end.getTime() <= now : true;
+			button.setAttribute("aria-pressed", String(on && !over));
+			button.disabled = over;
+			const label = button.querySelector("[data-remind-label]");
+			if (label) label.textContent = over ? "Ended" : on ? "Reminder set" : "Remind me";
+		});
+		document.querySelectorAll<HTMLButtonElement>("[data-ics]").forEach((button) => {
+			const session = byId.get(button.dataset.ics ?? "");
+			button.hidden = !session || !reminders.includes(session.id) || session.end.getTime() <= now;
+		});
+	};
+
+	/* Calendar file generated in the browser */
+	const stamp = (date: Date) => date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+	const escapeIcs = (text: string) => text.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+	const downloadIcs = (id: string) => {
+		const session = byId.get(id);
+		if (!session) return;
+		const url = `${location.origin}${location.pathname}#session-${id}`;
+		const body = [
+			"BEGIN:VCALENDAR",
+			"VERSION:2.0",
+			"PRODID:-//Sekar Label//Live drops//EN",
+			"CALSCALE:GREGORIAN",
+			"METHOD:PUBLISH",
+			"BEGIN:VEVENT",
+			`UID:live-${id}@sekarlabel.example`,
+			`DTSTAMP:${stamp(new Date())}`,
+			`DTSTART:${stamp(session.start)}`,
+			`DTEND:${stamp(session.end)}`,
+			`SUMMARY:${escapeIcs(`Sekar Label live: ${session.title}`)}`,
+			`DESCRIPTION:${escapeIcs(`${session.summary} With ${session.host}. Live code SEKARLIVE for 10% off. ${url}`)}`,
+			`LOCATION:${escapeIcs(session.channels)}`,
+			`URL:${url}`,
+			"BEGIN:VALARM",
+			"TRIGGER:-PT15M",
+			"ACTION:DISPLAY",
+			`DESCRIPTION:${escapeIcs(`${session.title} starts in 15 minutes`)}`,
+			"END:VALARM",
+			"END:VEVENT",
+			"END:VCALENDAR",
+			"",
+		].join("\r\n");
+		const blob = new Blob([body], { type: "text/calendar;charset=utf-8" });
+		const link = document.createElement("a");
+		link.href = URL.createObjectURL(blob);
+		link.download = `sekar-live-${id}.ics`;
+		document.body.append(link);
+		link.click();
+		link.remove();
+		window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+	};
+
+	document.addEventListener("click", (event) => {
+		const target = event.target as HTMLElement;
+		const remind = target.closest<HTMLButtonElement>("[data-remind]");
+		if (remind && !remind.disabled) {
+			const id = remind.dataset.remind ?? "";
+			const session = byId.get(id);
+			if (!session) return;
+			const on = !reminders.includes(id);
+			reminders = on ? [...reminders, id] : reminders.filter((entry) => entry !== id);
+			writeReminders(reminders);
+			syncReminders();
+			if (on) toast(`Reminder set for ${session.title}, ${session.when}`, { action: { label: "Get .ics", run: () => downloadIcs(id) }, timeout: 6000 });
+			else toast(`Reminder removed for ${session.title}`);
+			return;
+		}
+		const ics = target.closest<HTMLButtonElement>("[data-ics]");
+		if (ics) downloadIcs(ics.dataset.ics ?? "");
+	});
+
+	window.addEventListener("storage", (event) => {
+		if (event.key !== KEY) return;
+		reminders = readReminders();
+		syncReminders();
+	});
+
+	/* Day tabs on phone and iPad; every day in a grid on the laptop */
+	const tablist = document.querySelector<HTMLElement>("[data-tablist]");
+	const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-tab]"));
+	const panels = Array.from(document.querySelectorAll<HTMLElement>("[data-day]"));
+	const todayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+	const keys = tabs.map((tab) => tab.dataset.tab ?? "");
+	let selected = keys.includes(todayKey) ? todayKey : todayKey > keys[keys.length - 1] ? keys[keys.length - 1] : keys[0];
+
+	const select = (key: string, focus = false) => {
+		selected = key;
+		tabs.forEach((tab) => {
+			const on = tab.dataset.tab === key;
+			tab.setAttribute("aria-selected", String(on));
+			tab.tabIndex = on ? 0 : -1;
+			if (on && focus) tab.focus({ preventScroll: true });
+			if (on && tablist && !tablist.hidden) {
+				const list = tablist.getBoundingClientRect();
+				const box = tab.getBoundingClientRect();
+				tablist.scrollLeft += box.left - list.left - (list.width - box.width) / 2;
+			}
+		});
+		if (!DESKTOP.matches) panels.forEach((panel) => (panel.hidden = panel.dataset.day !== key));
+	};
+
+	const applyMode = () => {
+		const tabbed = !DESKTOP.matches;
+		if (tablist) tablist.hidden = !tabbed;
+		panels.forEach((panel) => {
+			if (tabbed) {
+				panel.setAttribute("role", "tabpanel");
+				panel.setAttribute("aria-labelledby", `tab-${panel.dataset.day}`);
+				panel.tabIndex = 0;
+				panel.hidden = panel.dataset.day !== selected;
+			} else {
+				panel.removeAttribute("role");
+				panel.setAttribute("aria-labelledby", `day-title-${panel.dataset.day}`);
+				panel.removeAttribute("tabindex");
+				panel.hidden = false;
+			}
+		});
+		select(selected);
+	};
+
+	tabs.forEach((tab, index) => {
+		tab.addEventListener("click", () => select(tab.dataset.tab ?? keys[0]));
+		tab.addEventListener("keydown", (event) => {
+			let next = -1;
+			if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (index + 1) % tabs.length;
+			else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (index - 1 + tabs.length) % tabs.length;
+			else if (event.key === "Home") next = 0;
+			else if (event.key === "End") next = tabs.length - 1;
+			if (next < 0) return;
+			event.preventDefault();
+			select(keys[next], true);
+		});
+	});
+
+	const reveal = (id: string) => {
+		const session = byId.get(id);
+		if (!session) return;
+		select(session.day);
+		requestAnimationFrame(() => session.el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" }));
+	};
+
+	document.querySelector<HTMLAnchorElement>("[data-next-link]")?.addEventListener("click", (event) => {
+		const id = (event.currentTarget as HTMLAnchorElement).hash.replace("#session-", "");
+		if (!byId.has(id)) return;
+		event.preventDefault();
+		history.replaceState(null, "", `#session-${id}`);
+		reveal(id);
+	});
+
+	DESKTOP.addEventListener("change", applyMode);
+	applyMode();
+	if (location.hash.startsWith("#session-")) reveal(location.hash.slice(9));
+
+	/* The next-live card and the on-air state of every session */
+	const card = document.querySelector<HTMLElement>("[data-next]");
+	const badge = card?.querySelector<HTMLElement>("[data-next-badge]");
+	const label = card?.querySelector<HTMLElement>("[data-next-label]");
+	const titleEl = card?.querySelector<HTMLElement>("[data-next-title]");
+	const whenEl = card?.querySelector<HTMLElement>("[data-next-when]");
+	const prefix = card?.querySelector<HTMLElement>("[data-next-prefix]");
+	const count = card?.querySelector<HTMLElement>("[data-next-count]");
+	const nextRemind = card?.querySelector<HTMLButtonElement>("[data-next-remind]");
+	const nextLink = card?.querySelector<HTMLAnchorElement>("[data-next-link]");
+	const pad = (value: number) => String(value).padStart(2, "0");
+	const countdown = (ms: number) => {
+		const total = Math.max(0, Math.floor(ms / 1000));
+		const days = Math.floor(total / 86_400);
+		const rest = total % 86_400;
+		const hms = `${pad(Math.floor(rest / 3600))}:${pad(Math.floor((rest % 3600) / 60))}:${pad(rest % 60)}`;
+		return days > 0 ? `${days} ${days === 1 ? "day" : "days"} ${hms}` : hms;
+	};
+
+	let lastState = "";
+	const tick = () => {
+		const now = Date.now();
+		const onAir = sessions.find((session) => session.start.getTime() <= now && now < session.end.getTime());
+		const upcoming = sessions.find((session) => session.start.getTime() > now);
+		sessionEls.forEach((el) => {
+			const session = byId.get(el.dataset.session ?? "");
+			if (!session) return;
+			const state = session === onAir ? "live" : session.end.getTime() <= now ? "past" : "soon";
+			if (el.dataset.state === state) return;
+			el.dataset.state = state;
+			const status = el.querySelector<HTMLElement>("[data-status]");
+			if (status) {
+				status.className = state === "live" ? "session__status badge badge--live" : "session__status";
+				status.textContent = state === "live" ? "On air now" : state === "past" ? "Ended" : "";
+			}
+		});
+		const state = onAir ? `live-${onAir.id}` : upcoming ? `soon-${upcoming.id}` : "done";
+		if (state !== lastState) {
+			lastState = state;
+			const focus = onAir ?? upcoming;
+			if (badge) badge.hidden = !onAir;
+			if (label) label.textContent = onAir ? "Watching now" : upcoming ? "Next live" : "This week";
+			if (titleEl) titleEl.textContent = focus ? focus.title : "That is the week, thank you for watching";
+			if (whenEl) whenEl.textContent = focus ? `${focus.when} with ${focus.host}` : "Every session of 14 to 20 December has finished. Next week's schedule is posted here on Sunday evening.";
+			if (prefix) prefix.textContent = onAir ? "Ends in" : upcoming ? "Starts in" : "";
+			if (nextRemind) {
+				nextRemind.hidden = !upcoming || Boolean(onAir);
+				if (upcoming) nextRemind.dataset.remind = upcoming.id;
+			}
+			if (nextLink) {
+				nextLink.hidden = !focus;
+				if (focus) nextLink.href = `#session-${focus.id}`;
+				nextLink.textContent = onAir ? "Shop this live" : "See the session";
+			}
+			card?.classList.toggle("is-live", Boolean(onAir));
+			syncReminders();
+		}
+		if (count) {
+			count.hidden = !(onAir || upcoming);
+			if (onAir) count.textContent = countdown(onAir.end.getTime() - now);
+			else if (upcoming) count.textContent = countdown(upcoming.start.getTime() - now);
+		}
+	};
+	tick();
+	window.setInterval(tick, 1000);
+</script>
+
+<style>
+	.hero {
+		padding-block: var(--s-5) var(--s-8);
+	}
+
+	.hero__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+		gap: var(--s-8);
+		align-items: center;
+		margin-top: var(--s-5);
+	}
+
+	.hero__text {
+		display: grid;
+		gap: var(--s-5);
+		min-width: 0;
+	}
+
+	.hero__eyebrow {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.dot {
+		width: 0.6rem;
+		height: 0.6rem;
+		border-radius: 50%;
+		background: var(--live);
+		animation: pulse 1.6s var(--ease-in-out) infinite;
+	}
+
+	.dot--light {
+		width: 0.5rem;
+		height: 0.5rem;
+		background: var(--paper-light);
+	}
+
+	@keyframes pulse {
+		50% {
+			opacity: 0.35;
+		}
+	}
+
+	.hero__title {
+		font-size: var(--step-6);
+		line-height: 0.92;
+		max-width: 12ch;
+	}
+
+	.facts {
+		display: grid;
+		gap: var(--s-4);
+		margin: var(--s-2) 0 0;
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--rule-strong);
+	}
+
+	.facts > div {
+		display: grid;
+		grid-template-columns: 9rem minmax(0, 1fr);
+		gap: var(--s-4);
+	}
+
+	.facts dt {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+	}
+
+	.facts dt :global(.icon) {
+		color: var(--rose-text);
+	}
+
+	.facts dd {
+		margin: 0;
+		color: var(--ink-soft);
+	}
+
+	.channels {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.channels li {
+		padding: 0.15rem 0.6rem;
+		border: 1px solid var(--rule-strong);
+		border-radius: var(--r-pill);
+		font-size: var(--step--1);
+		color: var(--ink);
+	}
+
+	.code {
+		padding: 0.1rem 0.45rem;
+		border: 1px dashed var(--rose-text);
+		border-radius: var(--r-1);
+		color: var(--rose-text);
+		letter-spacing: 0.08em;
+	}
+
+	.hero__media {
+		position: relative;
+		min-width: 0;
+	}
+
+	.next {
+		position: absolute;
+		left: calc(-1 * var(--s-8));
+		right: var(--s-6);
+		bottom: calc(-1 * var(--s-6));
+		display: grid;
+		gap: var(--s-2);
+		padding: var(--s-5);
+		background: var(--paper-light);
+		border-radius: var(--r-2);
+		box-shadow: var(--e-3);
+		border-top: 3px solid var(--teal);
+	}
+
+	.next.is-live {
+		border-top-color: var(--live);
+	}
+
+	.next__state {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.next__state .badge {
+		text-transform: uppercase;
+		letter-spacing: 0.1em;
+	}
+
+	.next__title {
+		font-size: var(--step-2);
+		line-height: 1.15;
+	}
+
+	.next__when {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.next__count {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-3);
+		font-size: var(--step--1);
+		font-weight: 600;
+	}
+
+	.next__timer {
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		font-weight: 500;
+		font-variant-numeric: tabular-nums lining-nums;
+		letter-spacing: -0.01em;
+		line-height: 1;
+		color: var(--teal);
+	}
+
+	.next.is-live .next__timer {
+		color: var(--live);
+	}
+
+	.next__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: var(--s-2);
+	}
+
+	.remind[aria-pressed="true"] {
+		--btn-bg: var(--teal-mist);
+		--btn-fg: var(--teal);
+		--btn-bd: var(--teal);
+	}
+
+	.btn:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+	}
+
+	/* Schedule */
+	.schedule {
+		padding-block: var(--section);
+		margin-top: var(--s-6);
+	}
+
+	.schedule__note {
+		max-width: 26rem;
+		font-size: var(--step--1);
+	}
+
+	.tabs {
+		display: flex;
+		gap: var(--s-2);
+		margin: 0 calc(-1 * var(--gutter)) var(--s-5);
+		padding: 0 var(--gutter) var(--s-2);
+		overflow-x: auto;
+		scrollbar-width: none;
+	}
+
+	.tabs[hidden],
+	.day[hidden],
+	.btn[hidden],
+	.badge[hidden] {
+		display: none;
+	}
+
+	.tab {
+		flex: 1 0 auto;
+		display: grid;
+		justify-items: center;
+		gap: 0.1rem;
+		min-width: 3.5rem;
+		min-height: 3.75rem;
+		padding: var(--s-2) var(--s-3);
+		border: 1px solid var(--rule-strong);
+		border-radius: var(--r-2);
+		background: var(--paper-light);
+		color: var(--ink);
+	}
+
+	.tab[aria-selected="true"] {
+		background: var(--teal);
+		border-color: var(--teal);
+		color: var(--paper-light);
+	}
+
+	.tab__day {
+		font-size: var(--step--2);
+		font-weight: 700;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	.tab__num {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		line-height: 1;
+	}
+
+	.slots-head {
+		display: none;
+	}
+
+	.days {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.day {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.day:focus-visible {
+		outline-offset: 6px;
+	}
+
+	.day__title {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--s-1) var(--s-3);
+		font-size: var(--step-3);
+	}
+
+	.day__date {
+		font-family: var(--font-ui);
+		font-size: var(--step--1);
+		font-weight: 600;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--ink-muted);
+	}
+
+	.day__list {
+		display: grid;
+		gap: var(--s-3);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.slot {
+		min-width: 0;
+	}
+
+	.slot--empty p {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		min-height: 3rem;
+		padding: var(--s-3) var(--s-4);
+		border: 1px dashed var(--rule-strong);
+		border-radius: var(--r-2);
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.slot__time {
+		font-weight: 700;
+		color: var(--ink-soft);
+	}
+
+	.session {
+		display: grid;
+		gap: var(--s-2);
+		height: 100%;
+		padding: var(--s-5);
+		background: var(--paper-light);
+		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+		scroll-margin-top: calc(var(--header-h) + var(--s-6));
+		transition:
+			border-color var(--dur-2) var(--ease-out),
+			opacity var(--dur-2) var(--ease-out);
+	}
+
+	.session[data-state="live"] {
+		border-color: var(--live);
+		box-shadow: 0 0 0 1px var(--live);
+	}
+
+	.session[data-state="past"] {
+		background: transparent;
+	}
+
+	.session[data-state="past"] .session__title,
+	.session[data-state="past"] .session__summary {
+		color: var(--ink-muted);
+	}
+
+	.session__top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-2);
+	}
+
+	.session__time {
+		display: flex;
+		align-items: baseline;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.session__time time {
+		font-family: var(--font-display);
+		font-size: var(--step-2);
+		color: var(--ink);
+		line-height: 1;
+	}
+
+	.session__badges {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-1);
+	}
+
+	.session__status:empty {
+		display: none;
+	}
+
+	.session__status:not(.badge) {
+		font-size: var(--step--2);
+		font-weight: 600;
+		color: var(--ink-muted);
+		align-self: center;
+	}
+
+	.session__title {
+		font-family: var(--font-ui);
+		font-size: var(--step-0);
+		font-weight: 700;
+		letter-spacing: 0.01em;
+		line-height: 1.35;
+	}
+
+	.session__host {
+		font-size: var(--step--1);
+		font-weight: 600;
+		color: var(--rose-text);
+	}
+
+	.session__host .muted {
+		font-weight: 400;
+	}
+
+	.session__summary {
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+		line-height: 1.55;
+	}
+
+	.thumbs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin: var(--s-1) 0 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.thumb {
+		display: block;
+		width: 3.5rem;
+		height: 3.5rem;
+		overflow: hidden;
+		border-radius: var(--r-1);
+		background: var(--card);
+		outline-offset: 2px;
+	}
+
+	.thumb :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		transition: transform var(--dur-3) var(--ease-out);
+	}
+
+	.thumb:hover :global(img) {
+		transform: scale(1.08);
+	}
+
+	.session__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		margin-top: auto;
+		padding-top: var(--s-2);
+	}
+
+	.session__actions .btn {
+		min-height: 2.75rem;
+	}
+
+	/* Hosts */
+	.hosts {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-6);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.host {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: var(--s-4);
+		align-content: start;
+		align-items: center;
+		padding-top: var(--s-5);
+		border-top: 1px solid var(--rule-strong);
+	}
+
+	.host__mark {
+		display: grid;
+		place-items: center;
+		width: 4.5rem;
+		height: 4.5rem;
+		border-radius: 50%;
+		background: var(--rose-pale);
+		color: var(--rose-text);
+		font-family: var(--font-script);
+		font-size: 2.6rem;
+		line-height: 1;
+	}
+
+	.host__name {
+		font-size: var(--step-3);
+	}
+
+	.host__bio,
+	.host__slots {
+		grid-column: 1 / -1;
+	}
+
+	.host__bio {
+		color: var(--ink-soft);
+	}
+
+	.host__slots {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	/* How it works */
+	.how {
+		background: var(--teal);
+		color: var(--paper-light);
+		padding-block: var(--section);
+	}
+
+	.how__grid {
+		display: grid;
+		grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+		gap: var(--s-8);
+		align-items: center;
+	}
+
+	.how__text {
+		display: grid;
+		gap: var(--s-5);
+	}
+
+	.how__eyebrow {
+		color: var(--rose-light);
+	}
+
+	.how__title {
+		font-size: var(--step-5);
+		color: var(--paper-light);
+	}
+
+	.how__steps {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: var(--s-5);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		counter-reset: step;
+	}
+
+	.how__steps li {
+		display: grid;
+		gap: var(--s-2);
+		align-content: start;
+		padding-top: var(--s-4);
+		border-top: 1px solid rgb(251 248 243 / 0.3);
+		counter-increment: step;
+	}
+
+	.how__steps li::before {
+		content: "0" counter(step);
+		font-family: var(--font-display);
+		font-size: var(--step-4);
+		line-height: 1;
+		color: var(--rose-light);
+	}
+
+	.how__steps h3 {
+		font-family: var(--font-ui);
+		font-size: var(--step-0);
+		font-weight: 700;
+		letter-spacing: 0.02em;
+	}
+
+	.how__steps p {
+		font-size: var(--step--1);
+		line-height: 1.6;
+		color: var(--paper);
+	}
+
+	.how__links {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--s-4) var(--s-6);
+	}
+
+	.how__faq {
+		color: var(--paper-light);
+	}
+
+	/* Laptop: the whole week in a grid of days by time slot */
+	@media (min-width: 64rem) {
+		.slots-head {
+			display: grid;
+			grid-template-columns: 10rem repeat(3, minmax(0, 1fr));
+			gap: var(--s-4);
+			padding-bottom: var(--s-3);
+			margin-bottom: var(--s-2);
+			border-bottom: 1px solid var(--rule-strong);
+			font-size: var(--step--2);
+			font-weight: 700;
+			letter-spacing: 0.12em;
+			text-transform: uppercase;
+			color: var(--ink-muted);
+		}
+
+		.slots-head strong {
+			color: var(--ink);
+		}
+
+		.days {
+			gap: 0;
+		}
+
+		.day {
+			grid-template-columns: 10rem minmax(0, 1fr);
+			gap: var(--s-4);
+			padding-block: var(--s-4);
+			border-bottom: 1px solid var(--rule);
+		}
+
+		.day__title {
+			display: grid;
+			align-content: start;
+			gap: var(--s-1);
+			padding-top: var(--s-3);
+			font-size: var(--step-2);
+		}
+
+		.day__list {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: var(--s-4);
+		}
+
+		.slot--empty p {
+			height: 100%;
+			justify-content: center;
+		}
+
+		.slot__time {
+			display: none;
+		}
+	}
+
+	@media (max-width: 63.99rem) {
+		.hero__grid {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: var(--s-6);
+			align-items: start;
+		}
+
+		.hero__title {
+			font-size: var(--step-5);
+		}
+
+		.facts > div {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-1);
+		}
+
+		.next {
+			position: relative;
+			left: auto;
+			right: auto;
+			bottom: auto;
+			margin: calc(-1 * var(--s-8)) var(--s-4) 0;
+		}
+
+		.session {
+			grid-template-columns: 6.5rem minmax(0, 1fr);
+			column-gap: var(--s-5);
+		}
+
+		.session > :not(.session__top) {
+			grid-column: 2;
+		}
+
+		.session__top {
+			grid-column: 1;
+			grid-row: 1 / span 5;
+			flex-direction: column;
+			align-items: flex-start;
+			justify-content: flex-start;
+		}
+
+		.session__time {
+			flex-direction: column;
+			gap: var(--s-1);
+		}
+
+		.hosts {
+			grid-template-columns: minmax(0, 1fr);
+			gap: var(--s-5);
+		}
+
+		.host {
+			grid-template-columns: auto minmax(0, 14rem) minmax(0, 1fr);
+		}
+
+		.host__bio {
+			grid-column: 3;
+			grid-row: 1 / span 2;
+		}
+
+		.host__slots {
+			grid-column: 2;
+		}
+
+		.how__grid {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+			gap: var(--s-6);
+			align-items: start;
+		}
+
+		.how__steps {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	@media (max-width: 47.99rem) {
+		.hero {
+			padding-bottom: var(--s-6);
+		}
+
+		.hero__grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.hero__media {
+			order: -1;
+		}
+
+		.hero__title {
+			font-size: clamp(2.5rem, 0.8rem + 9vw, 3.5rem);
+		}
+
+		.next {
+			margin: calc(-1 * var(--s-7)) var(--s-3) 0;
+			padding: var(--s-4);
+		}
+
+		.next__actions .btn {
+			flex: 1 1 auto;
+		}
+
+		.schedule {
+			margin-top: 0;
+		}
+
+		.session {
+			grid-template-columns: minmax(0, 1fr);
+			padding: var(--s-4);
+		}
+
+		.session > :not(.session__top),
+		.session > .session__top {
+			grid-column: 1;
+			grid-row: auto;
+		}
+
+		.session__top {
+			flex-direction: row;
+			align-items: center;
+			justify-content: space-between;
+		}
+
+		.session__time {
+			flex-direction: row;
+		}
+
+		.session__actions .btn {
+			flex: 1 1 auto;
+		}
+
+		.host {
+			grid-template-columns: auto minmax(0, 1fr);
+		}
+
+		.host__bio,
+		.host__slots {
+			grid-column: 1 / -1;
+			grid-row: auto;
+		}
+
+		.how__grid {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.how__links .btn {
+			flex: 1 1 100%;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.dot {
+			animation: none;
+		}
+	}
+</style>

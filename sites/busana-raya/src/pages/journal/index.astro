@@ -1,0 +1,173 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import { ARTICLES } from "../../data/journal";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/journal/";
+const title = "Raya Journal: styling and grosir buying guides";
+const description = "Styling notes, reseller guides and fabric explainers from Busana Raya's stylists and sellers: pashmina for Ramadan, your first kodi, choosing a mukena.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Raya Journal", path },
+];
+const jsonLd = [
+	webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+	breadcrumbNode(path, crumbs),
+	itemListNode(path, ARTICLES.map((a) => ({ name: a.title, path: `/journal/${a.slug}/` })), "Raya Journal articles"),
+];
+const [lead, ...rest] = ARTICLES;
+const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" });
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd}>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap journal">
+		<header class="page-head">
+			<h1>Raya Journal</h1>
+			<p>Styling notes from our team and practical guides from the sellers who make the pieces.</p>
+		</header>
+
+		<article class="lead">
+			<Photo src={lead.image} alt={lead.imageAlt} ratio="4/3" position={lead.imagePosition} sizes="(max-width: 760px) 100vw, 640px" widths={[480, 720, 1040]} eager />
+			<div class="lead__body">
+				<p class="lead__meta">{dateFormat.format(new Date(lead.date))} &middot; {lead.readMinutes} min read</p>
+				<h2><a href={href(`/journal/${lead.slug}/`)}>{lead.title}</a></h2>
+				<p>{lead.dek}</p>
+				<p class="lead__author">By {lead.author}, {lead.authorRole}</p>
+				<span class="link-arrow" aria-hidden="true">Read the story <Icon name="arrowRight" size={16} /></span>
+			</div>
+		</article>
+
+		<ul class="more">
+			{
+				rest.map((article) => (
+					<li>
+						<article class="story-card">
+							<Photo src={article.image} alt={article.imageAlt} ratio="3/2" position={article.imagePosition} sizes="(max-width: 760px) 100vw, 600px" widths={[480, 720]} />
+							<p class="lead__meta">
+								{dateFormat.format(new Date(article.date))} &middot; {article.readMinutes} min read
+							</p>
+							<h2>
+								<a href={href(`/journal/${article.slug}/`)}>{article.title}</a>
+							</h2>
+							<p>{article.dek}</p>
+							<p class="lead__author">
+								By {article.author}, {article.authorRole}
+							</p>
+						</article>
+					</li>
+				))
+			}
+		</ul>
+	</main>
+</BaseLayout>
+
+<style>
+	.lead {
+		position: relative;
+		display: grid;
+		grid-template-columns: 1.2fr 1fr;
+		gap: clamp(20px, 4vw, 48px);
+		align-items: center;
+		padding: clamp(16px, 2.5vw, 28px);
+		border-radius: var(--radius-lg);
+		background: var(--plum);
+		color: #fff;
+	}
+
+	.lead :global(.photo) {
+		border-radius: var(--radius);
+	}
+
+	.lead__body {
+		display: grid;
+		gap: 10px;
+	}
+
+	.lead__meta {
+		font-size: 0.84rem;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		color: var(--muted);
+	}
+
+	.lead .lead__meta,
+	.lead .lead__author {
+		color: #ecd7e6;
+	}
+
+	.lead h2 {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-size: clamp(1.6rem, 1.1rem + 1.6vw, 2.4rem);
+		color: var(--saffron);
+	}
+
+	.lead h2 a,
+	.story-card h2 a {
+		text-decoration: none;
+	}
+
+	.lead h2 a::after,
+	.story-card h2 a::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+	}
+
+	.lead:hover h2 a,
+	.story-card:hover h2 a {
+		text-decoration: underline;
+		text-underline-offset: 4px;
+	}
+
+	.lead:has(a:focus-visible),
+	.story-card:has(a:focus-visible) {
+		outline: 3px solid var(--focus);
+		outline-offset: 3px;
+	}
+
+	.lead__author {
+		font-size: 0.9rem;
+		font-weight: 650;
+	}
+
+	.more {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 28px;
+		margin-top: 32px;
+		list-style: none;
+	}
+
+	.story-card {
+		position: relative;
+		display: grid;
+		gap: 10px;
+	}
+
+	.story-card :global(.photo) {
+		border-radius: var(--radius);
+	}
+
+	.story-card h2 {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-size: clamp(1.3rem, 1rem + 1vw, 1.7rem);
+		color: var(--emerald-ink);
+	}
+
+	.story-card .lead__author {
+		color: var(--muted);
+	}
+
+	@media (max-width: 760px) {
+		.lead,
+		.more {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

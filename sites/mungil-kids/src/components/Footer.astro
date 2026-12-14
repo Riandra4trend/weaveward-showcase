@@ -1,0 +1,233 @@
+---
+import { DEMO_NOTICE, href } from "@showcase/seo";
+import { CATEGORIES, COLLABS } from "../data/products";
+import { POLICY, SITE } from "../data/site";
+import { rupiah } from "../lib/shipping";
+import Icon from "./Icon.astro";
+
+const columns = [
+	{
+		title: "Shop",
+		links: [
+			{ label: "Newborn, 0 to 6 months", path: "/newborn/" },
+			...CATEGORIES.map((category) => ({ label: category.label, path: `/category/${category.id}/` })),
+			{ label: "Shop everything", path: "/shop/" },
+		],
+	},
+	{
+		title: "Help",
+		links: [
+			{ label: "Size finder", path: "/size-finder/" },
+			{ label: "Help, shipping and returns", path: "/help/" },
+			{ label: "Track an order", path: "/track/" },
+			{ label: "Newborn checklist", path: "/newborn-checklist/" },
+			{ label: "Gift box builder", path: "/gift-box/" },
+		],
+	},
+	{
+		title: "Mungil",
+		links: [
+			{ label: "About us", path: "/about/" },
+			...COLLABS.map((collab) => ({ label: collab.name, path: `/collaboration/${collab.id}/` })),
+			{ label: "Wishlist", path: "/wishlist/" },
+		],
+	},
+];
+---
+
+<footer class="site-footer">
+	<div class="wrap footer-grid">
+		<div class="footer-brand">
+			<a class="footer-wordmark" href={href("/")}>Mungil</a>
+			<p class="footer-tagline">{SITE.tagline}</p>
+			<address>
+				<span>{SITE.address.streetAddress}</span>
+				<span>{SITE.address.addressLocality} {SITE.address.postalCode}, {SITE.address.addressRegion}</span>
+			</address>
+			<ul class="footer-contact">
+				<li><Icon name="clock" size={18} /> Customer care Mon to Fri 09:00 to 17:00, Sat 09:00 to 14:00</li>
+				<li><Icon name="phone" size={18} /> <a href={`tel:${SITE.telephone.replace(/\s/g, "")}`}>{SITE.telephone}</a></li>
+				<li><Icon name="whatsapp" size={18} /> WhatsApp <a href={`tel:${SITE.whatsapp.replace(/\s/g, "")}`}>{SITE.whatsapp}</a></li>
+				<li><Icon name="mail" size={18} /> <a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
+			</ul>
+		</div>
+		{
+			columns.map((column) => (
+				<nav class="footer-col" aria-label={column.title}>
+					<h2>{column.title}</h2>
+					<ul>
+						{column.links.map((link) => (
+							<li>
+								<a href={href(link.path)}>{link.label}</a>
+							</li>
+						))}
+					</ul>
+				</nav>
+			))
+		}
+	</div>
+	<div class="wrap footer-meta">
+		<div>
+			<h2>We accept</h2>
+			<p>QRIS, BCA, Mandiri, BNI and BRI virtual accounts, GoPay, OVO, DANA, ShopeePay, Visa, Mastercard, JCB and cash on delivery around Jakarta</p>
+		</div>
+		<div>
+			<h2>We ship with</h2>
+			<p>JNE REG and YES, J&T Express, SiCepat, AnterAja, and GoSend or GrabExpress same day in Jakarta. Free regular shipping from {rupiah(POLICY.freeShippingThreshold)}</p>
+		</div>
+	</div>
+	<div class="wrap footer-base">
+		<p class="demo-notice">{DEMO_NOTICE}</p>
+		<p>&copy; 2026 Mungil, Jakarta Barat. Every brand, person, product and review on this site is fictional.</p>
+	</div>
+</footer>
+
+<style>
+	.site-footer {
+		margin-top: var(--section);
+		background: var(--blue-deep);
+		color: var(--milk);
+		padding-block: var(--s-8) var(--s-6);
+	}
+
+	.site-footer a {
+		color: var(--milk);
+		text-decoration: none;
+	}
+
+	.site-footer a:hover {
+		color: var(--butter);
+		text-decoration: underline;
+	}
+
+	.site-footer :focus-visible {
+		outline-color: var(--butter);
+	}
+
+	.footer-grid {
+		display: grid;
+		gap: var(--s-6);
+	}
+
+	@media (min-width: 48rem) {
+		.footer-grid {
+			grid-template-columns: repeat(3, 1fr);
+		}
+
+		.footer-brand {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (min-width: 64rem) {
+		.footer-grid {
+			grid-template-columns: 1.6fr 1fr 1fr 1fr;
+		}
+
+		.footer-brand {
+			grid-column: auto;
+		}
+	}
+
+	.footer-wordmark {
+		font-family: var(--font-script);
+		font-size: 3rem;
+		font-weight: 600;
+		line-height: 1;
+		color: var(--butter) !important;
+	}
+
+	.footer-tagline {
+		margin-top: var(--s-2);
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-size: var(--step-1);
+	}
+
+	address {
+		display: grid;
+		margin-top: var(--s-4);
+		font-style: normal;
+		font-size: var(--step--1);
+		color: rgb(251 248 241 / 0.86);
+	}
+
+	.footer-contact {
+		list-style: none;
+		display: grid;
+		gap: var(--s-2);
+		margin-top: var(--s-4);
+		font-size: var(--step--1);
+	}
+
+	.footer-contact li {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		flex-wrap: wrap;
+	}
+
+	.footer-contact a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2rem;
+	}
+
+	.footer-col h2,
+	.footer-meta h2 {
+		font-family: var(--font-ui);
+		font-size: var(--step--2);
+		font-weight: 800;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+		color: var(--butter);
+	}
+
+	.footer-col ul {
+		list-style: none;
+		margin-top: var(--s-3);
+	}
+
+	.footer-col a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.5rem;
+		font-size: var(--step--1);
+	}
+
+	.footer-meta {
+		display: grid;
+		gap: var(--s-5);
+		margin-top: var(--s-7);
+		padding-top: var(--s-5);
+		border-top: 1px solid rgb(251 248 241 / 0.2);
+		font-size: var(--step--1);
+	}
+
+	.footer-meta p {
+		margin-top: var(--s-2);
+		color: rgb(251 248 241 / 0.86);
+	}
+
+	@media (min-width: 48rem) {
+		.footer-meta {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.footer-base {
+		display: grid;
+		gap: var(--s-2);
+		margin-top: var(--s-6);
+		font-size: var(--step--2);
+		color: rgb(251 248 241 / 0.8);
+	}
+
+	.demo-notice {
+		padding: var(--s-3) var(--s-4);
+		border-radius: var(--r-2);
+		background: rgb(251 248 241 / 0.08);
+		color: var(--milk);
+		font-size: var(--step--1);
+	}
+</style>

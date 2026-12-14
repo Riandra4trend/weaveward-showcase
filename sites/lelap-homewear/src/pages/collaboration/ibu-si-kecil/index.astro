@@ -1,0 +1,272 @@
+---
+import { breadcrumbNode, href, itemListNode, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import Icon from "../../../components/Icon.astro";
+import Photo from "../../../components/Photo.astro";
+import ProductCard from "../../../components/ProductCard.astro";
+import { inCollection, productPath } from "../../../data/products";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { rupiah } from "../../../lib/pricing";
+
+const path = "/collaboration/ibu-si-kecil/";
+const products = inCollection("ibu-si-kecil");
+const min = Math.min(...products.map((p) => p.price));
+const max = Math.max(...products.map((p) => p.price));
+const title = "Ibu dan Si Kecil: Mother and Baby Capsule";
+const description = `A mother-and-baby capsule designed with a Gianyar midwife: lace nursing daster, cotton nursing pajamas, baby rompers and matching pairs, ${rupiah(min)} to ${rupiah(max)}.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Collaboration", path },
+];
+const palette = [
+	{ name: "Lavender mist", hex: "#D9CFEE" },
+	{ name: "Blush", hex: "#F0CFC9" },
+	{ name: "Ivory", hex: "#EFE6DA" },
+	{ name: "Milk white", hex: "#F7F4EE" },
+];
+const details = [
+	{ icon: "zip" as const, title: "Zips where they help", text: "Two vertical zips under lace or a yoke, placed after fittings with twelve breastfeeding mothers." },
+	{ icon: "moon" as const, title: "Made for 3am", text: "Soft-tab pulls, no scratchy labels and fabric that breathes when a warm baby sleeps on you." },
+	{ icon: "heart" as const, title: "Matching, not costume", text: "The rompers repeat the daster's lavender and blush, so photos match without looking staged." },
+];
+---
+
+<BaseLayout
+	title={title}
+	description={description}
+	jsonLd={[
+		webPageNode({ type: "CollectionPage", path, name: title, description, hasBreadcrumb: true }),
+		breadcrumbNode(path, crumbs),
+		itemListNode(path, products.map((p) => ({ name: p.name, path: productPath(p) })), "Ibu dan Si Kecil capsule"),
+	]}
+>
+	<main id="main" class="page">
+		<div class="container">
+			<Breadcrumbs crumbs={crumbs} />
+		</div>
+		<section class="capsule-hero" aria-labelledby="capsule-title">
+			<div class="capsule-hero__media">
+				<Photo src="busui-ruffle" alt="Mother in an ivory lace nursing daster kneeling on a bed beside her baby" ratio="4/5" position="50% 40%" sizes="(max-width: 700px) 50vw, 33vw" widths={[400, 700, 900]} eager />
+				<Photo src="couple-ibu-anak" alt="Mother and daughter reading on a bed in matching pajamas" ratio="4/5" position="50% 45%" sizes="(max-width: 700px) 50vw, 33vw" widths={[400, 700, 900]} />
+			</div>
+			<div class="capsule-hero__copy">
+				<p class="eyebrow">Collaboration capsule, December 2026</p>
+				<h1 id="capsule-title">Ibu dan Si Kecil</h1>
+				<p class="lead">
+					Four pieces for the first years together, designed with Bidan Komang Ariani, a midwife who runs a breastfeeding class in Gianyar. {products.length} pieces from {rupiah(min)} to {rupiah(max)}.
+				</p>
+				<ul class="swatches">
+					{
+						palette.map((swatch) => (
+							<li>
+								<span style={`background:${swatch.hex}`} />
+								{swatch.name}
+							</li>
+						))
+					}
+				</ul>
+				<a class="btn" href="#capsule-pieces">Shop the capsule</a>
+			</div>
+		</section>
+
+		<div class="container">
+			<section class="section quote" aria-label="From the designer">
+				<blockquote>
+					<p>"New mothers in my class kept asking where to find a daster they could feed in and still open the door in. We fitted these on real mothers, at real feeding times, until the zips sat exactly right."</p>
+					<footer>Bidan Komang Ariani, midwife, Gianyar</footer>
+				</blockquote>
+			</section>
+
+			<section class="details" aria-labelledby="details-title">
+				<h2 id="details-title" class="visually-hidden">What makes the capsule different</h2>
+				<ul>
+					{
+						details.map((detail) => (
+							<li>
+								<span class="details__icon"><Icon name={detail.icon} size={24} /></span>
+								<h3>{detail.title}</h3>
+								<p>{detail.text}</p>
+							</li>
+						))
+					}
+				</ul>
+			</section>
+
+			<section class="section" id="capsule-pieces" aria-labelledby="pieces-title">
+				<h2 class="section-title" id="pieces-title">The capsule pieces</h2>
+				<div class="product-grid capsule-grid">{products.map((p) => <ProductCard product={p} />)}</div>
+			</section>
+
+			<section class="pair" aria-labelledby="pair-title">
+				<Photo src="romper-bayi" alt="Pastel baby rompers and jackets on pink hangers" ratio="4/5" position="50% 40%" sizes="(max-width: 700px) 100vw, 40vw" widths={[480, 800]} class="pair__photo" />
+				<div class="pair__copy">
+					<h2 id="pair-title">Pair them up</h2>
+					<p>The Renda Lace Nursing Daster and the Pastel Baby Romper Set share the same lavender and blush. Add both to your bag and they ship in one gift box with a card, free.</p>
+					<p class="muted">Buying for a new mother? Message us on WhatsApp with your order number and we will hand-write a card for the box.</p>
+					<div class="pair__actions">
+						<a class="btn" href={href("/products/daster-busui-renda/")}>Renda Lace Nursing Daster</a>
+						<a class="btn btn--outline" href={href("/products/romper-bayi-pastel/")}>Pastel Baby Romper Set</a>
+					</div>
+				</div>
+			</section>
+
+			<section class="section more" aria-labelledby="more-title">
+				<h2 id="more-title">More nursing wear</h2>
+				<p class="muted">Every busui piece in the shop has the same hidden zips.</p>
+				<a class="btn btn--outline" href={href("/category/busui/")}>Shop all nursing wear</a>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<style>
+	.capsule-hero {
+		display: grid;
+		grid-template-columns: 1.3fr 1fr;
+		background: var(--lavender);
+		margin-top: 1rem;
+	}
+
+	.capsule-hero__media {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+	}
+
+	.capsule-hero__copy {
+		display: grid;
+		gap: 1rem;
+		align-content: center;
+		justify-items: start;
+		padding: clamp(1.5rem, 4vw, 4rem);
+	}
+
+	.capsule-hero__copy h1 {
+		font-size: clamp(2.2rem, 1.6rem + 2.5vw, 3.8rem);
+	}
+
+	.swatches {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem 1rem;
+		font-size: 0.85rem;
+		font-weight: 700;
+	}
+
+	.swatches li {
+		display: flex;
+		align-items: center;
+		gap: 0.4rem;
+	}
+
+	.swatches span {
+		width: 22px;
+		height: 22px;
+		border-radius: 999px;
+		border: 1px solid rgb(43 36 56 / 0.15);
+	}
+
+	.quote blockquote {
+		margin: 0 auto;
+		max-width: 820px;
+		text-align: center;
+		display: grid;
+		gap: 1rem;
+	}
+
+	.quote p {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-size: clamp(1.3rem, 1.1rem + 1vw, 1.9rem);
+		line-height: 1.35;
+		color: var(--plum-deep);
+	}
+
+	.quote footer {
+		font-weight: 800;
+		color: var(--muted);
+	}
+
+	.details ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 1rem;
+	}
+
+	.details li {
+		display: grid;
+		gap: 0.5rem;
+		align-content: start;
+		padding: 1.4rem;
+		border-radius: var(--radius-l);
+		background: var(--blush);
+	}
+
+	.details__icon {
+		width: 48px;
+		height: 48px;
+		display: grid;
+		place-items: center;
+		border-radius: 999px;
+		background: var(--white);
+		color: var(--plum);
+	}
+
+	.capsule-grid {
+		--cols: 4;
+	}
+
+	.pair {
+		display: grid;
+		grid-template-columns: 1fr 1.2fr;
+		gap: clamp(1.5rem, 4vw, 4rem);
+		align-items: center;
+	}
+
+	.pair :global(.pair__photo) {
+		border-radius: var(--radius-l);
+	}
+
+	.pair__copy {
+		display: grid;
+		gap: 1rem;
+	}
+
+	.pair__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+	}
+
+	.more {
+		display: grid;
+		justify-items: center;
+		gap: 0.75rem;
+		text-align: center;
+	}
+
+	@media (max-width: 1100px) {
+		.capsule-hero {
+			grid-template-columns: 1fr;
+		}
+
+		.capsule-grid {
+			--cols: 2;
+		}
+
+		.details ul {
+			grid-template-columns: 1fr;
+		}
+	}
+
+	@media (max-width: 700px) {
+		.pair {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

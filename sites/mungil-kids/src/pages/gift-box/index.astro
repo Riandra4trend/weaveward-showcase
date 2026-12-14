@@ -1,0 +1,685 @@
+---
+import { breadcrumbNode, itemListNode, webPageNode } from "@showcase/seo";
+import { Image } from "astro:assets";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import { photo } from "../../data/photos";
+import { CATEGORIES, PRODUCTS } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { productPath } from "../../lib/catalog";
+import { rupiah } from "../../lib/shipping";
+import { BOX_DISCOUNT, MESSAGE_MAX, WRAPS } from "../../lib/store";
+
+const path = "/gift-box/";
+const giftable = PRODUCTS.filter((product) => product.giftable).sort((a, b) => a.featured - b.featured);
+const groups = CATEGORIES.filter((category) => giftable.some((product) => product.category === category.id));
+const description = `Build a Mungil gift box: pick three swaddles, sleepsuits or rompers, save ${BOX_DISCOUNT * 100}%, choose a wrap from ${rupiah(20000)} and write a card.`;
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Gift box builder", path },
+];
+const wrapPhotos: Record<string, { src: string; position: string; alt: string }> = {
+	kertas: { src: "ed-gift-pink", position: "50% 60%", alt: "Two parcels wrapped in rose paper with a satin ribbon" },
+	kain: { src: "ed-gift", position: "50% 40%", alt: "A box wrapped in dusty blue cloth with a cream ribbon and dried flowers" },
+	keranjang: { src: "ed-basket", position: "50% 60%", alt: "A woven basket holding folded soft blankets" },
+};
+---
+
+<BaseLayout
+	stickyBar
+	title="Gift box builder: three pieces, wrapped, with a card"
+	description={description}
+	jsonLd={[
+		webPageNode({ path, name: "Gift box builder", description, hasBreadcrumb: true }),
+		breadcrumbNode(path, crumbs),
+		itemListNode(
+			path,
+			giftable.map((product) => ({ name: product.name, path: productPath(product) })),
+			"Pieces for a gift box",
+		),
+	]}
+>
+	<main id="main" class="wrap gb" data-gb>
+		<section class="gb-hero">
+			<div class="gb-hero__copy">
+				<Breadcrumbs crumbs={crumbs} />
+				<span class="eyebrow">Gifts for new arrivals</span>
+				<h1>Build a gift box</h1>
+				<p class="lede">
+					Pick three pieces for a new baby, choose how we wrap them and write the card. The three pieces are {BOX_DISCOUNT * 100}% off, prices never appear inside, and our team writes your message by hand.
+				</p>
+				<ol class="gb-steps">
+					<li><span>1</span> Pick three pieces</li>
+					<li><span>2</span> Choose a wrap</li>
+					<li><span>3</span> Write the card</li>
+				</ol>
+			</div>
+			<Photo class="gb-hero__photo" src="ed-gift" alt="A gift box wrapped in dusty blue cloth with a cream ribbon" position="50% 40%" ratio="4/3" sizes="(min-width: 48rem) 40vw, 100vw" eager widths={[500, 800]} />
+		</section>
+
+		<div class="gb-grid">
+			<div class="gb-main">
+				<section class="gb-step" aria-labelledby="pick-title">
+					<div class="gb-step__head">
+						<h2 id="pick-title"><span class="gb-num">1</span> Pick three pieces</h2>
+						<div class="gb-filter" role="group" aria-label="Show pieces from">
+							<button type="button" class="chip" aria-pressed="true" data-filter="all">All</button>
+							{
+								groups.map((group) => (
+									<button type="button" class="chip" aria-pressed="false" data-filter={group.id}>
+										{group.short}
+									</button>
+								))
+							}
+						</div>
+					</div>
+					<ul class="gb-pieces">
+						{
+							giftable.map((product) => {
+								const sizes = product.sizes.filter((size) => !product.soldOut.includes(size));
+								return (
+									<li class="gb-piece" data-piece={product.sku} data-category={product.category}>
+										<Image src={photo(product.images[0]!.src)} alt="" width={320} widths={[240, 320, 480]} sizes="(min-width: 64rem) 14vw, (min-width: 48rem) 28vw, 44vw" style={`object-position:${product.images[0]!.position ?? "50% 50%"}`} class="gb-piece__img" loading="lazy" />
+										<div class="gb-piece__body">
+											<p class="gb-piece__name">{product.name}</p>
+											<p class="gb-piece__price">{rupiah(product.price)}</p>
+											<label class="visually-hidden" for={`size-${product.sku}`}>
+												Size for {product.name}
+											</label>
+											{sizes.length > 1 ? (
+												<select class="select gb-piece__size" id={`size-${product.sku}`} data-size>
+													{sizes.map((size) => (
+														<option value={size}>{size}</option>
+													))}
+												</select>
+											) : (
+												<select class="select gb-piece__size" id={`size-${product.sku}`} data-size disabled>
+													<option value={sizes[0]}>{sizes[0]}</option>
+												</select>
+											)}
+											{product.variants && (
+												<>
+													<label class="visually-hidden" for={`variant-${product.sku}`}>
+														Colour for {product.name}
+													</label>
+													<select class="select gb-piece__size" id={`variant-${product.sku}`} data-variant>
+														{product.variants.map((variant) => (
+															<option value={variant.label}>{variant.label}</option>
+														))}
+													</select>
+												</>
+											)}
+											<button type="button" class="btn btn--small btn--ghost gb-piece__add" data-add aria-label={`Add ${product.name} to the box`}>
+												<Icon name="plus" size={16} /> Add
+											</button>
+										</div>
+									</li>
+								);
+							})
+						}
+					</ul>
+				</section>
+
+				<section class="gb-step" aria-labelledby="wrap-title">
+					<div class="gb-step__head">
+						<h2 id="wrap-title"><span class="gb-num">2</span> Choose a wrap</h2>
+					</div>
+					<fieldset class="gb-wraps">
+						<legend class="visually-hidden">Wrap</legend>
+						{
+							WRAPS.map((wrap, index) => (
+								<label class="gb-wrap">
+									<input type="radio" name="wrap" value={wrap.id} checked={index === 0} />
+									<Photo src={wrapPhotos[wrap.id]!.src} alt={wrapPhotos[wrap.id]!.alt} position={wrapPhotos[wrap.id]!.position} ratio="4/3" sizes="(min-width: 64rem) 16vw, (min-width: 48rem) 28vw, 90vw" widths={[300, 500]} />
+									<span class="gb-wrap__text">
+										<strong>{wrap.label}</strong>
+										<span class="small muted">{wrap.detail}</span>
+										<span class="gb-wrap__price">{rupiah(wrap.price)}</span>
+									</span>
+								</label>
+							))
+						}
+					</fieldset>
+				</section>
+
+				<section class="gb-step" aria-labelledby="card-title">
+					<div class="gb-step__head">
+						<h2 id="card-title"><span class="gb-num">3</span> Write the card</h2>
+					</div>
+					<div class="gb-card">
+						<div class="gb-card__fields">
+							<div class="field">
+								<label for="gb-to">To</label>
+								<input class="input" id="gb-to" name="to" maxlength="40" placeholder="Baby Aruna" data-to />
+							</div>
+							<div class="field">
+								<label for="gb-from">From</label>
+								<input class="input" id="gb-from" name="from" maxlength="40" placeholder="Tante Sari and Om Dimas" data-from />
+							</div>
+							<div class="field">
+								<label for="gb-message">Message</label>
+								<textarea class="textarea" id="gb-message" maxlength={MESSAGE_MAX} placeholder="Welcome to the world, little one. We cannot wait to meet you." aria-describedby="gb-count" data-message></textarea>
+								<p class="field-hint" id="gb-count"><span data-count>0</span> of {MESSAGE_MAX} characters</p>
+							</div>
+						</div>
+						<div class="gb-preview" aria-hidden="true">
+							<p class="gb-preview__to" data-preview-to>For a little one</p>
+							<p class="gb-preview__msg" data-preview-msg>Your message appears here, written by hand.</p>
+							<p class="gb-preview__from" data-preview-from></p>
+							<span class="gb-preview__mark">Mungil</span>
+						</div>
+					</div>
+				</section>
+			</div>
+
+			<aside class="gb-summary" id="gb-summary" aria-labelledby="box-title">
+				<div class="panel">
+					<h2 id="box-title">Your box</h2>
+					<ol class="gb-slots" data-slots></ol>
+					<div class="gb-sums" data-sums></div>
+					<p class="field-error" data-box-error hidden>Pick three pieces to finish your box.</p>
+					<button class="btn btn--block" type="button" data-add-box>
+						<Icon name="gift" size={18} /> Add gift box to bag
+					</button>
+					<p class="small muted">Ships in one parcel with any other pieces in your bag.</p>
+				</div>
+			</aside>
+		</div>
+
+		<a class="gb-bar" href="#gb-summary" data-bar>
+			<span data-bar-text>0 of 3 pieces</span>
+			<strong data-bar-total>Rp 0</strong>
+		</a>
+	</main>
+</BaseLayout>
+
+<script>
+	import { iconSvg } from "../../lib/icons";
+	import { addBox, BOX_SIZE, boxPrice, escapeHtml, itemBySku, rupiah, variantThumb, wrapFor, type BoxItem, type WrapId } from "../../lib/store";
+	import { toast } from "../../lib/ui";
+
+	const DRAFT_KEY = "mungil:giftbox:draft";
+	const root = document.querySelector<HTMLElement>("[data-gb]");
+	if (root) {
+		const $ = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
+		const to = $<HTMLInputElement>("[data-to]");
+		const from = $<HTMLInputElement>("[data-from]");
+		const message = $<HTMLTextAreaElement>("[data-message]");
+		let items: BoxItem[] = [];
+
+		try {
+			const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null") as { items: BoxItem[]; wrap: WrapId; to: string; from: string; message: string } | null;
+			if (draft) {
+				items = draft.items.filter((item) => itemBySku(item.sku)).slice(0, BOX_SIZE);
+				const wrap = root.querySelector<HTMLInputElement>(`input[name=wrap][value="${draft.wrap}"]`);
+				if (wrap) wrap.checked = true;
+				to.value = draft.to;
+				from.value = draft.from;
+				message.value = draft.message;
+			}
+		} catch {
+			/* ignore an unreadable draft */
+		}
+
+		const wrapId = () => (root.querySelector<HTMLInputElement>("input[name=wrap]:checked")?.value ?? "kertas") as WrapId;
+		const save = () => localStorage.setItem(DRAFT_KEY, JSON.stringify({ items, wrap: wrapId(), to: to.value, from: from.value, message: message.value }));
+
+		const render = () => {
+			const slots = Array.from({ length: BOX_SIZE }, (_, index) => items[index]);
+			$("[data-slots]").innerHTML = slots
+				.map((entry, index) => {
+					if (!entry) return `<li class="gb-slot is-empty"><span class="gb-slot__num">${index + 1}</span><span class="muted small">Pick a piece</span></li>`;
+					const item = itemBySku(entry.sku)!;
+					return `<li class="gb-slot"><img src="${variantThumb(item, entry.variant)}" alt="" width="48" height="60" /><span class="gb-slot__text"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml([entry.size, entry.variant].filter(Boolean).join(", "))}, ${rupiah(item.price)}</small></span><button type="button" class="icon-btn" data-remove="${index}" aria-label="Remove ${escapeHtml(item.name)} from the box">${iconSvg("close", 18)}</button></li>`;
+				})
+				.join("");
+			const price = boxPrice({ items, wrap: wrapId() });
+			$("[data-sums]").innerHTML = [
+				`<p class="sum-row"><span>Three pieces</span><span>${rupiah(price.items)}</span></p>`,
+				`<p class="sum-row sum-row--saving"><span>Box saving, 10%</span><span>&minus;${rupiah(price.saving)}</span></p>`,
+				`<p class="sum-row"><span>${escapeHtml(wrapFor(wrapId()).label)}</span><span>${rupiah(price.wrap)}</span></p>`,
+				`<p class="sum-row sum-row--total"><span>Box total</span><span>${rupiah(price.total)}</span></p>`,
+			].join("");
+			$("[data-bar-text]").textContent = items.length < BOX_SIZE ? `${items.length} of ${BOX_SIZE} pieces picked` : "Box ready, review and add";
+			$("[data-bar-total]").textContent = rupiah(price.total);
+			const full = items.length >= BOX_SIZE;
+			root.querySelectorAll<HTMLButtonElement>("[data-add]").forEach((button) => {
+				button.disabled = full;
+			});
+			if (full) $("[data-box-error]").hidden = true;
+
+			$("[data-preview-to]").textContent = to.value.trim() ? `For ${to.value.trim()}` : "For a little one";
+			$("[data-preview-msg]").textContent = message.value.trim() || "Your message appears here, written by hand.";
+			$("[data-preview-from]").textContent = from.value.trim() ? `With love, ${from.value.trim()}` : "";
+			$("[data-count]").textContent = String(message.value.length);
+		};
+
+		root.querySelectorAll<HTMLElement>("[data-piece]").forEach((piece) => {
+			piece.querySelector<HTMLButtonElement>("[data-add]")?.addEventListener("click", () => {
+				if (items.length >= BOX_SIZE) return;
+				const sku = piece.dataset.piece!;
+				const size = piece.querySelector<HTMLSelectElement>("[data-size]")?.value ?? "One size";
+				const variant = piece.querySelector<HTMLSelectElement>("[data-variant]")?.value ?? "";
+				items.push({ sku, size, variant });
+				save();
+				render();
+				const left = BOX_SIZE - items.length;
+				toast(left ? `Added ${itemBySku(sku)?.name}. ${left} more to go.` : "Three pieces picked. Choose a wrap and write the card.");
+			});
+		});
+		$("[data-slots]").addEventListener("click", (event) => {
+			const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-remove]");
+			if (!button) return;
+			items.splice(Number(button.dataset.remove), 1);
+			save();
+			render();
+		});
+		root.querySelectorAll<HTMLButtonElement>("[data-filter]").forEach((button) =>
+			button.addEventListener("click", () => {
+				root.querySelectorAll<HTMLButtonElement>("[data-filter]").forEach((other) => other.setAttribute("aria-pressed", String(other === button)));
+				root.querySelectorAll<HTMLElement>("[data-piece]").forEach((piece) => (piece.hidden = button.dataset.filter !== "all" && piece.dataset.category !== button.dataset.filter));
+			}),
+		);
+		root.querySelectorAll("input[name=wrap]").forEach((input) =>
+			input.addEventListener("change", () => {
+				save();
+				render();
+			}),
+		);
+		[to, from, message].forEach((input) =>
+			input.addEventListener("input", () => {
+				save();
+				render();
+			}),
+		);
+		$("[data-add-box]").addEventListener("click", () => {
+			if (items.length < BOX_SIZE) {
+				$("[data-box-error]").hidden = false;
+				$("[data-box-error]").textContent = `Pick ${BOX_SIZE - items.length} more ${BOX_SIZE - items.length === 1 ? "piece" : "pieces"} to finish your box.`;
+				return;
+			}
+			addBox({ items, wrap: wrapId(), to: to.value.trim(), from: from.value.trim(), message: message.value.trim() });
+			items = [];
+			to.value = "";
+			from.value = "";
+			message.value = "";
+			localStorage.removeItem(DRAFT_KEY);
+			render();
+		});
+		render();
+	}
+</script>
+
+<style>
+	.gb-hero {
+		display: grid;
+		gap: var(--s-5);
+		align-items: center;
+		padding-block: var(--s-5) var(--s-7);
+	}
+
+	@media (min-width: 48rem) {
+		.gb-hero {
+			grid-template-columns: 1.2fr 1fr;
+			gap: var(--s-7);
+		}
+	}
+
+	.gb-hero__copy {
+		display: grid;
+		gap: var(--s-4);
+		justify-items: start;
+	}
+
+	.gb-hero h1 {
+		font-size: var(--step-5);
+	}
+
+	.gb-hero :global(.gb-hero__photo) {
+		border-radius: var(--r-3);
+	}
+
+	.gb-steps {
+		list-style: none;
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2) var(--s-5);
+		font-weight: 800;
+		font-size: var(--step--1);
+	}
+
+	.gb-steps li {
+		display: inline-flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.gb-steps span,
+	.gb-num {
+		display: inline-grid;
+		place-items: center;
+		width: 1.9rem;
+		height: 1.9rem;
+		border-radius: var(--r-pill);
+		background: var(--butter);
+		color: var(--ink);
+		font-family: var(--font-ui);
+		font-size: var(--step--1);
+		font-weight: 800;
+		flex: none;
+	}
+
+	.gb-grid {
+		display: grid;
+		gap: var(--s-6);
+		align-items: start;
+	}
+
+	@media (min-width: 64rem) {
+		.gb-grid {
+			grid-template-columns: minmax(0, 2.2fr) minmax(19rem, 1fr);
+			gap: var(--s-7);
+		}
+	}
+
+	.gb-main {
+		display: grid;
+		gap: var(--s-8);
+		min-width: 0;
+	}
+
+	.gb-step__head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		margin-bottom: var(--s-4);
+	}
+
+	.gb-step__head h2 {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		font-size: var(--step-3);
+	}
+
+	.gb-filter {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+	}
+
+	.gb-filter .chip {
+		min-height: 2.75rem;
+	}
+
+	.gb-pieces {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: var(--s-4) var(--s-3);
+	}
+
+	@media (min-width: 48rem) {
+		.gb-pieces {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+
+	@media (min-width: 80rem) {
+		.gb-pieces {
+			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	.gb-piece {
+		display: grid;
+		align-content: start;
+		gap: var(--s-2);
+		padding: var(--s-2);
+		border-radius: var(--r-2);
+		background: var(--white);
+		border: 1px solid var(--rule);
+	}
+
+	.gb-piece :global(.gb-piece__img) {
+		width: 100%;
+		aspect-ratio: 4 / 5;
+		object-fit: cover;
+		border-radius: var(--r-1);
+		background: var(--milk-shade);
+	}
+
+	.gb-piece__body {
+		display: grid;
+		gap: var(--s-2);
+		padding: 0 var(--s-1) var(--s-1);
+	}
+
+	.gb-piece__name {
+		font-size: var(--step--1);
+		font-weight: 800;
+		line-height: 1.3;
+	}
+
+	.gb-piece__price {
+		font-size: var(--step--1);
+		font-weight: 800;
+		color: var(--blue);
+	}
+
+	.gb-piece__size {
+		min-height: 2.75rem;
+		font-size: var(--step--1);
+		padding-left: var(--s-3);
+	}
+
+	.gb-wraps {
+		display: grid;
+		gap: var(--s-3);
+	}
+
+	@media (min-width: 48rem) {
+		.gb-wraps {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+
+	.gb-wrap {
+		position: relative;
+		display: grid;
+		gap: var(--s-3);
+		padding: var(--s-2);
+		border: 1.5px solid var(--rule);
+		border-radius: var(--r-3);
+		background: var(--white);
+		cursor: pointer;
+	}
+
+	.gb-wrap input {
+		position: absolute;
+		top: var(--s-4);
+		left: var(--s-4);
+		width: 1.25rem;
+		height: 1.25rem;
+		accent-color: var(--blue);
+		z-index: 1;
+	}
+
+	.gb-wrap :global(.photo) {
+		border-radius: var(--r-2);
+	}
+
+	.gb-wrap:has(input:checked) {
+		border-color: var(--blue);
+		box-shadow: 0 0 0 1px var(--blue);
+	}
+
+	.gb-wrap__text {
+		display: grid;
+		gap: var(--s-1);
+		padding: 0 var(--s-2) var(--s-2);
+	}
+
+	.gb-wrap__price {
+		font-weight: 800;
+		color: var(--blue);
+	}
+
+	.gb-card {
+		display: grid;
+		gap: var(--s-5);
+		align-items: start;
+	}
+
+	@media (min-width: 48rem) {
+		.gb-card {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+
+	.gb-card__fields {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.gb-preview {
+		position: relative;
+		display: grid;
+		gap: var(--s-3);
+		align-content: start;
+		min-height: 15rem;
+		padding: var(--s-6) var(--s-5);
+		border-radius: var(--r-2);
+		background: var(--white);
+		box-shadow: var(--e-2);
+		border-top: 6px solid var(--butter);
+		transform: rotate(-1.2deg);
+	}
+
+	.gb-preview__to {
+		font-family: var(--font-script);
+		font-size: 1.75rem;
+		color: var(--blue);
+		line-height: 1.1;
+	}
+
+	.gb-preview__msg {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-style: italic;
+		font-size: var(--step-1);
+		line-height: 1.5;
+		overflow-wrap: anywhere;
+	}
+
+	.gb-preview__from {
+		font-weight: 700;
+		color: var(--ink-soft);
+	}
+
+	.gb-preview__mark {
+		position: absolute;
+		right: var(--s-4);
+		bottom: var(--s-3);
+		font-family: var(--font-script);
+		font-size: 1.25rem;
+		color: var(--blue);
+	}
+
+	.gb-summary .panel {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	@media (min-width: 64rem) {
+		.gb-summary {
+			position: sticky;
+			top: calc(var(--header-h) + var(--s-4));
+		}
+	}
+
+	.gb-summary h2 {
+		font-size: var(--step-2);
+	}
+
+	.gb-summary :global(.gb-slots) {
+		list-style: none;
+		display: grid;
+		gap: var(--s-2);
+	}
+
+	.gb-summary :global(.gb-slot) {
+		display: grid;
+		grid-template-columns: 48px 1fr auto;
+		gap: var(--s-3);
+		align-items: center;
+		min-height: 4rem;
+		font-size: var(--step--1);
+	}
+
+	.gb-summary :global(.gb-slot.is-empty) {
+		grid-template-columns: 48px 1fr;
+		border: 1.5px dashed var(--rule-strong);
+		border-radius: var(--r-2);
+		padding: var(--s-2);
+	}
+
+	.gb-summary :global(.gb-slot__num) {
+		display: grid;
+		place-items: center;
+		width: 48px;
+		height: 48px;
+		border-radius: var(--r-pill);
+		background: var(--milk-deep);
+		font-weight: 800;
+	}
+
+	.gb-summary :global(.gb-slot img) {
+		width: 48px;
+		height: 60px;
+		object-fit: cover;
+		border-radius: var(--r-1);
+	}
+
+	.gb-summary :global(.gb-slot__text) {
+		display: grid;
+		min-width: 0;
+	}
+
+	.gb-summary :global(.gb-slot__text small) {
+		color: var(--ink-muted);
+	}
+
+	.gb-bar {
+		position: fixed;
+		z-index: 40;
+		left: var(--s-3);
+		right: var(--s-3);
+		bottom: calc(var(--s-3) + env(safe-area-inset-bottom));
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--s-3);
+		min-height: 3.25rem;
+		padding: 0 var(--s-5);
+		border-radius: var(--r-pill);
+		background: var(--blue);
+		color: var(--milk);
+		font-weight: 800;
+		text-decoration: none;
+		box-shadow: var(--e-3);
+	}
+
+	.gb-bar:hover {
+		color: var(--milk);
+	}
+
+	@media (min-width: 64rem) {
+		.gb-bar {
+			display: none;
+		}
+	}
+</style>

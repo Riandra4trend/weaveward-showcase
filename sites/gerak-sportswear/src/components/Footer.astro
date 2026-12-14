@@ -1,0 +1,335 @@
+---
+import { DEMO_NOTICE, formatRupiah, href } from "@showcase/seo";
+import { CATEGORIES } from "../data/products";
+import { COURIER_LABELS, PAYMENT_LABELS, POLICY, SITE } from "../data/site";
+import Icon from "./Icon.astro";
+
+const columns = [
+	{ title: "Shop", links: [{ label: "New arrivals", path: "/new-arrivals/" }, ...CATEGORIES.map((c) => ({ label: c.label, path: `/shop/${c.id}/` }))] },
+	{
+		title: "GERAK",
+		links: [
+			{ label: "About the workshop", path: "/about/" },
+			{ label: "Community and run club", path: "/community/" },
+			{ label: "Team orders and wholesale", path: "/wholesale/" },
+			{ label: "Wishlist", path: "/wishlist/" },
+		],
+	},
+	{
+		title: "Help",
+		links: [
+			{ label: "Help and FAQ", path: "/help/" },
+			{ label: "Size guide", path: "/help/#size-guide" },
+			{ label: "Shipping and returns", path: "/help/#shipping" },
+			{ label: "Track an order", path: "/track/" },
+		],
+	},
+];
+const wa = SITE.whatsapp.replace(/\D/g, "");
+---
+
+<section class="pay" aria-labelledby="pay-title">
+	<div class="wrap">
+		<h2 id="pay-title" class="pay__title">
+			<span class="pay__heading">Payment methods</span>
+			<button class="pay__toggle" type="button" aria-expanded="false" aria-controls="pay-panel" data-pay-toggle>
+				Payment methods
+				<Icon name="chevron-down" />
+			</button>
+		</h2>
+		<div id="pay-panel" class="pay__panel" data-collapsed>
+			<ul class="pay__list">
+				{PAYMENT_LABELS.map((label) => <li>{label}</li>)}
+			</ul>
+			<p class="pay__couriers">
+				<span>Shipped with</span>
+				{COURIER_LABELS.join(", ")}
+			</p>
+		</div>
+	</div>
+</section>
+
+<footer class="ftr">
+	<div class="wrap ftr__grid">
+		<div class="ftr__brand">
+			<p class="ftr__tag">{SITE.tagline}</p>
+			<ul class="ftr__facts">
+				<li><Icon name="truck" size={18} /> Free shipping from {formatRupiah(POLICY.freeShippingThreshold)}</li>
+				<li><Icon name="return" size={18} /> Free size exchanges within {POLICY.returnDays} days</li>
+				<li><Icon name="users" size={18} /> Wholesale packs from 12 pieces</li>
+			</ul>
+		</div>
+		{
+			columns.map((column) => (
+				<nav class="ftr__col" aria-label={column.title}>
+					<h2 class="ftr__h">{column.title}</h2>
+					<ul>
+						{column.links.map((link) => (
+							<li>
+								<a href={href(link.path)}>{link.label}</a>
+							</li>
+						))}
+					</ul>
+				</nav>
+			))
+		}
+		<div class="ftr__col">
+			<h2 class="ftr__h">Contact</h2>
+			<address>
+				<a href={`https://wa.me/${wa}`}><Icon name="whatsapp" size={18} /> WhatsApp {SITE.whatsapp}</a>
+				<a href={`mailto:${SITE.email}`}><Icon name="mail" size={18} /> {SITE.email}</a>
+				<span><Icon name="pin" size={18} /> {SITE.address.streetAddress}, {SITE.address.addressLocality} {SITE.address.postalCode}</span>
+				<span><Icon name="clock" size={18} /> Monday to Saturday, 08.00 to 20.00 WIB</span>
+			</address>
+		</div>
+	</div>
+	<p class="ftr__giant" aria-hidden="true">GERAK</p>
+	<div class="wrap ftr__base">
+		<p class="ftr__demo">{DEMO_NOTICE}</p>
+		<p>&copy; 2026 GERAK, Tasikmalaya. Photos from Pexels.</p>
+	</div>
+</footer>
+
+<script>
+	const toggle = document.querySelector<HTMLButtonElement>("[data-pay-toggle]");
+	const panel = document.getElementById("pay-panel");
+	toggle?.addEventListener("click", () => {
+		const open = toggle.getAttribute("aria-expanded") !== "true";
+		toggle.setAttribute("aria-expanded", String(open));
+		panel?.toggleAttribute("data-collapsed", !open);
+	});
+</script>
+
+<style>
+	.pay {
+		padding-block: var(--s-7) var(--s-6);
+		border-top: 1px solid var(--rule);
+		text-align: center;
+	}
+
+	.pay__title {
+		font-family: var(--font-display);
+		font-stretch: 80%;
+		font-weight: 800;
+		font-size: var(--step-1);
+		text-transform: uppercase;
+		letter-spacing: 0.02em;
+	}
+
+	.pay__toggle {
+		display: none;
+	}
+
+	.pay__list {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: var(--s-2);
+		margin-top: var(--s-4);
+		padding: 0;
+		list-style: none;
+	}
+
+	.pay__list li {
+		padding: 0.35rem 0.75rem;
+		border: 1px solid var(--rule-strong);
+		border-radius: var(--r-1);
+		background: var(--paper);
+		font-family: var(--font-display);
+		font-stretch: 80%;
+		font-weight: 800;
+		font-size: var(--step--1);
+		letter-spacing: 0.02em;
+	}
+
+	.pay__couriers {
+		margin-top: var(--s-4);
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.pay__couriers span {
+		font-weight: 700;
+		color: var(--ink);
+		margin-right: var(--s-2);
+	}
+
+	@media (max-width: 760px) {
+		.pay {
+			padding-block: 0;
+			text-align: left;
+		}
+
+		.pay__heading {
+			display: none;
+		}
+
+		.pay__toggle {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			width: 100%;
+			min-height: 3.5rem;
+			padding: 0;
+			border: 0;
+			background: none;
+			font: inherit;
+			text-transform: inherit;
+		}
+
+		.pay__toggle[aria-expanded="true"] :global(.icon) {
+			transform: rotate(180deg);
+		}
+
+		.pay__panel {
+			padding-bottom: var(--s-5);
+		}
+
+		.pay__panel[data-collapsed] {
+			display: none;
+		}
+
+		.pay__list {
+			justify-content: flex-start;
+			margin-top: 0;
+		}
+	}
+
+	.ftr {
+		background: var(--cobalt);
+		color: var(--bone);
+		padding-top: var(--s-8);
+		overflow: hidden;
+	}
+
+	.ftr__grid {
+		display: grid;
+		grid-template-columns: 1.4fr repeat(3, 1fr) 1.4fr;
+		gap: var(--s-6);
+	}
+
+	.ftr__tag {
+		font-family: var(--font-display);
+		font-weight: 900;
+		font-stretch: 112%;
+		font-size: var(--step-2);
+		line-height: 1.05;
+		text-transform: uppercase;
+	}
+
+	.ftr__facts {
+		display: grid;
+		gap: var(--s-2);
+		margin-top: var(--s-5);
+		padding: 0;
+		list-style: none;
+		font-size: var(--step--1);
+	}
+
+	.ftr__facts li,
+	.ftr address > * {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+	}
+
+	.ftr__h {
+		font-family: var(--font-display);
+		font-stretch: 75%;
+		font-weight: 800;
+		font-size: var(--step-0);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--lime);
+	}
+
+	.ftr__col ul {
+		display: grid;
+		margin-top: var(--s-3);
+		padding: 0;
+		list-style: none;
+	}
+
+	.ftr__col a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.25rem;
+		font-size: var(--step--1);
+		text-decoration: none;
+	}
+
+	.ftr__col a:hover {
+		text-decoration: underline;
+	}
+
+	.ftr address {
+		display: grid;
+		gap: var(--s-1);
+		margin-top: var(--s-3);
+		font-style: normal;
+		font-size: var(--step--1);
+	}
+
+	.ftr address span {
+		min-height: 2.25rem;
+	}
+
+	.ftr :global(:focus-visible) {
+		outline-color: var(--lime);
+	}
+
+	.ftr__giant {
+		margin-top: var(--s-7);
+		font-family: var(--font-display);
+		font-weight: 900;
+		font-stretch: 125%;
+		font-size: 21vw;
+		line-height: 0.74;
+		letter-spacing: -0.03em;
+		text-align: center;
+		color: var(--bone);
+		white-space: nowrap;
+		transform: translateY(0.06em);
+	}
+
+	.ftr__base {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: var(--s-3) var(--s-6);
+		padding-block: var(--s-5);
+		border-top: 1px solid rgb(242 239 230 / 0.3);
+		background: var(--cobalt);
+		position: relative;
+		font-size: var(--step--2);
+	}
+
+	.ftr__demo {
+		max-width: 52rem;
+	}
+
+	@media (max-width: 1100px) {
+		.ftr__grid {
+			grid-template-columns: repeat(3, 1fr);
+		}
+
+		.ftr__brand {
+			grid-column: 1 / -1;
+		}
+	}
+
+	@media (max-width: 760px) {
+		.ftr__grid {
+			grid-template-columns: 1fr 1fr;
+			gap: var(--s-5) var(--s-4);
+		}
+
+		.ftr__col:last-child {
+			grid-column: 1 / -1;
+		}
+
+		.ftr__col a {
+			min-height: 2.75rem;
+		}
+	}
+</style>

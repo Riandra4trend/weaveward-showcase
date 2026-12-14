@@ -1,0 +1,395 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import { POLICY, SITE } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/track/";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Track an order", path },
+];
+const description = "Track a GERAK order from payment to your door: packing in Tasikmalaya, courier pickup, transit and delivery, with the latest status on one timeline.";
+const jsonLd = [webPageNode({ path, name: "Track an order", description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+---
+
+<BaseLayout title="Track an Order" description={description} jsonLd={jsonLd} noindex>
+	<main id="main" class="wrap trk">
+		<Breadcrumbs crumbs={crumbs} />
+		<header class="page-head trk__head">
+			<h1 class="page-title">Track an order</h1>
+			<p class="lede">{POLICY.dispatch}. Enter your order number and the phone number or email you used, or see the last order placed on this device below.</p>
+		</header>
+
+		<div class="trk__grid">
+			<form class="panel trk__form" novalidate data-lookup>
+				<h2 class="panel__title">Find an order</h2>
+				<div class="field">
+					<label for="t-number">Order number</label>
+					<input class="input" id="t-number" name="number" placeholder="GR-261214-4821" autocomplete="off" aria-describedby="t-number-error" />
+					<p class="field__error" id="t-number-error" data-error="number"></p>
+				</div>
+				<div class="field">
+					<label for="t-contact">Phone number or email</label>
+					<input class="input" id="t-contact" name="contact" autocomplete="email" aria-describedby="t-contact-error" />
+					<p class="field__error" id="t-contact-error" data-error="contact"></p>
+				</div>
+				<button class="btn" type="submit">Track</button>
+				<p class="notice notice--error" data-lookup-error hidden><Icon name="alert" size={18} /><span></span></p>
+			</form>
+
+			<section class="trk__result" aria-labelledby="result-title" aria-live="polite">
+				<div class="trk__empty" data-empty>
+					<Icon name="box" size={40} />
+					<h2 id="result-title" class="trk__h" data-result-title>No orders on this device yet</h2>
+					<p class="muted" data-empty-text>Orders you place on this site show up here with a live timeline. Ordered on WhatsApp? Message {SITE.whatsapp} with your name.</p>
+					<a class="btn btn--outline" href={href("/shop/")} data-empty-link>Go to the shop</a>
+				</div>
+				<div class="trk__order" data-order hidden>
+					<div class="trk__top">
+						<div>
+							<p class="eyebrow" data-courier></p>
+							<p class="trk__number" data-number></p>
+						</div>
+						<span class="badge trk__status" data-status></span>
+					</div>
+					<ol class="timeline" data-timeline></ol>
+					<dl class="trk__facts" data-facts></dl>
+					<ul class="trk__lines" data-lines></ul>
+				</div>
+			</section>
+		</div>
+	</main>
+</BaseLayout>
+
+<script>
+	import { addDeliveryDays } from "../../lib/shipping";
+	import { escapeHtml, onOrderChange, type OrderRecord, readOrder, rupiah } from "../../lib/store";
+
+	const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+	const TIME = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
+	const HOUR = 3_600_000;
+
+	interface Stage {
+		title: string;
+		detail: string;
+		at: Date | null;
+	}
+
+	/** Stage times follow the dispatch rule: paid before 15.00 leaves at 16.00 the same working day. */
+	function stages(order: OrderRecord): Stage[] {
+		const placed = new Date(order.placedAt);
+		const confirmed = order.status === "cod" ? placed : order.payment.paidAt ? new Date(order.payment.paidAt) : null;
+		const list: Stage[] = [{ title: "Order placed", detail: `${order.lines.reduce((n, l) => n + l.qty, 0)} pieces, ${rupiah(order.total)}`, at: placed }];
+		list.push({
+			title: order.status === "cod" ? "Confirmed for cash on delivery" : "Payment confirmed",
+			detail: order.status === "cod" ? "Pay the courier when the parcel arrives" : `${order.payment.provider}, ${rupiah(order.total)}`,
+			at: confirmed,
+		});
+		if (!confirmed) return list.concat(
+			{ title: "Packed in Tasikmalaya", detail: "Starts once the payment arrives", at: null },
+			{ title: `Handed to ${order.courier.name}`, detail: "Daily pickup at 16.00 WIB", at: null },
+			{ title: "Delivered", detail: order.address.city, at: null },
+		);
+		const dispatch = new Date(confirmed);
+		if (dispatch.getHours() >= 15 || dispatch.getDay() === 0) {
+			dispatch.setDate(dispatch.getDate() + (dispatch.getDay() === 6 ? 2 : 1));
+			dispatch.setHours(9, 0, 0, 0);
+		}
+		const packed = new Date(Math.max(dispatch.getTime(), confirmed.getTime() + 2 * HOUR));
+		const pickup = new Date(packed);
+		pickup.setHours(16, 0, 0, 0);
+		if (pickup < packed) pickup.setTime(packed.getTime() + HOUR);
+		const hub = new Date(pickup.getTime() + 6 * HOUR);
+		const out = addDeliveryDays(pickup, order.courier.id === "gosend" || order.courier.id === "grab" ? 0 : 1);
+		out.setHours(order.courier.id === "gosend" || order.courier.id === "grab" ? pickup.getHours() + 1 : 9, 0, 0, 0);
+		const delivered = new Date(out.getTime() + 4 * HOUR);
+		return list.concat(
+			{ title: "Packed in Tasikmalaya", detail: "Sizes and prints checked, sealed in a recyclable polybag", at: packed },
+			{ title: `Handed to ${order.courier.name}`, detail: `Tracking number ${order.courier.id.toUpperCase().replace("-", "")}${order.number.replace(/\D/g, "").slice(-8)}`, at: pickup },
+			{ title: "In transit", detail: `Sorting hub on the way to ${order.address.city}`, at: hub },
+			{ title: "Out for delivery", detail: `With the ${order.courier.name} courier in ${order.address.district}`, at: out },
+			{ title: "Delivered", detail: `${order.address.street}, ${order.address.city}`, at: delivered },
+		);
+	}
+
+	function render(order: OrderRecord | null): void {
+		$("[data-empty]").hidden = Boolean(order);
+		$("[data-order]").hidden = !order;
+		if (!order) return;
+		const now = Date.now();
+		const list = stages(order);
+		const reached = list.filter((stage) => stage.at && stage.at.getTime() <= now).length;
+		$("[data-courier]").textContent = `${order.courier.name} to ${order.address.city}`;
+		$("[data-number]").textContent = `Order ${order.number}`;
+		const status = $("[data-status]");
+		const current = list[reached - 1]?.title ?? "Order placed";
+		const waiting = order.status === "awaiting-payment" || order.status === "expired";
+		status.textContent = waiting ? (order.status === "expired" ? "Payment expired" : "Awaiting payment") : current;
+		status.className = `badge trk__status ${waiting ? "badge--low" : reached === list.length ? "badge--sale" : "badge--new"}`;
+		$("[data-timeline]").innerHTML = list
+			.map((stage, index) => {
+				const state = index < reached ? (index === reached - 1 ? "is-current" : "is-done") : "is-next";
+				const when = stage.at ? (index < reached ? TIME.format(stage.at) : `Expected ${TIME.format(stage.at)}`) : "Waiting";
+				return `<li class="${state}"><span class="timeline__dot" aria-hidden="true"></span><div><p class="timeline__title">${escapeHtml(stage.title)}${index === reached - 1 ? '<span class="visually-hidden"> (latest)</span>' : ""}</p><p class="timeline__detail">${escapeHtml(stage.detail)}</p><p class="timeline__when">${when}${stage.at ? " WIB" : ""}</p></div></li>`;
+			})
+			.join("");
+		const facts: [string, string][] = [
+			["Deliver to", `${order.contact.name}, ${order.address.street}, ${order.address.district}, ${order.address.city} ${order.address.postcode}`],
+			["Expected arrival", order.courier.arrival],
+			["Payment", waiting ? `Not paid yet, ${order.payment.provider}` : order.status === "cod" ? "Cash on delivery" : `Paid, ${order.payment.provider}`],
+		];
+		$("[data-facts]").innerHTML = facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>`).join("");
+		$("[data-lines]").innerHTML = order.lines
+			.map((line) => `<li><img src="${line.thumb}" alt="" width="48" height="60" /><span>${line.qty} x ${escapeHtml(line.name)}, ${escapeHtml(line.color)}, ${escapeHtml(line.size)}</span></li>`)
+			.join("");
+	}
+
+	/* Lookup: matches the order saved on this device by number and phone or email. */
+	const form = $<HTMLFormElement>("[data-lookup]");
+	const lookupError = $("[data-lookup-error]");
+	const setError = (name: string, message: string) => {
+		form.querySelector(`[data-error="${name}"]`)!.textContent = message;
+		const input = form.elements.namedItem(name) as HTMLInputElement;
+		if (message) input.setAttribute("aria-invalid", "true");
+		else input.removeAttribute("aria-invalid");
+		return !message;
+	};
+	form.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const number = (form.elements.namedItem("number") as HTMLInputElement).value.trim().toUpperCase();
+		const contact = (form.elements.namedItem("contact") as HTMLInputElement).value.trim().toLowerCase();
+		const ok = [
+			setError("number", !/^GR-\d{6}-\d{4}$/.test(number) ? "Order numbers look like GR-261214-4821" : ""),
+			setError("contact", contact.length < 5 ? "Enter the phone number or email on the order" : ""),
+		].every(Boolean);
+		lookupError.hidden = true;
+		if (!ok) return;
+		const order = readOrder();
+		const digits = (value: string) => value.replace(/\D/g, "").replace(/^62/, "0");
+		const match = order && order.number === number && (order.contact.email.toLowerCase() === contact || (digits(contact).length >= 9 && digits(order.contact.phone) === digits(contact)));
+		if (!match) {
+			lookupError.hidden = false;
+			lookupError.querySelector("span")!.textContent = "We could not find that order on this device. Check the number in your confirmation email, or message us on WhatsApp.";
+			return;
+		}
+		render(order);
+		$("[data-order]").scrollIntoView({ behavior: "smooth", block: "start" });
+	});
+
+	onOrderChange(render);
+	render(readOrder());
+</script>
+
+<style>
+	.trk__grid {
+		display: grid;
+		grid-template-columns: 22rem minmax(0, 1fr);
+		gap: var(--s-6);
+		align-items: start;
+		padding-bottom: var(--section);
+	}
+
+	.trk__form {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.trk__form .notice[hidden] {
+		display: none;
+	}
+
+	.trk__result {
+		min-width: 0;
+	}
+
+	.trk__empty {
+		display: grid;
+		justify-items: start;
+		gap: var(--s-3);
+		padding: var(--s-6);
+		border: 1px dashed var(--rule-strong);
+		border-radius: var(--r-2);
+	}
+
+	.trk__empty[hidden],
+	.trk__order[hidden] {
+		display: none;
+	}
+
+	.trk__empty :global(.icon) {
+		color: var(--cobalt);
+	}
+
+	.trk__h {
+		font-stretch: 100%;
+		font-size: var(--step-2);
+		text-transform: uppercase;
+	}
+
+	.trk__order {
+		display: grid;
+		gap: var(--s-5);
+		padding: var(--s-5);
+		border: 1px solid var(--rule);
+		border-radius: var(--r-2);
+		background: var(--paper);
+	}
+
+	.trk__top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: start;
+		justify-content: space-between;
+		gap: var(--s-3);
+	}
+
+	.trk__number {
+		font-family: var(--font-display);
+		font-weight: 900;
+		font-stretch: 112%;
+		font-size: min(var(--step-3), 5vw);
+		text-transform: uppercase;
+		color: var(--cobalt);
+	}
+
+	.trk__status {
+		min-height: 2rem;
+		padding-inline: var(--s-3);
+		font-size: 0.875rem;
+	}
+
+	.timeline {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.timeline :global(li) {
+		position: relative;
+		display: grid;
+		grid-template-columns: 2rem 1fr;
+		gap: var(--s-3);
+		padding-bottom: var(--s-5);
+	}
+
+	.timeline :global(li::before) {
+		content: "";
+		position: absolute;
+		left: calc(1rem - 1px);
+		top: 1.5rem;
+		bottom: 0;
+		width: 2px;
+		background: var(--rule-strong);
+	}
+
+	.timeline :global(li:last-child::before) {
+		display: none;
+	}
+
+	.timeline :global(li.is-done::before),
+	.timeline :global(li.is-current::before) {
+		background: var(--cobalt);
+	}
+
+	.timeline :global(li.is-current::before) {
+		background: linear-gradient(var(--cobalt), var(--rule-strong));
+	}
+
+	.timeline :global(.timeline__dot) {
+		position: relative;
+		z-index: 1;
+		width: 1.25rem;
+		height: 1.25rem;
+		margin: 0.2rem auto 0;
+		border: 2px solid var(--rule-strong);
+		border-radius: 50%;
+		background: var(--paper);
+	}
+
+	.timeline :global(.is-done .timeline__dot) {
+		border-color: var(--cobalt);
+		background: var(--cobalt);
+	}
+
+	.timeline :global(.is-current .timeline__dot) {
+		border-color: var(--cobalt);
+		background: var(--lime);
+		box-shadow: 0 0 0 4px var(--cobalt-mist);
+	}
+
+	.timeline :global(.timeline__title) {
+		font-weight: 700;
+	}
+
+	.timeline :global(.is-next .timeline__title) {
+		color: var(--muted);
+	}
+
+	.timeline :global(.timeline__detail),
+	.timeline :global(.timeline__when) {
+		font-size: var(--step--1);
+		color: var(--muted);
+	}
+
+	.trk__facts {
+		display: grid;
+		gap: var(--s-2);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--rule);
+		font-size: var(--step--1);
+	}
+
+	.trk__facts :global(div) {
+		display: grid;
+		grid-template-columns: 9rem 1fr;
+		gap: var(--s-3);
+	}
+
+	.trk__facts :global(dt) {
+		color: var(--muted);
+	}
+
+	.trk__lines {
+		display: grid;
+		gap: var(--s-2);
+		padding: 0;
+		list-style: none;
+		font-size: var(--step--1);
+	}
+
+	.trk__lines :global(li) {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+	}
+
+	.trk__lines :global(img) {
+		width: 3rem;
+		height: 3.75rem;
+		object-fit: cover;
+		border-radius: var(--r-1);
+	}
+
+	@media (max-width: 1100px) {
+		.trk__grid {
+			grid-template-columns: 1fr;
+		}
+
+		.trk__result {
+			grid-row: 1;
+		}
+	}
+
+	@media (max-width: 700px) {
+		.trk__order {
+			padding: var(--s-4);
+		}
+
+		.trk__facts :global(div) {
+			grid-template-columns: 1fr;
+			gap: 0;
+		}
+	}
+</style>

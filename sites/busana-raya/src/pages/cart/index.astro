@@ -1,0 +1,749 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { PRODUCTS } from "../../data/products";
+import { VOUCHERS } from "../../data/site";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/cart/";
+const title = "Your bag";
+const description = "Review your Busana Raya bag: grosir prices by quantity, vouchers, and items grouped by seller before checkout.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Bag", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+const suggestions = [...PRODUCTS].sort((a, b) => b.sold - a.sold).slice(0, 4);
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex stickyBar>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap cart" data-cart>
+		<header class="page-head cart__head">
+			<h1>Your bag <span class="cart__count" data-cart-count></span></h1>
+			<p data-cart-intro>Items from every seller ship together in one parcel from Gudang Raya, Sragen.</p>
+		</header>
+
+		<div class="cart__layout" data-cart-filled hidden>
+			<section class="cart__lines" aria-label="Items in your bag" data-groups></section>
+
+			<aside class="summary" aria-labelledby="summary-title">
+				<h2 id="summary-title">Order summary</h2>
+				<form class="voucher" data-voucher-form novalidate>
+					<label for="voucher-code">Voucher code</label>
+					<div class="voucher__row">
+						<input id="voucher-code" name="code" type="text" autocomplete="off" autocapitalize="characters" placeholder="e.g. ONGKIRHEMAT" aria-describedby="voucher-msg" />
+						<button class="btn btn--ghost" type="submit">Apply</button>
+					</div>
+					<p class="voucher__msg" id="voucher-msg" role="status" data-voucher-msg></p>
+				</form>
+				<details class="vouchers">
+					<summary>Available vouchers ({VOUCHERS.length})</summary>
+					<ul>
+						{
+							VOUCHERS.map((voucher) => (
+								<li class="vouchers__item">
+									<span class="vouchers__ticket" aria-hidden="true">
+										<Icon name="ticket" size={20} />
+									</span>
+									<span>
+										<strong>{voucher.code}</strong>
+										<small>{voucher.description}{voucher.membersOnly ? ", Raya Members only" : ""}</small>
+									</span>
+									<button class="chip" type="button" data-apply-voucher={voucher.code}>
+										Use
+									</button>
+								</li>
+							))
+						}
+					</ul>
+				</details>
+				<dl class="summary__rows">
+					<div><dt>Subtotal at retail prices</dt><dd data-sum-retail></dd></div>
+					<div class="summary__save" data-row-grosir><dt>Grosir savings</dt><dd data-sum-grosir></dd></div>
+					<div class="summary__save" data-row-voucher><dt data-voucher-label>Voucher</dt><dd data-sum-voucher></dd></div>
+					<div><dt>Shipping</dt><dd data-sum-ship>Calculated at checkout</dd></div>
+					<div class="summary__total"><dt>Total</dt><dd data-sum-total></dd></div>
+				</dl>
+				<p class="summary__weight" data-sum-weight></p>
+				<a class="btn btn--primary btn--block summary__checkout" href={href("/checkout/")}>Checkout</a>
+				<p class="summary__pay">Pay with QRIS, virtual account, e-wallet, card or COD on Java.</p>
+			</aside>
+		</div>
+
+		<section class="empty" data-cart-empty hidden aria-labelledby="empty-title">
+			<svg class="empty__art" width="140" height="120" viewBox="0 0 140 120" aria-hidden="true">
+				<rect x="18" y="38" width="104" height="72" rx="14" fill="#e3f1ea"></rect>
+				<path d="M48 40V30a22 22 0 0 1 44 0v10" fill="none" stroke="#0e6b50" stroke-width="5" stroke-linecap="round"></path>
+				<circle cx="70" cy="74" r="16" fill="#f2a516"></circle>
+				<circle cx="70" cy="74" r="6" fill="#6b2d5c"></circle>
+			</svg>
+			<h2 id="empty-title" class="display">Your bag is empty</h2>
+			<p class="muted">Start with a square from Rp 29.000, or buy six of anything for the grosir price.</p>
+			<div class="empty__actions">
+				<a class="btn btn--primary" href={href("/shop/")}>Shop all products</a>
+				<a class="btn btn--ghost" href={href("/wishlist/")}>Open your wishlist</a>
+			</div>
+			<h3 class="empty__sub">Best sellers right now</h3>
+			<div class="empty__grid">{suggestions.map((product) => <ProductCard product={product} headingLevel={3} />)}</div>
+		</section>
+	</main>
+
+	<div class="cart-bar" data-cart-bar hidden>
+		<div>
+			<span>Total</span>
+			<strong data-bar-total></strong>
+		</div>
+		<a class="btn btn--primary" href={href("/checkout/")}>Checkout</a>
+	</div>
+</BaseLayout>
+
+<style>
+	.cart__head h1 {
+		display: flex;
+		align-items: baseline;
+		gap: 10px;
+	}
+
+	.cart__count {
+		font-family: var(--font-body);
+		font-size: 1rem;
+		font-weight: 600;
+		color: var(--muted);
+	}
+
+	.cart__layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) 380px;
+		gap: clamp(20px, 3vw, 40px);
+		align-items: start;
+	}
+
+	.cart__layout[hidden],
+	.empty[hidden] {
+		display: none;
+	}
+
+	.cart__lines {
+		display: grid;
+		gap: 18px;
+	}
+
+	.cart__lines :global(.group) {
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		overflow: hidden;
+	}
+
+	.cart__lines :global(.group__head) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 12px 16px;
+		background: var(--canvas);
+		border-bottom: 1px solid var(--line);
+	}
+
+	.cart__lines :global(.group__name) {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		font-weight: 800;
+		color: var(--emerald-ink);
+		text-decoration: none;
+		min-height: 36px;
+	}
+
+	.cart__lines :global(.group__name:hover) {
+		text-decoration: underline;
+	}
+
+	.cart__lines :global(.group__city) {
+		font-size: 0.84rem;
+		color: var(--muted);
+	}
+
+	.cart__lines :global(.line) {
+		display: grid;
+		grid-template-columns: 92px minmax(0, 1fr) auto;
+		gap: 8px 16px;
+		padding: 16px;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.cart__lines :global(.line:last-child) {
+		border-bottom: 0;
+	}
+
+	.cart__lines :global(.line__img) {
+		grid-row: span 2;
+		width: 92px;
+		height: 122px;
+		object-fit: cover;
+		border-radius: 10px;
+	}
+
+	.cart__lines :global(.line__name) {
+		display: inline-block;
+		padding-block: 4px;
+		font-weight: 650;
+		text-decoration: none;
+	}
+
+	.cart__lines :global(.line__name:hover) {
+		text-decoration: underline;
+	}
+
+	.cart__lines :global(.line__variant) {
+		font-size: 0.86rem;
+		color: var(--muted);
+	}
+
+	.cart__lines :global(.line__unit) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 6px 8px;
+		margin-top: 6px;
+		font-size: 0.9rem;
+	}
+
+	.cart__lines :global(.line__total) {
+		text-align: right;
+		font-weight: 800;
+		font-size: 1.05rem;
+	}
+
+	.cart__lines :global(.line__controls) {
+		grid-column: 2 / -1;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+	}
+
+	.cart__lines :global(.stepper) {
+		display: inline-flex;
+		align-items: center;
+		border: 1.5px solid var(--line-strong);
+		border-radius: 999px;
+	}
+
+	.cart__lines :global(.stepper button) {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		border: 0;
+		border-radius: 999px;
+		background: none;
+	}
+
+	.cart__lines :global(.stepper input) {
+		width: 56px;
+		height: 44px;
+		border: 0;
+		background: none;
+		text-align: center;
+		font-weight: 750;
+		appearance: textfield;
+		-moz-appearance: textfield;
+	}
+
+	.cart__lines :global(.stepper input::-webkit-inner-spin-button) {
+		-webkit-appearance: none;
+	}
+
+	.cart__lines :global(.line__remove) {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		min-height: 44px;
+		padding: 0 8px;
+		border: 0;
+		background: none;
+		color: var(--muted);
+		font-weight: 650;
+		font-size: 0.88rem;
+	}
+
+	.cart__lines :global(.line__remove:hover) {
+		color: var(--sale);
+	}
+
+	.cart__lines :global(.tier-hint) {
+		grid-column: 1 / -1;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px 12px;
+		padding: 10px 14px;
+		border-radius: 10px;
+		background: var(--emerald-tint);
+		color: var(--emerald-ink);
+		font-size: 0.88rem;
+	}
+
+	.cart__lines :global(.tier-hint button) {
+		min-height: 38px;
+		padding: 0 14px;
+		border: 0;
+		border-radius: 999px;
+		background: var(--emerald);
+		color: #fff;
+		font-weight: 700;
+		font-size: 0.84rem;
+	}
+
+	.cart__lines :global(.tier-hint--done) {
+		justify-content: flex-start;
+		background: var(--saffron-tint);
+		color: #5c3c00;
+	}
+
+	.cart__lines :global(.tier-hint svg) {
+		display: inline;
+		vertical-align: -3px;
+		margin-right: 4px;
+	}
+
+	.cart__lines :global(.line__dot) {
+		display: inline-block;
+		width: 12px;
+		height: 12px;
+		margin-right: 6px;
+		border-radius: 99px;
+		box-shadow: inset 0 0 0 1px rgb(0 0 0 / 18%);
+		vertical-align: -1px;
+	}
+
+	/* summary */
+	.summary {
+		position: sticky;
+		top: 16px;
+		display: grid;
+		gap: 16px;
+		padding: 20px;
+		border-radius: var(--radius-lg);
+		background: var(--canvas);
+		border: 1px solid var(--line);
+	}
+
+	.summary h2 {
+		font-size: 1.15rem;
+	}
+
+	.voucher {
+		display: grid;
+		gap: 6px;
+	}
+
+	.voucher label {
+		font-size: 0.88rem;
+		font-weight: 700;
+	}
+
+	.voucher__row {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		gap: 8px;
+	}
+
+	.voucher__row input {
+		min-height: 48px;
+		padding: 0 14px;
+		border: 1.5px solid var(--line-strong);
+		border-radius: var(--radius-sm);
+		background: #fff;
+		text-transform: uppercase;
+		min-width: 0;
+	}
+
+	.voucher__msg {
+		font-size: 0.86rem;
+		font-weight: 600;
+	}
+
+	.voucher__msg:empty {
+		display: none;
+	}
+
+	.voucher__msg.is-error {
+		color: var(--sale);
+	}
+
+	.voucher__msg.is-ok {
+		color: var(--emerald);
+	}
+
+	.voucher__msg :global(a) {
+		color: inherit;
+	}
+
+	.voucher__msg :global(button) {
+		min-height: 28px;
+		padding: 4px 2px;
+	}
+
+	.vouchers {
+		border: 1px dashed var(--line-strong);
+		border-radius: var(--radius);
+		background: #fff;
+	}
+
+	.vouchers summary {
+		display: flex;
+		align-items: center;
+		min-height: 48px;
+		padding: 0 14px;
+		font-weight: 700;
+		cursor: pointer;
+	}
+
+	.vouchers ul {
+		display: grid;
+		gap: 8px;
+		padding: 0 12px 12px;
+		list-style: none;
+	}
+
+	.vouchers__item {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: 10px;
+		padding: 10px;
+		border-radius: 10px;
+		background: var(--saffron-tint);
+	}
+
+	.vouchers__item span:nth-child(2) {
+		display: grid;
+	}
+
+	.vouchers__item small {
+		font-size: 0.8rem;
+		color: #5c3c00;
+	}
+
+	.vouchers__ticket {
+		color: var(--saffron-deep);
+	}
+
+	.vouchers__item .chip {
+		min-height: 40px;
+	}
+
+	.summary__rows {
+		display: grid;
+		gap: 8px;
+		margin: 0;
+	}
+
+	.summary__rows > div {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+	}
+
+	.summary__rows dd {
+		margin: 0;
+		font-weight: 650;
+		text-align: right;
+	}
+
+	.summary__save dd {
+		color: var(--emerald);
+	}
+
+	.summary__total {
+		padding-top: 10px;
+		border-top: 1px solid var(--line);
+		font-size: 1.15rem;
+	}
+
+	.summary__total dd {
+		font-weight: 800;
+	}
+
+	.summary__weight,
+	.summary__pay {
+		font-size: 0.82rem;
+		color: var(--muted);
+	}
+
+	.summary__checkout {
+		min-height: 54px;
+	}
+
+	/* empty */
+	.empty {
+		display: grid;
+		justify-items: center;
+		gap: 12px;
+		padding: clamp(24px, 4vw, 48px) 0;
+		text-align: center;
+	}
+
+	.empty h2 {
+		font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2.2rem);
+		color: var(--emerald-ink);
+	}
+
+	.empty__actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 10px;
+	}
+
+	.empty__sub {
+		margin-top: 28px;
+		justify-self: start;
+		font-size: 1.15rem;
+	}
+
+	.empty__grid {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: 24px 18px;
+		width: 100%;
+		text-align: left;
+	}
+
+	.cart-bar {
+		display: none;
+	}
+
+	@media (max-width: 1100px) {
+		.cart__layout {
+			grid-template-columns: minmax(0, 1fr) 320px;
+		}
+	}
+
+	@media (max-width: 900px) {
+		.cart__layout {
+			grid-template-columns: 1fr;
+		}
+		.summary {
+			position: static;
+		}
+		.empty__grid {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (max-width: 760px) {
+		.cart__lines :global(.line) {
+			grid-template-columns: 76px minmax(0, 1fr);
+			padding: 14px;
+		}
+		.cart__lines :global(.line__img) {
+			width: 76px;
+			height: 101px;
+		}
+		.cart__lines :global(.line__total) {
+			grid-column: 2;
+			text-align: left;
+		}
+		.cart__lines :global(.line__controls) {
+			grid-column: 1 / -1;
+		}
+		.cart__lines :global(.group__city) {
+			display: none;
+		}
+		.cart-bar:not([hidden]) {
+			position: fixed;
+			left: 0;
+			right: 0;
+			bottom: 0;
+			z-index: 40;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 12px;
+			padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
+			background: #fff;
+			border-top: 1px solid var(--line);
+			box-shadow: 0 -8px 20px rgb(20 30 25 / 8%);
+		}
+		.cart-bar div {
+			display: grid;
+			font-size: 0.8rem;
+			color: var(--muted);
+		}
+		.cart-bar strong {
+			font-size: 1.1rem;
+			color: var(--ink);
+		}
+		.cart-bar .btn {
+			flex: 1;
+			max-width: 220px;
+		}
+	}
+</style>
+
+<script>
+	import { iconSvg } from "../../lib/icons";
+	import { escapeHtml, onBagChange, readBag, removeLine, restoreLine, rupiah, setQty, setVoucher, totals, MAX_QTY } from "../../lib/store";
+	import { toast } from "../../lib/ui";
+
+	const root = document.querySelector<HTMLElement>("[data-cart]")!;
+	const filled = root.querySelector<HTMLElement>("[data-cart-filled]")!;
+	const empty = root.querySelector<HTMLElement>("[data-cart-empty]")!;
+	const groupsNode = root.querySelector<HTMLElement>("[data-groups]")!;
+	const count = root.querySelector<HTMLElement>("[data-cart-count]")!;
+	const bar = document.querySelector<HTMLElement>("[data-cart-bar]")!;
+	const voucherForm = root.querySelector<HTMLFormElement>("[data-voucher-form]")!;
+	const voucherInput = voucherForm.querySelector<HTMLInputElement>("input")!;
+	const voucherMsg = root.querySelector<HTMLElement>("[data-voucher-msg]")!;
+	const set = (selector: string, text: string) => {
+		const node = root.querySelector<HTMLElement>(selector);
+		if (node) node.textContent = text;
+	};
+	let focusKey: string | null = null;
+
+	const render = () => {
+		const state = readBag();
+		const t = totals(state);
+		const isEmpty = t.lines.length === 0;
+		filled.hidden = isEmpty;
+		empty.hidden = !isEmpty;
+		bar.hidden = isEmpty;
+		count.textContent = isEmpty ? "" : `(${t.count} ${t.count === 1 ? "item" : "items"})`;
+		if (isEmpty) return;
+
+		const hinted = new Set<string>();
+		groupsNode.innerHTML = t.groups
+			.map(
+				(group) => `<section class="group" aria-label="Items from ${escapeHtml(group.sellerName)}">
+					<div class="group__head"><a class="group__name" href="${group.sellerUrl}">${iconSvg("store", 18)} ${escapeHtml(group.sellerName)}</a><span class="group__city">Ships via Gudang Raya, Sragen</span></div>
+					${group.lines
+						.map((line) => {
+							const lastOfProduct = group.lines.filter((entry) => entry.sku === line.sku).at(-1) === line;
+							let hint = "";
+							if (lastOfProduct && !hinted.has(line.sku)) {
+								hinted.add(line.sku);
+								if (line.next) {
+									const need = line.next.min - line.productQty;
+									hint = `<p class="tier-hint"><span>${iconSvg("tag", 16)} You have ${line.productQty} of this item. Add <strong>${need} more</strong> in any colour or size to pay <strong>${rupiah(line.next.price)}</strong> each (${escapeHtml(line.next.label)}).</span><button type="button" data-add-more="${line.key}" data-need="${need}">Add ${need} more</button></p>`;
+								} else if (line.tier) {
+									hint = `<p class="tier-hint tier-hint--done">${iconSvg("check", 16)} ${escapeHtml(line.tier.label)} price on all ${line.productQty} pieces: you save ${rupiah((line.item.price - line.unit) * line.productQty)} on this item.</p>`;
+								}
+							}
+							const label = [line.color, line.size].filter(Boolean).join(", ");
+							return `<article class="line" data-key="${escapeHtml(line.key)}">
+								<img class="line__img" src="${line.thumb}" alt="" width="92" height="122" loading="lazy">
+								<div>
+									<a class="line__name" href="${line.item.url}">${escapeHtml(line.item.name)}</a>
+									<p class="line__variant"><span class="line__dot" style="background:${line.item.colors.find((color) => color.name === line.color)?.hex ?? "transparent"}" aria-hidden="true"></span>${escapeHtml(label)}</p>
+									<p class="line__unit"><strong>${rupiah(line.unit)}</strong> each ${line.tier ? `<span class="price-was">${rupiah(line.item.price)}</span><span class="badge">${escapeHtml(line.tier.label)}</span>` : `<span class="badge badge--plum">Retail</span>`}</p>
+								</div>
+								<p class="line__total" aria-label="Line total ${rupiah(line.lineTotal)}">${rupiah(line.lineTotal)}</p>
+								<div class="line__controls">
+									<div class="stepper">
+										<button type="button" aria-label="Decrease quantity of ${escapeHtml(line.item.name)}" data-step="-1">${iconSvg("minus", 18)}</button>
+										<input type="number" inputmode="numeric" min="1" max="${MAX_QTY}" value="${line.qty}" aria-label="Quantity of ${escapeHtml(line.item.name)}, ${escapeHtml(label)}" data-qty>
+										<button type="button" aria-label="Increase quantity of ${escapeHtml(line.item.name)}" data-step="1">${iconSvg("plus", 18)}</button>
+									</div>
+									<button class="line__remove" type="button" data-remove>${iconSvg("trash", 18)} Remove</button>
+								</div>
+								${hint}
+							</article>`;
+						})
+						.join("")}
+				</section>`,
+			)
+			.join("");
+
+		set("[data-sum-retail]", rupiah(t.retailSubtotal));
+		set("[data-sum-grosir]", t.grosirSaving ? `- ${rupiah(t.grosirSaving)}` : rupiah(0));
+		root.querySelector<HTMLElement>("[data-row-grosir]")!.hidden = t.grosirSaving === 0;
+		const voucherRow = root.querySelector<HTMLElement>("[data-row-voucher]")!;
+		const v = t.voucher;
+		voucherRow.hidden = !v.voucher || !!v.error;
+		if (v.voucher && !v.error) {
+			set("[data-voucher-label]", `Voucher ${v.voucher.code}`);
+			set("[data-sum-voucher]", v.voucher.kind === "shipping" ? `Up to ${rupiah(v.shippingCap)} off shipping` : `- ${rupiah(v.discount)}`);
+		}
+		set("[data-sum-ship]", v.shippingCap ? "Calculated at checkout, voucher applied" : "Calculated at checkout");
+		set("[data-sum-total]", rupiah(t.total));
+		set("[data-sum-weight]", `Parcel weight about ${(t.weight / 1000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} kg before packaging.`);
+		document.querySelector<HTMLElement>("[data-bar-total]")!.textContent = rupiah(t.total);
+
+		if (state.voucher) {
+			voucherInput.value = state.voucher;
+			voucherMsg.className = `voucher__msg ${v.error ? "is-error" : "is-ok"}`;
+			voucherMsg.innerHTML = v.error
+				? `${escapeHtml(v.error)}${v.voucher?.membersOnly ? ` <a href="${document.querySelector<HTMLAnchorElement>("[data-account-link]")?.href ?? "#"}">Join Raya Member</a>` : ""}`
+				: `${escapeHtml(v.voucher!.code)} applied: ${escapeHtml(v.voucher!.description)}. <button type="button" class="link" data-remove-voucher>Remove</button>`;
+		} else {
+			voucherMsg.textContent = "";
+		}
+
+		if (focusKey) {
+			root.querySelector<HTMLInputElement>(`[data-key="${CSS.escape(focusKey)}"] [data-qty]`)?.focus();
+			focusKey = null;
+		}
+	};
+
+	groupsNode.addEventListener("click", (event) => {
+		const target = event.target as HTMLElement;
+		const line = target.closest<HTMLElement>("[data-key]");
+		const step = target.closest<HTMLButtonElement>("[data-step]");
+		const more = target.closest<HTMLButtonElement>("[data-add-more]");
+		if (more) {
+			const key = more.dataset.addMore!;
+			const current = readBag().lines.find((entry) => `${entry.sku}|${entry.color}|${entry.size}` === key);
+			if (current) setQty(key, current.qty + Number(more.dataset.need));
+			return;
+		}
+		if (!line) return;
+		const key = line.dataset.key!;
+		if (step) {
+			const input = line.querySelector<HTMLInputElement>("[data-qty]")!;
+			focusKey = null;
+			setQty(key, Number(input.value) + Number(step.dataset.step));
+			root.querySelector<HTMLButtonElement>(`[data-key="${CSS.escape(key)}"] [data-step="${step.dataset.step}"]`)?.focus();
+			return;
+		}
+		if (target.closest("[data-remove]")) {
+			const removed = removeLine(key);
+			if (removed) toast("Item removed from your bag", { label: "Undo", run: () => restoreLine(removed.line, removed.index) });
+		}
+	});
+	groupsNode.addEventListener("change", (event) => {
+		const input = (event.target as HTMLElement).closest<HTMLInputElement>("[data-qty]");
+		const line = input?.closest<HTMLElement>("[data-key]");
+		if (!input || !line) return;
+		focusKey = line.dataset.key!;
+		setQty(line.dataset.key!, Number(input.value));
+	});
+
+	voucherForm.addEventListener("submit", (event) => {
+		event.preventDefault();
+		const code = voucherInput.value.trim().toUpperCase();
+		if (!code) {
+			voucherMsg.className = "voucher__msg is-error";
+			voucherMsg.textContent = "Enter a voucher code, or pick one from the list below.";
+			voucherInput.focus();
+			return;
+		}
+		setVoucher(code);
+	});
+	root.querySelectorAll<HTMLButtonElement>("[data-apply-voucher]").forEach((button) => button.addEventListener("click", () => setVoucher(button.dataset.applyVoucher!)));
+	voucherMsg.addEventListener("click", (event) => {
+		if ((event.target as HTMLElement).closest("[data-remove-voucher]")) {
+			setVoucher(null);
+			voucherInput.value = "";
+		}
+	});
+
+	render();
+	onBagChange(render);
+</script>

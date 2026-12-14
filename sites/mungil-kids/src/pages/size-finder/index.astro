@@ -1,0 +1,224 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import Photo from "../../components/Photo.astro";
+import SizeFinder from "../../components/SizeFinder.astro";
+import { PRODUCTS } from "../../data/products";
+import { SIZE_CHART } from "../../data/sizing";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/size-finder/";
+const description = "Enter your child's age, height and weight and the Mungil size finder suggests the right size from 0-3M to 6Y, with a note when to size up.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Size finder", path },
+];
+const counts = SIZE_CHART.map((row) => ({ ...row, pieces: PRODUCTS.filter((product) => (product.sizes as string[]).includes(row.id)).length }));
+const tips = [
+	{ title: "Height decides length", body: "Sleepsuits and jumpers that are too short pull at the shoulders and crotch, so height matters most." },
+	{ title: "Weight decides width", body: "If weight points to a bigger size than height, we pick the bigger one so nothing pulls across the tummy." },
+	{ title: "Near the top? Size up", body: "Within 2 cm of the top of a range, the next size gives a few more months of wear." },
+];
+---
+
+<BaseLayout title="Size finder: age, height and weight to size" description={description} jsonLd={[webPageNode({ path, name: "Size finder", description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)]}>
+	<main id="main">
+		<section class="wrap sf-hero">
+			<div class="sf-hero__copy">
+				<Breadcrumbs crumbs={crumbs} />
+				<h1>Find the right size in ten seconds</h1>
+				<p class="lede">Mungil sizes run by age, from 0-3M to 6Y, but children grow at their own pace. Tell us their age, height and weight and we will suggest a size with room to grow.</p>
+			</div>
+			<Photo class="sf-hero__photo" src="ed-mother" alt="Mother lifting a laughing baby in a pale blue top in a bright room" position="50% 35%" ratio="4/3" sizes="(min-width: 48rem) 40vw, 100vw" eager widths={[500, 800]} />
+		</section>
+
+		<section class="wrap sf-tool" aria-labelledby="tool-title">
+			<div class="panel sf-panel">
+				<h2 id="tool-title"><Icon name="ruler" size={24} /> Your child</h2>
+				<SizeFinder id="page-finder" />
+			</div>
+			<ul class="sf-tips">
+				{
+					tips.map((tip) => (
+						<li>
+							<h3>{tip.title}</h3>
+							<p>{tip.body}</p>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+
+		<section class="wrap sf-sizes" aria-labelledby="sizes-title">
+			<h2 id="sizes-title">Shop by size</h2>
+			<ul class="sf-size-grid">
+				{
+					counts.map((row) => (
+						<li>
+							<a href={`${href("/shop/")}?size=${encodeURIComponent(row.id)}&stock=1`}>
+								<span class="sf-size">{row.id}</span>
+								<span class="sf-age">{row.age}</span>
+								<span class="sf-meta">
+									{row.height[0]} to {row.height[1]} cm, {row.pieces} pieces
+								</span>
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</section>
+	</main>
+</BaseLayout>
+
+<style>
+	.sf-hero {
+		display: grid;
+		gap: var(--s-5);
+		align-items: center;
+		padding-block: var(--s-5) var(--s-6);
+	}
+
+	@media (min-width: 48rem) {
+		.sf-hero {
+			grid-template-columns: 1.2fr 1fr;
+			gap: var(--s-7);
+		}
+	}
+
+	.sf-hero__copy {
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	.sf-hero h1 {
+		font-size: var(--step-5);
+	}
+
+	.sf-hero :global(.sf-hero__photo) {
+		border-radius: var(--r-3);
+	}
+
+	.sf-tool {
+		display: grid;
+		gap: var(--s-5);
+		align-items: start;
+	}
+
+	@media (min-width: 64rem) {
+		.sf-tool {
+			grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+			gap: var(--s-7);
+		}
+	}
+
+	.sf-panel {
+		display: grid;
+		gap: var(--s-5);
+		min-width: 0;
+	}
+
+	.sf-panel h2 {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		font-size: var(--step-3);
+	}
+
+	.sf-panel h2 :global(.icon) {
+		color: var(--blue);
+	}
+
+	.sf-tips {
+		list-style: none;
+		display: grid;
+		gap: var(--s-4);
+	}
+
+	@media (min-width: 48rem) and (max-width: 63.99rem) {
+		.sf-tips {
+			grid-template-columns: repeat(3, 1fr);
+		}
+	}
+
+	.sf-tips li {
+		padding-top: var(--s-3);
+		border-top: 2px solid var(--butter);
+	}
+
+	.sf-tips h3 {
+		font-size: var(--step-1);
+		margin-bottom: var(--s-1);
+	}
+
+	.sf-tips p {
+		font-size: var(--step--1);
+		color: var(--ink-soft);
+	}
+
+	.sf-sizes {
+		margin-top: var(--section);
+	}
+
+	.sf-sizes h2 {
+		font-size: var(--step-3);
+		margin-bottom: var(--s-5);
+	}
+
+	.sf-size-grid {
+		list-style: none;
+		display: grid;
+		grid-template-columns: repeat(2, 1fr);
+		gap: var(--s-3);
+	}
+
+	@media (min-width: 48rem) {
+		.sf-size-grid {
+			grid-template-columns: repeat(5, 1fr);
+		}
+	}
+
+	.sf-size-grid a {
+		display: grid;
+		gap: 2px;
+		padding: var(--s-4);
+		border-radius: var(--r-3);
+		background: var(--white);
+		border: 1px solid var(--rule);
+		text-decoration: none;
+		height: 100%;
+	}
+
+	.sf-size-grid a:hover {
+		border-color: var(--blue);
+		box-shadow: 0 0 0 1px var(--blue);
+		color: inherit;
+	}
+
+	.sf-size {
+		font-family: var(--font-display);
+		font-variation-settings: "SOFT" 100;
+		font-size: var(--step-3);
+		color: var(--blue);
+		white-space: nowrap;
+	}
+
+	@media (min-width: 48rem) and (max-width: 63.99rem) {
+		.sf-size-grid a {
+			padding: var(--s-3);
+		}
+
+		.sf-size {
+			font-size: var(--step-2);
+		}
+	}
+
+	.sf-age {
+		font-weight: 800;
+	}
+
+	.sf-meta {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+</style>

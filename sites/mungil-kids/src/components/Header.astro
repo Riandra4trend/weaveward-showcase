@@ -1,0 +1,639 @@
+---
+import { href } from "@showcase/seo";
+import { CATEGORIES, COLLABS } from "../data/products";
+import { POPULAR_SEARCHES } from "../lib/search";
+import Icon from "./Icon.astro";
+
+const path = Astro.url.pathname;
+const base = href("/");
+const current = (target: string) => (target === "/" ? path === base : path.startsWith(href(target)));
+
+const categoryLinks = [...CATEGORIES.map((category) => ({ label: category.label, path: `/category/${category.id}/`, note: category.ages })), { label: "Shop everything", path: "/shop/", note: "All 31 pieces" }];
+const collabLinks = [
+	...COLLABS.map((collab) => ({ label: collab.name, path: `/collaboration/${collab.id}/`, note: collab.season })),
+	{ label: "Gift box builder", path: "/gift-box/", note: "Three pieces, wrapped, with a card" },
+];
+const toolLinks = [
+	{ label: "Size finder", path: "/size-finder/" },
+	{ label: "Newborn checklist", path: "/newborn-checklist/" },
+	{ label: "Gift box builder", path: "/gift-box/" },
+	{ label: "Track an order", path: "/track/" },
+	{ label: "Help and sizing", path: "/help/" },
+	{ label: "About Mungil", path: "/about/" },
+];
+---
+
+<header class="site-header">
+	<div class="site-header__bar">
+		<div class="site-header__start">
+			<button class="icon-btn menu-btn" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="menu-drawer" data-open-menu>
+				<Icon name="menu" size={24} />
+			</button>
+			<a class="wordmark" href={href("/")} aria-label="Mungil home">Mungil</a>
+		</div>
+
+		<nav class="primary-nav" aria-label="Main">
+			<ul>
+				<li><a href={href("/")} aria-current={current("/") ? "page" : undefined}>Home</a></li>
+				<li><a href={href("/newborn/")} aria-current={current("/newborn/") ? "page" : undefined}>Newborn</a></li>
+				<li><a href={href("/shop/")} aria-current={current("/shop/") ? "page" : undefined}>Collection</a></li>
+				<li class="has-menu">
+					<button type="button" class="nav-toggle" aria-expanded="false" aria-controls="menu-category" data-nav-toggle>
+						Category <Icon name="chevron-down" size={16} />
+					</button>
+					<div class="nav-menu" id="menu-category" hidden>
+						<ul>
+							{
+								categoryLinks.map((link) => (
+									<li>
+										<a href={href(link.path)}>
+											<span>{link.label}</span>
+											<small>{link.note}</small>
+										</a>
+									</li>
+								))
+							}
+						</ul>
+					</div>
+				</li>
+				<li class="has-menu">
+					<button type="button" class="nav-toggle" aria-expanded="false" aria-controls="menu-collab" data-nav-toggle>
+						Collaboration <Icon name="chevron-down" size={16} />
+					</button>
+					<div class="nav-menu" id="menu-collab" hidden>
+						<ul>
+							{
+								collabLinks.map((link) => (
+									<li>
+										<a href={href(link.path)}>
+											<span>{link.label}</span>
+											<small>{link.note}</small>
+										</a>
+									</li>
+								))
+							}
+						</ul>
+					</div>
+				</li>
+			</ul>
+		</nav>
+
+		<div class="site-header__end">
+			<span class="currency" title="Prices in Indonesian rupiah">IDR</span>
+			<button class="icon-btn" type="button" aria-label="Search" aria-haspopup="dialog" aria-controls="search-dialog" data-open-search>
+				<Icon name="search" size={22} />
+			</button>
+			<a class="icon-btn" href={href("/wishlist/")} aria-label="Wishlist, 0 saved" data-wish-link>
+				<Icon name="heart" size={22} />
+				<span class="count" data-wish-count hidden>0</span>
+			</a>
+			<a class="icon-btn" href={href("/cart/")} aria-label="Bag, 0 items" data-bag-link>
+				<Icon name="bag" size={22} />
+				<span class="count" data-bag-count hidden>0</span>
+			</a>
+			<a class="icon-btn track-btn" href={href("/track/")} aria-label="Track your order">
+				<Icon name="user" size={22} />
+			</a>
+		</div>
+	</div>
+</header>
+
+<dialog class="drawer menu-drawer" id="menu-drawer" aria-label="Menu">
+	<div class="dialog-head">
+		<form class="drawer-search" action={href("/search/")} method="get" role="search">
+			<label class="visually-hidden" for="drawer-search">Search Mungil</label>
+			<Icon name="search" size={20} />
+			<input id="drawer-search" class="drawer-search__input" type="search" name="q" placeholder="Search swaddles, pajamas..." autocomplete="off" />
+		</form>
+		<button class="icon-btn" type="button" aria-label="Close menu" data-close>
+			<Icon name="close" size={24} />
+		</button>
+	</div>
+	<nav class="dialog-body drawer-nav" aria-label="Menu">
+		<ul class="drawer-links">
+			<li><a href={href("/")}>Home</a></li>
+			<li><a href={href("/newborn/")}>Newborn</a></li>
+			<li><a href={href("/shop/")}>Collection</a></li>
+			<li>
+				<button type="button" class="drawer-toggle" aria-expanded="false" aria-controls="drawer-category" data-drawer-toggle>
+					Category <Icon name="chevron-down" size={20} />
+				</button>
+				<ul class="drawer-sub" id="drawer-category" hidden>
+					{categoryLinks.map((link) => <li><a href={href(link.path)}>{link.label}</a></li>)}
+				</ul>
+			</li>
+			<li>
+				<button type="button" class="drawer-toggle" aria-expanded="false" aria-controls="drawer-collab" data-drawer-toggle>
+					Collaboration <Icon name="chevron-down" size={20} />
+				</button>
+				<ul class="drawer-sub" id="drawer-collab" hidden>
+					{collabLinks.map((link) => <li><a href={href(link.path)}>{link.label}</a></li>)}
+				</ul>
+			</li>
+		</ul>
+		<ul class="drawer-tools">
+			{toolLinks.map((link) => <li><a href={href(link.path)}>{link.label}</a></li>)}
+		</ul>
+	</nav>
+	<div class="drawer-foot">
+		<span>IDR, Indonesian rupiah</span>
+		<span>Free regular shipping from Rp 299.000</span>
+	</div>
+</dialog>
+
+<dialog class="modal search-dialog" id="search-dialog" aria-label="Search">
+	<div class="dialog-head">
+		<form class="search-form" action={href("/search/")} method="get" role="search" data-search-form>
+			<Icon name="search" size={22} />
+			<label class="visually-hidden" for="search-input">Search the collection</label>
+			<input id="search-input" class="search-form__input" type="search" name="q" placeholder="Swaddle, bamboo pajama, romper..." autocomplete="off" data-search-input data-autofocus />
+		</form>
+		<button class="icon-btn" type="button" aria-label="Close search" data-close>
+			<Icon name="close" size={24} />
+		</button>
+	</div>
+	<div class="dialog-body">
+		<div data-search-suggest>
+			<p class="eyebrow">Popular searches</p>
+			<ul class="search-chips">
+				{
+					POPULAR_SEARCHES.map((term) => (
+						<li>
+							<a class="chip" href={`${href("/search/")}?q=${encodeURIComponent(term)}`}>
+								{term}
+							</a>
+						</li>
+					))
+				}
+			</ul>
+		</div>
+		<p class="search-status muted small" aria-live="polite" data-search-status></p>
+		<ul class="search-results" data-search-results></ul>
+		<a class="link-arrow" href={href("/search/")} data-search-all hidden>See all results <Icon name="arrow-right" size={18} /></a>
+	</div>
+</dialog>
+
+<script>
+	import { href } from "@showcase/seo";
+	import { searchCatalog } from "../lib/search";
+	import { catalog, escapeHtml, readBag, readWishlist, rupiah, subscribe, totals } from "../lib/store";
+	import { closeDialog, openDialog } from "../lib/ui";
+
+	/* Counts on the wishlist and bag icons */
+	const bagLink = document.querySelector<HTMLAnchorElement>("[data-bag-link]");
+	const bagCount = document.querySelector<HTMLElement>("[data-bag-count]");
+	const wishLink = document.querySelector<HTMLAnchorElement>("[data-wish-link]");
+	const wishCount = document.querySelector<HTMLElement>("[data-wish-count]");
+	subscribe(() => {
+		const count = totals(readBag()).count;
+		const wished = readWishlist().length;
+		if (bagCount && bagLink) {
+			bagCount.textContent = String(count);
+			bagCount.hidden = count === 0;
+			bagLink.setAttribute("aria-label", `Bag, ${count} ${count === 1 ? "item" : "items"}`);
+		}
+		if (wishCount && wishLink) {
+			wishCount.textContent = String(wished);
+			wishCount.hidden = wished === 0;
+			wishLink.setAttribute("aria-label", `Wishlist, ${wished} saved`);
+		}
+	});
+
+	/* Desktop dropdowns: click or Enter toggles, Escape and outside clicks close */
+	const toggles = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-nav-toggle]"));
+	const setMenu = (button: HTMLButtonElement, open: boolean) => {
+		const panel = document.getElementById(button.getAttribute("aria-controls") ?? "");
+		button.setAttribute("aria-expanded", String(open));
+		if (panel) panel.hidden = !open;
+	};
+	toggles.forEach((button) => {
+		button.addEventListener("click", () => {
+			const open = button.getAttribute("aria-expanded") !== "true";
+			toggles.forEach((other) => setMenu(other, false));
+			setMenu(button, open);
+		});
+		button.parentElement?.addEventListener("keydown", (event) => {
+			if (event.key === "Escape" && button.getAttribute("aria-expanded") === "true") {
+				setMenu(button, false);
+				button.focus();
+			}
+		});
+		button.parentElement?.addEventListener("focusout", (event) => {
+			if (!button.parentElement?.contains(event.relatedTarget as Node)) setMenu(button, false);
+		});
+	});
+	document.addEventListener("click", (event) => {
+		if (!(event.target as HTMLElement).closest(".has-menu")) toggles.forEach((button) => setMenu(button, false));
+	});
+
+	/* Mobile drawer */
+	const drawer = document.getElementById("menu-drawer") as HTMLDialogElement | null;
+	document.querySelector("[data-open-menu]")?.addEventListener("click", () => drawer && openDialog(drawer));
+	document.querySelectorAll<HTMLButtonElement>("[data-drawer-toggle]").forEach((button) => {
+		button.addEventListener("click", () => {
+			const open = button.getAttribute("aria-expanded") !== "true";
+			button.setAttribute("aria-expanded", String(open));
+			const panel = document.getElementById(button.getAttribute("aria-controls") ?? "");
+			if (panel) panel.hidden = !open;
+		});
+	});
+	window.matchMedia("(min-width: 64rem)").addEventListener("change", (event) => {
+		if (event.matches && drawer?.open) void closeDialog(drawer);
+	});
+
+	/* Search overlay with instant results */
+	const search = document.getElementById("search-dialog") as HTMLDialogElement | null;
+	const input = document.querySelector<HTMLInputElement>("[data-search-input]");
+	const results = document.querySelector<HTMLUListElement>("[data-search-results]");
+	const status = document.querySelector<HTMLElement>("[data-search-status]");
+	const suggest = document.querySelector<HTMLElement>("[data-search-suggest]");
+	const all = document.querySelector<HTMLAnchorElement>("[data-search-all]");
+	const run = () => {
+		if (!input || !results || !status || !suggest || !all) return;
+		const query = input.value.trim();
+		suggest.hidden = query.length > 0;
+		if (!query) {
+			results.innerHTML = "";
+			status.textContent = "";
+			all.hidden = true;
+			return;
+		}
+		const hits = searchCatalog(catalog(), query);
+		status.textContent = hits.length ? `${hits.length} ${hits.length === 1 ? "piece" : "pieces"} match "${query}"` : `Nothing matches "${query}" yet. Try swaddle, pajama or romper.`;
+		results.innerHTML = hits
+			.slice(0, 6)
+			.map(
+				(item) => `<li><a class="search-hit" href="${item.url}"><img src="${item.thumb}" alt="" width="56" height="70" loading="lazy" /><span class="search-hit__text"><span class="search-hit__name">${escapeHtml(item.name)}</span><span class="search-hit__meta">${escapeHtml(item.category)}, ${escapeHtml(item.sizes.length > 1 ? `${item.sizes[0]} to ${item.sizes[item.sizes.length - 1]}` : (item.sizes[0] ?? ""))}</span></span><span class="search-hit__price">${rupiah(item.price)}</span></a></li>`,
+			)
+			.join("");
+		all.hidden = hits.length === 0;
+		all.href = `${href("/search/")}?q=${encodeURIComponent(query)}`;
+	};
+	input?.addEventListener("input", run);
+	document.querySelectorAll("[data-open-search]").forEach((button) =>
+		button.addEventListener("click", () => {
+			if (!search) return;
+			openDialog(search, input);
+			run();
+		}),
+	);
+	document.addEventListener("keydown", (event) => {
+		const target = event.target as HTMLElement;
+		if (event.key === "/" && !target.closest("input, textarea, select") && search && !search.open) {
+			event.preventDefault();
+			openDialog(search, input);
+		}
+	});
+</script>
+
+<style>
+	.site-header {
+		position: sticky;
+		top: 0;
+		z-index: 50;
+		background: rgb(251 248 241 / 0.94);
+		backdrop-filter: saturate(1.4) blur(10px);
+		border-bottom: 1px solid var(--rule);
+	}
+
+	.site-header__bar {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		gap: var(--s-3);
+		height: var(--header-h);
+		padding-inline: clamp(0.5rem, 0.2rem + 1.5vw, 2rem);
+	}
+
+	.site-header__start {
+		display: flex;
+		align-items: center;
+		gap: var(--s-1);
+		min-width: 0;
+	}
+
+	.wordmark {
+		font-family: var(--font-script);
+		font-size: clamp(1.9rem, 1.6rem + 1vw, 2.4rem);
+		font-weight: 600;
+		line-height: 1;
+		color: var(--blue);
+		text-decoration: none;
+		padding: 0.2rem 0.25rem 0.35rem;
+		white-space: nowrap;
+	}
+
+	.wordmark:hover {
+		color: var(--blue-hover);
+	}
+
+	.primary-nav {
+		display: none;
+	}
+
+	.site-header__end {
+		display: flex;
+		align-items: center;
+		gap: 0;
+	}
+
+	.currency {
+		display: none;
+		font-size: var(--step--2);
+		font-weight: 800;
+		letter-spacing: 0.08em;
+		margin-right: var(--s-2);
+		padding: 0.25rem 0.6rem;
+		border: 1px solid var(--rule-strong);
+		border-radius: var(--r-pill);
+	}
+
+	.count {
+		position: absolute;
+		top: 3px;
+		right: 1px;
+		min-width: 1.15rem;
+		height: 1.15rem;
+		padding: 0 0.25rem;
+		border-radius: var(--r-pill);
+		background: var(--butter);
+		color: var(--ink);
+		font-size: 0.6875rem;
+		font-weight: 800;
+		line-height: 1.15rem;
+		text-align: center;
+	}
+
+	@media (min-width: 64rem) {
+		.site-header__bar {
+			grid-template-columns: 1fr auto 1fr;
+		}
+
+		.menu-btn {
+			display: none;
+		}
+
+		.primary-nav {
+			display: block;
+		}
+
+		.site-header__end {
+			justify-self: end;
+		}
+
+		.currency {
+			display: inline-block;
+		}
+	}
+
+	.primary-nav > ul {
+		display: flex;
+		align-items: center;
+		gap: clamp(0.5rem, 0.2rem + 1vw, 1.75rem);
+		list-style: none;
+	}
+
+	.primary-nav > ul > li > a,
+	.nav-toggle {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		min-height: 2.75rem;
+		padding: 0 0.25rem;
+		border: 0;
+		background: none;
+		font-size: var(--step--2);
+		font-weight: 800;
+		letter-spacing: 0.12em;
+		text-transform: uppercase;
+		text-decoration: none;
+		color: var(--ink);
+	}
+
+	.primary-nav a[aria-current="page"] {
+		color: var(--blue);
+		box-shadow: inset 0 -2px 0 var(--butter-deep);
+	}
+
+	.nav-toggle[aria-expanded="true"] {
+		color: var(--blue);
+	}
+
+	.nav-toggle[aria-expanded="true"] :global(.icon) {
+		transform: rotate(180deg);
+	}
+
+	.has-menu {
+		position: relative;
+	}
+
+	.nav-menu {
+		position: absolute;
+		top: calc(100% + 0.6rem);
+		left: 50%;
+		transform: translateX(-50%);
+		width: 20rem;
+		padding: var(--s-2);
+		border-radius: var(--r-2);
+		background: var(--white);
+		box-shadow: var(--e-3);
+		border: 1px solid var(--rule);
+	}
+
+	.nav-menu ul {
+		list-style: none;
+	}
+
+	.nav-menu a {
+		display: grid;
+		gap: 1px;
+		padding: var(--s-2) var(--s-3);
+		border-radius: var(--r-1);
+		text-decoration: none;
+		font-weight: 700;
+		font-size: var(--step--1);
+	}
+
+	.nav-menu a:hover {
+		background: var(--blue-mist);
+	}
+
+	.nav-menu small {
+		font-weight: 600;
+		color: var(--ink-muted);
+		font-size: var(--step--2);
+	}
+
+	/* Drawer */
+	.menu-drawer .dialog-head {
+		padding-left: var(--s-4);
+	}
+
+	.drawer-search {
+		display: flex;
+		align-items: center;
+		gap: var(--s-2);
+		flex: 1;
+		min-width: 0;
+		padding-inline: var(--s-3);
+		border: 1.5px solid var(--rule-strong);
+		border-radius: var(--r-pill);
+		background: var(--white);
+	}
+
+	.drawer-search__input {
+		flex: 1;
+		min-width: 0;
+		min-height: 2.75rem;
+		border: 0;
+		background: transparent;
+		outline: none;
+	}
+
+	.drawer-search:focus-within {
+		border-color: var(--blue);
+	}
+
+	.drawer-links,
+	.drawer-tools,
+	.drawer-sub {
+		list-style: none;
+	}
+
+	.drawer-links > li > a,
+	.drawer-toggle {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		width: 100%;
+		min-height: 3rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		font-size: var(--step-0);
+		font-weight: 800;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		text-decoration: none;
+		text-align: left;
+	}
+
+	.drawer-toggle[aria-expanded="true"] :global(.icon) {
+		transform: rotate(180deg);
+	}
+
+	.drawer-sub {
+		padding: 0 0 var(--s-2) var(--s-4);
+		border-left: 2px solid var(--butter);
+		margin-bottom: var(--s-2);
+	}
+
+	.drawer-sub a,
+	.drawer-tools a {
+		display: flex;
+		align-items: center;
+		min-height: 2.75rem;
+		text-decoration: none;
+		font-weight: 700;
+		color: var(--ink-soft);
+	}
+
+	.drawer-tools {
+		margin-top: var(--s-5);
+		padding-top: var(--s-4);
+		border-top: 1px solid var(--rule);
+	}
+
+	.drawer-foot {
+		display: grid;
+		gap: 2px;
+		padding: var(--s-4) var(--s-5);
+		border-top: 1px solid var(--rule);
+		font-size: var(--step--1);
+		font-weight: 700;
+		color: var(--ink-muted);
+	}
+
+	/* Search */
+	.search-dialog {
+		width: min(46rem, calc(100vw - 1rem));
+		margin-top: 4.5rem;
+	}
+
+	.search-form {
+		display: flex;
+		align-items: center;
+		gap: var(--s-3);
+		flex: 1;
+		min-width: 0;
+	}
+
+	.search-form__input {
+		flex: 1;
+		min-width: 0;
+		min-height: 3rem;
+		border: 0;
+		background: transparent;
+		font-size: var(--step-1);
+		outline: none;
+	}
+
+	.search-chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--s-2);
+		list-style: none;
+		margin-top: var(--s-3);
+	}
+
+	.search-chips .chip {
+		min-height: 2.75rem;
+	}
+
+	.search-results {
+		list-style: none;
+		display: grid;
+		margin-block: var(--s-3);
+	}
+
+	.search-results :global(.search-hit) {
+		display: grid;
+		grid-template-columns: 56px 1fr auto;
+		gap: var(--s-3);
+		align-items: center;
+		padding: var(--s-2);
+		border-radius: var(--r-1);
+		text-decoration: none;
+	}
+
+	.search-results :global(.search-hit:hover) {
+		background: var(--milk-deep);
+	}
+
+	.search-results :global(img) {
+		width: 56px;
+		height: 70px;
+		object-fit: cover;
+		border-radius: var(--r-1);
+	}
+
+	.search-results :global(.search-hit__text) {
+		display: grid;
+		min-width: 0;
+	}
+
+	.search-results :global(.search-hit__name) {
+		font-weight: 800;
+	}
+
+	.search-results :global(.search-hit__meta) {
+		font-size: var(--step--1);
+		color: var(--ink-muted);
+	}
+
+	.search-results :global(.search-hit__price) {
+		font-weight: 800;
+		color: var(--blue);
+		font-size: var(--step--1);
+	}
+</style>

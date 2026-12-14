@@ -1,0 +1,102 @@
+---
+import { breadcrumbNode, href, webPageNode } from "@showcase/seo";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import Icon from "../../components/Icon.astro";
+import ProductCard from "../../components/ProductCard.astro";
+import { PRODUCTS } from "../../data/products";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+
+const path = "/wishlist/";
+const title = "Your wishlist";
+const description = "Pieces you saved on Kurasi, kept in this browser so you can compare them, watch for pre-orders and add them to your bag later.";
+const crumbs = [
+	{ name: "Home", path: "/" },
+	{ name: "Wishlist", path },
+];
+const jsonLd = [webPageNode({ path, name: title, description, hasBreadcrumb: true }), breadcrumbNode(path, crumbs)];
+const popular = [...PRODUCTS].sort((a, b) => b.popularity - a.popularity);
+---
+
+<BaseLayout title={title} description={description} jsonLd={jsonLd} noindex>
+	<Breadcrumbs crumbs={crumbs} />
+	<main id="main" class="wrap wish">
+		<header class="page-head">
+			<h1>Wishlist <span class="muted" data-wish-total></span></h1>
+			<p>Saved pieces stay in this browser. Tap the heart on any piece to add or remove it.</p>
+		</header>
+		<ul class="grid-products" data-wish-grid aria-label="Saved pieces">
+			{
+				PRODUCTS.map((product) => (
+					<li data-wish-item={product.slug} hidden>
+						<ProductCard product={product} headingLevel="h2" />
+					</li>
+				))
+			}
+		</ul>
+		<section class="empty wish__empty" data-wish-empty hidden aria-labelledby="wish-empty-title">
+			<Icon name="heart" size={40} />
+			<h2 id="wish-empty-title">Nothing saved yet</h2>
+			<p>Tap the heart on a piece to keep it here. Members get a note when a saved pre-order batch opens.</p>
+			<a class="btn" href={href("/shop/")}>Browse all labels</a>
+		</section>
+		<section class="wish__suggest" data-wish-suggest hidden aria-labelledby="wish-suggest-title">
+			<h2 id="wish-suggest-title">Most saved this month</h2>
+			<ul class="grid-products">
+				{
+					popular.slice(0, 4).map((product) => (
+						<li>
+							<ProductCard product={product} />
+						</li>
+					))
+				}
+			</ul>
+		</section>
+	</main>
+</BaseLayout>
+
+<script>
+	import { onWishlistChange, readWishlist } from "../../lib/store";
+
+	const render = (list: string[]) => {
+		const order = new Map(list.map((slug, i) => [slug, i]));
+		const grid = document.querySelector<HTMLElement>("[data-wish-grid]")!;
+		const items = Array.from(grid.querySelectorAll<HTMLElement>("[data-wish-item]"));
+		for (const item of items) item.hidden = !order.has(item.dataset.wishItem ?? "");
+		items
+			.filter((item) => !item.hidden)
+			.sort((a, b) => (order.get(a.dataset.wishItem ?? "") ?? 0) - (order.get(b.dataset.wishItem ?? "") ?? 0))
+			.forEach((item) => grid.append(item));
+		const count = items.filter((item) => !item.hidden).length;
+		document.querySelector("[data-wish-total]")!.textContent = count ? `(${count})` : "";
+		document.querySelector<HTMLElement>("[data-wish-empty]")!.hidden = count > 0;
+		document.querySelector<HTMLElement>("[data-wish-suggest]")!.hidden = count > 0;
+		grid.hidden = count === 0;
+	};
+	render(readWishlist());
+	onWishlistChange(render);
+</script>
+
+<style>
+	.wish {
+		padding-bottom: var(--section);
+	}
+
+	.wish__empty {
+		border: 1px dashed var(--rule-strong);
+		border-radius: var(--r-3);
+		background: var(--card);
+	}
+
+	.wish__empty :global(svg) {
+		color: var(--sale);
+	}
+
+	.wish__suggest {
+		margin-top: var(--s-7);
+	}
+
+	.wish__suggest h2 {
+		font-size: var(--step-3);
+		margin-bottom: var(--s-4);
+	}
+</style>

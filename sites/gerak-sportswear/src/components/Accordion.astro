@@ -1,0 +1,57 @@
+---
+import Icon from "./Icon.astro";
+
+export interface AccordionItem {
+	id: string;
+	title: string;
+	body?: string;
+	list?: string[];
+	open?: boolean;
+}
+
+interface Props {
+	items: AccordionItem[];
+	headingLevel?: 2 | 3;
+	class?: string;
+}
+
+const { items, headingLevel = 3, class: className } = Astro.props;
+const Heading = `h${headingLevel}` as "h2" | "h3";
+---
+
+<div class={className}>
+	{
+		items.map((item) => (
+			<div class="acc" id={item.id}>
+				<Heading class="acc__h">
+					<button class="acc__btn" type="button" aria-expanded={item.open ? "true" : "false"} aria-controls={`${item.id}-panel`} data-acc-btn>
+						<span>{item.title}</span>
+						<Icon name="chevron-down" />
+					</button>
+				</Heading>
+				<div class="acc__panel" id={`${item.id}-panel`} hidden={!item.open}>
+					{item.body && <p>{item.body}</p>}
+					{item.list && (
+						<ul class="acc__list">
+							{item.list.map((entry) => (
+								<li>{entry}</li>
+							))}
+						</ul>
+					)}
+				</div>
+			</div>
+		))
+	}
+</div>
+
+<style>
+	.acc__h {
+		font: inherit;
+	}
+
+	.acc__list {
+		display: grid;
+		gap: var(--s-2);
+		padding-left: 1.1rem;
+	}
+</style>
